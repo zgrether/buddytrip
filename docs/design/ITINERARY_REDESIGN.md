@@ -1,7 +1,9 @@
 # Itinerary redesign — lodging + agenda as one interactive itinerary
 
-Status: **deferred, 2026-11-09.** Today's trip planning fits the new design as it is; this is a later
-project (after the crews redesign ships). Supersedes the parked "Add to the agenda" comp.
+Status: **moved into Phase 6, 2026-11-19 (REDESIGN_PLAN.md D29).** Deferred on 2026-11-09; pulled
+back in when the trip's games became itinerary items. The rulings and drawings in D29 (states,
+suggestions, the house header, no end-of-trip sweep) win where this survey's proposals differ.
+Supersedes the parked "Add to the agenda" comp.
 Related: TRACKER.md:240 ("Agenda/Lodging → Bookings", parked behind launch), REDESIGN_PLAN.md Phase 6.
 
 ## What exists today (code survey, main @ #1698)
