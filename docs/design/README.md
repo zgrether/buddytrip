@@ -9,7 +9,7 @@ and from the Workflow Wireframes canvas (its Prototype page is the source of tru
 | `REDESIGN_PLAN.md` | Features ranked, scale, journey audit, decisions log (D1…), build phases, which model when |
 | `SCORE_SHEET_PATTERNS.md` | The abstractable score sheet: entry patterns on one shell |
 | `FUTURE_PATTERNS.md` | Leagues, the TV board, judged events (later) |
-| `ITINERARY_REDESIGN.md` | The one-tab itinerary (deferred) |
+| `ITINERARY_REDESIGN.md` | Phase 6 brief for the Itinerary: today's code, known problems, open questions (decisions are in REDESIGN_PLAN.md D29) |
 | `LIMITS_AT_SETUP.md` | Player limits shown at setup |
 | `BRAND.md` | Put Me Down For: name, logo, palette, type, copy rules, what changes in the app |
 | `PRODUCT_SCOPE.md` | The finished app in plain words, for brand and marketing |
