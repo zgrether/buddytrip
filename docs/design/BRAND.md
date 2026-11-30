@@ -36,8 +36,9 @@ Those docs stay in the claude.ai project as history.*
 
 | Name | Value | Job |
 |---|---|---|
-| **Ink** | `#10121F` | Text, scores, the logo's letters; the Night ground |
-| **Paper** | `#F4F3EE` | The Day ground; cards are white |
+| **Ink** | `#10121F` | Text, scores, the logo's letters; the app's header and bar; the Night ground |
+| **Ground** | `#E8EAEF` Day · `#10121F` Night | The app's page. Day is a cool light slate (30 Nov) between the Ink header and bar; cards are white |
+| **Paper** | `#F4F3EE` | Warm. Light text on Ink, dialogs, the logo and marketing |
 | **Pen** | `#2DD4BF` | The one brand color: every button and fill, always with Ink text (10:1) |
 | **Pen on Paper** | `#0F766E` | Pen for thin lines and links on light grounds (never on Ink) |
 | Live | `#D42B2E` Day · `#FF5247` Night | Always with its dot and the word Live |
