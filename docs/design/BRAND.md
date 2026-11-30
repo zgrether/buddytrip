@@ -42,6 +42,8 @@ Those docs stay in the claude.ai project as history.*
 | **Pen on Paper** | `#0F766E` | Pen for thin lines and links on light grounds (never on Ink) |
 | Live | `#D42B2E` Day · `#FF5247` Night | Always with its dot and the word Live |
 | Won | `#E3B341` fill, Ink text | Gold only ever means won |
+| Waiting | text `#92400E` / `#FDBA74`, line `#D97706` / `#FDBA74`, faint wash | Something waits on someone (Suggested, Pending, Invited, a vote not cast); dashed when it waits on you. Never a fill |
+| Danger | text `#B91C1C` / `#F87171`, line `#DC2626` / `#F87171`, faint wash | Errors, declined, anything that deletes. Never a fill; Delete is an outlined button |
 
 Neutrals, Day / Night: ground `#EDECE6` / `#10121F`, card `#FFFFFF` / `#1A1D2E`, raised
 `#E3E1DA` / `#272B40`, line `#D5D2C9` / `#32374E`, quiet text `#4B4D5C` / `#A5AAC0`.
@@ -53,7 +55,9 @@ Teams and crews pick from eight: Red `#C8102E`, Orange `#F56A0B`, Yellow `#FFD21
 **Rules:** Pen is for the person (anything you write, tap or fill in), never a team, a score or a
 status. A solid color is a team or a crew; chrome is Ink and Paper. Games get a pale tint of one
 of the eight with an Ink glyph, never a new hue. A team may be red; Live is told apart by its dot
-and word.
+and word. **A status is never a fill** (29 Nov): Waiting and Danger are text, a faint wash and an
+outline, and they are the only two. Today's planning, ready and owner colors retire (roles are Ink
+labels); warning becomes Waiting. Values and contrast: `claude/PALETTE.md` revision 6.
 
 ## Type and the look (Zach's rulings, 16 Nov 2026, in `claude/BRAND_HANDOFF.md`)
 
@@ -118,8 +122,8 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 - **The marketing kit still shows crests and the round 1 glyphs.**
 
-- **Status colors** (warning, danger, planning, ready, owner, Glorious) not reviewed; Danger red and
-  Live red are now two reds with different jobs.
+- **Glorious** (the bronze on glorious holes) is tabled until the game and competition styles are
+  reviewed (Zach, 29 Nov); it sits next to Won gold. The other status colors were ruled 29 Nov.
 - **Domains:** Zach buys them himself (`putmedownfor.com`, `putmedownfor.app`; `pmdf.app` for
   short links). Nothing with the address on it is posted until then.
 - Trademark search (none done for Put Me Down For), App Store / Play names, social handles.
