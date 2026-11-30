@@ -104,7 +104,8 @@ evolution of the style guide and palette, not a new direction, and a first attem
   `#0F766E` on a light page, Pen on a dark one.
 - **Archivo** (condensed) for times, the countdown and day names, besides scores and headlines.
 - **Tinted tiles** on Confirmed itinerary items, by kind: a pale tint of one of the eight with an Ink
-  icon (food and yard orange, water blue, travel purple, the house lime, golf green, cards red).
+  icon (food and yard orange, water blue, travel purple, the house lime, golf green, cards red). One set
+  of tints for games and itinerary alike, 26% of the team color over white (`claude/PALETTE.md`, Tints).
   Tentative and Needs details stay grey, so a plan takes its color when it is confirmed.
 - **Actions and choices look different.** Actions are pill buttons: solid Pen for the one that settles
   something (Confirm, Vote, Score hole 10), outlined for the rest. Choices (Yes / Maybe / No, a house,
