@@ -36,8 +36,8 @@ Those docs stay in the claude.ai project as history.*
 
 | Name | Value | Job |
 |---|---|---|
-| **Ink** | `#10121F` | Text, scores, the logo's letters; the app's header and bar; the Night ground |
-| **Ground** | `#E8EAEF` Day · `#10121F` Night | The app's page. Day is a cool light slate (30 Nov) between the Ink header and bar; cards are white |
+| **Ink** | `#10121F` | Text, scores, the logo's letters; dark mode's header and bar |
+| **Ground** | `#EDECE6` light mode · `#E8EAEF` dark mode | The app's page; cards are white on both. Light mode is warm between white bands; dark mode is a cool light slate between Ink bands (30 Nov) |
 | **Paper** | `#F4F3EE` | Warm. Light text on Ink, dialogs, the logo and marketing |
 | **Pen** | `#2DD4BF` | The one brand color: every button and fill, always with Ink text (10:1) |
 | **Pen on Paper** | `#0F766E` | Pen for thin lines and links on light grounds (never on Ink) |
@@ -46,10 +46,24 @@ Those docs stay in the claude.ai project as history.*
 | Waiting | text `#92400E` / `#FDBA74`, line `#D97706` / `#FDBA74`, faint wash | Something waits on someone (Suggested, Pending, Invited, a vote not cast); dashed when it waits on you. Never a fill |
 | Danger | text `#B91C1C` / `#F87171`, line `#DC2626` / `#F87171`, faint wash | Errors, declined, anything that deletes. Never a fill; Delete is an outlined button |
 
-Neutrals, Day / Night: ground `#E8EAEF` / `#10121F`, card `#FFFFFF` / `#1A1D2E`, raised
-`#DDE1E8` / `#272B40`, line `#CDD2DB` / `#32374E`, quiet text `#4B4D5C` / `#A5AAC0`. The Day ground is a
-cool light slate since 30 Nov (it was the warm `#EDECE6`, raised `#E3E1DA`, line `#D5D2C9`): the warm
-ground fought the Ink header and bar. Paper stays warm for the logo and marketing.
+**Two modes, both with a light page** (Zach, 30 Nov; the first attempt at each). The page stays light
+in both because it has to read in sun on a golf course and at any hour, for a glance or for entering
+scores; light mode was added late in v1 and worked better on bright days. What changes is the bands and
+the page's tone:
+
+| | Light mode | Dark mode |
+|---|---|---|
+| Header and bottom bar | White, Line border | Ink `#10121F` |
+| Inside the bands | Paper `#F4F3EE`, raised `#E3E1DA` | `#1A1D2E`, `#272B40`, line `#32374E`, text Paper, quiet `#A5AAC0` |
+| Ground (the page) | `#EDECE6` | `#E8EAEF` |
+| Card | `#FFFFFF` | `#FFFFFF` |
+| Raised | `#E3E1DA` | `#DDE1E8` |
+| Line | `#D5D2C9` | `#CDD2DB` |
+| Quiet text | `#4B4D5C` | `#4B4D5C` |
+
+There is no all-dark page any more: the former Night ground `#10121F` and its card, raised and line
+values live on only inside dark mode's Ink bands. The Night values of Live, Waiting and Danger apply
+there too (a Live badge in an Ink header). Paper stays warm for dialogs, the logo and marketing.
 
 Teams and crews pick from eight: Red `#C8102E`, Orange `#F56A0B`, Yellow `#FFD21F`, Lime
 `#84CC16` (replaces today's cyan), Green `#167F2F`, Blue `#2A62F0`, Purple `#8B3DFF`, Pink
@@ -76,13 +90,14 @@ labels); warning becomes Waiting. Values and contrast: `claude/PALETTE.md` revis
 Process (Zach, 16 Nov): design first, then work out the cost, then decide; cost is not a reason to skip
 the design step.
 
-## The app look (Zach, 30 Nov 2026: look D on light slate)
+## The app look (Zach, 30 Nov 2026: look D, in two modes)
 
-Drawn on the Workflow Wireframes canvas, row "Itinerary · how much color?" (`p-ItinLook-ds1`), from the
-itinerary card pass. Zach: a continuing evolution of the style guide and palette, not a new direction.
+Drawn on the Workflow Wireframes canvas, row "Itinerary · how much color?": light mode is
+`p-ItinLook-dlight`, dark mode is `p-ItinLook-ds1`. From the itinerary card pass. Zach: a continuing
+evolution of the style guide and palette, not a new direction, and a first attempt at both modes.
 
-- **Ink header and Ink bottom bar** on every screen, the light slate page between them. Header text is
-  Paper; quiet text `#A5AAC0`; panels inside the header use the dark card and raised values.
+- **Bands top and bottom on every screen:** white in light mode, Ink in dark mode (header text Paper,
+  quiet `#A5AAC0`, panels inside on the dark card and raised values). The page between is light in both.
 - **Folder tabs.** The chosen tab takes the page's color and rises into the bar with rounded top corners
   and small curved feet, so tab and page read as one piece; the other tabs are quiet text on the bar.
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper
@@ -98,8 +113,8 @@ itinerary card pass. Zach: a continuing evolution of the style guide and palette
   shows the chosen side by its outline alone.
 - **The + is solid Pen with an Ink plus**, the app's main action on every screen.
 
-**Dark mode is not finished** (Zach, 30 Nov): the Ink header and bar sit on an Ink ground and stop
-reading as bands. The tints, chips, blank line and Pen carry over; the header and bar need a design.
+Everything below the bands is the same in both modes: the cards, tints, chips, blank line (Pen on
+Paper, since the page is light in both) and Pen.
 
 People keep today's avatar (the icon each person picks; Google photos as an option later).
 `claude/BIG_BOARD_LOOK.md` is the source for tiles; where it says the brand has no hue, or that
@@ -117,7 +132,7 @@ headline or the line. Money: "it tracks who owes whom; it never touches the mone
 |---|---|---|
 | Float (dialogs, bottom sheets, popovers), `--color-bt-card-float` | Paper `#F4F3EE` | `#30354D` |
 | Line on a float | `#D5D2C9` | `#474D69` |
-| Chrome (navigation) | Ink `#10121F` header and bottom bar (30 Nov; was `#FFFFFF` with a Line border) | `#151726` with a Line border (dark mode to design) |
+| Chrome (navigation) | `#FFFFFF` with a Line border | Ink `#10121F` header and bottom bar (30 Nov; was `#151726` over an all-dark page) |
 | Sticky nav, translucent, `--color-bt-nav-bg` | `rgba(244,243,238,0.85)` | `rgba(16,18,31,0.85)` |
 
 Weak spots to watch on a phone: white cards separate less on the light ground (1.18:1) and white insets in light dialogs (1.11:1), so borders carry the separation; a Red team fill on the dark float relies on its white text.
@@ -150,9 +165,10 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 - **The marketing kit still shows crests and the round 1 glyphs.**
 
-- **Dark mode's header and bottom bar** (see The app look).
-- **Paper float beside the slate ground:** dialogs and sheets are warm Paper; check them against the
-  cool page when the first sheet is drawn in the new look.
+- **Both modes are a first attempt** (30 Nov). Check them on a phone in sun on a course, which is what
+  light mode is for.
+- **Dialogs in dark mode:** sheets are warm Paper today; check them against the cool slate page when the
+  first sheet is drawn in the new look. The dark float `#30354D` belonged to the all-dark page.
 - **Glorious** (the bronze on glorious holes) is tabled until the game and competition styles are
   reviewed (Zach, 29 Nov); it sits next to Won gold. The other status colors were ruled 29 Nov.
 - **Domains:** Zach buys them himself (`putmedownfor.com`, `putmedownfor.app`; `pmdf.app` for
