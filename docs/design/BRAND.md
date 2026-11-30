@@ -165,8 +165,6 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 - **The marketing kit still shows crests and the round 1 glyphs.**
 
-- **Both modes are a first attempt** (30 Nov). Check them on a phone in sun on a course, which is what
-  light mode is for.
 - **Dialogs in dark mode:** sheets are warm Paper today; check them against the cool slate page when the
   first sheet is drawn in the new look. The dark float `#30354D` belonged to the all-dark page.
 - **Glorious** (the bronze on glorious holes) is tabled until the game and competition styles are
