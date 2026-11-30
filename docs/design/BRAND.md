@@ -145,10 +145,14 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
   are unchanged (Golf, Card, Yard, Bar, Other; Golf shows the stroke play glyph, Other the dice).
 - **Stage rule:** the game tile is grey until scoring is on and full tint after (today's "armed" signal,
   moved from the icon to the tile). **Teal is not a status.** Live games carry the red Live badge. Stage
-  table in `claude/GAME_GLYPHS.md`.
-- **Neutrals map onto today's tokens:** `--color-bt-base` `#EDECE6` / `#10121F`, `-card` `#FFFFFF` /
-  `#1A1D2E`, `-card-raised` `#E3E1DA` / `#272B40`, `-border` `#D5D2C9` / `#32374E`, `-text` Ink /
-  Paper, `-text-dim` `#4B4D5C` / `#A5AAC0` (light / dark).
+  table in `claude/GAME_GLYPHS.md`. The game list in both modes is the board's **B · Day** list on the
+  mode's page; **B · Night** belonged to the retired all-dark page.
+- **Neutrals map onto today's tokens** (light mode / dark mode, both with a light page since 30 Nov):
+  `--color-bt-base` `#EDECE6` / `#E8EAEF`, `-card` `#FFFFFF` / `#FFFFFF`, `-card-raised` `#E3E1DA` /
+  `#DDE1E8`, `-border` `#D5D2C9` / `#CDD2DB`, `-text` Ink in both, `-text-dim` `#4B4D5C` in both. The
+  bands need their own tokens: background white / Ink, text Ink / Paper, quiet `#4B4D5C` / `#A5AAC0`,
+  line `#D5D2C9` / `#32374E`. (Until 30 Nov this line held the all-dark page's values, `#10121F`
+  ground and `#1A1D2E` cards; they now apply only inside the Ink bands.)
 - `--color-bt-accent` splits into a fill token and a text token in light mode;
   `--color-bt-on-accent` becomes Ink.
 - **Team colors take the deeper values** wherever a score sits on a team fill (white on today's
