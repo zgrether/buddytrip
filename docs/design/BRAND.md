@@ -82,7 +82,7 @@ labels); warning becomes Waiting. Values and contrast: `claude/PALETTE.md` revis
 |---|---|
 | Palette tokens | **Adopted** |
 | Paper and Ink neutrals as the app's backgrounds | **Adopted now**, with the redesign (nobody is actively using the app, so no one is affected) |
-| Archivo, and scores in tiles (gold for the winner) | **Adopted on the score surfaces** Phase 2 builds. Condensed caps for scores, headlines and labels only; names and body text stay regular width |
+| Archivo, and scores in tiles (gold for the winner) | **Adopted on the score surfaces** Phase 2 builds. Condensed caps for scores, headlines and labels only (refined 1 Dec: screen titles show as typed, `TYPOGRAPHY.md`); names and body text stay regular width |
 | Game glyphs | **Adopted** (16 Nov). Ten drawn glyphs, one per game type, Ink on a tinted tile; lucide for the tab bar and utility icons. Files in `docs/design/glyphs/`; `claude/GAME_GLYPHS.md` (source, stage table, build notes); how it was decided: `claude/GLYPH_STUDY.md` |
 | Crests | **Left out** unless the design needs them |
 | Light as the default theme | **Not ruled.** Both themes work today; dark is the default |
@@ -101,13 +101,15 @@ evolution of the style guide and palette, not a new direction, and a first attem
 - **The crew's strip** (Zach, 1 Dec): anything inside a crew carries the crew's color as a 5px strip
   along the top edge of the header band: the crew's own pages, a game or competition in it, a trip and
   everything on the trip. The crew's name and color also sit in the band (a chip on + Start, the ‹ back
-  link inside a crew competition). A solid color means a team or a crew, so the strip needs no label. No
-  crew (Pick people), no strip.
+  link inside a crew competition; past + Start the chip is the crew's dot alone). A solid color means a
+  team or a crew, so the strip needs no label. No crew (Enter names), no strip.
 - **Folder tabs.** The chosen tab takes the page's color and rises into the bar with rounded top corners
   and small curved feet, so tab and page read as one piece; the other tabs are quiet text on the bar.
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper
   `#0F766E` on a light page, Pen on a dark one.
-- **Archivo** (condensed) for times, the countdown and day names, besides scores and headlines.
+- **Archivo** (condensed) for times, the countdown and day names, besides scores, section labels and
+  the logo lettering. Screen titles and every name show as typed in the system sans (1 Dec). The full
+  type rules: `TYPOGRAPHY.md`.
 - **Tinted tiles** on Confirmed itinerary items, by kind: a pale tint of one of the eight with an Ink
   icon (food and yard orange, water blue, travel purple, the house lime, golf green, cards red). One set
   of tints for games and itinerary alike, 26% of the team color over white (`claude/PALETTE.md`, Tints).
@@ -145,7 +147,7 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 ## What changes in the app (for the specs, not built)
 
-- **Two standing rules change:** "system fonts only" (now Archivo for scores and headlines) and game
+- **Two standing rules change:** "system fonts only" (now Archivo for scores, labels, times and the logo lettering; `TYPOGRAPHY.md`) and game
   icons (a drawn glyph per game type on a tinted tile, replacing `categoryIcon` / `CATEGORY_ICONS`). lucide
   stays for the tab bar and every utility icon. An unknown game type falls back to the dice. Category tabs
   are unchanged (Golf, Card, Yard, Bar, Other; Golf shows the stroke play glyph, Other the dice).
