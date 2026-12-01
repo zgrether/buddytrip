@@ -927,6 +927,7 @@ seam, never on a calendar.
 | What's deferred and why? | `DEFERRED.md` |
 | Who can do what? | `PERMISSIONS.md` |
 | How should it look? | `STYLE_GUIDE.md` |
+| How is text set in the redesign (faces, roles, sizes, weights, case)? | `docs/design/TYPOGRAPHY.md`: any look D drawing or surface uses its roles, never a bare size |
 | What shape is the data? | `supabase/migrations/` (migrations are authoritative) |
 | How does Realtime work? | Hooks in `src/hooks/useRealtime*.ts` (code is authoritative) |
 | How does pick'em work? | `PICKEM-SPEC.md` — RECONSTRUCTED FROM THE CODE, and it says so at the top. It lived outside the repo for weeks and was wrong about scoring defaults the whole time, which nobody could see because only one of the two was here. Keep it in step in the same PR that changes the code. |
