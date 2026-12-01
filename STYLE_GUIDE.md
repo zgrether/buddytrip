@@ -124,6 +124,11 @@ uses this token for its `border-color`.
 
 ## Section 2: Typography Tokens
 
+> **The redesign (look D) has its own type ruleset: `docs/design/TYPOGRAPHY.md`.** It covers
+> faces, roles, sizes, weights, case and text colors. Any canvas drawing, and any surface rebuilt in
+> look D, follows that doc. The scale below stays the rule for today's surfaces until each one is
+> rebuilt.
+
 ### 2a. The type scale
 
 **This section used to be entirely colour.** Sizes lived inside component
