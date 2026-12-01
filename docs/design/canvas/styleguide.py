@@ -1,0 +1,168 @@
+# The Style guide page on the brand kit: every part rendered from ds.py. python3 docs/design/canvas/styleguide.py <outdir>
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ds import *
+OUTDIR = sys.argv[1]
+M = MODES
+RULED, DRAWN, OPEN = ('Ruled', '#0F766E', '#D5F5F0'), ('Drawn', '#4B4D5C', '#E3E1DA'), ('Open', STATUS['waiting']['text'], STATUS['waiting']['wash'])
+
+def badge(st):
+    n, fg, bg = st
+    return f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 10px; background: {bg}; {t("label", fg)}">{n}</span>'
+
+def item(name, st, src, specimen, use='', w=None):
+    width = f'width: {w}px; ' if w else 'flex: 1; min-width: 0; '
+    return (f'<div style="{width}display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
+            f'<div style="display: flex; align-items: center; gap: 8px">{badge(st)}<span style="{t("rowTitle")}">{name}</span></div>'
+            f'<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; min-height: 40px">{specimen}</div>'
+            + (f'<span style="{t("sub", M["dark"]["quiet"])}">{use}</span>' if use else '')
+            + f'<span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">{src}</span></div>')
+
+def row(*items):
+    return f'<div style="display: flex; gap: 14px; align-items: stretch">{"".join(items)}</div>'
+
+def section(label, body):
+    return f'<div style="display: flex; flex-direction: column; gap: 10px"><span style="{t("label", M["dark"]["quiet"])}">{label}</span>{body}</div>'
+
+def board(fname, title, intro, body, h):
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Style guide: {title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+{FONT_LINK}
+<style>
+body{{margin:0}}
+</style>
+</helmet>
+<div style="width: 1600px; height: {h}px; box-sizing: border-box; padding: 44px 56px; background: {M["dark"]["ground"]}; color: {INK}; {SYS}; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="{ARCH}; font-size: 40px; line-height: 1; text-transform: uppercase">{title}</div>
+    <div style="{t("body", M["dark"]["quiet"])}; max-width: 1200px">{intro}</div>
+  </div>
+  {body}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1600,"height":{h}}}}}'>
+class Component extends DCLogic {{
+  renderVals() {{ return {{}}; }}
+}}
+</script>
+</body>
+</html>
+'''
+    open(os.path.join(OUTDIR, fname), 'w').write(html)
+    return fname
+
+def sw(hexv, name, note='', text=INK, border=False):
+    bd = f'box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; ' if border else ''
+    return (f'<div style="width: 118px; display: flex; flex-direction: column; gap: 6px"><div style="height: 56px; border-radius: 10px; background: {hexv}; {bd}"></div>'
+            f'<span style="{t("chip")}">{name}</span><span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace">{hexv}</span>'
+            + (f'<span style="{t("meta", M["dark"]["quiet"])}">{note}</span>' if note else '') + '</div>')
+
+LEGEND = (f'Every part is marked {badge(RULED)} a ruling names it, {badge(DRAWN)} in use on approved boards but never ruled on its own, '
+          f'or {badge(OPEN)} not defined: ask Zach before using it. Rendered from <code>docs/design/canvas/ds.py</code>; the drawings use the same file.')
+
+# ---------------------------------------------------------------- 1. Color --------------------------------------------------------
+def mode_strip(mode):
+    m = M[mode]
+    vals = [('band', 'Band'), ('band_text', 'Band text'), ('band_quiet', 'Band quiet'), ('band_line', 'Band line'), ('ground', 'Ground (page)'), ('card', 'Card'), ('raised', 'Raised'), ('line', 'Line'), ('quiet', 'Quiet text')]
+    return ''.join(sw(m[k], n, border=m[k].upper() in ('#FFFFFF', '#F4F3EE')) for k, n in vals)
+color = (
+  section('Brand', row(item('Ink, Paper, Pen, Pen on Paper', RULED, 'PALETTE.md · The idea',
+        sw(INK, 'Ink', 'Text, scores') + sw(PAPER, 'Paper', 'Text on Ink, sheets', border=True) + sw(PEN, 'Pen', 'Fills, always Ink text') + sw(PENP, 'Pen on Paper', 'Lines and links on light') + sw(CHOSEN_FILL, 'Chosen fill', 'A chosen choice'),
+        'Pen is for the person: anything you write, tap or fill in. Never a team, a score tile or a status. Bright Pen is never text on a light surface (1.55:1).'))) +
+  section('Neutrals, two modes, both with a light page', row(
+        item('Light mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('light'), 'White bands with a Line border; the warm page.'),
+        )) +
+  row(item('Dark mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('dark'), 'Ink bands; the cool light slate page. Inside the bands: card #1A1D2E, raised #272B40. Faint #A5AAC0 is for placeholders and disabled text only.')) +
+  section('Teams and crews: the eight, and their tints', row(item('A solid color is a team or a crew', RULED, 'PALETTE.md · Teams · Tints',
+        ''.join(f'<div style="width: 118px; display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 10px; background: {f}; display: flex; align-items: center; justify-content: center; {t("score", tx)}">8</div><div style="height: 22px; border-radius: 6px; background: {tn}"></div><span style="{t("chip")}">{n}</span><span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace">{f} · {tn}</span></div>' for n, f, tx, tn in TEAMS),
+        'Fill with its text color, then its tint (26% over white) for game and itinerary tiles. Cyan is gone; hues 150°–205° belong to Pen.'))) +
+  section('Signals and status', row(
+        item('Live and Won', RULED, 'PALETTE.md · Signals', live() + live(True).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px">', '</span>']) + won() + won('1st'), 'Live: red with its dot and word, always. Gold only ever means won.'),
+        item('Waiting and Danger', RULED, 'PALETTE.md · Status', status('Pending') + status('Suggested', dashed=True) + status('Declined', 'danger') + f'<span style="{t("chip", STATUS["waiting"]["text"])}">Pending until an admin approves</span>',
+             'Never a fill: text, a faint wash and a line. Waiting is dashed when it waits on you. These two are the only statuses.')))
+)
+f1 = board('Sg-1-Color.dc.html', 'Style guide · Color', LEGEND, color, 1500)
+
+# ---------------------------------------------------------------- 2. Actions and choices ------------------------------------------
+GEARI = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+acts = (
+  section('Actions are pill buttons', row(
+      item('Settle', RULED, 'BRAND.md · The app look', btn('Confirm') + btn('Finish') + btn('Start · 3 playing', size='full'),
+           'Solid Pen, Ink text: the one action that settles something (Confirm, Vote, Finish, Score hole 10). Small (34px, chip type) in cards and bands; full (52px, button type) for the page’s main action.'),
+      item('Everything else', RULED, 'BRAND.md · The app look', btn('Decline', 'outline') + btn('Not this time', 'outline') + btn('Cancel', 'outline', 'full'),
+           'Outlined in Line on a card.'))) +
+  row(item('Delete', RULED, 'PALETTE.md · Status (Danger)', btn('Delete game', 'danger') + btn('Delete', 'danger', 'full'), 'Outlined, red text. Never a red fill. It asks first (D29 (8)).'),
+      item('Add a row', DRAWN, 'Which crew?, Players, Who’s playing', btn('+ New crew', 'add', 'full') + btn('+ Add a player', 'add', 'full'), 'Dashed Faint outline, Ink text, 48px, radius 12. Adds to the list above it.'),
+      item('Text action', RULED, 'PALETTE.md rule 5', link('See all') + '<span style="background: #10121F; padding: 8px 12px; border-radius: 8px">' + link('Finish', 'dark', True) + '</span>', 'Pen on Paper on a light surface; Pen inside an Ink band.')) +
+  row(item('The +', RULED, 'BRAND.md · The app look', plus() + plus(44), 'Solid Pen with an Ink plus. The app’s main action, centered in the bottom bar on every screen.'),
+      item('Round icon button', DRAWN, 'Trip header dock (D29 (9))', round_icon('dir') + round_icon('house'), 'Inside a band only: the band’s raised value, 34px, a lucide icon. Each has an aria-label.')) +
+  section('Choices are chips', row(
+      item('Choice', RULED, 'BRAND.md · The app look', choice('Yes', True) + choice('Maybe') + choice('No') + choice('Fri', True) + choice('Sat'),
+           'Outlined when not chosen. Chosen: pale Pen fill, Pen-on-Paper outline and a check, never the solid fill. Chosen by color, never by weight.'),
+      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + choice_row('BBMI', '14 people', False, dot('#167F2F', '⛳')) + '</div>',
+           'A radio row in a sheet: rowTitle and sub, the chosen one takes the choice look.'),
+      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', '🃏', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
+           'In a band: the crew’s color and emoji, on the right; dashed with no crew. Tap to change the crew.')))
+)
+f2 = board('Sg-2-Actions.dc.html', 'Style guide · Actions and choices', LEGEND, acts, 1090)
+
+# ---------------------------------------------------------------- 3. Bands and navigation ---------------------------------------
+def phone_top(mode, strip, tabs, title='BBMI 2027'):
+    m = M[mode]
+    right = f'<span style="padding-right: 6px">{dot(strip, "⛳", ring=m["band"]) if strip else no_crew_dot()}</span>'
+    return f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; background: {m["ground"]}">{header_band(mode, title, strip, right, True, tabs)}<div style="height: 90px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">{section_label("Today", mode)}<span style="{t("rowTitle")}">Golf · Kiva Dunes</span></div></div>'
+def phone_bottom(mode):
+    m = M[mode]
+    return f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; background: {m["ground"]}"><div style="height: 40px"></div>{bottom_bar(mode)}</div>'
+bands = (
+  row(item('Top band, dark mode', RULED, 'BRAND.md · The app look · D32', phone_top('dark', '#167F2F', ['Itinerary', 'Crew', 'Receipts']),
+           'Ink. Back, the title (as typed), the crew dot on the right. Inside a crew, its color runs along the top as a 5px strip. Folder tabs below.', 440),
+      item('Top band, light mode', RULED, 'BRAND.md · The app look · D32', phone_top('light', '#167F2F', ['Itinerary', 'Crew', 'Receipts']),
+           'White with a Line border. Everything else is the same.', 440),
+      item('No crew', RULED, 'D32 (1 Dec)', phone_top('dark', None, None, 'Blank sheet'), 'No strip, and the dot is dashed.', 440)) +
+  row(item('Folder tabs', RULED, 'BRAND.md · D30', f'<div style="width: 390px; background: #10121F; padding-top: 10px; border-radius: 10px 10px 0 0">{folder_tabs(["Games", "Teams", "Settings"], 0, "dark")}</div>',
+           'The chosen tab takes the page color and rises into the band with curved feet; the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
+      item('Bottom bar, dark mode', RULED, 'D5 · D30', phone_bottom('dark'), 'Home · Crews · + · Events · You. Chosen in Pen; the rest in band quiet; labels in the meta role.', 440),
+      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440))
+)
+f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 860)
+
+# ---------------------------------------------------------------- 4. Sheets, lists, tiles ------------------------------------------
+GOLF = glyph('stroke-play', 24)
+FOOD = lu(I['food'], 22)
+sheets = (
+  row(item('Bottom sheet', DRAWN, 'Which crew?, Players, Who’s who (D32)', '<div style="width: 390px">' + sheet('Which crew?', '<div style="display: flex; flex-direction: column; gap: 6px">' + choice_row('Mom, Dad &amp; me', 'Mom, Dad, Kate', False, dot('#F56A0B', '🏠')) + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + '</div>' + btn('+ New crew', 'add', 'full').replace('display: inline-flex', 'display: flex'), None) + '</div>',
+           'On Paper in both modes: a handle, the sheetTitle, rows, then at most one full button. Tapping outside closes it.', 460),
+      item('List row and fields', DRAWN, 'Itinerary, crews, Who’s playing', '<div style="width: 390px; display: flex; flex-direction: column; gap: 10px">' + section_label('Players') +
+           f'<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}">{tile(GOLF, "#C2DEC9")}<span style="display: flex; flex-direction: column"><span style="{t("rowTitle")}">Golf · Kiva Dunes</span><span style="{t("sub", M["dark"]["quiet"])}">Fri Apr 16 · Stroke play · 8:10</span></span></div>'
+           + input_field('Type a name') + '</div>',
+           'A section label (sentence case in source), white cards with a Line edge, rowTitle over sub. Fields are 16px.', 460),
+      item('Tiles', RULED, 'PALETTE.md · Tints · stage rule', tile(GOLF) + tile(GOLF, '#C2DEC9') + tile(FOOD) + tile(FOOD, '#FCD8C0') +
+           score_tile(3, '#2A62F0', '#FFFFFF') + score_tile(2, M['dark']['raised'], INK) + score_tile(5, WON['fill'], INK),
+           'An Ink glyph on a tint, grey until it earns it: a game once scoring is on, an itinerary item once Confirmed. Scores sit on their team’s fill; gold for the winner.', 460)) +
+  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
+           'One drawn glyph per game type, Ink on its tint. An unknown game type falls back to the dice (Any game). Lucide is for the tab bar and utility icons only, never a game.'))
+)
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 800)
+
+# ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
+opens = [
+  ('The score sheet table and keypad', 'Columns, the row numbers, the selected cell, TOTAL, the keypad’s keys. Today’s score pad restyled; never ruled as parts.'),
+  ('Player faces', 'The Ink circle with a check on Who’s playing, and the grey one for sitting out. Drawn, not ruled.'),
+  ('Sheets and dialogs in dark mode', 'Drawn on Paper in both modes. The dark float #30354D belonged to the retired all-dark page.'),
+  ('Glorious', 'The bronze for glorious holes, tabled until the game and competition styles (P0-80).'),
+  ('A team name beside a person’s name', 'Carried to the competition design (TYPOGRAPHY.md section 7).'),
+  ('Desktop', 'Placement approved (D9); no desktop parts are drawn in look D yet.'),
+]
+opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
+          '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
+f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 440)
+print('\n'.join([f1, f2, f3, f4, f5]))
