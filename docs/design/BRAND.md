@@ -92,6 +92,10 @@ the design step.
 
 ## The app look (Zach, 30 Nov 2026: look D, in two modes)
 
+**The reference for how it looks is the brand kit's Style guide page** (1 Dec), rendered from
+`docs/design/canvas/ds.py`: every color, button, chip, band and sheet, each marked Ruled, Drawn or Open.
+This section records the decisions; the guide is what to build from.
+
 Drawn on the Workflow Wireframes canvas, row "Itinerary · how much color?": light mode is
 `p-ItinLook-dlight`, dark mode is `p-ItinLook-ds1`. From the itinerary card pass. Zach: a continuing
 evolution of the style guide and palette, not a new direction, and a first attempt at both modes.
