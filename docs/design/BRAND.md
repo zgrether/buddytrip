@@ -98,6 +98,11 @@ evolution of the style guide and palette, not a new direction, and a first attem
 
 - **Bands top and bottom on every screen:** white in light mode, Ink in dark mode (header text Paper,
   quiet `#A5AAC0`, panels inside on the dark card and raised values). The page between is light in both.
+- **The crew's strip** (Zach, 1 Dec): anything inside a crew carries the crew's color as a 5px strip
+  along the top edge of the header band: the crew's own pages, a game or competition in it, a trip and
+  everything on the trip. The crew's name and color also sit in the band (a chip on + Start, the ‹ back
+  link inside a crew competition). A solid color means a team or a crew, so the strip needs no label. No
+  crew (Pick people), no strip.
 - **Folder tabs.** The chosen tab takes the page's color and rises into the bar with rounded top corners
   and small curved feet, so tab and page read as one piece; the other tabs are quiet text on the bar.
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper
