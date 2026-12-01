@@ -1,7 +1,8 @@
 # Typography: the ruleset for look D
 
-**Draft for Zach's review, 1 Dec 2026.** Everything new in this doc is open until he rules on it.
-The questions are listed in section 7.
+**Ruled by Zach, 1 Dec 2026.** He adopted two weights in the system sans and one reading size,
+and screen titles show as typed. Team names keep the 16 Nov rule for now. How a team name looks
+next to a person's name is carried to the competition design (section 7).
 
 **The specimen:** board `Pmdf-Type` on the brand kit canvas. It shows every role in the real
 faces, and one card before and after.
@@ -25,12 +26,14 @@ when a surface picks its own size. Section 6 shows how far it has already gone o
 
 | Face | Set as | Its job | Never |
 |---|---|---|---|
-| **Archivo, condensed** | width 62, weight 800 | Headlines, section labels, scores, times, day names | People's names, team names in rows, body text, buttons |
-| **System sans** | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | Everything people read or tap: names, body, buttons, chips, inputs, meta | Scores in tiles, section labels |
+| **Archivo, condensed** | width 62, weight 800 | The logo lettering, section labels, scores, times, day names | Anything a person named (people, teams, crews, trips, games, sheets), body text, buttons |
+| **System sans** | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | Everything people read or tap: screen titles, names, body, buttons, chips, inputs, meta | Scores in tiles, section labels |
 | **Caveat Brush** | weight 400 | Only the handwritten answer in the logo lockup ("a game", "the trip") | Any UI text, user content, emphasis |
 
 This follows Zach's ruling of 16 Nov (`BRAND.md`, "Type and the look"): condensed caps are for
-scores, headlines and labels only; names and body text stay regular width.
+scores, headlines and labels only; names and body text stay regular width. On 1 Dec Zach added
+that a screen title shows as typed, never in caps, because almost every screen title is a name:
+a crew, a trip, a competition, or a score sheet someone named.
 
 **Archivo is always weight 800.** The condensed face reads as itself only when heavy. Anything that
 needs to be lighter belongs in the system sans.
@@ -50,7 +53,6 @@ All of these are width 62, weight 800.
 | Role | Size | Line height | Tracking | Case | Default color | Use for |
 |---|---|---|---|---|---|---|
 | `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start. Nothing else |
-| `title` | 24 | 1.05 | .01em | caps | band text | The one screen title in the band: a game, trip, crew, competition or score sheet name. One per screen |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
 | `label` | 12 | 1.2 | .08em | caps | quiet | Section labels ("PLAYERS", "WAYS TO SCORE", "TOTAL"), badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi") |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
@@ -60,12 +62,12 @@ All of these are width 62, weight 800.
 Two notes on these:
 - `display` is the logo's lettering set live. The handwritten answer next to it is Caveat Brush
   at 38px, and the two always appear together.
-- A `title` may run to two lines and then ends in an ellipsis. It never shrinks to fit.
 
 ### 2b. System roles
 
 | Role | Size | Weight | Line height | Default color | Use for |
 |---|---|---|---|---|---|
+| `title` | 22 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit |
 | `sheetTitle` | 18 | 700 | 1.25 | text | The title of a bottom sheet or dialog ("Which crew?", "Players") |
 | `rowTitle` | 16 | 700 | 1.3 | text | The first line of a list row or card ("Golf · Kiva Dunes", a crew, a game), a person's name in a row |
 | `button` | 16 | 700 | 1.2 | by button | Every pill and full-width button, filled or outlined ("Start · 3 playing", "+ Add a player", "Done") |
@@ -86,12 +88,14 @@ that only makes the difference between them harder to read.
 
 ### Case
 - **Write strings in sentence case.** Uppercase comes only from `text-transform: uppercase` on the
-  Archivo roles that call for caps (`display`, `title`, `day`, `label`).
+  Archivo roles that call for caps (`display`, `day`, `label`).
 - **Never type a word in capitals in source.** A string typed as "PLAYING WITH" reads letter by
   letter on some screen readers and becomes a second spelling of the word for
   `vocabulary.guard.test.ts` to miss. Type "Playing with" and let the role set it in caps. (The
   rule that every score sheet says TOTAL is met by the label "Total" in the `label` role.)
 - Buttons, sheet titles and row titles are sentence case: "Start · 3 playing", "Which crew?".
+- **A name always shows as its owner typed it**: a person, team, crew, trip, competition or named
+  sheet, wherever it appears, the screen title included.
 
 ### A chosen state changes color, not weight
 Folder tabs, the bottom bar and segmented choices show the chosen one by color, the blank line or
@@ -202,7 +206,8 @@ pages move by half a pixel or one weight step. The mapping:
 |---|---|
 | Section labels in the system sans, 11.5 / 700, typed in caps ("PLAYING WITH", "WHAT ARE YOU PLAYING?", "TRIP NAME") | `label` |
 | Archivo caps at 11 and 11.5 ("Door", "Wi-fi", "Won", "Admin") | `label` |
-| Band titles at 24, 26 and 30 | `title` (24) |
+| Band titles in Archivo caps at 24, 26 and 30 | `title` (22 / 700, as typed) |
+| Team names on the cup header in Archivo caps at 16 ("Turkeys ›") | `rowTitle` (as typed) |
 | Row and card titles at 14.5, 15, 15.5, 16 and 16.5, weights 650 to 800 | `rowTitle` (16 / 700) |
 | Names in sheets and chips at 15 / 800 | `rowTitle` |
 | Descriptions at 12.5, 13 and 13.5 / 400 | `sub` (13) |
@@ -220,16 +225,22 @@ canvas generators read their recipes from one shared file instead of typing size
 
 ---
 
-## 7. Open for Zach
+## 7. Rulings and what is carried
 
-1. **Team names in caps on the cup header.** The cup drawing (`p-AltCup`) sets team names
-   ("Turkeys ›", "Manhattans ›") in Archivo caps at 16. The 16 Nov ruling keeps names at regular
-   width. This doc follows the ruling: team names would become `rowTitle`. Keep the ruling, or make
-   the cup header an exception?
-2. **Two weights in the system sans (400 / 700).** This drops the 800 the drawings use for names and
-   main buttons. It is visible on a phone: the buttons and names get a step lighter.
-3. **One reading size (15) and one secondary size (13).** This collapses the 12.5–14.5 range. Body
-   text gets a little bigger and descriptions a little smaller, so the gap between them is clearer.
-4. **Screen titles that are names.** A crew, trip or competition name set as the band `title` is in
-   caps. This doc treats the screen title as a headline whatever it names. If you'd rather a name
-   always reads as typed, `title` becomes the system sans for those screens.
+**Ruled 1 Dec 2026 (Zach):**
+1. **Team names keep the 16 Nov rule** for now: regular width, as typed (`rowTitle`). The cup
+   drawing's team names in Archivo caps come into line with the rest of the canvas.
+2. **Two weights in the system sans, 400 and 700.** Adopted after the before-and-after on the
+   specimen.
+3. **One reading size (15) and one secondary size (13).** Adopted with 2.
+4. **Screen titles show as typed, never in caps.** `title` moved from Archivo to the system sans
+   (22 / 700). That covers game names ("Scrabble") as well as names people chose. A blank sheet's
+   title is whatever its owner types, so a separate caps style for game names would split one
+   slot into two looks.
+
+**Carried to the competition design (open):** how a team name looks next to a person's name. The
+drawn cup has two teams because it is modeled on BBMI 2026. A competition has to handle more teams
+than that, and in a different layout, for example a points table. Zach likes team names looking
+different from a person's name, but whether that needs another face is unknown. A lighter
+option to test first is the team's color, already a solid chip or strip, with no change of face.
+Unconfirmed.
