@@ -120,6 +120,8 @@ Rest 0  Next····
   5 ± is −5, and 10 + 5 ± is 10 + −5. (Zach, 2 Dec, replacing a − key that only worked typed first.)
 - **+ adds a piece**, so a hand can be counted in parts (10 + 10 + 5), which people do at every card table.
   The line above the keypad shows the sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
+  Only the result is kept: once Next is pressed the cell is 25, and the pieces are gone. Fixing it means
+  typing the right total (Zach, 2 Dec).
 - **± appears only on a sheet that doesn't decide signs** (Count up, Count down). Every other
   pattern leaves its slot empty.
 - **Rest appears only where there's a rule to fill by** (above).
