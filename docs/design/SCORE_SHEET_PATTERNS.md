@@ -69,9 +69,9 @@ can run ten rounds or more, and every extra line is scrolling on a phone (Zach, 
 
 - **Whoever went out has their number in gold** (Won text): going out wins the round, and gold means won.
   Gold, not a second line, is the mark.
-- **What was counted gets a second line only where the number hides it:** under They collect the others
-  read 0, so "12 in hand" sits under the 0. Under The rest pay and Both the number already says it, and the
-  round stays one line. In a row with a note, every cell keeps the note line so the numbers line up.
+- **A round has a second line for every player or for none** (Zach, 2 Dec). Under They collect the others
+  read 0, so "12 in hand" sits under each 0 and "out" under whoever went out. Under The rest pay and Both
+  the number already says what was counted, so nobody gets a second line and the round stays one line.
 
 ### Entering and fixing a Went out round
 
@@ -79,8 +79,9 @@ A round, as the scorekeeper sees it:
 
 1. **Who went out?** is where the entry panel rests between rounds: Next on the last hand of a round lands
    here, with the new row empty.
-2. **Tapping who went out is the step; there is no button.** The panel turns into the keypad on the first
-   player in the table who didn't go out, and the one who did turns gold.
+2. **Tapping who went out is the step; there is no button.** Their cell shows a gold 0 at once, so the sheet
+   shows who was chosen before any hand is typed, and the panel turns into the keypad on the first player in
+   the table who didn't go out.
 3. **Next walks the row**, skipping whoever went out. Each cell shows its result as it is typed, and the gold
    total grows with each hand. Next on the last hand closes the round and goes back to step 1.
 
