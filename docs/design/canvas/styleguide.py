@@ -200,7 +200,24 @@ entry = (
       item('Rules: how a round settles', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', rules,
            'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else loses the points left in their own hand. Like rummy.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.”', 460))
 )
-f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 1560)
+# One round of Uno-style play, settled three ways. What people enter is the same in all three; only the cells differ.
+HANDS = [('Gina', 'out'), ('Lou', 14), ('Sam', 12), ('Dad', 8)]
+entered = (f'<div style="width: 280px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
+           f'{section_label("Round 2, as entered")}'
+           f'<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="{t("body")}">Who went out?</span><span style="{t("bodyStrong")}">Gina</span></div>'
+           + ''.join(f'<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="{t("body")}">Points in {n}’s hand</span><span style="{t("score")}">{v}</span></div>' for n, v in HANDS[1:]) +
+           f'<span style="{t("sub", Q)}">The same four answers whichever rule is set. Round 1, same way: Lou went out; Gina 12, Sam 9, Dad 9 in hand.</span></div>')
+def settled(rule, r1, r2, totals, leader):
+    tbl = score_table(P4, [(1, r1), (2, r2)], totals=totals, leader=leader, row_h=46)
+    return (f'<div style="width: 370px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="display: flex">{choice(rule, True)}</div><span style="{t("sub", Q)}; min-height: 36px">{GO_OUT_SAYS[rule]}</span>{tbl}</div>')
+three = ('<div style="display: flex; gap: 18px; align-items: flex-start">' + entered +
+  settled('They collect', [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')], [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')], [34, 30, 0, 0], 0) +
+  settled('The rest pay', [-12, (0, 'out'), -9, -9], [(0, 'out'), -14, -12, -8], [-12, -14, -21, -17], 0) +
+  settled('Both', [-12, (30, 'out'), -9, -9], [(34, 'out'), -14, -12, -8], [22, 16, -21, -17], 0) + '</div>')
+entry += row(item('Went out: one round, three ways', OPEN, 'Zach, 2 Dec: how do they all work?', three,
+  'Only the cells change. “In hand” shows only under They collect, where the cell reads 0 and would hide what was counted; under the other two the minus already says it. “Out” shows in every rule: it is the only mark of who went out. Highest total wins in all three here.', 1488))
+f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 2000)
 
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
