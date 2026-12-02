@@ -217,7 +217,29 @@ three = ('<div style="display: flex; gap: 18px; align-items: flex-start">' + ent
   settled('Both', [-12, (30, 'out'), -9, -9], [(34, 'out'), -14, -12, -8], [22, 16, -21, -17], 0) + '</div>')
 entry += row(item('Went out: one round, three ways', OPEN, 'Zach, 2 Dec: how do they all work?', three,
   'Only the cells change. “In hand” shows only under They collect, where the cell reads 0 and would hide what was counted; under the other two the minus already says it. “Out” shows in every rule: it is the only mark of who went out. Highest total wins in all three here.', 1488))
-f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 2000)
+# Entering and fixing a Went out round (They collect). Zach, 2 Dec: how do you get to Who went out, and what if a round is wrong?
+R1 = (1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')])
+R2 = [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
+fix_hand = phone_entry(
+    score_table(P4, [R1, (2, R2)], sel=(1, 2), totals=[34, 30, 0, 0], leader=0, row_h=46),
+    entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', f'<span style="{t("sub", Q)}">Now 12</span>'),
+    keypad(sign=False))
+fix_who = phone_entry(
+    score_table(P4, [R1, (2, R2)], sel=(1, 0), totals=[34, 30, 0, 0], leader=0, row_h=46),
+    entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
+    who_went_out(P4, chosen='Gina'))
+fix_then = phone_entry(
+    score_table(P4, [R1, (2, ['', (20, 'out'), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=46),
+    entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 2</span>', ''),
+    keypad(sign=False))
+entry += row(
+  item('Fix a hand', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_hand,
+       'Tap any cell in a played round and the keypad opens on what was typed there, not on the result: the points in Sam’s hand. Typing replaces it; Next puts it back and the round recomputes. Same as fixing a count-up cell.', 460),
+  item('Fix who went out', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_who,
+       'Tap the “out” cell and the round’s first question comes back, with the answer given. A new round starts the same way: once the last hand is in, Next brings up Who went out? for the next round, and that is where the panel rests between rounds.', 460),
+  item('Then the hand that’s missing', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_then,
+       'Choose Lou instead and the sheet asks for the one number it no longer has, the points in Gina’s hand. Lou’s 14 is dropped (he went out, so he has no hand). Sam’s and Dad’s stay.', 460))
+f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 2660)
 
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [

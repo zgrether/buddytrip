@@ -225,8 +225,9 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
+        noted = any(isinstance(v, tuple) for v in cells)   # one cell with a note: every cell keeps the note line, so the numbers line up
         for c, v in enumerate(cells):
-            val, note = (v if isinstance(v, tuple) else (v, None))
+            val, note = (v if isinstance(v, tuple) else (v, '\u00a0' if noted else None))
             on = sel == (r, c)
             look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px' if on else ''
             nt = f'<span style="{t("meta", m["quiet"])}">{note}</span>' if note else ''
