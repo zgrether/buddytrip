@@ -18,7 +18,7 @@ MODES = {   # PALETTE "Neutrals" (ruling 12): both modes keep a light page
                 ground='#E8EAEF', card='#FFFFFF', raised='#DDE1E8', line='#CDD2DB', quiet='#4B4D5C', pen_text=PEN),
 }
 FAINT = '#A5AAC0'           # TYPOGRAPHY: placeholders and disabled text only, never information
-FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # PALETTE "Float and chrome": sheets and dialogs (dark float #30354D belonged to the retired all-dark page)
+FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # RULED (Zach, 1 Dec): sheets and dialogs are Paper in both modes; the dark float #30354D is retired with the all-dark page
 TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
          ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
          ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
@@ -180,7 +180,7 @@ def bottom_bar(mode='dark', chosen='Home'):
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
-    """DRAWN (Which crew?, Players, Who's who): a bottom sheet on Paper: handle, sheetTitle, rows, one full button."""
+    """RULED (Zach, 1 Dec: Paper in both modes). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
     return (f'<div style="border-radius: 18px 18px 0 0; background: {FLOAT}; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px">'
             f'<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {FLOAT_LINE}; margin-bottom: 6px"></span>'
             f'<span style="{t("sheetTitle")}; margin-bottom: 4px">{title}</span>{body}'
@@ -204,3 +204,82 @@ def glyph(name, size=24):
     """RULED: the ten drawn game glyphs, from the repo's docs/design/glyphs. Never a stand-in icon for a game."""
     d = _re.search(r'd="([^"]+)"', open(GLYPHS_DIR + name + '.svg').read()).group(1)
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="{d}"/></svg>'
+
+# ---------------------------------------------------------------- score entry (SCORE_SHEET_PATTERNS.md) ----
+# The table is RULED (1 Dec). The keypad, its prompt line and the pattern panels are OPEN:
+# proposed 1 Dec on the Style guide's Score entry board, not ruled.
+I['delete'] = '<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>'
+
+def num(v):
+    """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger."""
+    return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
+
+def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
+    """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where a cell is a value,
+    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 left' or 'out'). sel: (row, col)
+    = the chosen cell, tinted like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
+    m = MODES[mode]; n = len(players)
+    grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
+    sc = sel[1] if sel else None
+    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
+    body = ''
+    for r, (label, cells) in enumerate(rows):
+        cs = ''
+        for c, v in enumerate(cells):
+            val, note = (v if isinstance(v, tuple) else (v, None))
+            on = sel == (r, c)
+            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px' if on else ''
+            nt = f'<span style="{t("meta", m["quiet"])}">{note}</span>' if note else ''
+            cs += f'<span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; {look}"><span style="{t("score")}">{num(val)}</span>{nt}</span>'
+        body += f'<div style="{grid}; height: {row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
+    tot = ''
+    if totals:
+        tc = ''.join((f'<span style="display: flex; align-items: center; justify-content: center; margin: 6px; border-radius: 8px; background: {INK}; {t("score", PAPER)}">{num(v)}</span>' if i == leader
+                      else f'<span style="display: flex; align-items: center; justify-content: center; {t("score")}">{num(v)}</span>') for i, v in enumerate(totals))
+        tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
+    return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
+            f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
+
+def entry_line(left, right=''):
+    """OPEN (proposed 1 Dec): the prompt line between the table and the entry panel. Left says who or what is being
+    asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
+    return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px">{left}{right}</div>'
+
+def sum_shown(parts, total):
+    """OPEN: '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""
+    q = MODES['dark']['quiet']
+    return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
+
+_KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
+def keypad(minus=True, plus=True, rest=None, mode='dark'):
+    """OPEN (proposed 1 Dec). 4 x 4, calculator order: digits left, operators right, 0 at the bottom, Next (the one
+    settling key, Pen) spanning two. − only where the sheet doesn't decide signs; Rest (with the number it will put
+    in) only where the game has a rule to fill by; an absent key leaves its slot empty."""
+    m = MODES[mode]
+    k = lambda inner: f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: #FFFFFF; color: {INK}">{inner}</span>'
+    d = lambda s: k(f'<span style="{t("score")}">{s}</span>')
+    empty = '<span></span>'
+    keys = [d(1), d(2), d(3), k(lu(I['delete'], 22)),
+            d(4), d(5), d(6), d('−') if minus else empty,
+            d(7), d(8), d(9), d('+') if plus else empty,
+            k(f'<span style="{t("chip")}">Rest</span><span style="{t("score")}">{num(rest)}</span>') if rest is not None else empty, d(0),
+            f'<span style="{_KEY}; grid-column: span 2; border: 0; background: {PEN}; {t("button", INK)}">Next</span>']
+    return f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">{"".join(keys)}</div>'
+
+def who_went_out(players, chosen=None):
+    """OPEN (proposed 1 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
+    return ('<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">'
+            + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
+
+# ---------------------------------------------------------------- people ---------------------------------
+def avatar(name, photo=None, size=28):
+    """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
+    default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does."""
+    if photo:
+        return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: center / cover url({photo})"></span>'
+    role = 'chip' if size < 36 else 'rowTitle'
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; display: inline-flex; align-items: center; justify-content: center; {t(role, PAPER)}">{name[:1].upper()}</span>'
+
+def person(name, photo=None, size=28):
+    """RULED: avatar + name (rowTitle), as typed."""
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
