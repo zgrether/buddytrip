@@ -51,15 +51,36 @@ under it, one sentence explaining the chosen option, which changes as you tap:
 | Choice | The sentence under it |
 |---|---|
 | **They collect** | Whoever goes out scores the points left in everyone else's hand. Like Uno. |
-| **The rest pay** | Everyone else loses the points left in their own hand. Like rummy. |
+| **The rest pay** | Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10. |
 | **Both** | Everyone else loses their points and whoever goes out gains them all. Like Rummikub. |
 
 (Zach, 2 Dec: most people never think about how a game settles a round, so a label alone is confusing.)
 
-What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0 or
-−14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
+**The rest pay counts up, and low wins.** The others' hands are added as positive points, and choosing
+The rest pay sets Who wins to Lowest total (it can be changed back). An earlier draft showed everyone
+going negative and called it rummy; nobody keeps score that way (Zach, 2 Dec). Minus signs stay allowed
+wherever a game writes them: ± on a count-up sheet, and Both, which Rummikub writes with minuses.
+
+What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0, 14
+or −14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
 sheet (a "sum the rest into this cell" on a plain sheet would count Lou's 14 twice: once as the winner's,
-once left in his own cell). The sheet shows both: the result in the cell, "14 in hand" beneath it.
+once left in his own cell). The cell shows the result. Two marks go with it:
+
+- **"14 in hand"** under the cell, only under They collect, where the cell reads 0 and would hide what
+  was counted. Under the other two the number already says it.
+- **Who went out** is always marked: the cell says **Out** in place of the number where going out scores
+  nothing (The rest pay), and "out" sits under the number where it scores. A note in one cell keeps the
+  note line in every cell of the row, so the numbers line up.
+
+### Entering and fixing a Went out round
+
+- **Who went out?** is where the entry panel rests between rounds. Once the last hand is in, Next brings
+  it up for the next round.
+- **A wrong number:** tap the cell. The keypad opens on what was typed there (the points in that hand),
+  not on the result. Typing replaces it, and the round recomputes.
+- **The wrong person went out:** tap their cell and Who went out? comes back with the answer given.
+  Choose someone else and the sheet asks for the one hand it no longer has; the new winner's hand count
+  is dropped, because they no longer have a hand.
 
 ### Rest: fill a cell from the others
 
@@ -111,6 +132,6 @@ Who wins stays as it is today: highest, lowest, first to N.
 ## Open (later)
 
 - Which games ship with which patterns, and whether people can build a custom one.
-- How Correct scores works on the computed patterns (edit the inputs, not the signed results).
+- How Correct scores works on the other computed patterns (Went out's is above: edit the inputs, not the results).
 - Where "shot the moon" is entered on a fixed-pool round.
 - Count by kind: its entry panel.
