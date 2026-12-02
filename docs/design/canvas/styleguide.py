@@ -166,33 +166,39 @@ count_up = phone_entry(
     entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)),
     keypad())
 went_who = phone_entry(
-    score_table(P4, [(1, [(0, '12 left'), (30, 'out'), (0, '9 left'), (0, '9 left')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=46),
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=46),
     entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
     who_went_out(P4))
 went_left = phone_entry(
-    score_table(P4, [(1, [(0, '12 left'), (30, 'out'), (0, '9 left'), (0, '9 left')]), (2, [(26, 'out'), (0, '14 left'), (0, '12 left'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=46),
-    entry_line(f'<span style="{t("sub", Q)}">Sam’s leftovers · round 2</span>', sum_shown([10, 2], 12)),
-    keypad(minus=False))
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out'), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=46),
+    entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', sum_shown([10, 2], 12)),
+    keypad(sign=False))
 rest = phone_entry(
     score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, ''])], sel=(1, 3), totals=[19, 17, 9, 4], leader=3),
     entry_line(f'<span style="{t("sub", Q)}">Dad · round 2</span>', f'<span style="{t("sub", Q)}">3 left of 26</span>'),
-    keypad(minus=False, rest=3))
+    keypad(sign=False, rest=3))
+GO_OUT_SAYS = {
+  'They collect': 'Whoever goes out scores the points left in everyone else’s hand. Like Uno.',
+  'The rest pay': 'Everyone else loses the points left in their own hand. Like rummy.',
+  'Both': 'Everyone else loses their points and whoever goes out gains them all. Like Rummikub.',
+}
 rules = (f'<div style="width: 390px; box-sizing: border-box; padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; border-radius: 14px; background: {M["dark"]["ground"]}; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
          f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("Who wins")}<div style="display: flex; gap: 8px">{choice("Highest total", True)}{choice("Lowest total")}</div></div>'
-         f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("When someone goes out")}<div style="display: flex; flex-wrap: wrap; gap: 8px">{choice("They collect", True)}{choice("The rest pay")}{choice("Both")}</div></div></div>')
+         f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("When someone goes out")}<div style="display: flex; flex-wrap: wrap; gap: 8px">{choice("They collect", True)}{choice("The rest pay")}{choice("Both")}</div>'
+         f'<span style="{t("sub", Q)}">{GO_OUT_SAYS["They collect"]}</span></div></div>')
 entry = (
   row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)), ''),
            'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip and its name is underlined. TOTAL in the label role; the leader in an Ink pill.', 460),
       item('Count up: the keypad', OPEN, 'SCORE_SHEET_PATTERNS.md · The keypad', count_up,
-           '− and + work like a calculator: a − first makes it negative (Sam’s −5, in Ink, never red); 10 + 10 + 5 adds up a hand, and the prompt line shows the sum. Next is the one settling key.', 460),
+           '± flips the number being typed between positive and negative (5 ± is Sam’s −5, in Ink, never red). + adds a piece: 10 + 10 + 5 counts a hand, and the prompt line shows the sum. Next is the one settling key.', 460),
       item('Rest, on a fixed pool', OPEN, 'SCORE_SHEET_PATTERNS.md · Rest', rest,
-           'Hearts: the pool decides the signs, so no −. Rest shows what it will put in (26 − 23 = 3) and only appears where the game has a rule to fill by. Lowest total leads.', 460)) +
+           'Hearts: the pool decides the signs, so no ±. Rest shows what it will put in (26 − 23 = 3) and only appears where the game has a rule to fill by. Lowest total leads.', 460)) +
   row(item('Went out: who went out', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
-           'The first step, in place of the keypad: a choice row per player. Each cell shows the result, with the leftover (or “out”) under it.', 460),
-      item('Went out: the leftovers', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
-           'Then the keypad, once for each other player. No − (the rule decides the signs). Here They collect: the cell shows the result as it is typed, and Gina’s grows with each one.', 460),
+           'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result, with the points left in that hand (or “out”) under it.', 460),
+      item('Went out: points left in hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
+           'Then each other player counts the cards still in their hand by the game’s values (in Uno a 7 is 7, a Skip 20, a Wild 50) and enters the total. No ± (the rule decides the signs). Under They collect the cell shows 0, and Gina’s grows with each hand.', 460),
       item('Rules: how a round settles', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', rules,
-           'On the score sheet’s Rules tab, under Who wins. They collect (Uno, dominoes) · The rest pay (rummy) · Both, so the round adds to zero (Rummikub).', 460))
+           'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else loses the points left in their own hand. Like rummy.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.”', 460))
 )
 f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 1560)
 

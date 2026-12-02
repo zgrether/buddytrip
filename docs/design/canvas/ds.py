@@ -216,7 +216,7 @@ def num(v):
 
 def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where a cell is a value,
-    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 left' or 'out'). sel: (row, col)
+    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 in hand' or 'out'). sel: (row, col)
     = the chosen cell, tinted like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
@@ -251,16 +251,18 @@ def sum_shown(parts, total):
     return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
 
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
-def keypad(minus=True, plus=True, rest=None, mode='dark'):
-    """OPEN (proposed 1 Dec). 4 x 4, calculator order: digits left, operators right, 0 at the bottom, Next (the one
-    settling key, Pen) spanning two. − only where the sheet doesn't decide signs; Rest (with the number it will put
-    in) only where the game has a rule to fill by; an absent key leaves its slot empty."""
+def keypad(sign=True, plus=True, rest=None, mode='dark'):
+    """OPEN (proposed 1 Dec, ± from Zach 2 Dec). 4 x 4, calculator order: digits left, keys that change the number on
+    the right, 0 at the bottom, Next (the one settling key, Pen) spanning two. ± flips the number being typed between
+    positive and negative (5 ± is −5; 10 + 5 ± is 10 + −5). It shows only where the sheet doesn't decide signs. + adds
+    a piece, to count a hand in parts. Rest (with the number it will put in) only where the game has a rule to fill by.
+    An absent key leaves its slot empty."""
     m = MODES[mode]
     k = lambda inner: f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: #FFFFFF; color: {INK}">{inner}</span>'
     d = lambda s: k(f'<span style="{t("score")}">{s}</span>')
     empty = '<span></span>'
     keys = [d(1), d(2), d(3), k(lu(I['delete'], 22)),
-            d(4), d(5), d(6), d('−') if minus else empty,
+            d(4), d(5), d(6), d('±') if sign else empty,
             d(7), d(8), d(9), d('+') if plus else empty,
             k(f'<span style="{t("chip")}">Rest</span><span style="{t("score")}">{num(rest)}</span>') if rest is not None else empty, d(0),
             f'<span style="{_KEY}; grid-column: span 2; border: 0; background: {PEN}; {t("button", INK)}">Next</span>']
