@@ -221,14 +221,17 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     They collect a 0 with '12 in hand' beneath it, and then (value, 'out', True) for whoever went out, gold with "out"
     beneath. A round has the second line for every player or for none (Zach, 2 Dec): They collect has it, The rest
     pay and Both don't.
-    Numbers are tabular and right-aligned in a 40px box centered in the column, so ones sit over ones and
+    On a sheet of numbers only (Zach, 2 Dec), numbers are tabular and right-aligned in a 40px box centered in the
+    column; on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec). sel: (row, col) = the chosen cell, tinted
     like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
     tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
     edge = lambda inset: 'display: flex; flex-direction: column; justify-content: center; align-items: center'
-    box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: flex-end; white-space: nowrap; {style}; {tnum}">{inner}</span>'   # one right edge per column
+    lined = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for _, cells in rows for v in cells)
+    # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
+    box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
     head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
     body = ''
