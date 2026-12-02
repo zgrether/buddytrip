@@ -218,8 +218,9 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
     a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
     (OPEN, proposed 2 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
-    They collect a 0 with '12 in hand' beneath it. Only a row with a note gets the second line (Zach, 2 Dec: worth it
-    for what was counted, not just to say Out); every cell in that row keeps it, so the numbers line up.
+    They collect a 0 with '12 in hand' beneath it, and then (value, 'out', True) for whoever went out, gold with "out"
+    beneath. A round has the second line for every player or for none (Zach, 2 Dec): They collect has it, The rest
+    pay and Both don't.
     Numbers are tabular and right-aligned in a 40px box centered in the column, so ones sit over ones and
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec). sel: (row, col) = the chosen cell, tinted
     like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
@@ -233,13 +234,15 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
-        noted = any(isinstance(v, tuple) and v[1] != 'out' for v in cells)
+        noted = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for v in cells)
         for c, v in enumerate(cells):
-            val, mark = (v if isinstance(v, tuple) else (v, None))
-            note = mark if mark not in (None, 'out') else ('\u00a0' if noted else None)
+            val, mark = (v[:2] if isinstance(v, tuple) else (v, None))
+            gold = isinstance(v, tuple) and (mark == 'out' or len(v) == 3)
+            note = (mark if (mark != 'out' or len(v) == 3) else None) if isinstance(v, tuple) else None
+            note = note or ('\u00a0' if noted else None)
             on = sel == (r, c)
             look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px; {edge(2)}' if on else edge(0)
-            color = WON['text_light'] if mark == 'out' else INK
+            color = WON['text_light'] if gold else INK
             nt = f'<span style="{t("meta", m["quiet"])}; white-space: nowrap">{note}</span>' if note else ''
             cs += f'<span style="{look}">{box(num(val), t("score", color))}{nt}</span>'
         body += f'<div style="{grid}; height: {max(row_h, 50) if noted else row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'

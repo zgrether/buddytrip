@@ -166,11 +166,11 @@ count_up = phone_entry(
     entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)),
     keypad())
 went_who = phone_entry(
-    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=40),
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=40),
     entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
     who_went_out(P4))
 went_left = phone_entry(
-    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out'), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out', True), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
     entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', sum_shown([10, 2], 12)),
     keypad(sign=False))
 rest = phone_entry(
@@ -212,14 +212,14 @@ def settled(rule, r1, r2, totals, leader):
     return (f'<div style="width: 370px; display: flex; flex-direction: column; gap: 10px">'
             f'<div style="display: flex">{choice(rule, True)}</div><span style="{t("sub", Q)}; min-height: 36px">{GO_OUT_SAYS[rule]}</span>{tbl}</div>')
 three = ('<div style="display: flex; gap: 18px; align-items: flex-start">' + entered +
-  settled('They collect', [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')], [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')], [34, 30, 0, 0], 0) +
+  settled('They collect', [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')], [(34, 'out', True), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')], [34, 30, 0, 0], 0) +
   settled('The rest pay', [12, (0, 'out'), 9, 9], [(0, 'out'), 14, 12, 8], [12, 14, 21, 17], 0) +
   settled('Both', [-12, (30, 'out'), -9, -9], [(34, 'out'), -14, -12, -8], [22, 16, -21, -17], 0) + '</div>')
 entry += row(item('Went out: one round, three ways', OPEN, 'Zach, 2 Dec: how do they all work?', three,
-  'Only the cells change. Whoever went out has their number in gold: going out wins the round, and gold means won. Under They collect the others read 0, so what they counted sits under it; under the other two the number already says it, and the round stays one line. No minus signs unless the game writes them (Both, like Rummikub). Highest total wins under They collect and Both; lowest under The rest pay. Numbers are right-aligned, ones over ones, with a minus left of its digits.', 1488))
+  'Only the cells change. Whoever went out has their number in gold: going out wins the round, and gold means won. A round has a second line for everyone or for no one: under They collect the others read 0, so what they counted sits under it and the one who went out reads “out”; under the other two the number already says it, and the round stays one line. No minus signs unless the game writes them (Both, like Rummikub). Highest total wins under They collect and Both; lowest under The rest pay. Numbers are right-aligned, ones over ones, with a minus left of its digits.', 1488))
 # Entering and fixing a Went out round (They collect). Zach, 2 Dec: how do you get to Who went out, and what if a round is wrong?
-R1 = (1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')])
-R2 = [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
+R1 = (1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')])
+R2 = [(34, 'out', True), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
 # A round from start to finish, as the scorekeeper (They collect). Zach, 2 Dec: is there a missing step?
 S12 = [R1, (2, R2)]
 step1 = phone_entry(
@@ -227,18 +227,18 @@ step1 = phone_entry(
     entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 3</span>'),
     who_went_out(P4))
 step2 = phone_entry(
-    score_table(P4, S12 + [(3, [(0, '12 in hand'), '', (12, 'out'), ''])], sel=(2, 0), totals=[34, 30, 12, 0], leader=0),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 3</span>', sum_shown([10, 2], 12)),
+    score_table(P4, S12 + [(3, ['', '', (0, 'out', True), ''])], sel=(2, 0), totals=[34, 30, 0, 0], leader=0),
+    entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 3</span>', ''),
     keypad(sign=False))
 step3 = phone_entry(
-    score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out'), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
+    score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out', True), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
     entry_line(f'<span style="{t("sub", Q)}">Points in Dad’s hand · round 3</span>', f'<span style="{t("score")}">16</span>'),
     keypad(sign=False))
 entry += row(
   item('1 · A new round', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step1,
        'Next on the last hand of round 2 lands here: row 3 is empty and the panel asks Who went out? Tap Sam.', 460),
   item('2 · Straight to the first hand', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step2,
-       'Tapping Sam is the step: there is no button. The panel turns into the keypad on the first player in the table who isn’t Sam (Gina), and Sam’s cell turns gold. Gina’s cell shows the result, 0, with what she counted under it; Sam’s gold total grows as each hand goes in.', 460),
+       'Tapping Sam is the step: there is no button. Sam’s cell shows a gold 0 with “out” under it at once, so the sheet shows who was chosen before any hand is typed. The panel turns into the keypad on the first player in the table who isn’t Sam (Gina). As each hand goes in, that cell reads 0 over “12 in hand” and Sam’s gold number grows.', 460),
   item('3 · Next, through everyone else', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step3,
        'Next moves along the row, skipping Sam: Gina, Lou, then Dad. On Dad, Next closes the round and the panel is back at step 1 for round 4. Every hand counted stays on the sheet, under its 0.', 460))
 fix_hand = phone_entry(
@@ -250,7 +250,7 @@ fix_who = phone_entry(
     entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
     who_went_out(P4, chosen='Gina'))
 fix_then = phone_entry(
-    score_table(P4, [R1, (2, ['', (20, 'out'), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
+    score_table(P4, [R1, (2, ['', (20, 'out', True), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
     entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 2</span>', ''),
     keypad(sign=False))
 entry += row(
