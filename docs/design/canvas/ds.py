@@ -215,30 +215,32 @@ def num(v):
     return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
 
 def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
-    """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where a cell is a value,
-    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 in hand' or 'out'), or a word in
-    place of a number ('Out', where going out scores nothing; label role). sel: (row, col)
-    = the chosen cell, tinted like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
+    """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
+    a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
+    (OPEN, proposed 2 Dec: going out wins the round; one line per round, no note under the number).
+    Numbers are tabular and right-aligned on one edge a little right of the column's middle, so ones sit over ones and
+    tens over tens, with a minus to the left of its digits (Zach, 2 Dec). sel: (row, col) = the chosen cell, tinted
+    like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
+    tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
+    edge = lambda inset: f'display: flex; align-items: center; justify-content: flex-end; padding-right: calc(50% - {14 + inset}px)'
     sc = sel[1] if sel else None
     head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
-        noted = any(isinstance(v, tuple) for v in cells)   # one cell with a note: every cell keeps the note line, so the numbers line up
         for c, v in enumerate(cells):
-            val, note = (v if isinstance(v, tuple) else (v, '\u00a0' if noted else None))
+            val, mark = (v if isinstance(v, tuple) else (v, None))
             on = sel == (r, c)
-            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px' if on else ''
-            nt = f'<span style="{t("meta", m["quiet"])}">{note}</span>' if note else ''
-            shown = f'<span style="{t("label")}">{val}</span>' if isinstance(val, str) and val.isalpha() else f'<span style="{t("score")}">{num(val)}</span>'
-            cs += f'<span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; {look}">{shown}{nt}</span>'
+            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px; {edge(2)}' if on else edge(0)
+            color = WON['text_light'] if mark == 'out' else INK
+            cs += f'<span style="{look}"><span style="{t("score", color)}; {tnum}">{num(val)}</span></span>'
         body += f'<div style="{grid}; height: {row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
     tot = ''
     if totals:
-        tc = ''.join((f'<span style="display: flex; align-items: center; justify-content: center; margin: 6px; border-radius: 8px; background: {INK}; {t("score", PAPER)}">{num(v)}</span>' if i == leader
-                      else f'<span style="display: flex; align-items: center; justify-content: center; {t("score")}">{num(v)}</span>') for i, v in enumerate(totals))
+        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}; {t("score", PAPER)}; {tnum}">{num(v)}</span>' if i == leader
+                      else f'<span style="{edge(0)}; {t("score")}; {tnum}">{num(v)}</span>') for i, v in enumerate(totals))
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
     return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
             f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
