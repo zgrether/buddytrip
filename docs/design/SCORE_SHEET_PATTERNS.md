@@ -64,16 +64,28 @@ wherever a game writes them: ± on a count-up sheet, and Both, which Rummikub wr
 What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0, 14
 or −14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
 sheet (a "sum the rest into this cell" on a plain sheet would count Lou's 14 twice: once as the winner's,
-once left in his own cell). The cell shows the result, on one line: nothing goes under it, because a game
-can run ten rounds or more and every extra line is scrolling on a phone (Zach, 2 Dec).
+once left in his own cell). The cell shows the result, and a round stays one line wherever it can: a game
+can run ten rounds or more, and every extra line is scrolling on a phone (Zach, 2 Dec).
 
 - **Whoever went out has their number in gold** (Won text): going out wins the round, and gold means won.
-- **What was counted** (Lou's 14 in hand) shows when the cell is tapped, not in the table.
+  Gold, not a second line, is the mark.
+- **What was counted gets a second line only where the number hides it:** under They collect the others
+  read 0, so "12 in hand" sits under the 0. Under The rest pay and Both the number already says it, and the
+  round stays one line. In a row with a note, every cell keeps the note line so the numbers line up.
 
 ### Entering and fixing a Went out round
 
-- **Who went out?** is where the entry panel rests between rounds. Once the last hand is in, Next brings
-  it up for the next round.
+A round, as the scorekeeper sees it:
+
+1. **Who went out?** is where the entry panel rests between rounds: Next on the last hand of a round lands
+   here, with the new row empty.
+2. **Tapping who went out is the step; there is no button.** The panel turns into the keypad on the first
+   player in the table who didn't go out, and the one who did turns gold.
+3. **Next walks the row**, skipping whoever went out. Each cell shows its result as it is typed, and the gold
+   total grows with each hand. Next on the last hand closes the round and goes back to step 1.
+
+Not designed yet: a round where **nobody** goes out (a blocked game in dominoes, where the lowest hand wins).
+
 - **A wrong number:** tap the cell. The keypad opens on what was typed there (the points in that hand),
   not on the result. Typing replaces it, and the round recomputes.
 - **The wrong person went out:** tap the gold cell and Who went out? comes back with the answer given.
