@@ -129,8 +129,9 @@ Rest 0  Next····
 
 ## Numbers in the table
 
-Scores are tabular figures, right-aligned on one edge in each column, so ones sit over ones and tens over
-tens, and a minus sign sits to the left of its digits (Zach, 2 Dec). Every round is one line.
+On a sheet of numbers only, scores are tabular figures, right-aligned on one edge in each column, so ones
+sit over ones and tens over tens, and a minus sign sits to the left of its digits (Zach, 2 Dec). A sheet with
+second lines (They collect) centers its numbers like the notes under them: doing both ruins the effect.
 
 ## How it shows up in the design we have
 
