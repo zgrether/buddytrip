@@ -64,13 +64,11 @@ wherever a game writes them: ± on a count-up sheet, and Both, which Rummikub wr
 What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0, 14
 or −14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
 sheet (a "sum the rest into this cell" on a plain sheet would count Lou's 14 twice: once as the winner's,
-once left in his own cell). The cell shows the result. Two marks go with it:
+once left in his own cell). The cell shows the result, on one line: nothing goes under it, because a game
+can run ten rounds or more and every extra line is scrolling on a phone (Zach, 2 Dec).
 
-- **"14 in hand"** under the cell, only under They collect, where the cell reads 0 and would hide what
-  was counted. Under the other two the number already says it.
-- **Who went out** is always marked: the cell says **Out** in place of the number where going out scores
-  nothing (The rest pay), and "out" sits under the number where it scores. A note in one cell keeps the
-  note line in every cell of the row, so the numbers line up.
+- **Whoever went out has their number in gold** (Won text): going out wins the round, and gold means won.
+- **What was counted** (Lou's 14 in hand) shows when the cell is tapped, not in the table.
 
 ### Entering and fixing a Went out round
 
@@ -78,7 +76,7 @@ once left in his own cell). The cell shows the result. Two marks go with it:
   it up for the next round.
 - **A wrong number:** tap the cell. The keypad opens on what was typed there (the points in that hand),
   not on the result. Typing replaces it, and the round recomputes.
-- **The wrong person went out:** tap their cell and Who went out? comes back with the answer given.
+- **The wrong person went out:** tap the gold cell and Who went out? comes back with the answer given.
   Choose someone else and the sheet asks for the one hand it no longer has; the new winner's hand count
   is dropped, because they no longer have a hand.
 
@@ -115,6 +113,11 @@ Rest 0  Next····
 - **Next** enters the number and moves on. It's the keypad's one settling key.
 - A negative number is shown with a minus sign, in Ink like any other score. It is not red: red means
   Danger, and a negative round is not an error.
+
+## Numbers in the table
+
+Scores are tabular figures, right-aligned on one edge in each column, so ones sit over ones and tens over
+tens, and a minus sign sits to the left of its digits (Zach, 2 Dec). Every round is one line.
 
 ## How it shows up in the design we have
 
