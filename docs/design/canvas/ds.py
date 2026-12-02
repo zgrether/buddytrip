@@ -216,7 +216,8 @@ def num(v):
 
 def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where a cell is a value,
-    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 in hand' or 'out'). sel: (row, col)
+    '' or (value, note) for a computed pattern (the note sits under it, e.g. '14 in hand' or 'out'), or a word in
+    place of a number ('Out', where going out scores nothing; label role). sel: (row, col)
     = the chosen cell, tinted like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
@@ -231,7 +232,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
             on = sel == (r, c)
             look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px' if on else ''
             nt = f'<span style="{t("meta", m["quiet"])}">{note}</span>' if note else ''
-            cs += f'<span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; {look}"><span style="{t("score")}">{num(val)}</span>{nt}</span>'
+            shown = f'<span style="{t("label")}">{val}</span>' if isinstance(val, str) and val.isalpha() else f'<span style="{t("score")}">{num(val)}</span>'
+            cs += f'<span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; {look}">{shown}{nt}</span>'
         body += f'<div style="{grid}; height: {row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
     tot = ''
     if totals:

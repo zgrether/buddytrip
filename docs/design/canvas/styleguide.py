@@ -179,7 +179,7 @@ rest = phone_entry(
     keypad(sign=False, rest=3))
 GO_OUT_SAYS = {
   'They collect': 'Whoever goes out scores the points left in everyone else’s hand. Like Uno.',
-  'The rest pay': 'Everyone else loses the points left in their own hand. Like rummy.',
+  'The rest pay': 'Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.',
   'Both': 'Everyone else loses their points and whoever goes out gains them all. Like Rummikub.',
 }
 rules = (f'<div style="width: 390px; box-sizing: border-box; padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; border-radius: 14px; background: {M["dark"]["ground"]}; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
@@ -198,7 +198,7 @@ entry = (
       item('Went out: points left in hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
            'Then each other player counts the cards still in their hand by the game’s values (in Uno a 7 is 7, a Skip 20, a Wild 50) and enters the total. No ± (the rule decides the signs). Under They collect the cell shows 0, and Gina’s grows with each hand.', 460),
       item('Rules: how a round settles', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', rules,
-           'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else loses the points left in their own hand. Like rummy.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.”', 460))
+           'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.” Choosing The rest pay sets Who wins to Lowest total; it can be changed back.', 460))
 )
 # One round of Uno-style play, settled three ways. What people enter is the same in all three; only the cells differ.
 HANDS = [('Gina', 'out'), ('Lou', 14), ('Sam', 12), ('Dad', 8)]
@@ -213,10 +213,10 @@ def settled(rule, r1, r2, totals, leader):
             f'<div style="display: flex">{choice(rule, True)}</div><span style="{t("sub", Q)}; min-height: 36px">{GO_OUT_SAYS[rule]}</span>{tbl}</div>')
 three = ('<div style="display: flex; gap: 18px; align-items: flex-start">' + entered +
   settled('They collect', [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')], [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')], [34, 30, 0, 0], 0) +
-  settled('The rest pay', [-12, (0, 'out'), -9, -9], [(0, 'out'), -14, -12, -8], [-12, -14, -21, -17], 0) +
+  settled('The rest pay', [12, 'Out', 9, 9], ['Out', 14, 12, 8], [12, 14, 21, 17], 0) +
   settled('Both', [-12, (30, 'out'), -9, -9], [(34, 'out'), -14, -12, -8], [22, 16, -21, -17], 0) + '</div>')
 entry += row(item('Went out: one round, three ways', OPEN, 'Zach, 2 Dec: how do they all work?', three,
-  'Only the cells change. “In hand” shows only under They collect, where the cell reads 0 and would hide what was counted; under the other two the minus already says it. “Out” shows in every rule: it is the only mark of who went out. Highest total wins in all three here.', 1488))
+  'Only the cells change. “In hand” shows only under They collect, where the cell reads 0 and would hide what was counted; under the other two the number already says it. Whoever went out is always marked: “Out” in place of the number where going out scores nothing (The rest pay), “out” under it where it scores. No minus signs unless the game writes them (Both, like Rummikub). Highest total wins under They collect and Both; lowest under The rest pay.', 1488))
 # Entering and fixing a Went out round (They collect). Zach, 2 Dec: how do you get to Who went out, and what if a round is wrong?
 R1 = (1, [(0, '12 in hand'), (30, 'out'), (0, '9 in hand'), (0, '9 in hand')])
 R2 = [(34, 'out'), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
