@@ -2,7 +2,8 @@
 
 *Captured 2026-11-11. Zach: "the scoresheet needs to be abstractable." Revised 2026-12-01 (the keypad
 round): the sign rule reworded, the ways Went out settles a round, Rest, four more patterns, and the
-keypad's keys. Not built; the keypad, Went out and Rest are drawn as proposals on the brand kit's
+keypad's keys. Revised 2 Dec after Zach's look: a ± key in place of −, "points left in hand" in place of
+"leftovers", and a sentence under the go-out choice. Not built; the keypad, Went out and Rest are drawn as proposals on the brand kit's
 Style guide page.*
 
 ## The requirement
@@ -12,7 +13,7 @@ round in different ways, the same way golf already has different cards by format
 a count-up with a TOTAL; other games need their own way to enter a round.
 
 **Nobody has to work out a sign the game already decides.** Where the sheet knows the game, it asks
-in the game's own terms and works out the signs, and its keypad has no − key. A blank count-up sheet
+in the game's own terms and works out the signs, and its keypad has no ± key. A blank count-up sheet
 doesn't know the game, and plenty of games go negative in a round (Canasta, card-game Golf, Scrabble's
 leftover tiles), so the count-up keypad has one. *(This replaces the 11 Nov wording, "nobody should
 have to type a negative number", which was right for every pattern but the blank sheet.)*
@@ -28,7 +29,7 @@ the same schema with **round** units that append as you play, plus a few round e
 | Entry pattern | How a round is entered | Round math | Examples |
 |---|---|---|---|
 | **Count up** (default) | Each player's points for the round | Add to each total | Scrabble, Five dice rounds, Rook (each for themselves) |
-| **Went out** | Who went out? Then each other player's leftover points | One of three, set on Rules (below) | Uno, dominoes, rummy, Rummikub |
+| **Went out** | Who went out? Then the points left in each other player's hand | One of three, set on Rules (below) | Uno, dominoes, rummy, Rummikub |
 | **Bid and make** | Each side's bid, then what they made | Made it: + points; missed: − the bid | Rook partners, Spades, Oh Hell |
 | **Split a fixed pool** | Points for each player; must add to the pool | Checked against the pool; the last player can be filled with Rest; "shot the moon" flips it | Hearts (26) |
 | **Fill a box** | Pick a box and a value | Box rules, bonuses | Yahtzee / Five dice card |
@@ -42,17 +43,23 @@ Finish order reuses what the engine already stores for non-golf placements.
 
 ### Went out: three ways to settle the round
 
-The Rules tab says which, as a choice: **They collect · The rest pay · Both**.
+Someone goes out by playing their last card. Everyone else then counts the cards still in their hand by
+the game's values (in Uno a number card is its number, a Skip 20, a Wild 50) and enters that total: the
+**points left in their hand**. The Rules tab says what happens to them, as a choice with a short label and,
+under it, one sentence explaining the chosen option, which changes as you tap:
 
-- **They collect:** the one who went out scores the sum of everyone's leftovers; the others score 0. Uno, dominoes.
-- **The rest pay:** each other player loses their own leftovers; the one who went out scores 0. Rummy.
-- **Both:** the others lose their leftovers and the one who went out gains the sum, so the round adds to zero. Rummikub.
+| Choice | The sentence under it |
+|---|---|
+| **They collect** | Whoever goes out scores the points left in everyone else's hand. Like Uno. |
+| **The rest pay** | Everyone else loses the points left in their own hand. Like rummy. |
+| **Both** | Everyone else loses their points and whoever goes out gains them all. Like Rummikub. |
 
-What you type is never the score: Lou's 18 leftover points are an input, and his round's result is
-0 or −18 depending on the rule. That is why Went out is its own pattern rather than a gesture on the
-count-up sheet (a "sum the rest into this cell" on a plain sheet would count Lou's 18 twice: once as
-the winner's, once left in his own cell). The sheet shows both: the result in the cell, the leftover
-beneath it.
+(Zach, 2 Dec: most people never think about how a game settles a round, so a label alone is confusing.)
+
+What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0 or
+−14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
+sheet (a "sum the rest into this cell" on a plain sheet would count Lou's 14 twice: once as the winner's,
+once left in his own cell). The sheet shows both: the result in the cell, "14 in hand" beneath it.
 
 ### Rest: fill a cell from the others
 
@@ -72,15 +79,16 @@ One keypad, with keys that appear by pattern:
 
 ```
 1   2   3   ⌫
-4   5   6   −
+4   5   6   ±
 7   8   9   +
 Rest 0  Next····
 ```
 
-- **− and + work like a calculator.** A − at the start makes the number negative; 10 + 10 + 5 adds up
-  a hand counted in pieces, which people do at every card table. The line above the keypad shows the
-  sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
-- **− appears only on a sheet that doesn't decide signs** (Count up, Count down). Every other
+- **± flips the number being typed** between positive and negative, the way a calculator's ± key does:
+  5 ± is −5, and 10 + 5 ± is 10 + −5. (Zach, 2 Dec, replacing a − key that only worked typed first.)
+- **+ adds a piece**, so a hand can be counted in parts (10 + 10 + 5), which people do at every card table.
+  The line above the keypad shows the sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
+- **± appears only on a sheet that doesn't decide signs** (Count up, Count down). Every other
   pattern leaves its slot empty.
 - **Rest appears only where there's a rule to fill by** (above).
 - **Next** enters the number and moves on. It's the keypad's one settling key.
@@ -93,7 +101,7 @@ Rest 0  Next····
   (layout + entry pattern + who wins), and its preview is drawn in that variant's shape.
 - **The score sheet** is one shell: header, rows, TOTAL, and an entry panel at the bottom: a prompt
   line, then whatever the pattern asks with. Count up uses the keypad; Went out asks "Who went out?"
-  with a chip per player, then the keypad for each other player's leftovers; Bid and make asks bid,
+  with a chip per player, then the keypad for the points left in each other player's hand; Bid and make asks bid,
   then made.
 - **A finished game** needs nothing new: the sheet slot shows the same grid, read-only.
 
