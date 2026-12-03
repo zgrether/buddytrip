@@ -214,7 +214,7 @@ def num(v):
     """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger."""
     return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
 
-def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
+def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40, scroll=None):
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
     a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
     (RULED 3 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
@@ -223,7 +223,9 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     pay and Both don't.
     On a sheet of numbers only (Zach, 2 Dec), numbers are tabular and right-aligned in a 40px box centered in the
     column; on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
-    tens over tens, with a minus to the left of its digits (Zach, 2 Dec). sel: (row, col) = the chosen cell, tinted
+    tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
+    scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
+    keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
     like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
@@ -254,6 +256,10 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i == leader
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
+    if scroll:
+        vis, off = scroll
+        fade = f'<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(#FFFFFF, rgba(255,255,255,0))"></span>'
+        body = f'<div style="position: relative; height: {vis}px; overflow: hidden"><div style="margin-top: -{off}px">{body}</div>{fade}</div>'
     return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
             f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
 
