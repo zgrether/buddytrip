@@ -260,7 +260,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
 def entry_line(left, right=''):
     """OPEN (proposed 1 Dec): the prompt line between the table and the entry panel. Left says who or what is being
     asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
-    return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px">{left}{right}</div>'
+    return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; box-sizing: border-box">{left}{right}</div>'
 
 def ask(unit, who, question=None):
     """OPEN (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
@@ -275,6 +275,7 @@ def sum_shown(parts, total):
     q = MODES['dark']['quiet']
     return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
 
+KEYPAD_W = 366   # the keypad's width on a 390px phone; it never stretches wider (Zach, 3 Dec)
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
 def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     """OPEN (layout from Zach, 3 Dec, after Android's number pad). Five columns: three digit columns of one width,
@@ -296,6 +297,12 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     Bottom right, on every keypad golf included: ?, which opens this game's scoring rules and how to use the keypad
     (Zach, 3 Dec; the sheet it opens is not drawn yet).
+    ⌫ removes the last key pressed, one at a time ("10 + 15" → "10 + 1" → "10 +" → "10"); on a cell holding a score
+    with nothing typed yet, it clears the score in one press. A sign with no number after it is ignored by = and Next,
+    so "10 +" enters 10 (Zach, 3 Dec).
+    Size: keys 48px tall, 6px apart, so the panel is about 274px with its prompt line, shorter than today's golf
+    keypad (54px keys, about 301px). The keypad and its prompt line keep their phone width, 366px, centered, at every
+    screen size: on desktop they do not stretch to the container (Zach, 3 Dec).
     Nothing on the keypad is ever disabled."""
     m = MODES[mode]
     k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
@@ -319,7 +326,7 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
     keys = ''.join(left[n] + ''.join(r) + right[n] for n, r in enumerate(rows))
-    return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px">{keys}</div>'
+    return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto">{keys}</div>'
 
 def who_went_out(players, chosen=None):
     """OPEN (proposed 1 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
