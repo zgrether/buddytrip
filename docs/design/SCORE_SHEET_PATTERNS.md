@@ -126,7 +126,7 @@ Golf                          Everything else
 +1    1   2   3               +1    1   2   3    +
 −1    4   5   6               −1    4   5   6    −
       7   8   9               Rest  7   8   9    =
-      ⌫  10+ Next   ?               ⌫   0  Next   ?
+      ⌫  10+ Next                   ⌫   0  Next
 ```
 
 **Above the keys, the prompt line names the round or hole first, then who** (Zach, 3 Dec): "Round 2: Gina",
@@ -135,8 +135,9 @@ else: no "3 left of 26", since the Rest key shows that number. Where the number 
 name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's left in your hand?"
 (Zach, 3 Dec).
 
-- **? sits bottom right on every keypad, golf included.** It opens this game's scoring rules and how to use
-  the keypad (Zach, 3 Dec). The sheet it opens isn't designed yet.
+- **No help key.** The score sheet's Rules tab holds the game's scoring, and every key says what it does on
+  its face. A ? key was drawn and dropped (Zach, 3 Dec); if people turn out to miss the arithmetic, a short
+  "Using the keypad" section on the Rules tab is the place, not a key.
 
 - **The digits are golf's:** 1–9, then ⌫ · 10+ (golf) or 0 · Next, with Next under the 9. Next is Pen with
   Ink text, the settling key.
