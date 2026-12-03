@@ -295,8 +295,8 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
       two lines of the chip role, centered like the other keys (Zach, 3 Dec).
       Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
-    Bottom right, on every keypad golf included: ?, which opens this game's scoring rules and how to use the keypad
-    (Zach, 3 Dec; the sheet it opens is not drawn yet).
+    No help key: the score sheet's Rules tab holds the game's scoring, and every key says what it does on its face
+    (a ? key was drawn and dropped, Zach, 3 Dec).
     ⌫ removes the last key pressed, one at a time ("10 + 15" → "10 + 1" → "10 +" → "10"); on a cell holding a score
     with nothing typed yet, it clears the score in one press. A sign with no number after it is ignored by = and Next,
     so "10 +" enters 10 (Zach, 3 Dec).
@@ -314,15 +314,14 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
     e = '<span></span>'
     act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
-    helpk = sym('?')
     if golf:
         left = [act('+1'), act('\u22121'), e, e]
-        right = [e, e, e, helpk]
+        right = [e, e, e, e]
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
         restk = side(f'<span style="{t("chip")}; line-height: 1.15">Rest</span><span style="{t("chip")}; line-height: 1.15">{num(rest)}</span>') if rest is not None else e
         left = [act('+1'), act('\u22121'), restk, e]
-        right = [sym('+'), sym('\u2212'), sym('='), helpk]
+        right = [sym('+'), sym('\u2212'), sym('='), e]
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
     keys = ''.join(left[n] + ''.join(r) + right[n] for n, r in enumerate(rows))
