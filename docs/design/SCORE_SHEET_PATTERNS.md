@@ -39,7 +39,7 @@ the same schema with **round** units that append as you play, plus a few round e
 | **Count down** | Each player's points for the turn | Subtract from a starting number; a turn that goes past zero (a bust) doesn't count | Darts 301 / 501 |
 | **Finish order** | Tap players in the order they finished | Points by place | Racing and party games |
 | **Tally** | Tap a player's +1 as each point happens | Add one | Ping pong, a cornhole end point by point |
-| **Count by kind** *(later)* | How many of each kind | Each kind has its own value | Canasta's books and red threes, Hand and Foot |
+| **Count by kind** | How many of each kind, plus the card points | Each kind has its own value | Canasta, Hand and Foot |
 
 Finish order reuses what the engine already stores for non-golf placements.
 
@@ -57,6 +57,9 @@ under it, one sentence explaining the chosen option, which changes as you tap:
 | **Both** | Everyone else loses their points and whoever goes out gains them all. Like Rummikub. |
 
 (Zach, 2 Dec: most people never think about how a game settles a round, so a label alone is confusing.)
+
+**The game sets the rule** (Zach, 3 Dec). Choosing Uno, Phase 10 or Rummikub in How to score sets how a
+round settles, so most people never see the choice. The chips show only on a sheet someone builds themselves.
 
 **The rest pay counts up, and low wins.** The others' hands are added as positive points, and choosing
 The rest pay sets Who wins to Lowest total (it can be changed back). An earlier draft showed everyone
@@ -87,7 +90,10 @@ A round, as the scorekeeper sees it:
 3. **Next walks the row**, skipping whoever went out. Each cell shows its result as it is typed, and the gold
    total grows with each hand. Next on the last hand closes the round and goes back to step 1.
 
-Not designed yet: a round where **nobody** goes out (a blocked game in dominoes, where the lowest hand wins).
+**A round nobody goes out of needs nothing new** (Zach, 3 Dec). If the game scores it (a blocked round of
+Mexican Train, where everyone counts their tiles), the scorekeeper taps each cell and types the hand, and
+nobody turns gold. If it doesn't, nothing is entered and the round is played again, which the sheet doesn't
+need to know about.
 
 - **A wrong number:** tap the cell. The keypad opens on what was typed there (the points in that hand),
   not on the result. Typing replaces it, and the round recomputes.
@@ -109,11 +115,85 @@ took everything is one press: Rest on that player's empty round writes the whole
 everyone else. Like the other shortcuts it stays on the row; Next moves on. A mistaken press shows at once
 as a row of zeros, and each cell is fixed by tapping it.
 
-In Hearts, one player taking all 26 is shooting the moon, which flips the round; how the sheet handles that
-is still open (below).
+**Shooting the moon** (Zach, 3 Dec). In Hearts nothing is declared: a player goes for it and takes all 26
+or doesn't, so there's no moon key. One player with the whole pool (Rest on their empty round does it in
+one press) is the moon, and the sheet flips the round by Hearts' rule. In games where it's declared at the
+start of a hand (Rook, Euchre's going alone), a **Moon** shortcut sits under Rest, shown only for those
+games, worth what the game's rules say.
 
 On a blank count-up sheet there's no rule, so there's no Rest key. A long press on a cell to do the
 same was considered and dropped (Zach, 1 Dec): nobody would find it, and the key already does it.
+
+### Bid and make (to draw next)
+
+Zach, 3 Dec: this needs its own mode, with a panel that comes **before** the hand, where the bids go.
+
+1. **Bids, before the hand is played.** "Round 3: Gina, your bid?" Next walks the row (or the sides, for
+   partners), and the bids show on the sheet as they go in.
+2. **What was made, after the hand.** "Round 3: Gina, how many did you take?" Next walks the row again.
+3. **The cell shows the result** by the game's rule (made it: plus; missed: minus the bid), with the bid on
+   the second line of every cell in the round ("bid 4"), all or none as with "in hand".
+4. **Fixing** works like Went out: tap a cell to reopen what was typed (the bid or the take), not the result.
+
+Moon sits under Rest here for Rook's shoot-the-moon. Spades' bags (overtricks that cost 100 at ten) need a
+running count per side, which this doesn't cover yet.
+
+### Count by kind (to draw next): Canasta, Hand and Foot
+
+Scored per hand, per side (partners). Instead of the keypad the panel lists each kind with a count you step
+up or down, and one typed row for the card points:
+
+| Kind | Canasta | Hand and Foot |
+|---|---|---|
+| Natural (clean) canastas, books | × 500 | × 500 |
+| Mixed (dirty) canastas, books | × 300 | × 300 |
+| Red threes | × 100 (all four: 800) | × 100 |
+| Going out | none · 100 · concealed 200 | none · 100 |
+| Card points | typed: cards melded minus cards left in hand, can be negative | typed, the same |
+
+The prompt reads "Round 2: Us" (the side's name). The panel shows the side's total for the hand as each row
+changes; Next moves to the other side, then closes the hand. The cell shows the hand's total; tapping it
+reopens the counts.
+
+The values above are the common rules as far as I know, not checked against a rulebook, and both games have
+house variants (a red three can count against a side that has melded nothing, for one), so each game's values
+belong in its Rules tab where they can be changed.
+
+## Twenty games people keep score for, and where they fit
+
+Zach, 3 Dec: pick the top 20 card and board games that need a score sheet and see what fits. The list is
+family and table games that need pen and paper; games that keep their own score (Skip-Bo, Sequence) are
+left out. How each scores is from general knowledge and house rules vary: **unconfirmed against rulebooks.**
+
+| # | Game | Pattern | Who wins | Fits? |
+|---|---|---|---|---|
+| 1 | Uno | Went out · They collect | First to 500 | Yes |
+| 2 | Phase 10 | Went out · The rest pay | Lowest, but only after phase 10 | Needs a phase count per player |
+| 3 | Five Crowns | Went out · The rest pay | Lowest after 11 rounds | Yes |
+| 4 | Mexican Train | Went out · The rest pay (tiles in hand) | Lowest after 13 rounds | Yes; a blocked round is typed |
+| 5 | Rummy, basic | Went out · They collect | First to a target | Yes |
+| 6 | Rummy 500 | Count up (melds minus hand, can go negative) | First to 500 | Yes |
+| 7 | Gin rummy | Who won the hand, with a value | First to 100 | Yes, if Who won takes a number |
+| 8 | Rummikub | Went out · Both | Highest | Yes |
+| 9 | Hearts | Split a fixed pool (26), the moon flips | Lowest, game ends at 100 | Yes |
+| 10 | Spades | Bid and make, partners | First to 500 | Bags not covered |
+| 11 | Euchre | Who won the hand, with a value (1, 2 or 4), partners | First to 10 | Yes; Moon = going alone |
+| 12 | Rook | Bid and make, partners; shoot the moon | First to 300 or 500 | Yes |
+| 13 | Oh Hell / Wizard | Bid and make, each player | Highest after the last round | Yes |
+| 14 | Pinochle | Bid and make, plus meld points, partners | First to 1,000 or 1,500 | Partly: meld is a second count |
+| 15 | Canasta | Count by kind, partners | First to 5,000 | Yes, once drawn |
+| 16 | Hand and Foot | Count by kind, partners | Highest after the last round | Yes, once drawn |
+| 17 | Cribbage | Count up | First to 121 | Yes (pegging stays on the board) |
+| 18 | Golf (the card game) | Count up, negatives allowed | Lowest after 9 holes | Yes |
+| 19 | Yahtzee | Fill a box | Highest | Yes, once drawn |
+| 20 | Scrabble | Count up; at the end, Went out · Both for the tiles left | Highest | The end-of-game step needs a way in |
+
+Also common and outside cards: **Farkle** (count up, first to 10,000), **darts 301/501** (count down), and
+**cornhole** (who won the end, with a value; first to 21).
+
+**What this says:** Count up, Went out and Bid and make cover fourteen of the twenty. Who won needs to take a
+value, not only +1 (Gin, Euchre, cornhole). Three need something the patterns don't have yet: Phase 10's phase
+count, Spades' bags and Pinochle's meld. Scrabble needs a last-round step.
 
 ## The keypad
 
@@ -142,7 +222,8 @@ name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's l
 - **The digits are golf's:** 1–9, then ⌫ · 10+ (golf) or 0 · Next, with Next under the 9. Next is Pen with
   Ink text, the settling key.
 - **Golf has +1 and −1 on the left** (the par already in the cell becomes a bogey in one press) and leaves the
-  right column empty, kept for golf counters later: putts, an up and down (Zach, 3 Dec; not designed yet).
+  right column empty, kept for golf counters later: putts, an up and down (Zach, 3 Dec; a future feature
+  idea, #1724, not designed).
   The value already in the cell shows in the chosen-chip look.
 - **Every other sheet fills both side columns**, with narrow keys in the Raised shade, so the digits are the
   only white keys:
@@ -196,7 +277,6 @@ Who wins stays as it is today: highest, lowest, first to N.
 
 ## Open (later)
 
-- Which games ship with which patterns, and whether people can build a custom one.
-- How Correct scores works on the other computed patterns (Went out's is above: edit the inputs, not the results).
-- Where "shot the moon" is entered on a fixed-pool round.
-- Count by kind: its entry panel.
+- Whether people can build a custom pattern.
+- Phase 10's phase count, Spades' bags, Pinochle's meld and Scrabble's last round (above).
+- Who won the round taking a value, not only +1.
