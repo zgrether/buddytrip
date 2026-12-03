@@ -266,8 +266,109 @@ entry += row(
        'Tap the gold cell and the round’s first question comes back, with the answer given. A new round starts the same way: once the last hand is in, Next brings up Who went out? for the next round, and that is where the panel rests between rounds.', 460),
   item('Then the hand that’s missing', RULED, 'Zach, 2 Dec: what if a round is wrong?', fix_then,
        'Choose Lou instead and the sheet asks for the one number it no longer has, the points in Gina’s hand. Lou’s 14 is dropped (he went out, so he has no hand). Sam’s and Dad’s stay.', 460))
-f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'From SCORE_SHEET_PATTERNS.md (PR #1722): proposed 1 Dec, worked through with Zach 1–3 Dec, ruled 3 Dec. ' + LEGEND, entry, 3960)
+# Bid and make (Oh Hell): bids before the hand, then what each took. Exactly your bid: 10 + bid; otherwise 0.
+NB = ' '
+OH1 = (1, [(11, 'bid 1'), (10, 'bid 0'), (0, 'bid 1'), (10, 'bid 0')])
+OH2 = (2, [(12, 'bid 2'), (0, 'bid 1'), (10, 'bid 0'), (10, 'bid 0')])
+bid1 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(NB, 'bid 1'), (NB, 'bid 2'), (NB, NB), ''])], sel=(2, 2), totals=[23, 10, 10, 20], leader=0),
+    entry_line(ask('Round 3', 'Sam', 'your bid?'), f'<span style="{t("score")}">0</span>'),
+    keypad())
+bid2 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(NB, 'bid 1'), (NB, 'bid 2'), (NB, 'bid 0'), (NB, 'bid 1')])], sel=(2, 0), totals=[23, 10, 10, 20], leader=0),
+    entry_line(ask('Round 3', 'Gina', 'how many did you take?'), ''),
+    keypad())
+bid3 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(11, 'bid 1'), (12, 'bid 2'), (10, 'bid 0'), (NB, 'bid 1')])], sel=(2, 2), totals=[34, 22, 20, 20], leader=0),
+    entry_line(ask('Round 3', 'Sam', 'how many did you take?'), f'<span style="{t("score")}">0</span>'),
+    keypad())
+entry += row(
+  item('Bid and make · 1 · Bids', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make (drawn 3 Dec)', bid1,
+       'Oh Hell, each for themselves. Before the hand the panel asks each player’s bid, “Round 3: Sam, your bid?”, and Next walks the row. Each bid shows as the cell’s second line while the top stays empty, so the sheet says who has bid.', 460),
+  item('2 · Play the hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make', bid2,
+       'With the last bid in, the panel waits on the first player’s take: nothing to tap while the hand is played. A wrong bid is fixed by tapping its cell.', 460),
+  item('3 · What each took', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make', bid3,
+       'Next walks the row again. The cell shows the result as it is typed (here, exactly your bid scores 10 + bid, otherwise 0; the game’s Rules tab sets it) over the bid. Tapping a played cell reopens what was taken.', 460))
 
+# Count by kind (Canasta, partners): a panel of counts per side, in place of the keypad.
+SIDES = ['Gina & Lou', 'Sam & Dad']
+GO = [('None', 0), ('100', 100), ('Concealed 200', 200)]
+CK1 = (1, ['1,370', '820'])
+kind1 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['', ''])], sel=(1, 0), totals=['1,370', '820'], leader=0),
+    entry_line(ask('Round 2', 'Gina & Lou'), f'<span style="{t("score")}">1,470</span>'),
+    kind_panel([('Natural canastas', 500, 1), ('Mixed canastas', 300, 2), ('Red threes', 100, 1)], '100', GO, 170))
+kind2 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['', ''])], sel=(1, 0), totals=['1,370', '820'], leader=0),
+    entry_line(ask('Round 2', 'Gina & Lou', 'card points?'), f'<span style="{t("score", Q)}">250 − 80 = <span style="color: {INK}">170</span></span>'),
+    keypad())
+kind3 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['1,470', ''])], sel=(1, 1), totals=['2,840', '820'], leader=0),
+    entry_line(ask('Round 2', 'Sam & Dad'), f'<span style="{t("score")}">465</span>'),
+    kind_panel([('Natural canastas', 500, 0), ('Mixed canastas', 300, 1), ('Red threes', 100, 2)], 'None', GO, -35))
+entry += row(
+  item('Count by kind · 1 · One side’s hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind (drawn 3 Dec)', kind1,
+       'Canasta, partners, a column per side. In place of the keypad, a row per kind: its value, a − count + stepper (the keypad’s side keys), and its points. Going out is a choice. The side’s total for the hand shows on the prompt line as rows change.', 460),
+  item('2 · Card points', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind', kind2,
+       'Card points are typed: tapping the box opens the keypad, where − and + do the counting (melded 250, minus 80 left in hand). Next puts the total back in the panel.', 460),
+  item('3 · The other side', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind', kind3,
+       'Next settles Gina & Lou’s hand (1,470 in the cell) and moves to Sam & Dad; card points can go negative (−35). Next on the last side closes the round. Tapping a played cell reopens its counts. The panel is taller than the keypad; a Canasta game is a handful of hands, so the table has room.', 460))
+f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'From SCORE_SHEET_PATTERNS.md (PR #1722): proposed 1 Dec, worked through with Zach 1–3 Dec, ruled 3 Dec. ' + LEGEND, entry, 5720)
+
+# ---------------------------------------------------------------- 7. A team name beside a person's name (OPEN, 3 Dec)
+TM = {n: (f, tx, ti) for n, f, tx, ti in TEAMS}
+def tavatar(name, team, size=28, photo=False):
+    f, tx, ti = TM[team]
+    if photo:
+        return f'<span style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; border: 3px solid {f}; background: linear-gradient(135deg, #C9B8A6, #8C7B6B)"></span>'
+    return f'<span style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {f}; display: inline-flex; align-items: center; justify-content: center; {t("chip", tx)}">{name[:1]}</span>'
+def tname(name, team, role='rowTitle'):
+    return f'<span style="display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; background: {TM[team][2]}; {t(role)}">{name}</span>'
+def optA(name, team, photo=False):
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{tavatar(name, team, photo=photo)}<span style="{t("rowTitle")}">{name}</span></span>'
+def optB(name, team):
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name)}{tname(name, team)}</span>'
+def card(inner, w=390):
+    return f'<div style="width: {w}px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}; display: flex; flex-direction: column; gap: 10px">{inner}</div>'
+def match_row(opt, a, b, ta, tb, status):
+    side = lambda names, team: '<div style="display: flex; flex-direction: column; gap: 6px">' + ''.join(opt(n, team) for n in names) + '</div>'
+    return card(f'<div style="display: flex; align-items: center; justify-content: space-between">{side(a, ta)}<span style="{t("score")}">{status}</span>{side(b, tb)}</div>')
+def standings(opt, rows):
+    return card(''.join(f'<div style="display: flex; align-items: center; justify-content: space-between">{opt(n, tm)}<span style="{t("score")}">{pts}</span></div>' for n, tm, pts in rows))
+def header_cells(opt_kind, cols):
+    cells = ''
+    for n, tm in cols:
+        if opt_kind == 'A':
+            cells += f'<span style="display: flex; flex-direction: column; align-items: center; gap: 4px">{tavatar(n, tm, 24)}<span style="{t("rowTitle")}">{n}</span></span>'
+        else:
+            cells += f'<span style="display: flex; justify-content: center">{tname(n, tm)}</span>'
+    return card(f'<div style="display: grid; grid-template-columns: repeat({len(cols)}, 1fr); gap: 4px">{cells}</div>')
+RB = [('Gina', 'Red'), ('Lou', 'Red'), ('Sam', 'Blue'), ('Dad', 'Blue')]
+YP = [('Gina', 'Yellow'), ('Lou', 'Yellow'), ('Sam', 'Purple'), ('Dad', 'Purple')]
+def opt_col(opt, kind, pairs):
+    (a1, ta), (a2, _), (b1, tb), (b2, _) = pairs
+    return ('<div style="display: flex; flex-direction: column; gap: 12px">'
+            + match_row(opt, [a1, a2], [b1, b2], ta, tb, '2 UP')
+            + standings(opt, [(a1, ta, '4½'), (b1, tb, '3½'), (a2, ta, '3'), (b2, tb, '2')])
+            + header_cells(kind, pairs) + '</div>')
+def contrast_table():
+    def lum(h):
+        h = h.lstrip('#'); r, g, b = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+        f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    cr = lambda a, b: (max(lum(a), lum(b)) + 0.05) / (min(lum(a), lum(b)) + 0.05)
+    head = ''.join(f'<span style="{t("label", Q)}">{h}</span>' for h in ['Team', 'Its color on its tint', 'Ink on its tint'])
+    rows = ''.join(f'<span style="{t("body")}">{n}</span><span style="{t("body")}; color: {"#B91C1C" if cr(f, ti) < 4.5 else INK}">{cr(f, ti):.1f}:1</span><span style="{t("body")}">{cr(INK, ti):.1f}:1</span>' for n, f, tx, ti in TEAMS)
+    return card(f'<div style="display: grid; grid-template-columns: 90px 1fr 1fr; gap: 6px 12px">{head}{rows}</div>', 390)
+teams_body = (
+  row(item('A · The avatar in the team color', OPEN, 'Zach, 3 Dec · P0-98', opt_col(optA, 'A', RB) + opt_col(optA, 'A', YP),
+           'Today’s trip competitions already do this. With no photo the avatar is the initial on the team color (the team’s own text color on it); a photo would take a team-color ring (not drawn). The name stays Ink, as typed. Cheap on space and never changes how a name reads.', 860),
+      item('Contrast, measured', OPEN, 'computed from ds.TEAMS', contrast_table(),
+           'Why B uses Ink: a team’s own color as text on its tint reads at 1.3 to 3.7:1, under the 4.5:1 small text needs, for every team. Ink on the tint is 11.7:1 or better.', 420)) +
+  row(item('B · The name on the team tint', OPEN, 'Zach, 3 Dec · P0-98', opt_col(optB, 'B', RB) + opt_col(optB, 'B', YP),
+           'The name sits on its team’s tint, in Ink; the avatar stays the ruled one (photo or initial on Ink). Easier to see across a standings list, and it marks the team without a second element. It costs a little width (8px each side) and changes how a person’s name looks inside a competition.', 860))
+)
+f7 = board('Sg-7-TeamName.dc.html', 'Style guide · A team name beside a person', 'Two options to choose between (Zach, 3 Dec; P0-98), each shown in a 2v2 match card, a standings list and a score table header, with a dark pair (Red, Blue) and a light pair (Yellow, Purple). ' + LEGEND, teams_body, 1200)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Bid and make, Count by kind', 'The next score-entry panels: bids then what was made; a count of each kind (Canasta, Hand and Foot). Not drawn yet.'),
@@ -278,4 +379,4 @@ opens = [
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
 f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
-print('\n'.join([f1, f2, f3, f4, f5, f6]))
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7]))

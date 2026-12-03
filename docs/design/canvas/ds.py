@@ -348,3 +348,33 @@ def avatar(name, photo=None, size=28):
 def person(name, photo=None, size=28):
     """RULED: avatar + name (rowTitle), as typed."""
     return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
+
+# ---------------------------------------------------------------- Count by kind (OPEN, drawn 3 Dec) -----------------
+def stepper(count, mode='dark'):
+    """OPEN (drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
+    the count sits between them in the score role. A count never goes below 0."""
+    m = MODES[mode]
+    key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
+    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
+
+def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
+    """OPEN (drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
+    kinds: (label, value each, count). A row per kind: the label and its value ("× 500"), the stepper, and the row's
+    points right-aligned. Going out is a choice of chips. Card points is typed: tapping its box opens the keypad
+    (it can be negative). Next settles the side's hand and moves to the next side. One panel width with the keypad."""
+    m = MODES[mode]; q = m['quiet']
+    def line(left, mid, right):
+        return (f'<div style="display: grid; grid-template-columns: 1fr auto 64px; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid {m["ground"]}">'
+                f'{left}{mid}<span style="text-align: right; {t("score")}; font-variant-numeric: tabular-nums">{right}</span></div>')
+    lab = lambda a, b: f'<span style="display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{a}</span><span style="{t("meta", q)}">{b}</span></span>'
+    rows = ''.join(line(lab(a, f'× {v:,}'), stepper(n), f'{v * n:,}') for a, v, n in kinds)
+    go_val = dict(going_out_choices)[going_out]
+    chips = ''.join(choice(lbl, lbl == going_out) for lbl, _ in going_out_choices)
+    rows += (f'<div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid {m["ground"]}">'
+             f'<div style="display: flex; justify-content: space-between; align-items: center"><span style="{t("bodyStrong")}">Going out</span><span style="{t("score")}">{go_val:,}</span></div>'
+             f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chips}</div></div>')
+    box = f'<span style="min-width: 88px; height: 40px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; border: 1.5px solid {m["line"]}; background: #FFFFFF; box-sizing: border-box; {t("score")}; font-variant-numeric: tabular-nums">{num(card_points)}</span>'
+    rows += line(lab('Card points', 'Melded minus left in hand'), box, num(card_points))
+    return (f'<div style="width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="background: #FFFFFF; border: 1.5px solid {m["line"]}; border-radius: 12px; padding: 0 12px">{rows}</div>'
+            f'{btn("Next", "settle", "full", mode).replace("display: inline-flex", "display: flex")}</div>')
