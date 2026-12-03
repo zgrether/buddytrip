@@ -97,12 +97,20 @@ Not designed yet: a round where **nobody** goes out (a blocked game in dominoes,
 
 ### Rest: fill a cell from the others
 
-The keypad's **Rest** key fills the selected cell from the round's other cells, by the game's rule,
-and shows the number it will put in before you tap it ("Rest 3"). It appears only where there is a
-rule to fill by:
+The keypad's **Rest** key gives the selected cell what is left, by the game's rule, and shows the number
+it will put in before you tap it ("Rest 3"). Where there's a rule to fill by, it shows from the first
+entry of a round, not only on the last:
 
-- **Split a fixed pool:** the pool minus the others (Hearts: 26 − 23 = 3).
-- **Count up, when Rules says each round adds to zero:** minus the sum of the others.
+- **Split a fixed pool:** the pool minus what's already entered (Hearts: 26 − 23 = 3).
+- **Count up, when Rules says each round adds to zero:** minus the sum of what's already entered.
+
+**It also writes 0 into every cell of the round still empty** (Zach, 3 Dec), so a round where one player
+took everything is one press: Rest on that player's empty round writes the whole pool for them and 0 for
+everyone else. Like the other shortcuts it stays on the row; Next moves on. A mistaken press shows at once
+as a row of zeros, and each cell is fixed by tapping it.
+
+In Hearts, one player taking all 26 is shooting the moon, which flips the round; how the sheet handles that
+is still open (below).
 
 On a blank count-up sheet there's no rule, so there's no Rest key. A long press on a cell to do the
 same was considered and dropped (Zach, 1 Dec): nobody would find it, and the key already does it.
@@ -126,10 +134,11 @@ Golf                     Everything else
 - **Golf leaves both side columns empty.** The value already in the cell shows in the chosen-chip look.
 - **Every other sheet fills both side columns**, with narrow keys in the Raised shade, so the digits are the
   only white keys:
-  - **Left, the shortcuts: +1 · −1 · Rest.** +1 and −1 change the cell's number at once and stay on it: an
+  - **Left, the shortcuts: +1 · −1 · Rest.** +1 and −1 are labels in the chip role, smaller than the
+    digits, so they read as actions beside the 1 key (Zach, 3 Dec). They change the cell's number at once and stay on it: an
     empty cell goes to 1, then 2, then 3, and −1 takes one back. That's for counting along out loud, one
     press per point; Next moves on when the count is done. Mid-sum they add "+ 1" or "− 1" to it. **Rest**
-    replaces whatever is typed with its own number, and shows only where there's a rule to fill by (above).
+    replaces whatever is typed with what's left and fills the round's empty cells with 0 (above).
   - **Right, the arithmetic: + · − · =.** − works like a calculator's: first, it makes the number negative;
     between two numbers, it subtracts (it replaces the ± key of 2 Dec). + adds a piece, so a hand can be
     counted in parts (10 + 10 + 5), which people do at every card table. The line above the keypad shows the
