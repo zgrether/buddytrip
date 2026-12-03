@@ -172,11 +172,11 @@ went_who = phone_entry(
 went_left = phone_entry(
     score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out', True), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
     entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', sum_shown([10, 2], 12)),
-    keypad(sign=False))
+    keypad())
 rest = phone_entry(
     score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, ''])], sel=(1, 3), totals=[19, 17, 9, 4], leader=3),
     entry_line(f'<span style="{t("sub", Q)}">Dad · round 2</span>', f'<span style="{t("sub", Q)}">3 left of 26</span>'),
-    keypad(sign=False, rest=3))
+    keypad(rest=3))
 GO_OUT_SAYS = {
   'They collect': 'Whoever goes out scores the points left in everyone else’s hand. Like Uno.',
   'The rest pay': 'Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.',
@@ -190,13 +190,15 @@ entry = (
   row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)), ''),
            'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip and its name is underlined. TOTAL in the label role; the leader in an Ink pill.', 460),
       item('Count up: the keypad', OPEN, 'SCORE_SHEET_PATTERNS.md · The keypad', count_up,
-           '± flips the number being typed between positive and negative (5 ± is Sam’s −5, in Ink, never red). + adds a piece: 10 + 10 + 5 counts a hand, and the prompt line shows the sum. Next is the one settling key.', 460),
+           'Golf’s keypad with a fourth column: + · − · (empty) · Next, shaded so they stand apart from the digits. − first makes a number negative (Sam’s −5, in Ink, never red); between two numbers it subtracts. + counts a hand in pieces (10 + 10 + 5), and the prompt line shows the sum. Only the total is kept. ⌫ stays bottom left, as in golf.', 460),
       item('Rest, on a fixed pool', OPEN, 'SCORE_SHEET_PATTERNS.md · Rest', rest,
-           'Hearts: the pool decides the signs, so no ±. Rest shows what it will put in (26 − 23 = 3) and only appears where the game has a rule to fill by. Lowest total leads.', 460)) +
+           'Hearts. Rest sits in the bottom row, between 0 and Next, and shows what it will put in (26 − 23 = 3) and only appears where the game has a rule to fill by. Lowest total leads.', 460)) +
+  row(item('Golf: the same keypad, three columns', OPEN, 'Zach, 3 Dec: today’s golf keypad', phone_entry('', entry_line(f'<span style="{t("sub", Q)}">Ann · hole 4</span>', ''), keypad(golf=True, chosen=5)),
+           'Today’s golf keypad in look D, unchanged in layout: ⌫ bottom left, 10+ in the middle, Next bottom right. No arithmetic column. The value already in the cell is shown in the chosen-chip look. Golf is the base: the count-up keypad above matches it key for key in the left three columns (0 where golf has 10+) and adds the fourth.', 460)) +
   row(item('Went out: who went out', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
            'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result; whoever went out has their number in gold. Under They collect the points counted sit under the 0.', 460),
       item('Went out: points left in hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
-           'Then each other player counts the cards still in their hand by the game’s values (in Uno a 7 is 7, a Skip 20, a Wild 50) and enters the total. No ± (the rule decides the signs). Under They collect the cell shows 0, and Gina’s grows with each hand.', 460),
+           'Then each other player counts the cards still in their hand by the game’s values (in Uno a 7 is 7, a Skip 20, a Wild 50) and enters the total. Under They collect the cell shows 0, and Gina’s grows with each hand.', 460),
       item('Rules: how a round settles', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', rules,
            'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.” Choosing The rest pay sets Who wins to Lowest total; it can be changed back.', 460))
 )
@@ -229,11 +231,11 @@ step1 = phone_entry(
 step2 = phone_entry(
     score_table(P4, S12 + [(3, ['', '', (0, 'out', True), ''])], sel=(2, 0), totals=[34, 30, 0, 0], leader=0),
     entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 3</span>', ''),
-    keypad(sign=False))
+    keypad())
 step3 = phone_entry(
     score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out', True), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
     entry_line(f'<span style="{t("sub", Q)}">Points in Dad’s hand · round 3</span>', f'<span style="{t("score")}">16</span>'),
-    keypad(sign=False))
+    keypad())
 entry += row(
   item('1 · A new round', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step1,
        'Next on the last hand of round 2 lands here: row 3 is empty and the panel asks Who went out? Tap Sam.', 460),
@@ -244,7 +246,7 @@ entry += row(
 fix_hand = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 2), totals=[34, 30, 0, 0], leader=0, row_h=40),
     entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', f'<span style="{t("sub", Q)}">Now 12</span>'),
-    keypad(sign=False))
+    keypad())
 fix_who = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 0), totals=[34, 30, 0, 0], leader=0, row_h=40),
     entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
@@ -252,7 +254,7 @@ fix_who = phone_entry(
 fix_then = phone_entry(
     score_table(P4, [R1, (2, ['', (20, 'out', True), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
     entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 2</span>', ''),
-    keypad(sign=False))
+    keypad())
 entry += row(
   item('Fix a hand', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_hand,
        'Tap any cell in a played round and the keypad opens on what was typed there, not on the result: the points in Sam’s hand. Typing replaces it; Next puts it back and the round recomputes. Same as fixing a count-up cell.', 460),
@@ -260,7 +262,7 @@ entry += row(
        'Tap the gold cell and the round’s first question comes back, with the answer given. A new round starts the same way: once the last hand is in, Next brings up Who went out? for the next round, and that is where the panel rests between rounds.', 460),
   item('Then the hand that’s missing', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_then,
        'Choose Lou instead and the sheet asks for the one number it no longer has, the points in Gina’s hand. Lou’s 14 is dropped (he went out, so he has no hand). Sam’s and Dad’s stay.', 460))
-f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 3420)
+f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'Proposed 1 Dec from SCORE_SHEET_PATTERNS.md (PR #1722). Everything marked ' + badge(OPEN) + ' waits on Zach’s ruling; until then it is not a part. ' + LEGEND, entry, 3960)
 
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [

@@ -268,22 +268,32 @@ def sum_shown(parts, total):
     return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
 
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
-def keypad(sign=True, plus=True, rest=None, mode='dark'):
-    """OPEN (proposed 1 Dec, ± from Zach 2 Dec). 4 x 4, calculator order: digits left, keys that change the number on
-    the right, 0 at the bottom, Next (the one settling key, Pen) spanning two. ± flips the number being typed between
-    positive and negative (5 ± is −5; 10 + 5 ± is 10 + −5). It shows only where the sheet doesn't decide signs. + adds
-    a piece, to count a hand in parts. Rest (with the number it will put in) only where the game has a rule to fill by.
-    An absent key leaves its slot empty."""
+def keypad(rest=None, golf=False, chosen=None, mode='dark'):
+    """OPEN (layout from Zach, 3 Dec). One keypad, built on golf's: digits in three columns, backspace bottom left,
+    Next bottom right.
+    Golf (golf=True): 3 columns, 1-9 then ⌫ · 10+ · Next, as the app has today; chosen = the value already in the
+    cell, in the chosen-chip look.
+    Everything else: a fourth column on the right, always + · − · (empty) · Next, in the Raised shade so the keys that
+    work on the number stand apart from the digits. − works like a calculator's: first, it makes the number negative;
+    between two numbers, it subtracts. + adds a piece, to count a hand in parts. The bottom row is ⌫ · 0 · Rest · Next,
+    where Rest (with the number it will put in) shows only where the game has a rule to fill by.
+    Next is Pen with Ink text (the settling key), one key wide."""
     m = MODES[mode]
-    k = lambda inner: f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: #FFFFFF; color: {INK}">{inner}</span>'
-    d = lambda s: k(f'<span style="{t("score")}">{s}</span>')
+    k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
+    d = lambda v: (f'<span style="{_KEY}; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"><span style="{t("score")}">{v}</span></span>'
+                   if chosen is not None and v == chosen else k(f'<span style="{t("score")}">{v}</span>'))
+    op = lambda sym: k(f'<span style="{t("score")}">{sym}</span>', m['raised'])
+    back = k(lu(I['delete'], 22))
+    nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
     empty = '<span></span>'
-    keys = [d(1), d(2), d(3), k(lu(I['delete'], 22)),
-            d(4), d(5), d(6), d('±') if sign else empty,
-            d(7), d(8), d(9), d('+') if plus else empty,
-            k(f'<span style="{t("chip")}">Rest</span><span style="{t("score")}">{num(rest)}</span>') if rest is not None else empty, d(0),
-            f'<span style="{_KEY}; grid-column: span 2; border: 0; background: {PEN}; {t("button", INK)}">Next</span>']
-    return f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">{"".join(keys)}</div>'
+    if golf:
+        keys = [d(1), d(2), d(3), d(4), d(5), d(6), d(7), d(8), d(9), back, k(f'<span style="{t("chip")}">10+</span>'), nxt]
+        cols = 3
+    else:
+        restk = k(f'<span style="{t("chip")}">Rest</span><span style="{t("score")}">{num(rest)}</span>') if rest is not None else empty
+        keys = [d(1), d(2), d(3), op('+'), d(4), d(5), d(6), op('\u2212'), d(7), d(8), d(9), empty, back, d(0), restk, nxt]
+        cols = 4
+    return f'<div style="display: grid; grid-template-columns: repeat({cols}, minmax(0, 1fr)); gap: 6px">{"".join(keys)}</div>'
 
 def who_went_out(players, chosen=None):
     """OPEN (proposed 1 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
