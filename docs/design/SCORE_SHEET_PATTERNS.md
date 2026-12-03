@@ -122,20 +122,23 @@ digit columns of one width, centered, with a side column two thirds as wide on e
 when it has something to hold. The digits sit in the same place on every sheet.
 
 ```
-Golf                     Everything else
-    1   2   3            +1    1   2   3    +
-    4   5   6            −1    4   5   6    −
-    7   8   9            Rest  7   8   9    =
-    ⌫  10+ Next                ⌫   0  Next
+Golf                          Everything else
++1    1   2   3               +1    1   2   3    +
+−1    4   5   6               −1    4   5   6    −
+      7   8   9               Rest  7   8   9    =
+      ⌫  10+ Next                   ⌫   0  Next
 ```
 
 - **The digits are golf's:** 1–9, then ⌫ · 10+ (golf) or 0 · Next, with Next under the 9. Next is Pen with
   Ink text, the settling key.
-- **Golf leaves both side columns empty.** The value already in the cell shows in the chosen-chip look.
+- **Golf has +1 and −1 on the left** (the par already in the cell becomes a bogey in one press) and leaves the
+  right column empty, kept for golf counters later: putts, an up and down (Zach, 3 Dec; not designed yet).
+  The value already in the cell shows in the chosen-chip look.
 - **Every other sheet fills both side columns**, with narrow keys in the Raised shade, so the digits are the
   only white keys:
-  - **Left, the shortcuts: +1 · −1 · Rest.** +1 and −1 are labels in the chip role, smaller than the
-    digits, so they read as actions beside the 1 key (Zach, 3 Dec). They change the cell's number at once and stay on it: an
+  - **Left, the shortcuts: +1 · −1 · Rest.** +1, −1 and Rest are labels in the chip role, smaller than
+    the digits, so they read as actions beside the 1 key (Zach, 3 Dec); Rest's label and number sit on two
+    even lines. They change the cell's number at once and stay on it: an
     empty cell goes to 1, then 2, then 3, and −1 takes one back. That's for counting along out loud, one
     press per point; Next moves on when the count is done. Mid-sum they add "+ 1" or "− 1" to it. **Rest**
     replaces whatever is typed with what's left and fills the round's empty cells with 0 (above).
