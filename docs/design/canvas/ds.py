@@ -206,8 +206,8 @@ def glyph(name, size=24):
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="{d}"/></svg>'
 
 # ---------------------------------------------------------------- score entry (SCORE_SHEET_PATTERNS.md) ----
-# The table is RULED (1 Dec). The keypad, its prompt line and the pattern panels are OPEN:
-# proposed 1 Dec on the Style guide's Score entry board, not ruled.
+# The table is RULED (1 Dec). The keypad, its prompt line and the Went out panels are RULED (Zach, 3 Dec), after
+# the looks of 1-3 Dec on the Style guide's Score entry board.
 I['delete'] = '<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>'
 
 def num(v):
@@ -217,7 +217,7 @@ def num(v):
 def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40):
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
     a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
-    (OPEN, proposed 2 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
+    (RULED 3 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
     They collect a 0 with '12 in hand' beneath it, and then (value, 'out', True) for whoever went out, gold with "out"
     beneath. A round has the second line for every player or for none (Zach, 2 Dec): They collect has it, The rest
     pay and Both don't.
@@ -258,12 +258,12 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
             f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
 
 def entry_line(left, right=''):
-    """OPEN (proposed 1 Dec): the prompt line between the table and the entry panel. Left says who or what is being
+    """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
     asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
     return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; box-sizing: border-box">{left}{right}</div>'
 
 def ask(unit, who, question=None):
-    """OPEN (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
+    """RULED (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
     "Round 2: Gina", "Hole 4: Ann", "Round 3: Who went out?". The unit in the sub role, the name in bodyStrong.
     Where the number to type isn't a score, the question follows the name in the body role, so the scorekeeper can
     read it out: "Round 3: Gina, what's left in your hand?" (Went out)."""
@@ -271,17 +271,17 @@ def ask(unit, who, question=None):
     return f'<span style="display: inline-flex; gap: 6px; align-items: baseline"><span style="{t("sub", MODES["dark"]["quiet"])}">{unit}:</span><span><span style="{t("bodyStrong")}">{who}</span>{q}</span></span>'
 
 def sum_shown(parts, total):
-    """OPEN: '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""
+    """RULED (3 Dec): '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""
     q = MODES['dark']['quiet']
     return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
 
 KEYPAD_W = 366   # the keypad's width on a 390px phone; it never stretches wider (Zach, 3 Dec)
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
-def keypad(rest=None, golf=False, chosen=None, mode='dark'):
-    """OPEN (layout from Zach, 3 Dec, after Android's number pad). Five columns: three digit columns of one width,
+def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
+    """RULED (Zach, 3 Dec; layout after Android's number pad). Five columns: three digit columns of one width,
     centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
     sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
-    text, the settling key. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
+    text, the settling key, and says Next on golf too (it moves to the next cell; a check reads as done; Zach, 3 Dec). Side keys are narrow and in the Raised shade, so the digits are the only white keys.
     Golf (golf=True): 10+ in the middle; chosen = the value already in the cell, in the chosen-chip look. The left
     column has +1 and −1 (5 → 6 in one press, for a bogey on a par 5); the right column is empty, kept for golf
     counters later (putts, an up and down), not designed yet (Zach, 3 Dec).
@@ -293,6 +293,10 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
       any sheet with a rule to fill by, from the first entry of a round. +1 and −1 are labels in the chip role, not
       numbers in the score role, so they read as actions beside the 1 key; Rest is the same, its label and number on
       two lines of the chip role, centered like the other keys (Zach, 3 Dec).
+      Moon (moon=True), under Rest: a declared shoot-the-moon, for games where a player or side announces it at the
+      start of the hand (Rook, Euchre's going alone); the game's rules say what it's worth. Shown only for those
+      games (Zach, 3 Dec). Hearts has no key: nothing is declared, and one player taking the whole pool (Rest on an
+      empty round) is the moon, which the sheet flips by Hearts' rule.
       Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     No help key: the score sheet's Rules tab holds the game's scoring, and every key says what it does on its face
@@ -320,7 +324,7 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
         restk = side(f'<span style="{t("chip")}; line-height: 1.15">Rest</span><span style="{t("chip")}; line-height: 1.15">{num(rest)}</span>') if rest is not None else e
-        left = [act('+1'), act('\u22121'), restk, e]
+        left = [act('+1'), act('\u22121'), restk, act('Moon') if moon else e]
         right = [sym('+'), sym('\u2212'), sym('='), e]
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
@@ -328,7 +332,7 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto">{keys}</div>'
 
 def who_went_out(players, chosen=None):
-    """OPEN (proposed 1 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
+    """RULED (3 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
     return ('<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">'
             + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
 
