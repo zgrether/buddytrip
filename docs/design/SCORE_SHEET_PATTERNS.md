@@ -115,25 +115,30 @@ when it has something to hold. The digits sit in the same place on every sheet.
 
 ```
 Golf                     Everything else
-    1   2   3                1   2   3   +
-    4   5   6                4   5   6   −
-    7   8   9                7   8   9  Rest
-    ⌫  10+ Next              ⌫   0  Next
+    1   2   3            +1    1   2   3    +
+    4   5   6            −1    4   5   6    −
+    7   8   9            Rest  7   8   9    =
+    ⌫  10+ Next                ⌫   0  Next
 ```
 
 - **The digits are golf's:** 1–9, then ⌫ · 10+ (golf) or 0 · Next, with Next under the 9. Next is Pen with
   Ink text, the settling key.
 - **Golf leaves both side columns empty.** The value already in the cell shows in the chosen-chip look.
-- **Every other sheet fills the right side column with helpers: + · − · Rest.** They are narrow and in the
-  Raised shade, so they read as helpers rather than digits. The left side column stays empty.
-- **− works like a calculator's.** First, it makes the number negative; between two numbers, it subtracts.
-  (It replaces the ± key of 2 Dec.)
-- **+ adds a piece**, so a hand can be counted in parts (10 + 10 + 5), which people do at every card table.
-  The line above the keypad shows the sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
-  Only the result is kept: once Next is pressed the cell is 25, and the pieces are gone. Fixing it means
-  typing the right total (Zach, 2 Dec).
-- **Rest is the third helper**, under −, only where there's a rule to fill by (above). Everywhere else
-  that key is empty.
+- **Every other sheet fills both side columns**, with narrow keys in the Raised shade, so the digits are the
+  only white keys:
+  - **Left, the shortcuts: +1 · −1 · Rest.** +1 and −1 change the cell's number at once and stay on it: an
+    empty cell goes to 1, then 2, then 3, and −1 takes one back. That's for counting along out loud, one
+    press per point; Next moves on when the count is done. Mid-sum they add "+ 1" or "− 1" to it. **Rest**
+    replaces whatever is typed with its own number, and shows only where there's a rule to fill by (above).
+  - **Right, the arithmetic: + · − · =.** − works like a calculator's: first, it makes the number negative;
+    between two numbers, it subtracts (it replaces the ± key of 2 Dec). + adds a piece, so a hand can be
+    counted in parts (10 + 10 + 5), which people do at every card table. The line above the keypad shows the
+    sum as it's typed (10 + 10 + 5 = 25). **=** settles the sum into the cell without moving on; Next
+    settles it too, so = is never required.
+- **No key is ever disabled.** A key that does nothing when tapped reads as broken, and every key has one
+  meaning in every state (Zach, 3 Dec).
+- **Only the result is kept:** once Next (or =) is pressed the cell is 25, and the pieces are gone. Fixing
+  it means typing the right total (Zach, 2 Dec).
 - A negative number is shown with a minus sign, in Ink like any other score. It is not red: red means
   Danger, and a negative round is not an error.
 
