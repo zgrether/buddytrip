@@ -278,8 +278,10 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     Everything else:
       Left, the shortcuts: +1 · −1 · Rest. +1 and −1 change the cell's number at once and stay on it (an empty cell
       goes to 1, then 2, then back to 1), for counting along point by point; mid-sum they add "+ 1" or "− 1" to it.
-      Rest (with the number it will put in) replaces whatever is typed, and shows only where the game has a rule to
-      fill by.
+      Rest (with the number it will put in) replaces whatever is typed with what is left of the pool, writes 0 into
+      every cell of the round still empty, and stays on the row like the other shortcuts; Next moves on. It shows on
+      any sheet with a rule to fill by, from the first entry of a round. +1 and −1 are labels in the chip role, not
+      numbers in the score role, so they read as actions beside the 1 key (Zach, 3 Dec).
       Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     Nothing on the keypad is ever disabled."""
@@ -297,7 +299,8 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
         restk = side(f'<span style="{t("meta")}; font-weight: 700">Rest</span><span style="{t("score")}; line-height: 1">{num(rest)}</span>') if rest is not None else e
-        left = [sym('+1'), sym('\u22121'), restk, e]
+        act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
+        left = [act('+1'), act('\u22121'), restk, e]
         right = [sym('+'), sym('\u2212'), sym('='), e]
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
