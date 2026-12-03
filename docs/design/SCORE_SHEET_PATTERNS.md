@@ -2,8 +2,9 @@
 
 *Captured 2026-11-11. Zach: "the scoresheet needs to be abstractable." Revised 2026-12-01 (the keypad
 round): the sign rule reworded, the ways Went out settles a round, Rest, four more patterns, and the
-keypad's keys. Revised 2 Dec after Zach's look: a ± key in place of −, "points left in hand" in place of
-"leftovers", and a sentence under the go-out choice. Not built; the keypad, Went out and Rest are drawn as proposals on the brand kit's
+keypad's keys. Revised 2 Dec after Zach's look: "points left in hand" in place of "leftovers", a
+sentence under the go-out choice, and how a Went out round is entered. Revised 3 Dec: the keypad is built
+on golf's, with a − key (the 2 Dec ± is gone). Not built; the keypad, Went out and Rest are drawn as proposals on the brand kit's
 Style guide page.*
 
 ## The requirement
@@ -13,10 +14,11 @@ round in different ways, the same way golf already has different cards by format
 a count-up with a TOTAL; other games need their own way to enter a round.
 
 **Nobody has to work out a sign the game already decides.** Where the sheet knows the game, it asks
-in the game's own terms and works out the signs, and its keypad has no ± key. A blank count-up sheet
-doesn't know the game, and plenty of games go negative in a round (Canasta, card-game Golf, Scrabble's
-leftover tiles), so the count-up keypad has one. *(This replaces the 11 Nov wording, "nobody should
-have to type a negative number", which was right for every pattern but the blank sheet.)*
+in the game's own terms (the points left in a hand, the points taken from a pool) and works out the
+signs. A blank count-up sheet doesn't know the game, and plenty of games go negative in a round (Canasta,
+card-game Golf, Scrabble's leftover tiles), so a negative can be typed: the keypad's − key is always there
+(see The keypad). *(This replaces the 11 Nov wording, "nobody should have to type a negative number",
+which was right for every pattern but the blank sheet.)*
 
 ## It slots into what's already specified
 
@@ -59,7 +61,7 @@ under it, one sentence explaining the chosen option, which changes as you tap:
 **The rest pay counts up, and low wins.** The others' hands are added as positive points, and choosing
 The rest pay sets Who wins to Lowest total (it can be changed back). An earlier draft showed everyone
 going negative and called it rummy; nobody keeps score that way (Zach, 2 Dec). Minus signs stay allowed
-wherever a game writes them: ± on a count-up sheet, and Both, which Rummikub writes with minuses.
+wherever a game writes them: the − key on a count-up sheet, and Both, which Rummikub writes with minuses.
 
 What you type is never the score: Lou's 14 points in hand are an input, and his round's result is 0, 14
 or −14 depending on the rule. That is why Went out is its own pattern rather than a gesture on the count-up
@@ -107,25 +109,30 @@ same was considered and dropped (Zach, 1 Dec): nobody would find it, and the key
 
 ## The keypad
 
-One keypad, with keys that appear by pattern:
+One keypad family, built on today's golf keypad (Zach, 3 Dec): three columns of digits, backspace bottom
+left, Next bottom right.
 
 ```
-1   2   3   ⌫
-4   5   6   ±
-7   8   9   +
-Rest 0  Next····
+Golf                Everything else
+1   2   3           1   2   3   +
+4   5   6           4   5   6   −
+7   8   9           7   8   9
+⌫  10+  Next        ⌫   0  Rest Next
 ```
 
-- **± flips the number being typed** between positive and negative, the way a calculator's ± key does:
-  5 ± is −5, and 10 + 5 ± is 10 + −5. (Zach, 2 Dec, replacing a − key that only worked typed first.)
+- **Golf keeps its three columns**, with 10+ in the middle. The value already in the cell shows in the
+  chosen-chip look.
+- **Every other sheet adds a fourth column, always + · − · (empty) · Next.** + and − are in the Raised
+  shade, so the keys that work on the number stand apart from the digits. Next is Pen with Ink text, one
+  key wide, as everywhere.
+- **− works like a calculator's.** First, it makes the number negative; between two numbers, it subtracts.
+  (It replaces the ± key of 2 Dec.)
 - **+ adds a piece**, so a hand can be counted in parts (10 + 10 + 5), which people do at every card table.
   The line above the keypad shows the sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
   Only the result is kept: once Next is pressed the cell is 25, and the pieces are gone. Fixing it means
   typing the right total (Zach, 2 Dec).
-- **± appears only on a sheet that doesn't decide signs** (Count up, Count down). Every other
-  pattern leaves its slot empty.
-- **Rest appears only where there's a rule to fill by** (above).
-- **Next** enters the number and moves on. It's the keypad's one settling key.
+- **Rest takes the free key in the bottom row**, between 0 and Next, only where there's a rule to fill by
+  (above). Everywhere else that key is empty.
 - A negative number is shown with a minus sign, in Ink like any other score. It is not red: red means
   Danger, and a negative round is not an error.
 
