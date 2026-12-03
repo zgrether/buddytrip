@@ -156,6 +156,17 @@ name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's l
     counted in parts (10 + 10 + 5), which people do at every card table. The line above the keypad shows the
     sum as it's typed (10 + 10 + 5 = 25). **=** settles the sum into the cell without moving on; Next
     settles it too, so = is never required.
+- **⌫ removes the last key pressed, one at a time:** "10 + 15" → "10 + 1" → "10 +" → "10". On a cell that
+  already holds a score, with nothing typed yet, it clears the score in one press. A sign with no number after
+  it is ignored by = and Next, so "10 +" enters 10 (Zach, 3 Dec).
+- **Size and width.** Keys are 48px tall, 6px apart, so the panel with its prompt line is about 274px, shorter
+  than today's golf keypad (54px keys, about 301px) that was sized so a 2v2 match or four players in stroke play
+  fit without scrolling. The keypad and its prompt line keep their phone width (366px), centered, at every
+  screen size: on desktop they don't stretch to the window (Zach, 3 Dec).
+- **In a normal game the keypad is always showing** (golf swaps it for a Next hole button once every score is
+  in; other sheets don't). So the table scrolls above it: the current round scrolls into view, and TOTAL stays
+  pinned at the bottom of the table, just above the keypad. On a Pixel 7 that leaves room for about 8 rounds.
+  For the wireframes, not the style guide (Zach, 3 Dec).
 - **No key is ever disabled.** A key that does nothing when tapped reads as broken, and every key has one
   meaning in every state (Zach, 3 Dec).
 - **Only the result is kept:** once Next (or =) is pressed the cell is 25, and the pieces are gone. Fixing
