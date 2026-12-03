@@ -270,32 +270,38 @@ def sum_shown(parts, total):
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
 def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     """OPEN (layout from Zach, 3 Dec, after Android's number pad). Five columns: three digit columns of one width,
-    centered, with a side column two thirds as wide on each side that fills only when it has something to hold, so
-    the digits sit in the same place on every sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with
-    Next under the 9. Next is Pen with Ink text, the settling key.
+    centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
+    sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
+    text, the settling key. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
     Golf (golf=True): both side columns empty; 10+ in the middle; chosen = the value already in the cell, in the
     chosen-chip look.
-    Everything else: 0 in the middle, and the right side column holds the helpers, + · − · Rest, narrow and in the
-    Raised shade so they read as helpers, not digits. − first makes the number negative, between two numbers it
-    subtracts; + adds a piece, to count a hand in parts. Rest (with the number it will put in) shows only where the
-    game has a rule to fill by. The left side column stays empty."""
+    Everything else:
+      Left, the shortcuts: +1 · −1 · Rest. +1 and −1 change the cell's number at once and stay on it (an empty cell
+      goes to 1, then 2, then back to 1), for counting along point by point; mid-sum they add "+ 1" or "− 1" to it.
+      Rest (with the number it will put in) replaces whatever is typed, and shows only where the game has a rule to
+      fill by.
+      Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
+      a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
+    Nothing on the keypad is ever disabled."""
     m = MODES[mode]
     k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
     d = lambda v: (f'<span style="{_KEY}; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"><span style="{t("score")}">{v}</span></span>'
                    if chosen is not None and v == chosen else k(f'<span style="{t("score")}">{v}</span>'))
-    helper = lambda inner: k(inner, m['raised'], '; flex-direction: column; gap: 0')
+    side = lambda inner: k(inner, m['raised'], '; flex-direction: column; gap: 0')
+    sym = lambda v: side(f'<span style="{t("score")}">{v}</span>')
     back = k(lu(I['delete'], 22))
     nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
     e = '<span></span>'
     if golf:
-        right = [e, e, e, e]
+        left = right = [e, e, e, e]
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
-        restk = helper(f'<span style="{t("meta")}; font-weight: 700">Rest</span><span style="{t("score")}; line-height: 1">{num(rest)}</span>') if rest is not None else e
-        right = [helper(f'<span style="{t("score")}">+</span>'), helper(f'<span style="{t("score")}">\u2212</span>'), restk, e]
+        restk = side(f'<span style="{t("meta")}; font-weight: 700">Rest</span><span style="{t("score")}; line-height: 1">{num(rest)}</span>') if rest is not None else e
+        left = [sym('+1'), sym('\u22121'), restk, e]
+        right = [sym('+'), sym('\u2212'), sym('='), e]
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
-    keys = ''.join(e + ''.join(r) + right[n] for n, r in enumerate(rows))
+    keys = ''.join(left[n] + ''.join(r) + right[n] for n, r in enumerate(rows))
     return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px">{keys}</div>'
 
 def who_went_out(players, chosen=None):
