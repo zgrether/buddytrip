@@ -262,10 +262,13 @@ def entry_line(left, right=''):
     asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
     return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px">{left}{right}</div>'
 
-def ask(unit, who):
+def ask(unit, who, question=None):
     """OPEN (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
-    "Round 2: Gina", "Hole 4: Ann", "Round 3: Who went out?". The unit in the sub role, the rest in bodyStrong."""
-    return f'<span style="display: inline-flex; gap: 6px; align-items: baseline"><span style="{t("sub", MODES["dark"]["quiet"])}">{unit}:</span><span style="{t("bodyStrong")}">{who}</span></span>'
+    "Round 2: Gina", "Hole 4: Ann", "Round 3: Who went out?". The unit in the sub role, the name in bodyStrong.
+    Where the number to type isn't a score, the question follows the name in the body role, so the scorekeeper can
+    read it out: "Round 3: Gina, what's left in your hand?" (Went out)."""
+    q = f'<span style="{t("body")}">, {question}</span>' if question else ''
+    return f'<span style="display: inline-flex; gap: 6px; align-items: baseline"><span style="{t("sub", MODES["dark"]["quiet"])}">{unit}:</span><span><span style="{t("bodyStrong")}">{who}</span>{q}</span></span>'
 
 def sum_shown(parts, total):
     """OPEN: '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""

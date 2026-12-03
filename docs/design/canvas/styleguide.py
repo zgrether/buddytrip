@@ -171,7 +171,7 @@ went_who = phone_entry(
     who_went_out(P4))
 went_left = phone_entry(
     score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out', True), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
-    entry_line(ask('Round 2', 'Sam'), sum_shown([10, 2], 12)),
+    entry_line(ask('Round 2', 'Sam', 'what’s left in your hand?'), sum_shown([10, 2], 12)),
     keypad())
 rest = phone_entry(
     score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, ''])], sel=(1, 3), totals=[19, 17, 9, 4], leader=3),
@@ -234,11 +234,11 @@ step1 = phone_entry(
     who_went_out(P4))
 step2 = phone_entry(
     score_table(P4, S12 + [(3, ['', '', (0, 'out', True), ''])], sel=(2, 0), totals=[34, 30, 0, 0], leader=0),
-    entry_line(ask('Round 3', 'Gina'), ''),
+    entry_line(ask('Round 3', 'Gina', 'what’s left in your hand?'), ''),
     keypad())
 step3 = phone_entry(
     score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out', True), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
-    entry_line(ask('Round 3', 'Dad'), f'<span style="{t("score")}">16</span>'),
+    entry_line(ask('Round 3', 'Dad', 'what’s left in your hand?'), f'<span style="{t("score")}">16</span>'),
     keypad())
 entry += row(
   item('1 · A new round', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step1,
@@ -249,7 +249,7 @@ entry += row(
        'Next moves along the row, skipping Sam: Gina, Lou, then Dad. On Dad, Next closes the round and the panel is back at step 1 for round 4. Every hand counted stays on the sheet, under its 0.', 460))
 fix_hand = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 2), totals=[34, 30, 0, 0], leader=0, row_h=40),
-    entry_line(ask('Round 2', 'Sam'), ''),
+    entry_line(ask('Round 2', 'Sam', 'what’s left in your hand?'), ''),
     keypad())
 fix_who = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 0), totals=[34, 30, 0, 0], leader=0, row_h=40),
@@ -257,7 +257,7 @@ fix_who = phone_entry(
     who_went_out(P4, chosen='Gina'))
 fix_then = phone_entry(
     score_table(P4, [R1, (2, ['', (20, 'out', True), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
-    entry_line(ask('Round 2', 'Gina'), ''),
+    entry_line(ask('Round 2', 'Gina', 'what’s left in your hand?'), ''),
     keypad())
 entry += row(
   item('Fix a hand', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_hand,
