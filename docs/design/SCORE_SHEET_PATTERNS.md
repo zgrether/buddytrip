@@ -4,8 +4,8 @@
 round): the sign rule reworded, the ways Went out settles a round, Rest, four more patterns, and the
 keypad's keys. Revised 2 Dec after Zach's look: "points left in hand" in place of "leftovers", a
 sentence under the go-out choice, and how a Went out round is entered. Revised 3 Dec: the keypad is built
-on golf's, with a − key (the 2 Dec ± is gone). Not built; the keypad, Went out and Rest are drawn as proposals on the brand kit's
-Style guide page.*
+on golf's, with a − key (the 2 Dec ± is gone). Not built. The keypad, Went out and Rest are ruled (3 Dec) and drawn on the brand kit's Style guide page,
+Score entry board, with Bid and make and Count by kind drawn there for review.*
 
 ## The requirement
 
@@ -124,7 +124,7 @@ games, worth what the game's rules say.
 On a blank count-up sheet there's no rule, so there's no Rest key. A long press on a cell to do the
 same was considered and dropped (Zach, 1 Dec): nobody would find it, and the key already does it.
 
-### Bid and make (to draw next)
+### Bid and make (drawn 3 Dec, open)
 
 Zach, 3 Dec: this needs its own mode, with a panel that comes **before** the hand, where the bids go.
 
@@ -138,7 +138,7 @@ Zach, 3 Dec: this needs its own mode, with a panel that comes **before** the han
 Moon sits under Rest here for Rook's shoot-the-moon. Spades' bags (overtricks that cost 100 at ten) need a
 running count per side, which this doesn't cover yet.
 
-### Count by kind (to draw next): Canasta, Hand and Foot
+### Count by kind (drawn 3 Dec, open): Canasta, Hand and Foot
 
 Scored per hand, per side (partners). Instead of the keypad the panel lists each kind with a count you step
 up or down, and one typed row for the card points:
