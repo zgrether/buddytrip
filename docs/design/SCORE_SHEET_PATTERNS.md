@@ -109,30 +109,31 @@ same was considered and dropped (Zach, 1 Dec): nobody would find it, and the key
 
 ## The keypad
 
-One keypad family, built on today's golf keypad (Zach, 3 Dec): three columns of digits, backspace bottom
-left, Next bottom right.
+One keypad family, built on today's golf keypad and laid out like Android's number pad (Zach, 3 Dec): three
+digit columns of one width, centered, with a side column two thirds as wide on each side that fills only
+when it has something to hold. The digits sit in the same place on every sheet.
 
 ```
-Golf                Everything else
-1   2   3           1   2   3   +
-4   5   6           4   5   6   −
-7   8   9           7   8   9
-⌫  10+  Next        ⌫   0  Rest Next
+Golf                     Everything else
+    1   2   3                1   2   3   +
+    4   5   6                4   5   6   −
+    7   8   9                7   8   9  Rest
+    ⌫  10+ Next              ⌫   0  Next
 ```
 
-- **Golf keeps its three columns**, with 10+ in the middle. The value already in the cell shows in the
-  chosen-chip look.
-- **Every other sheet adds a fourth column, always + · − · (empty) · Next.** + and − are in the Raised
-  shade, so the keys that work on the number stand apart from the digits. Next is Pen with Ink text, one
-  key wide, as everywhere.
+- **The digits are golf's:** 1–9, then ⌫ · 10+ (golf) or 0 · Next, with Next under the 9. Next is Pen with
+  Ink text, the settling key.
+- **Golf leaves both side columns empty.** The value already in the cell shows in the chosen-chip look.
+- **Every other sheet fills the right side column with helpers: + · − · Rest.** They are narrow and in the
+  Raised shade, so they read as helpers rather than digits. The left side column stays empty.
 - **− works like a calculator's.** First, it makes the number negative; between two numbers, it subtracts.
   (It replaces the ± key of 2 Dec.)
 - **+ adds a piece**, so a hand can be counted in parts (10 + 10 + 5), which people do at every card table.
   The line above the keypad shows the sum as it's typed (10 + 10 + 5 = 25), and the cell gets the result.
   Only the result is kept: once Next is pressed the cell is 25, and the pieces are gone. Fixing it means
   typing the right total (Zach, 2 Dec).
-- **Rest takes the free key in the bottom row**, between 0 and Next, only where there's a rule to fill by
-  (above). Everywhere else that key is empty.
+- **Rest is the third helper**, under −, only where there's a rule to fill by (above). Everywhere else
+  that key is empty.
 - A negative number is shown with a minus sign, in Ink like any other score. It is not red: red means
   Danger, and a negative round is not an error.
 
