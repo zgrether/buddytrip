@@ -131,8 +131,9 @@ Golf                          Everything else
 
 **Above the keys, the prompt line names the round or hole first, then who** (Zach, 3 Dec): "Round 2: Gina",
 "Hole 4: Ann", "Round 3: Who went out?". Its right side shows a sum while one is being typed, and nothing
-else: no "3 left of 26", since the Rest key shows that number. Went out asks the same way ("Round 2: Sam"),
-not "Points in Sam's hand".
+else: no "3 left of 26", since the Rest key shows that number. Where the number to type isn't a score, the question follows the
+name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's left in your hand?"
+(Zach, 3 Dec).
 
 - **? sits bottom right on every keypad, golf included.** It opens this game's scoring rules and how to use
   the keypad (Zach, 3 Dec). The sheet it opens isn't designed yet.
