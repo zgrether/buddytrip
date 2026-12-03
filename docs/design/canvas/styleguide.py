@@ -163,19 +163,19 @@ Q = M['dark']['quiet']
 P4 = ['Gina', 'Lou', 'Sam', 'Dad']
 count_up = phone_entry(
     score_table(P4, [(1, [12, 8, -5, 20]), (2, [15, 0, 22, 9]), (3, [25, '', '', ''])], sel=(2, 0), totals=[52, 8, 17, 29], leader=0),
-    entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)),
+    entry_line(ask('Round 3', 'Gina'), sum_shown([10, 10, 5], 25)),
     keypad())
 went_who = phone_entry(
     score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=40),
-    entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
+    entry_line(ask('Round 2', 'Who went out?')),
     who_went_out(P4))
 went_left = phone_entry(
     score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out', True), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', sum_shown([10, 2], 12)),
+    entry_line(ask('Round 2', 'Sam'), sum_shown([10, 2], 12)),
     keypad())
 rest = phone_entry(
     score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, ''])], sel=(1, 3), totals=[19, 17, 9, 4], leader=3),
-    entry_line(f'<span style="{t("sub", Q)}">Dad · round 2</span>', f'<span style="{t("sub", Q)}">3 left of 26</span>'),
+    entry_line(ask('Round 2', 'Dad'), ''),
     keypad(rest=3))
 GO_OUT_SAYS = {
   'They collect': 'Whoever goes out scores the points left in everyone else’s hand. Like Uno.',
@@ -187,17 +187,17 @@ rules = (f'<div style="width: 390px; box-sizing: border-box; padding: 20px 16px;
          f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("When someone goes out")}<div style="display: flex; flex-wrap: wrap; gap: 8px">{choice("They collect", True)}{choice("The rest pay")}{choice("Both")}</div>'
          f'<span style="{t("sub", Q)}">{GO_OUT_SAYS["They collect"]}</span></div></div>')
 entry = (
-  row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', sum_shown([10, 10, 5], 25)), ''),
+  row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(ask('Round 3', 'Gina'), sum_shown([10, 10, 5], 25)), ''),
            'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip and its name is underlined. TOTAL in the label role; the leader in an Ink pill.', 460),
       item('Count up: the keypad', OPEN, 'SCORE_SHEET_PATTERNS.md · The keypad', count_up,
-           'Golf’s digits in the same place, with a narrow gray column each side. Right, the arithmetic: + · − · =. − first makes a number negative (Sam’s −5, in Ink, never red); between two numbers it subtracts. + counts a hand in pieces (10 + 10 + 5); = settles the sum without moving on. Left, the shortcuts: +1 · −1 · Rest. Only the total is kept, and no key is ever disabled.', 460),
+           'Golf’s digits in the same place, with a narrow gray column each side. Right, the arithmetic: + · − · =. − first makes a number negative (Sam’s −5, in Ink, never red); between two numbers it subtracts. + counts a hand in pieces (10 + 10 + 5); = settles the sum without moving on. Left, the shortcuts: +1 · −1 · Rest. Bottom right, ?: this game’s scoring rules and how to use the keypad. Above the keys, the round first, then who: Round 3: Gina. Only the total is kept, and no key is ever disabled.', 460),
       item('Rest, on a fixed pool', OPEN, 'SCORE_SHEET_PATTERNS.md · Rest', rest,
            'Hearts. Rest is the third shortcut, under −1, and shows what it will put in (26 − 23 = 3). It shows on any sheet with a rule to fill by. Lowest total leads.', 460)) +
-  row(item('Golf: the same keypad', OPEN, 'Zach, 3 Dec: today’s golf keypad', phone_entry('', entry_line(f'<span style="{t("sub", Q)}">Ann · hole 4</span>', ''), keypad(golf=True, chosen=5)),
-           'Today’s golf keypad in look D: ⌫ bottom left, 10+ in the middle, Next under the 9, with +1 and −1 on the left (the 5 already in the cell becomes 6 in one press). Like Android’s number pad, the three digit columns are centered with a side column two thirds as wide on each side. The right column stays empty, kept for golf counters later (putts, an up and down). The count-up keypad above has the same digits in the same place.', 460),
-      item('Counting along with +1', OPEN, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [12, 8, -5, 20]), (2, [15, 3, '', ''])], sel=(1, 1), totals=[27, 11, -5, 20], leader=0), entry_line(f'<span style="{t("sub", Q)}">Lou · round 2</span>', ''), keypad()),
+  row(item('Golf: the same keypad', OPEN, 'Zach, 3 Dec: today’s golf keypad', phone_entry('', entry_line(ask('Hole 4', 'Ann'), ''), keypad(golf=True, chosen=5)),
+           'Today’s golf keypad in look D: ⌫ bottom left, 10+ in the middle, Next under the 9, with +1 and −1 on the left (the 5 already in the cell becomes 6 in one press). Like Android’s number pad, the three digit columns are centered with a side column two thirds as wide on each side. The right column is kept for golf counters later (putts, an up and down), with ? at the bottom as on every keypad. The count-up keypad above has the same digits in the same place.', 460),
+      item('Counting along with +1', OPEN, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [12, 8, -5, 20]), (2, [15, 3, '', ''])], sel=(1, 1), totals=[27, 11, -5, 20], leader=0), entry_line(ask('Round 2', 'Lou'), ''), keypad()),
            'For counting out loud, one press per point: on an empty cell +1 makes it 1, then 2, then 3, and −1 takes one back. The cell changes at once and stays chosen; Next moves on when the count is done. Mid-sum, +1 just adds “+ 1”.', 460),
-      item('Rest on an empty round', OPEN, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, 3]), (3, ['', '', '', ''])], sel=(2, 0), totals=[19, 17, 9, 7], leader=3), entry_line(f'<span style="{t("sub", Q)}">Gina · round 3</span>', f'<span style="{t("sub", Q)}">26 left of 26</span>'), keypad(rest=26)),
+      item('Rest on an empty round', OPEN, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, 3]), (3, ['', '', '', ''])], sel=(2, 0), totals=[19, 17, 9, 7], leader=3), entry_line(ask('Round 3', 'Gina'), ''), keypad(rest=26)),
            'Rest shows from the first entry. Pressed here it writes 26 for Gina and 0 for Lou, Sam and Dad, and stays on Gina; Next moves on. Pressed later it gives this cell what is left and 0 to anyone still empty. In Hearts one player taking all 26 is shooting the moon, which is still open.', 460)) +
   row(item('Went out: who went out', OPEN, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
            'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result; whoever went out has their number in gold. Under They collect the points counted sit under the 0.', 460),
@@ -230,15 +230,15 @@ R2 = [(34, 'out', True), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
 S12 = [R1, (2, R2)]
 step1 = phone_entry(
     score_table(P4, S12 + [(3, ['', '', '', ''])], totals=[34, 30, 0, 0], leader=0),
-    entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 3</span>'),
+    entry_line(ask('Round 3', 'Who went out?')),
     who_went_out(P4))
 step2 = phone_entry(
     score_table(P4, S12 + [(3, ['', '', (0, 'out', True), ''])], sel=(2, 0), totals=[34, 30, 0, 0], leader=0),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 3</span>', ''),
+    entry_line(ask('Round 3', 'Gina'), ''),
     keypad())
 step3 = phone_entry(
     score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out', True), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Dad’s hand · round 3</span>', f'<span style="{t("score")}">16</span>'),
+    entry_line(ask('Round 3', 'Dad'), f'<span style="{t("score")}">16</span>'),
     keypad())
 entry += row(
   item('1 · A new round', OPEN, 'Zach, 2 Dec: run a round as the scorekeeper', step1,
@@ -249,15 +249,15 @@ entry += row(
        'Next moves along the row, skipping Sam: Gina, Lou, then Dad. On Dad, Next closes the round and the panel is back at step 1 for round 4. Every hand counted stays on the sheet, under its 0.', 460))
 fix_hand = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 2), totals=[34, 30, 0, 0], leader=0, row_h=40),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Sam’s hand · round 2</span>', f'<span style="{t("sub", Q)}">Now 12</span>'),
+    entry_line(ask('Round 2', 'Sam'), ''),
     keypad())
 fix_who = phone_entry(
     score_table(P4, [R1, (2, R2)], sel=(1, 0), totals=[34, 30, 0, 0], leader=0, row_h=40),
-    entry_line(f'<span style="{t("rowTitle")}">Who went out?</span>', f'<span style="{t("sub", Q)}">Round 2</span>'),
+    entry_line(ask('Round 2', 'Who went out?')),
     who_went_out(P4, chosen='Gina'))
 fix_then = phone_entry(
     score_table(P4, [R1, (2, ['', (20, 'out', True), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
-    entry_line(f'<span style="{t("sub", Q)}">Points in Gina’s hand · round 2</span>', ''),
+    entry_line(ask('Round 2', 'Gina'), ''),
     keypad())
 entry += row(
   item('Fix a hand', OPEN, 'Zach, 2 Dec: what if a round is wrong?', fix_hand,

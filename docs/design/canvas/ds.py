@@ -262,6 +262,11 @@ def entry_line(left, right=''):
     asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
     return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px">{left}{right}</div>'
 
+def ask(unit, who):
+    """OPEN (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
+    "Round 2: Gina", "Hole 4: Ann", "Round 3: Who went out?". The unit in the sub role, the rest in bodyStrong."""
+    return f'<span style="display: inline-flex; gap: 6px; align-items: baseline"><span style="{t("sub", MODES["dark"]["quiet"])}">{unit}:</span><span style="{t("bodyStrong")}">{who}</span></span>'
+
 def sum_shown(parts, total):
     """OPEN: '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""
     q = MODES['dark']['quiet']
@@ -286,6 +291,8 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
       two lines of the chip role, centered like the other keys (Zach, 3 Dec).
       Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
+    Bottom right, on every keypad golf included: ?, which opens this game's scoring rules and how to use the keypad
+    (Zach, 3 Dec; the sheet it opens is not drawn yet).
     Nothing on the keypad is ever disabled."""
     m = MODES[mode]
     k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
@@ -297,14 +304,15 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
     e = '<span></span>'
     act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
+    helpk = sym('?')
     if golf:
         left = [act('+1'), act('\u22121'), e, e]
-        right = [e, e, e, e]
+        right = [e, e, e, helpk]
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
         restk = side(f'<span style="{t("chip")}; line-height: 1.15">Rest</span><span style="{t("chip")}; line-height: 1.15">{num(rest)}</span>') if rest is not None else e
         left = [act('+1'), act('\u22121'), restk, e]
-        right = [sym('+'), sym('\u2212'), sym('='), e]
+        right = [sym('+'), sym('\u2212'), sym('='), helpk]
         mid0 = d(0)
     rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
     keys = ''.join(left[n] + ''.join(r) + right[n] for n, r in enumerate(rows))
