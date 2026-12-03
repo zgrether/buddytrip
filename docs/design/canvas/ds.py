@@ -273,15 +273,17 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
     sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
     text, the settling key. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
-    Golf (golf=True): both side columns empty; 10+ in the middle; chosen = the value already in the cell, in the
-    chosen-chip look.
+    Golf (golf=True): 10+ in the middle; chosen = the value already in the cell, in the chosen-chip look. The left
+    column has +1 and −1 (5 → 6 in one press, for a bogey on a par 5); the right column is empty, kept for golf
+    counters later (putts, an up and down), not designed yet (Zach, 3 Dec).
     Everything else:
       Left, the shortcuts: +1 · −1 · Rest. +1 and −1 change the cell's number at once and stay on it (an empty cell
       goes to 1, then 2, then back to 1), for counting along point by point; mid-sum they add "+ 1" or "− 1" to it.
       Rest (with the number it will put in) replaces whatever is typed with what is left of the pool, writes 0 into
       every cell of the round still empty, and stays on the row like the other shortcuts; Next moves on. It shows on
       any sheet with a rule to fill by, from the first entry of a round. +1 and −1 are labels in the chip role, not
-      numbers in the score role, so they read as actions beside the 1 key (Zach, 3 Dec).
+      numbers in the score role, so they read as actions beside the 1 key; Rest is the same, its label and number on
+      two lines of the chip role, centered like the other keys (Zach, 3 Dec).
       Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     Nothing on the keypad is ever disabled."""
@@ -294,12 +296,13 @@ def keypad(rest=None, golf=False, chosen=None, mode='dark'):
     back = k(lu(I['delete'], 22))
     nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
     e = '<span></span>'
+    act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
     if golf:
-        left = right = [e, e, e, e]
+        left = [act('+1'), act('\u22121'), e, e]
+        right = [e, e, e, e]
         mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
-        restk = side(f'<span style="{t("meta")}; font-weight: 700">Rest</span><span style="{t("score")}; line-height: 1">{num(rest)}</span>') if rest is not None else e
-        act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
+        restk = side(f'<span style="{t("chip")}; line-height: 1.15">Rest</span><span style="{t("chip")}; line-height: 1.15">{num(rest)}</span>') if rest is not None else e
         left = [act('+1'), act('\u22121'), restk, e]
         right = [sym('+'), sym('\u2212'), sym('='), e]
         mid0 = d(0)
