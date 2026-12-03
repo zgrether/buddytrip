@@ -269,31 +269,34 @@ def sum_shown(parts, total):
 
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
 def keypad(rest=None, golf=False, chosen=None, mode='dark'):
-    """OPEN (layout from Zach, 3 Dec). One keypad, built on golf's: digits in three columns, backspace bottom left,
-    Next bottom right.
-    Golf (golf=True): 3 columns, 1-9 then ⌫ · 10+ · Next, as the app has today; chosen = the value already in the
-    cell, in the chosen-chip look.
-    Everything else: a fourth column on the right, always + · − · (empty) · Next, in the Raised shade so the keys that
-    work on the number stand apart from the digits. − works like a calculator's: first, it makes the number negative;
-    between two numbers, it subtracts. + adds a piece, to count a hand in parts. The bottom row is ⌫ · 0 · Rest · Next,
-    where Rest (with the number it will put in) shows only where the game has a rule to fill by.
-    Next is Pen with Ink text (the settling key), one key wide."""
+    """OPEN (layout from Zach, 3 Dec, after Android's number pad). Five columns: three digit columns of one width,
+    centered, with a side column two thirds as wide on each side that fills only when it has something to hold, so
+    the digits sit in the same place on every sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with
+    Next under the 9. Next is Pen with Ink text, the settling key.
+    Golf (golf=True): both side columns empty; 10+ in the middle; chosen = the value already in the cell, in the
+    chosen-chip look.
+    Everything else: 0 in the middle, and the right side column holds the helpers, + · − · Rest, narrow and in the
+    Raised shade so they read as helpers, not digits. − first makes the number negative, between two numbers it
+    subtracts; + adds a piece, to count a hand in parts. Rest (with the number it will put in) shows only where the
+    game has a rule to fill by. The left side column stays empty."""
     m = MODES[mode]
     k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
     d = lambda v: (f'<span style="{_KEY}; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"><span style="{t("score")}">{v}</span></span>'
                    if chosen is not None and v == chosen else k(f'<span style="{t("score")}">{v}</span>'))
-    op = lambda sym: k(f'<span style="{t("score")}">{sym}</span>', m['raised'])
+    helper = lambda inner: k(inner, m['raised'], '; flex-direction: column; gap: 0')
     back = k(lu(I['delete'], 22))
     nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
-    empty = '<span></span>'
+    e = '<span></span>'
     if golf:
-        keys = [d(1), d(2), d(3), d(4), d(5), d(6), d(7), d(8), d(9), back, k(f'<span style="{t("chip")}">10+</span>'), nxt]
-        cols = 3
+        right = [e, e, e, e]
+        mid0 = k(f'<span style="{t("chip")}">10+</span>')
     else:
-        restk = k(f'<span style="{t("chip")}">Rest</span><span style="{t("score")}">{num(rest)}</span>') if rest is not None else empty
-        keys = [d(1), d(2), d(3), op('+'), d(4), d(5), d(6), op('\u2212'), d(7), d(8), d(9), empty, back, d(0), restk, nxt]
-        cols = 4
-    return f'<div style="display: grid; grid-template-columns: repeat({cols}, minmax(0, 1fr)); gap: 6px">{"".join(keys)}</div>'
+        restk = helper(f'<span style="{t("meta")}; font-weight: 700">Rest</span><span style="{t("score")}; line-height: 1">{num(rest)}</span>') if rest is not None else e
+        right = [helper(f'<span style="{t("score")}">+</span>'), helper(f'<span style="{t("score")}">\u2212</span>'), restk, e]
+        mid0 = d(0)
+    rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
+    keys = ''.join(e + ''.join(r) + right[n] for n, r in enumerate(rows))
+    return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px">{keys}</div>'
 
 def who_went_out(players, chosen=None):
     """OPEN (proposed 1 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
