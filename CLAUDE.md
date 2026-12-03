@@ -927,6 +927,7 @@ seam, never on a calendar.
 | What's deferred and why? | `DEFERRED.md` |
 | Who can do what? | `PERMISSIONS.md` |
 | How should it look? | `STYLE_GUIDE.md` |
+| How does the redesign look (colors, buttons, chips, bands, sheets, tiles)? | The brand kit canvas, page **PMDF · Style guide**, rendered from `docs/design/canvas/ds.py`. A part not in `ds.py` is not defined: ask before drawing it |
 | How is text set in the redesign (faces, roles, sizes, weights, case)? | `docs/design/TYPOGRAPHY.md`: any look D drawing or surface uses its roles, never a bare size |
 | What shape is the data? | `supabase/migrations/` (migrations are authoritative) |
 | How does Realtime work? | Hooks in `src/hooks/useRealtime*.ts` (code is authoritative) |

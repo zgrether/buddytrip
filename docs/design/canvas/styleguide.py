@@ -1,0 +1,382 @@
+# The Style guide page on the brand kit: every part rendered from ds.py. python3 docs/design/canvas/styleguide.py <outdir>
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ds import *
+OUTDIR = sys.argv[1]
+M = MODES
+RULED, DRAWN, OPEN = ('Ruled', '#0F766E', '#D5F5F0'), ('Drawn', '#4B4D5C', '#E3E1DA'), ('Open', STATUS['waiting']['text'], STATUS['waiting']['wash'])
+
+def badge(st):
+    n, fg, bg = st
+    return f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 10px; background: {bg}; {t("label", fg)}">{n}</span>'
+
+def item(name, st, src, specimen, use='', w=None):
+    width = f'width: {w}px; ' if w else 'flex: 1; min-width: 0; '
+    return (f'<div style="{width}display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
+            f'<div style="display: flex; align-items: center; gap: 8px">{badge(st)}<span style="{t("rowTitle")}">{name}</span></div>'
+            f'<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; min-height: 40px">{specimen}</div>'
+            + (f'<span style="{t("sub", M["dark"]["quiet"])}">{use}</span>' if use else '')
+            + f'<span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">{src}</span></div>')
+
+def row(*items):
+    return f'<div style="display: flex; gap: 14px; align-items: stretch">{"".join(items)}</div>'
+
+def section(label, body):
+    return f'<div style="display: flex; flex-direction: column; gap: 10px"><span style="{t("label", M["dark"]["quiet"])}">{label}</span>{body}</div>'
+
+def board(fname, title, intro, body, h):
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Style guide: {title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+{FONT_LINK}
+<style>
+body{{margin:0}}
+</style>
+</helmet>
+<div style="width: 1600px; height: {h}px; box-sizing: border-box; padding: 44px 56px; background: {M["dark"]["ground"]}; color: {INK}; {SYS}; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="{ARCH}; font-size: 40px; line-height: 1; text-transform: uppercase">{title}</div>
+    <div style="{t("body", M["dark"]["quiet"])}; max-width: 1200px">{intro}</div>
+  </div>
+  {body}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1600,"height":{h}}}}}'>
+class Component extends DCLogic {{
+  renderVals() {{ return {{}}; }}
+}}
+</script>
+</body>
+</html>
+'''
+    open(os.path.join(OUTDIR, fname), 'w').write(html)
+    return fname
+
+def sw(hexv, name, note='', text=INK, border=False):
+    bd = f'box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; ' if border else ''
+    return (f'<div style="width: 118px; display: flex; flex-direction: column; gap: 6px"><div style="height: 56px; border-radius: 10px; background: {hexv}; {bd}"></div>'
+            f'<span style="{t("chip")}">{name}</span><span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace">{hexv}</span>'
+            + (f'<span style="{t("meta", M["dark"]["quiet"])}">{note}</span>' if note else '') + '</div>')
+
+LEGEND = (f'Every part is marked {badge(RULED)} a ruling names it, {badge(DRAWN)} in use on approved boards but never ruled on its own, '
+          f'or {badge(OPEN)} not defined: ask Zach before using it. Rendered from <code>docs/design/canvas/ds.py</code>; the drawings use the same file.')
+
+# ---------------------------------------------------------------- 1. Color --------------------------------------------------------
+def mode_strip(mode):
+    m = M[mode]
+    vals = [('band', 'Band'), ('band_text', 'Band text'), ('band_quiet', 'Band quiet'), ('band_line', 'Band line'), ('ground', 'Ground (page)'), ('card', 'Card'), ('raised', 'Raised'), ('line', 'Line'), ('quiet', 'Quiet text')]
+    return ''.join(sw(m[k], n, border=m[k].upper() in ('#FFFFFF', '#F4F3EE')) for k, n in vals)
+color = (
+  section('Brand', row(item('Ink, Paper, Pen, Pen on Paper', RULED, 'PALETTE.md · The idea',
+        sw(INK, 'Ink', 'Text, scores') + sw(PAPER, 'Paper', 'Text on Ink, sheets', border=True) + sw(PEN, 'Pen', 'Fills, always Ink text') + sw(PENP, 'Pen on Paper', 'Lines and links on light') + sw(CHOSEN_FILL, 'Chosen fill', 'A chosen choice'),
+        'Pen is for the person: anything you write, tap or fill in. Never a team, a score tile or a status. Bright Pen is never text on a light surface (1.55:1).'))) +
+  section('Neutrals, two modes, both with a light page', row(
+        item('Light mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('light'), 'White bands with a Line border; the warm page.'),
+        )) +
+  row(item('Dark mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('dark'), 'Ink bands; the cool light slate page. Inside the bands: card #1A1D2E, raised #272B40. Faint #A5AAC0 is for placeholders and disabled text only.')) +
+  section('Teams and crews: the eight, and their tints', row(item('A solid color is a team or a crew', RULED, 'PALETTE.md · Teams · Tints',
+        ''.join(f'<div style="width: 118px; display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 10px; background: {f}; display: flex; align-items: center; justify-content: center; {t("score", tx)}">8</div><div style="height: 22px; border-radius: 6px; background: {tn}"></div><span style="{t("chip")}">{n}</span><span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace">{f} · {tn}</span></div>' for n, f, tx, tn in TEAMS),
+        'Fill with its text color, then its tint (26% over white) for game and itinerary tiles. Cyan is gone; hues 150°–205° belong to Pen.'))) +
+  section('Signals and status', row(
+        item('Live and Won', RULED, 'PALETTE.md · Signals', live() + live(True).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px">', '</span>']) + won() + won('1st'), 'Live: red with its dot and word, always. Gold only ever means won.'),
+        item('Waiting and Danger', RULED, 'PALETTE.md · Status', status('Pending') + status('Suggested', dashed=True) + status('Declined', 'danger') + f'<span style="{t("chip", STATUS["waiting"]["text"])}">Pending until an admin approves</span>',
+             'Never a fill: text, a faint wash and a line. Waiting is dashed when it waits on you. These two are the only statuses.')))
+)
+f1 = board('Sg-1-Color.dc.html', 'Style guide · Color', LEGEND, color, 1500)
+
+# ---------------------------------------------------------------- 2. Actions and choices ------------------------------------------
+GEARI = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+acts = (
+  section('Actions are pill buttons', row(
+      item('Settle', RULED, 'BRAND.md · The app look', btn('Confirm') + btn('Finish') + btn('Start · 3 playing', size='full'),
+           'Solid Pen, Ink text: the one action that settles something (Confirm, Vote, Finish, Score hole 10). Small (34px, chip type) in cards and bands; full (52px, button type) for the page’s main action.'),
+      item('Everything else', RULED, 'BRAND.md · The app look', btn('Decline', 'outline') + btn('Not this time', 'outline') + btn('Cancel', 'outline', 'full'),
+           'Outlined in Line on a card.'))) +
+  row(item('Delete', RULED, 'PALETTE.md · Status (Danger)', btn('Delete game', 'danger') + btn('Delete', 'danger', 'full'), 'Outlined, red text. Never a red fill. It asks first (D29 (8)).'),
+      item('Add a row', DRAWN, 'Which crew?, Players, Who’s playing', btn('+ New crew', 'add', 'full') + btn('+ Add a player', 'add', 'full'), 'Dashed Faint outline, Ink text, 48px, radius 12. Adds to the list above it.'),
+      item('Text action', RULED, 'PALETTE.md rule 5', link('See all') + '<span style="background: #10121F; padding: 8px 12px; border-radius: 8px">' + link('Finish', 'dark', True) + '</span>', 'Pen on Paper on a light surface; Pen inside an Ink band.')) +
+  row(item('The +', RULED, 'BRAND.md · The app look', plus() + plus(44), 'Solid Pen with an Ink plus. The app’s main action, centered in the bottom bar on every screen.'),
+      item('Round icon button', DRAWN, 'Trip header dock (D29 (9))', round_icon('dir') + round_icon('house'), 'Inside a band only: the band’s raised value, 34px, a lucide icon. Each has an aria-label.')) +
+  section('Choices are chips', row(
+      item('Choice', RULED, 'BRAND.md · The app look', choice('Yes', True) + choice('Maybe') + choice('No') + choice('Fri', True) + choice('Sat'),
+           'Outlined when not chosen. Chosen: pale Pen fill, Pen-on-Paper outline and a check, never the solid fill. Chosen by color, never by weight.'),
+      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + choice_row('BBMI', '14 people', False, dot('#167F2F', '⛳')) + '</div>',
+           'A radio row in a sheet: rowTitle and sub, the chosen one takes the choice look.'),
+      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', '🃏', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
+           'In a band: the crew’s color and emoji, on the right; dashed with no crew. Tap to change the crew.')))
+)
+f2 = board('Sg-2-Actions.dc.html', 'Style guide · Actions and choices', LEGEND, acts, 1090)
+
+# ---------------------------------------------------------------- 3. Bands and navigation ---------------------------------------
+def phone_top(mode, strip, tabs, title='BBMI 2027'):
+    m = M[mode]
+    right = f'<span style="padding-right: 6px">{dot(strip, "⛳", ring=m["band"]) if strip else no_crew_dot()}</span>'
+    return f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; background: {m["ground"]}">{header_band(mode, title, strip, right, True, tabs)}<div style="height: 90px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">{section_label("Today", mode)}<span style="{t("rowTitle")}">Golf · Kiva Dunes</span></div></div>'
+def phone_bottom(mode):
+    m = M[mode]
+    return f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; background: {m["ground"]}"><div style="height: 40px"></div>{bottom_bar(mode)}</div>'
+bands = (
+  row(item('Top band, dark mode', RULED, 'BRAND.md · The app look · D32', phone_top('dark', '#167F2F', ['Itinerary', 'Crew', 'Receipts']),
+           'Ink. Back, the title (as typed), the crew dot on the right. Inside a crew, its color runs along the top as a 5px strip. Folder tabs below.', 440),
+      item('Top band, light mode', RULED, 'BRAND.md · The app look · D32', phone_top('light', '#167F2F', ['Itinerary', 'Crew', 'Receipts']),
+           'White with a Line border. Everything else is the same.', 440),
+      item('No crew', RULED, 'D32 (1 Dec)', phone_top('dark', None, None, 'Blank sheet'), 'No strip, and the dot is dashed.', 440)) +
+  row(item('Folder tabs', RULED, 'BRAND.md · D30', f'<div style="width: 390px; background: #10121F; padding-top: 10px; border-radius: 10px 10px 0 0">{folder_tabs(["Games", "Teams", "Settings"], 0, "dark")}</div>',
+           'The chosen tab takes the page color and rises into the band with curved feet; the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
+      item('Bottom bar, dark mode', RULED, 'D5 · D30', phone_bottom('dark'), 'Home · Crews · + · Events · You. Chosen in Pen; the rest in band quiet; labels in the meta role.', 440),
+      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440))
+)
+f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 860)
+
+# ---------------------------------------------------------------- 4. Sheets, lists, tiles ------------------------------------------
+GOLF = glyph('stroke-play', 24)
+FOOD = lu(I['food'], 22)
+sheets = (
+  row(item('Bottom sheet', RULED, 'Zach, 1 Dec · D32', '<div style="width: 390px">' + sheet('Which crew?', '<div style="display: flex; flex-direction: column; gap: 6px">' + choice_row('Mom, Dad &amp; me', 'Mom, Dad, Kate', False, dot('#F56A0B', '🏠')) + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + '</div>' + btn('+ New crew', 'add', 'full').replace('display: inline-flex', 'display: flex'), None) + '</div>',
+           'On Paper in both modes (the dark float is retired): a handle, the sheetTitle, rows, then at most one full button. Tapping outside closes it.', 460),
+      item('List row and fields', DRAWN, 'Itinerary, crews, Who’s playing', '<div style="width: 390px; display: flex; flex-direction: column; gap: 10px">' + section_label('Players') +
+           f'<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}">{tile(GOLF, "#C2DEC9")}<span style="display: flex; flex-direction: column"><span style="{t("rowTitle")}">Golf · Kiva Dunes</span><span style="{t("sub", M["dark"]["quiet"])}">Fri Apr 16 · Stroke play · 8:10</span></span></div>'
+           + input_field('Type a name') + '</div>',
+           'A section label (sentence case in source), white cards with a Line edge, rowTitle over sub. Fields are 16px.', 460),
+      item('Tiles', RULED, 'PALETTE.md · Tints · stage rule', tile(GOLF) + tile(GOLF, '#C2DEC9') + tile(FOOD) + tile(FOOD, '#FCD8C0') +
+           score_tile(3, '#2A62F0', '#FFFFFF') + score_tile(2, M['dark']['raised'], INK) + score_tile(5, WON['fill'], INK),
+           'An Ink glyph on a tint, grey until it earns it: a game once scoring is on, an itinerary item once Confirmed. Scores sit on their team’s fill; gold for the winner.', 460)) +
+  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
+           'One drawn glyph per game type, Ink on its tint. An unknown game type falls back to the dice (Any game). Lucide is for the tab bar and utility icons only, never a game.')) +
+  row(item('A person', RULED, 'Zach, 1 Dec', '<div style="display: flex; flex-direction: column; gap: 10px">' + person('Gina') + person('Lou') + person('Sam', size=36) + '</div>' +
+           '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + '</div>',
+           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default. The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
+)
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1080)
+
+# ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
+def phone_entry(table, line, panel):
+    return f'<div style="width: 390px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; border-radius: 14px; background: {M["dark"]["ground"]}; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">{table}{line}{panel}</div>'
+Q = M['dark']['quiet']
+P4 = ['Gina', 'Lou', 'Sam', 'Dad']
+count_up = phone_entry(
+    score_table(P4, [(1, [12, 8, -5, 20]), (2, [15, 0, 22, 9]), (3, [25, '', '', ''])], sel=(2, 0), totals=[52, 8, 17, 29], leader=0),
+    entry_line(ask('Round 3', 'Gina'), sum_shown([10, 10, 5], 25)),
+    keypad())
+went_who = phone_entry(
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, ['', '', '', ''])], totals=[0, 30, 0, 0], leader=1, row_h=40),
+    entry_line(ask('Round 2', 'Who went out?')),
+    who_went_out(P4))
+went_left = phone_entry(
+    score_table(P4, [(1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')]), (2, [(26, 'out', True), (0, '14 in hand'), (0, '12 in hand'), ''])], sel=(1, 2), totals=[26, 30, 0, 0], leader=1, row_h=40),
+    entry_line(ask('Round 2', 'Sam', 'what’s left in your hand?'), sum_shown([10, 2], 12)),
+    keypad())
+rest = phone_entry(
+    score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, ''])], sel=(1, 3), totals=[19, 17, 9, 4], leader=3),
+    entry_line(ask('Round 2', 'Dad'), ''),
+    keypad(rest=3))
+GO_OUT_SAYS = {
+  'They collect': 'Whoever goes out scores the points left in everyone else’s hand. Like Uno.',
+  'The rest pay': 'Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.',
+  'Both': 'Everyone else loses their points and whoever goes out gains them all. Like Rummikub.',
+}
+rules = (f'<div style="width: 390px; box-sizing: border-box; padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; border-radius: 14px; background: {M["dark"]["ground"]}; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
+         f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("Who wins")}<div style="display: flex; gap: 8px">{choice("Highest total", True)}{choice("Lowest total")}</div></div>'
+         f'<div style="display: flex; flex-direction: column; gap: 10px">{section_label("When someone goes out")}<div style="display: flex; flex-wrap: wrap; gap: 8px">{choice("They collect", True)}{choice("The rest pay")}{choice("Both")}</div>'
+         f'<span style="{t("sub", Q)}">{GO_OUT_SAYS["They collect"]}</span></div></div>')
+entry = (
+  row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(ask('Round 3', 'Gina'), sum_shown([10, 10, 5], 25)), ''),
+           'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip and its name is underlined. TOTAL in the label role; the leader in an Ink pill.', 460),
+      item('Count up: the keypad', RULED, 'SCORE_SHEET_PATTERNS.md · The keypad', count_up,
+           'Golf’s digits in the same place, with a narrow gray column each side. Right, the arithmetic: + · − · =. − first makes a number negative (Sam’s −5, in Ink, never red); between two numbers it subtracts. + counts a hand in pieces (10 + 10 + 5); = settles the sum without moving on. Left, the shortcuts: +1 · −1 · Rest. Above the keys, the round first, then who: Round 3: Gina. Only the total is kept, and no key is ever disabled.', 460),
+      item('Rest, on a fixed pool', RULED, 'SCORE_SHEET_PATTERNS.md · Rest', rest,
+           'Hearts. Rest is the third shortcut, under −1, and shows what it will put in (26 − 23 = 3). It shows on any sheet with a rule to fill by. Lowest total leads.', 460)) +
+  row(item('Golf: the same keypad', RULED, 'Zach, 3 Dec: today’s golf keypad', phone_entry('', entry_line(ask('Hole 4', 'Ann'), ''), keypad(golf=True, chosen=5)),
+           'Today’s golf keypad in look D: ⌫ bottom left, 10+ in the middle, Next under the 9, with +1 and −1 on the left (the 5 already in the cell becomes 6 in one press). Like Android’s number pad, the three digit columns are centered with a side column two thirds as wide on each side. The right column is kept for golf counters later (putts, an up and down). The count-up keypad above has the same digits in the same place.', 460),
+      item('Counting along with +1', RULED, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [12, 8, -5, 20]), (2, [15, 3, '', ''])], sel=(1, 1), totals=[27, 11, -5, 20], leader=0), entry_line(ask('Round 2', 'Lou'), ''), keypad()),
+           'For counting out loud, one press per point: on an empty cell +1 makes it 1, then 2, then 3, and −1 takes one back. The cell changes at once and stays chosen; Next moves on when the count is done. Mid-sum, +1 just adds “+ 1”.', 460),
+      item('Rest on an empty round', RULED, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, 3]), (3, ['', '', '', ''])], sel=(2, 0), totals=[19, 17, 9, 7], leader=3), entry_line(ask('Round 3', 'Gina'), ''), keypad(rest=26)),
+           'Rest shows from the first entry. Pressed here it writes 26 for Gina and 0 for Lou, Sam and Dad, and stays on Gina; Next moves on. Pressed later it gives this cell what is left and 0 to anyone still empty. In Hearts one player taking all 26 is shooting the moon, which is still open.', 460)) +
+  row(item('Went out: who went out', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
+           'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result; whoever went out has their number in gold. Under They collect the points counted sit under the 0.', 460),
+      item('Went out: points left in hand', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
+           'Then each other player counts the cards still in their hand by the game’s values (in Uno a 7 is 7, a Skip 20, a Wild 50) and enters the total. Under They collect the cell shows 0, and Gina’s grows with each hand.', 460),
+      item('Rules: how a round settles', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', rules,
+           'On the score sheet’s Rules tab. The chips stay short; the sentence under them explains the chosen one and changes as you tap. The other two say: “Everyone else adds the points left in their own hand, and lowest total wins. Like Phase 10.” · “Everyone else loses their points and whoever goes out gains them all. Like Rummikub.” Choosing The rest pay sets Who wins to Lowest total; it can be changed back.', 460))
+)
+# One round of Uno-style play, settled three ways. What people enter is the same in all three; only the cells differ.
+HANDS = [('Gina', 'out'), ('Lou', 14), ('Sam', 12), ('Dad', 8)]
+entered = (f'<div style="width: 280px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">'
+           f'{section_label("Round 2, as entered")}'
+           f'<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="{t("body")}">Who went out?</span><span style="{t("bodyStrong")}">Gina</span></div>'
+           + ''.join(f'<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="{t("body")}">Points in {n}’s hand</span><span style="{t("score")}">{v}</span></div>' for n, v in HANDS[1:]) +
+           f'<span style="{t("sub", Q)}">The same four answers whichever rule is set. Round 1, same way: Lou went out; Gina 12, Sam 9, Dad 9 in hand.</span></div>')
+def settled(rule, r1, r2, totals, leader):
+    tbl = score_table(P4, [(1, r1), (2, r2)], totals=totals, leader=leader, row_h=40)
+    return (f'<div style="width: 370px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="display: flex">{choice(rule, True)}</div><span style="{t("sub", Q)}; min-height: 36px">{GO_OUT_SAYS[rule]}</span>{tbl}</div>')
+three = ('<div style="display: flex; gap: 18px; align-items: flex-start">' + entered +
+  settled('They collect', [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')], [(34, 'out', True), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')], [34, 30, 0, 0], 0) +
+  settled('The rest pay', [12, (0, 'out'), 9, 9], [(0, 'out'), 14, 12, 8], [12, 14, 21, 17], 0) +
+  settled('Both', [-12, (30, 'out'), -9, -9], [(34, 'out'), -14, -12, -8], [22, 16, -21, -17], 0) + '</div>')
+entry += row(item('Went out: one round, three ways', RULED, 'Zach, 2 Dec: how do they all work?', three,
+  'Only the cells change. Whoever went out has their number in gold: going out wins the round, and gold means won. A round has a second line for everyone or for no one: under They collect the others read 0, so what they counted sits under it and the one who went out reads “out”; under the other two the number already says it, and the round stays one line. No minus signs unless the game writes them (Both, like Rummikub). Highest total wins under They collect and Both; lowest under The rest pay. Where a sheet is numbers only, they are right-aligned, ones over ones, with a minus left of its digits; a sheet with second lines centers its numbers under the names.', 1488))
+# Entering and fixing a Went out round (They collect). Zach, 2 Dec: how do you get to Who went out, and what if a round is wrong?
+R1 = (1, [(0, '12 in hand'), (30, 'out', True), (0, '9 in hand'), (0, '9 in hand')])
+R2 = [(34, 'out', True), (0, '14 in hand'), (0, '12 in hand'), (0, '8 in hand')]
+# A round from start to finish, as the scorekeeper (They collect). Zach, 2 Dec: is there a missing step?
+S12 = [R1, (2, R2)]
+step1 = phone_entry(
+    score_table(P4, S12 + [(3, ['', '', '', ''])], totals=[34, 30, 0, 0], leader=0),
+    entry_line(ask('Round 3', 'Who went out?')),
+    who_went_out(P4))
+step2 = phone_entry(
+    score_table(P4, S12 + [(3, ['', '', (0, 'out', True), ''])], sel=(2, 0), totals=[34, 30, 0, 0], leader=0),
+    entry_line(ask('Round 3', 'Gina', 'what’s left in your hand?'), ''),
+    keypad())
+step3 = phone_entry(
+    score_table(P4, S12 + [(3, [(0, '12 in hand'), (0, '5 in hand'), (33, 'out', True), (0, '16 in hand')])], sel=(2, 3), totals=[34, 30, 33, 0], leader=0),
+    entry_line(ask('Round 3', 'Dad', 'what’s left in your hand?'), f'<span style="{t("score")}">16</span>'),
+    keypad())
+entry += row(
+  item('1 · A new round', RULED, 'Zach, 2 Dec: run a round as the scorekeeper', step1,
+       'Next on the last hand of round 2 lands here: row 3 is empty and the panel asks Who went out? Tap Sam.', 460),
+  item('2 · Straight to the first hand', RULED, 'Zach, 2 Dec: run a round as the scorekeeper', step2,
+       'Tapping Sam is the step: there is no button. Sam’s cell shows a gold 0 with “out” under it at once, so the sheet shows who was chosen before any hand is typed. The panel turns into the keypad on the first player in the table who isn’t Sam (Gina). As each hand goes in, that cell reads 0 over “12 in hand” and Sam’s gold number grows.', 460),
+  item('3 · Next, through everyone else', RULED, 'Zach, 2 Dec: run a round as the scorekeeper', step3,
+       'Next moves along the row, skipping Sam: Gina, Lou, then Dad. On Dad, Next closes the round and the panel is back at step 1 for round 4. Every hand counted stays on the sheet, under its 0.', 460))
+fix_hand = phone_entry(
+    score_table(P4, [R1, (2, R2)], sel=(1, 2), totals=[34, 30, 0, 0], leader=0, row_h=40),
+    entry_line(ask('Round 2', 'Sam', 'what’s left in your hand?'), ''),
+    keypad())
+fix_who = phone_entry(
+    score_table(P4, [R1, (2, R2)], sel=(1, 0), totals=[34, 30, 0, 0], leader=0, row_h=40),
+    entry_line(ask('Round 2', 'Who went out?')),
+    who_went_out(P4, chosen='Gina'))
+fix_then = phone_entry(
+    score_table(P4, [R1, (2, ['', (20, 'out', True), (0, '12 in hand'), (0, '8 in hand')])], sel=(1, 0), totals=[0, 50, 0, 0], leader=1, row_h=40),
+    entry_line(ask('Round 2', 'Gina', 'what’s left in your hand?'), ''),
+    keypad())
+entry += row(
+  item('Fix a hand', RULED, 'Zach, 2 Dec: what if a round is wrong?', fix_hand,
+       'Tap any cell in a played round and the keypad opens on what was typed there, not on the result: the points in Sam’s hand. Typing replaces it; Next puts it back and the round recomputes. Same as fixing a count-up cell.', 460),
+  item('Fix who went out', RULED, 'Zach, 2 Dec: what if a round is wrong?', fix_who,
+       'Tap the gold cell and the round’s first question comes back, with the answer given. A new round starts the same way: once the last hand is in, Next brings up Who went out? for the next round, and that is where the panel rests between rounds.', 460),
+  item('Then the hand that’s missing', RULED, 'Zach, 2 Dec: what if a round is wrong?', fix_then,
+       'Choose Lou instead and the sheet asks for the one number it no longer has, the points in Gina’s hand. Lou’s 14 is dropped (he went out, so he has no hand). Sam’s and Dad’s stay.', 460))
+# Bid and make (Oh Hell): bids before the hand, then what each took. Exactly your bid: 10 + bid; otherwise 0.
+NB = ' '
+OH1 = (1, [(11, 'bid 1'), (10, 'bid 0'), (0, 'bid 1'), (10, 'bid 0')])
+OH2 = (2, [(12, 'bid 2'), (0, 'bid 1'), (10, 'bid 0'), (10, 'bid 0')])
+bid1 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(NB, 'bid 1'), (NB, 'bid 2'), (NB, NB), ''])], sel=(2, 2), totals=[23, 10, 10, 20], leader=0),
+    entry_line(ask('Round 3', 'Sam', 'your bid?'), f'<span style="{t("score")}">0</span>'),
+    keypad())
+bid2 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(NB, 'bid 1'), (NB, 'bid 2'), (NB, 'bid 0'), (NB, 'bid 1')])], sel=(2, 0), totals=[23, 10, 10, 20], leader=0),
+    entry_line(ask('Round 3', 'Gina', 'how many did you take?'), ''),
+    keypad())
+bid3 = phone_entry(
+    score_table(P4, [OH1, OH2, (3, [(11, 'bid 1'), (12, 'bid 2'), (10, 'bid 0'), (NB, 'bid 1')])], sel=(2, 2), totals=[34, 22, 20, 20], leader=0),
+    entry_line(ask('Round 3', 'Sam', 'how many did you take?'), f'<span style="{t("score")}">0</span>'),
+    keypad())
+entry += row(
+  item('Bid and make · 1 · Bids', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make (drawn 3 Dec)', bid1,
+       'Oh Hell, each for themselves. Before the hand the panel asks each player’s bid, “Round 3: Sam, your bid?”, and Next walks the row. Each bid shows as the cell’s second line while the top stays empty, so the sheet says who has bid.', 460),
+  item('2 · Play the hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make', bid2,
+       'With the last bid in, the panel waits on the first player’s take: nothing to tap while the hand is played. A wrong bid is fixed by tapping its cell.', 460),
+  item('3 · What each took', OPEN, 'SCORE_SHEET_PATTERNS.md · Bid and make', bid3,
+       'Next walks the row again. The cell shows the result as it is typed (here, exactly your bid scores 10 + bid, otherwise 0; the game’s Rules tab sets it) over the bid. Tapping a played cell reopens what was taken.', 460))
+
+# Count by kind (Canasta, partners): a panel of counts per side, in place of the keypad.
+SIDES = ['Gina & Lou', 'Sam & Dad']
+GO = [('None', 0), ('100', 100), ('Concealed 200', 200)]
+CK1 = (1, ['1,370', '820'])
+kind1 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['', ''])], sel=(1, 0), totals=['1,370', '820'], leader=0),
+    entry_line(ask('Round 2', 'Gina & Lou'), f'<span style="{t("score")}">1,470</span>'),
+    kind_panel([('Natural canastas', 500, 1), ('Mixed canastas', 300, 2), ('Red threes', 100, 1)], '100', GO, 170))
+kind2 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['', ''])], sel=(1, 0), totals=['1,370', '820'], leader=0),
+    entry_line(ask('Round 2', 'Gina & Lou', 'card points?'), f'<span style="{t("score", Q)}">250 − 80 = <span style="color: {INK}">170</span></span>'),
+    keypad())
+kind3 = phone_entry(
+    score_table(SIDES, [CK1, (2, ['1,470', ''])], sel=(1, 1), totals=['2,840', '820'], leader=0),
+    entry_line(ask('Round 2', 'Sam & Dad'), f'<span style="{t("score")}">465</span>'),
+    kind_panel([('Natural canastas', 500, 0), ('Mixed canastas', 300, 1), ('Red threes', 100, 2)], 'None', GO, -35))
+entry += row(
+  item('Count by kind · 1 · One side’s hand', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind (drawn 3 Dec)', kind1,
+       'Canasta, partners, a column per side. In place of the keypad, a row per kind: its value, a − count + stepper (the keypad’s side keys), and its points. Going out is a choice. The side’s total for the hand shows on the prompt line as rows change.', 460),
+  item('2 · Card points', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind', kind2,
+       'Card points are typed: tapping the box opens the keypad, where − and + do the counting (melded 250, minus 80 left in hand). Next puts the total back in the panel.', 460),
+  item('3 · The other side', OPEN, 'SCORE_SHEET_PATTERNS.md · Count by kind', kind3,
+       'Next settles Gina & Lou’s hand (1,470 in the cell) and moves to Sam & Dad; card points can go negative (−35). Next on the last side closes the round. Tapping a played cell reopens its counts. The panel is taller than the keypad; a Canasta game is a handful of hands, so the table has room.', 460))
+f6 = board('Sg-6-Entry.dc.html', 'Style guide · Score entry', 'From SCORE_SHEET_PATTERNS.md (PR #1722): proposed 1 Dec, worked through with Zach 1–3 Dec, ruled 3 Dec. ' + LEGEND, entry, 5720)
+
+# ---------------------------------------------------------------- 7. A team name beside a person's name (OPEN, 3 Dec)
+TM = {n: (f, tx, ti) for n, f, tx, ti in TEAMS}
+def tavatar(name, team, size=28, photo=False):
+    f, tx, ti = TM[team]
+    if photo:
+        return f'<span style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; border: 3px solid {f}; background: linear-gradient(135deg, #C9B8A6, #8C7B6B)"></span>'
+    return f'<span style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {f}; display: inline-flex; align-items: center; justify-content: center; {t("chip", tx)}">{name[:1]}</span>'
+def tname(name, team, role='rowTitle'):
+    return f'<span style="display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; background: {TM[team][2]}; {t(role)}">{name}</span>'
+def optA(name, team, photo=False):
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{tavatar(name, team, photo=photo)}<span style="{t("rowTitle")}">{name}</span></span>'
+def optB(name, team):
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name)}{tname(name, team)}</span>'
+def card(inner, w=390):
+    return f'<div style="width: {w}px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}; display: flex; flex-direction: column; gap: 10px">{inner}</div>'
+def match_row(opt, a, b, ta, tb, status):
+    side = lambda names, team: '<div style="display: flex; flex-direction: column; gap: 6px">' + ''.join(opt(n, team) for n in names) + '</div>'
+    return card(f'<div style="display: flex; align-items: center; justify-content: space-between">{side(a, ta)}<span style="{t("score")}">{status}</span>{side(b, tb)}</div>')
+def standings(opt, rows):
+    return card(''.join(f'<div style="display: flex; align-items: center; justify-content: space-between">{opt(n, tm)}<span style="{t("score")}">{pts}</span></div>' for n, tm, pts in rows))
+def header_cells(opt_kind, cols):
+    cells = ''
+    for n, tm in cols:
+        if opt_kind == 'A':
+            cells += f'<span style="display: flex; flex-direction: column; align-items: center; gap: 4px">{tavatar(n, tm, 24)}<span style="{t("rowTitle")}">{n}</span></span>'
+        else:
+            cells += f'<span style="display: flex; justify-content: center">{tname(n, tm)}</span>'
+    return card(f'<div style="display: grid; grid-template-columns: repeat({len(cols)}, 1fr); gap: 4px">{cells}</div>')
+RB = [('Gina', 'Red'), ('Lou', 'Red'), ('Sam', 'Blue'), ('Dad', 'Blue')]
+YP = [('Gina', 'Yellow'), ('Lou', 'Yellow'), ('Sam', 'Purple'), ('Dad', 'Purple')]
+def opt_col(opt, kind, pairs):
+    (a1, ta), (a2, _), (b1, tb), (b2, _) = pairs
+    return ('<div style="display: flex; flex-direction: column; gap: 12px">'
+            + match_row(opt, [a1, a2], [b1, b2], ta, tb, '2 UP')
+            + standings(opt, [(a1, ta, '4½'), (b1, tb, '3½'), (a2, ta, '3'), (b2, tb, '2')])
+            + header_cells(kind, pairs) + '</div>')
+def contrast_table():
+    def lum(h):
+        h = h.lstrip('#'); r, g, b = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+        f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    cr = lambda a, b: (max(lum(a), lum(b)) + 0.05) / (min(lum(a), lum(b)) + 0.05)
+    head = ''.join(f'<span style="{t("label", Q)}">{h}</span>' for h in ['Team', 'Its color on its tint', 'Ink on its tint'])
+    rows = ''.join(f'<span style="{t("body")}">{n}</span><span style="{t("body")}; color: {"#B91C1C" if cr(f, ti) < 4.5 else INK}">{cr(f, ti):.1f}:1</span><span style="{t("body")}">{cr(INK, ti):.1f}:1</span>' for n, f, tx, ti in TEAMS)
+    return card(f'<div style="display: grid; grid-template-columns: 90px 1fr 1fr; gap: 6px 12px">{head}{rows}</div>', 390)
+teams_body = (
+  row(item('A · The avatar in the team color', OPEN, 'Zach, 3 Dec · P0-98', opt_col(optA, 'A', RB) + opt_col(optA, 'A', YP),
+           'Today’s trip competitions already do this. With no photo the avatar is the initial on the team color (the team’s own text color on it); a photo would take a team-color ring (not drawn). The name stays Ink, as typed. Cheap on space and never changes how a name reads.', 860),
+      item('Contrast, measured', OPEN, 'computed from ds.TEAMS', contrast_table(),
+           'Why B uses Ink: a team’s own color as text on its tint reads at 1.3 to 3.7:1, under the 4.5:1 small text needs, for every team. Ink on the tint is 11.7:1 or better.', 420)) +
+  row(item('B · The name on the team tint', OPEN, 'Zach, 3 Dec · P0-98', opt_col(optB, 'B', RB) + opt_col(optB, 'B', YP),
+           'The name sits on its team’s tint, in Ink; the avatar stays the ruled one (photo or initial on Ink). Easier to see across a standings list, and it marks the team without a second element. It costs a little width (8px each side) and changes how a person’s name looks inside a competition.', 860))
+)
+f7 = board('Sg-7-TeamName.dc.html', 'Style guide · A team name beside a person', 'Two options to choose between (Zach, 3 Dec; P0-98), each shown in a 2v2 match card, a standings list and a score table header, with a dark pair (Red, Blue) and a light pair (Yellow, Purple). ' + LEGEND, teams_body, 1200)
+# ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
+opens = [
+  ('Bid and make, Count by kind', 'The next score-entry panels: bids then what was made; a count of each kind (Canasta, Hand and Foot). Not drawn yet.'),
+  ('Glorious', 'The mark for glorious holes, decided with the golf scorecard and entry pages; it needn’t be bronze, only stand out from ordinary holes (Zach, 3 Dec; P0-80).'),
+  ('A team name beside a person’s name', 'Two options to draw: the person’s avatar in their team color, or their name on the team tint in the team’s dark color (Zach, 3 Dec).'),
+  ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
+]
+opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
+          '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
+f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7]))
