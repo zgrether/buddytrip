@@ -190,6 +190,36 @@ def section_label(label, mode='light'):
     """RULED (TYPOGRAPHY label role): a section label above a group. Typed in sentence case; the role sets caps."""
     return f'<span style="{t("label", MODES[mode]["quiet"])}">{label}</span>'
 
+# Your own live game's card: the brand kit's "Game list · stage by stage" (B), as drawn there.
+MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
+
+def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False):
+    """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
+    the crew cup). One row, five stages. Sections above them, with section_label: Live, Ready for play, Setting up,
+    Final, Side games.
+    new    a shell with something still to decide: a dashed card and a dashed tile
+    setup  being set up: a white card, the tile grey (the stage rule: grey until scoring is on)
+    ready  ready for play: a white card, the tile on its tint
+    live   the Live pill before the sub line; your own game takes the pale Pen card
+    final  the card falls away and fades; the result sits on the right
+    action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold."""
+    line = MODES['light']['line']; quiet = MODES['light']['quiet']
+    if stage == 'new':
+        card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
+    elif stage == 'setup':
+        card = 'border: 1.5px solid #FFFFFF; background: #FFFFFF'; tl = f'background: {MODES["light"]["raised"]}; color: {quiet}'
+    elif stage == 'final':
+        card = 'border: 1.5px solid transparent; background: transparent; opacity: 0.72'; tl = f'background: {tint}; color: {INK}'
+    else:
+        card = (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
+        tl = f'background: {tint}; color: {INK}'
+    sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
+    pill = live() + ' ' if stage == 'live' else ''
+    return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
+            f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
+            f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span></span>{right}</div>')
+
 def input_field(placeholder):
     """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
     return f'<span style="display: flex; align-items: center; height: 50px; padding: 0 14px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1.5px solid {MODES["light"]["line"]}; {t("input", FAINT)}">{placeholder}</span>'

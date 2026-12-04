@@ -154,7 +154,17 @@ sheets = (
            '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + '</div>',
            'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default. The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
 )
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1080)
+def _pts(n): return f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
+def _res(a, b): return f'<span style="display: flex; gap: 4px">{score_tile(a, "#C8102E", "#FFFFFF", 30)}{score_tile(b, "#2A62F0", "#FFFFFF", 30)}</span>'
+stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
+  + section_label('Live') + game_row('Euchre', 'Hand 6 · you’re in it', 'live', 'card-game', '#F1C1C9', _res(3, 1), mine=True)
+  + section_label('Ready for play') + game_row('Rack-n-stack', 'Fri · tees off 8:10', 'ready', 'rack-n-stack', '#C2DEC9', _pts(8))
+  + section_label('Setting up') + game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pts(3), action=True)
+  + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True)
+  + section_label('Final') + game_row('Cornhole', 'Thursday', 'final', 'yard-game', '#FCD8C0', _res(2, 0)) + '</div>')
+sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
+  'One row, five stages: new is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill, and your own game the pale Pen card; final fades with its result. The next step someone can take reads in Pen, bold. Sections: Live, Ready for play, Setting up, Final, Side games.', 520))
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1760)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):
