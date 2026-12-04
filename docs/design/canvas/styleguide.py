@@ -403,12 +403,13 @@ parts = (
            _col(f'<div style="display: flex; justify-content: flex-end; width: 358px">{captain_legend()}</div>',
                 f'<div style="width: 358px">' + faces_grid([face('You', BLU, True), face('Dad', BLU), face('Mom', RED), face('Kate')]) + '</div>'),
            'Every step that picks people uses the same grid, in the captain’s order. A team member is filled with the team’s color; someone not on a team is dashed; the captain wears the gold star, explained by the legend at the top right of the Teams tab (thread 75a16feb).', 420),
-      item('The grip and Reorder', DRAWN, 'Today’s Reorder toggle (thread 2dec52ab) · ds.grip, ds.reorder_button',
-           _col(f'<div style="display: flex; gap: 8px">{reorder_button()}{reorder_button(True)}</div>',
-                f'<div style="width: 358px; padding: 10px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
+      item('The grip and Reorder', DRAWN, 'Today’s Reorder toggle, made quiet (threads 2dec52ab, 040eaed7) · ds.grip, ds.reorder_button, ds.list_head',
+           _col(f'<div style="width: 358px; padding: 10px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
+                + list_head('Setting up', reorder_button()) + game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pt(3), action=True) + '</div>',
+                f'<div style="width: 358px; padding: 10px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">' + list_head('Setting up', reorder_button(True))
                 + _g(game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pt(3), action=True))
                 + _g(game_row('Game 3', 'Pick the kind', 'new', 'any-game', None, _pt(2), action=True)) + '</div>'),
-           'Reorder sits beside Add, for organizers once there are two games, and reads Done while it is on. Each row gets the six-dot grip and moves within its section; one order for the whole board. The same grip sets a roster’s order.')) +
+           'All Reorder does is show the grips, so it’s a quiet text action at the right end of the list’s first section label, never a button beside Add. On, it reads Done in Pen. Each row gets the six-dot grip and moves within its section; one order for the whole board. The same grip sets a roster’s order.')) +
   row(item('Score marks', RULED, 'Zach, 4 Dec: shapes without color · ds.score_mark', ''.join(_hole(n, score_mark(sc, par)) for sc, par, n in SCORES),
            'How far from par, the printed-card way, in Ink: a double circle for eagle or better, a circle for birdie, plain for par, a square for bogey, a double square for worse. The second line sits outside, so the number keeps its room.', 420),
       item('Glorious holes', RULED, 'Zach, 4 Dec (P0-80) · ds.glorious_mark', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="{t("chip")}; font-size: 12px; height: 26px; display: inline-flex; align-items: center">{n}</span></span>' for n in (14, 15))
@@ -427,7 +428,7 @@ parts = (
            f'<div style="width: 358px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">' + side_score_row(['Samantha Ortiz-Reyes', 'Sam'], ORG, 4) + side_score_row(['Chris', 'Pat O’Donnell'], BLU, chosen=True) + '</div>',
            'A 2v2 side entered by strokes takes one score for the hole, its best ball. Team avatars stacked, names by the ladder; the cell being entered takes the chosen look.', None))
 )
-f8 = board('Sg-8-GolfComp.dc.html', 'Style guide · Golf and competition parts', 'Parts this week’s drawings carried on their own, moved into ds.py so every board draws the same thing (Zach, thread 3146b688). Two are ruled; the rest are drawn and wait on a ruling. ' + LEGEND, parts, 1470)
+f8 = board('Sg-8-GolfComp.dc.html', 'Style guide · Golf and competition parts', 'Parts this week’s drawings carried on their own, moved into ds.py so every board draws the same thing (Zach, thread 3146b688). Two are ruled; the rest are drawn and wait on a ruling. ' + LEGEND, parts, 1560)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Bid and make, Count by kind', 'The next score-entry panels: bids then what was made; a count of each kind (Canasta, Hand and Foot). Not drawn yet.'),

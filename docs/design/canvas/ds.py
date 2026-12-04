@@ -586,10 +586,15 @@ def side_score_row(names, team, score=None, chosen=False):
 
 REORDER = '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>'
 def reorder_button(on=False):
-    """DRAWN (today's Reorder toggle, thread 2dec52ab): beside Add, for organizers once there are two games. It turns on
-    a mode for this visit; each row gets the grip and moves within its section; one order for the whole board. On, it
-    reads Done in the chosen look."""
-    light = MODES['light']
-    look = f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}; color: {PENP}' if on else f'background: #FFFFFF; border: 1.5px solid {light["line"]}; color: {INK}'
-    return (f'<span style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 26px; {look}; {t("chip")}; font-size: 14px">'
-            f'{lu(REORDER, 16)}{"Done" if on else "Reorder"}</span>')
+    """DRAWN (today's Reorder toggle, thread 2dec52ab; made quiet, thread 040eaed7): all it does is show the grips, so
+    it's a quiet text action at the right end of the list's first section label, not a button beside Add. Off: the
+    arrows and Reorder in Quiet. On: Done in Pen, bold, the way out. For organizers once there are two games; each row
+    gets the grip and moves within its section; one order for the whole board."""
+    col = PENP if on else MODES['light']['quiet']
+    icon = '' if on else lu(REORDER, 15)
+    return (f'<span style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 2px; {t("chip", col)}">'
+            f'{icon}{"Done" if on else "Reorder"}</span>')
+
+def list_head(label, right=''):
+    """A section label with a quiet action at its right end (Reorder)."""
+    return f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">{section_label(label)}{right}</div>'
