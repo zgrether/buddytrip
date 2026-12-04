@@ -69,3 +69,6 @@ e2e/.auth/
 
 # Test-only env: local Supabase keys, regenerated per machine by `supabase start`.
 .env.test
+
+# Python bytecode (docs/design/canvas generators)
+__pycache__/
