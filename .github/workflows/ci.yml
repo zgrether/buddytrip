@@ -69,6 +69,21 @@ jobs:
   # or /terms at any layer. The real guard is a render smoke test for the two
   # routes, tracked in #944. Do not read this exception as coverage.
   #
+  # `docs/**` is skipped as a whole, markdown or not (Zach, 2026-12-06). It holds
+  # the design canvas generators (`docs/design/canvas/*.py`), the glyph SVGs and
+  # the design docs, and nothing in the app, its build or its tests reads any of
+  # it (checked: no src/, e2e/ or scripts/ file opens a path under docs/; the
+  # only mentions are comments). A design-system PR touching only ds.py was
+  # booting Docker twice for ten minutes to test code it cannot affect. This keeps
+  # the negation: a file counts as code unless it is markdown OR under docs/, so
+  # anything else still runs the suite. If the app ever starts reading a file
+  # from docs/, that file moves out of docs/ or gets its own line here.
+  #
+  # `predicate-quantifier: every` is what makes two negations mean AND (not
+  # markdown AND not under docs/); with the default `some` they would OR, and
+  # every file would match one of them. `src/**` therefore lives in its own
+  # filter, OR'd in the output expression.
+  #
   # On push-to-main the filter is bypassed entirely (see the output expression) —
   # main always gets the full suite regardless of what changed.
   #
@@ -81,15 +96,18 @@ jobs:
     # both `needs:` it, so a hang here stalls the whole pipeline just as surely.
     timeout-minutes: 5
     outputs:
-      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' }}
+      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.app == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
+          predicate-quantifier: every
           filters: |
             code:
               - '!**/*.md'
+              - '!docs/**'
+            app:
               - 'src/**'
 
   test:
