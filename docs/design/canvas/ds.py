@@ -18,7 +18,7 @@ MODES = {   # PALETTE "Neutrals" (ruling 12): both modes keep a light page
                 ground='#E8EAEF', card='#FFFFFF', raised='#DDE1E8', line='#CDD2DB', quiet='#4B4D5C', pen_text=PEN),
 }
 FAINT = '#A5AAC0'           # TYPOGRAPHY: placeholders and disabled text only, never information
-FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # PALETTE "Float and chrome": sheets and dialogs (dark float #30354D belonged to the retired all-dark page)
+FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # RULED (Zach, 1 Dec): sheets and dialogs are Paper in both modes; the dark float #30354D is retired with the all-dark page
 TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
          ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
          ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
@@ -180,7 +180,7 @@ def bottom_bar(mode='dark', chosen='Home'):
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
-    """DRAWN (Which crew?, Players, Who's who): a bottom sheet on Paper: handle, sheetTitle, rows, one full button."""
+    """RULED (Zach, 1 Dec: Paper in both modes). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
     return (f'<div style="border-radius: 18px 18px 0 0; background: {FLOAT}; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px">'
             f'<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {FLOAT_LINE}; margin-bottom: 6px"></span>'
             f'<span style="{t("sheetTitle")}; margin-bottom: 4px">{title}</span>{body}'
@@ -204,3 +204,183 @@ def glyph(name, size=24):
     """RULED: the ten drawn game glyphs, from the repo's docs/design/glyphs. Never a stand-in icon for a game."""
     d = _re.search(r'd="([^"]+)"', open(GLYPHS_DIR + name + '.svg').read()).group(1)
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="{d}"/></svg>'
+
+# ---------------------------------------------------------------- score entry (SCORE_SHEET_PATTERNS.md) ----
+# The table is RULED (1 Dec). The keypad, its prompt line and the Went out panels are RULED (Zach, 3 Dec), after
+# the looks of 1-3 Dec on the Style guide's Score entry board.
+I['delete'] = '<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>'
+
+def num(v):
+    """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger."""
+    return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
+
+def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40, scroll=None):
+    """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
+    a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
+    (RULED 3 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
+    They collect a 0 with '12 in hand' beneath it, and then (value, 'out', True) for whoever went out, gold with "out"
+    beneath. A round has the second line for every player or for none (Zach, 2 Dec): They collect has it, The rest
+    pay and Both don't.
+    On a sheet of numbers only (Zach, 2 Dec), numbers are tabular and right-aligned in a 40px box centered in the
+    column; on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
+    tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
+    scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
+    keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
+    like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
+    m = MODES[mode]; n = len(players)
+    grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
+    tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
+    edge = lambda inset: 'display: flex; flex-direction: column; justify-content: center; align-items: center'
+    lined = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for _, cells in rows for v in cells)
+    # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
+    box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
+    sc = sel[1] if sel else None
+    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
+    body = ''
+    for r, (label, cells) in enumerate(rows):
+        cs = ''
+        noted = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for v in cells)
+        for c, v in enumerate(cells):
+            val, mark = (v[:2] if isinstance(v, tuple) else (v, None))
+            gold = isinstance(v, tuple) and (mark == 'out' or len(v) == 3)
+            note = (mark if (mark != 'out' or len(v) == 3) else None) if isinstance(v, tuple) else None
+            note = note or ('\u00a0' if noted else None)
+            on = sel == (r, c)
+            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px; {edge(2)}' if on else edge(0)
+            color = WON['text_light'] if gold else INK
+            nt = f'<span style="{t("meta", m["quiet"])}; white-space: nowrap">{note}</span>' if note else ''
+            cs += f'<span style="{look}">{box(num(val), t("score", color))}{nt}</span>'
+        body += f'<div style="{grid}; height: {max(row_h, 50) if noted else row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
+    tot = ''
+    if totals:
+        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i == leader
+                      else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
+        tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
+    if scroll:
+        vis, off = scroll
+        fade = f'<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(#FFFFFF, rgba(255,255,255,0))"></span>'
+        body = f'<div style="position: relative; height: {vis}px; overflow: hidden"><div style="margin-top: -{off}px">{body}</div>{fade}</div>'
+    return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
+            f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
+
+def entry_line(left, right=''):
+    """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
+    asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
+    return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; box-sizing: border-box">{left}{right}</div>'
+
+def ask(unit, who, question=None):
+    """RULED (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:
+    "Round 2: Gina", "Hole 4: Ann", "Round 3: Who went out?". The unit in the sub role, the name in bodyStrong.
+    Where the number to type isn't a score, the question follows the name in the body role, so the scorekeeper can
+    read it out: "Round 3: Gina, what's left in your hand?" (Went out)."""
+    q = f'<span style="{t("body")}">, {question}</span>' if question else ''
+    return f'<span style="display: inline-flex; gap: 6px; align-items: baseline"><span style="{t("sub", MODES["dark"]["quiet"])}">{unit}:</span><span><span style="{t("bodyStrong")}">{who}</span>{q}</span></span>'
+
+def sum_shown(parts, total):
+    """RULED (3 Dec): '10 + 10 + 5 = 25' on the prompt line: the pieces quiet, the result in Ink."""
+    q = MODES['dark']['quiet']
+    return f'<span style="{t("score", q)}">{" + ".join(num(p) for p in parts)} = <span style="color: {INK}">{num(total)}</span></span>'
+
+KEYPAD_W = 366   # the keypad's width on a 390px phone; it never stretches wider (Zach, 3 Dec)
+_KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
+def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
+    """RULED (Zach, 3 Dec; layout after Android's number pad). Five columns: three digit columns of one width,
+    centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
+    sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
+    text, the settling key, and says Next on golf too (it moves to the next cell; a check reads as done; Zach, 3 Dec). Side keys are narrow and in the Raised shade, so the digits are the only white keys.
+    Golf (golf=True): 10+ in the middle; chosen = the value already in the cell, in the chosen-chip look. The left
+    column has +1 and −1 (5 → 6 in one press, for a bogey on a par 5); the right column is empty, kept for golf
+    counters later (putts, an up and down), not designed yet (Zach, 3 Dec).
+    Everything else:
+      Left, the shortcuts: +1 · −1 · Rest. +1 and −1 change the cell's number at once and stay on it (an empty cell
+      goes to 1, then 2, then back to 1), for counting along point by point; mid-sum they add "+ 1" or "− 1" to it.
+      Rest (with the number it will put in) replaces whatever is typed with what is left of the pool, writes 0 into
+      every cell of the round still empty, and stays on the row like the other shortcuts; Next moves on. It shows on
+      any sheet with a rule to fill by, from the first entry of a round. +1 and −1 are labels in the chip role, not
+      numbers in the score role, so they read as actions beside the 1 key; Rest is the same, its label and number on
+      two lines of the chip role, centered like the other keys (Zach, 3 Dec).
+      Moon (moon=True), under Rest: a declared shoot-the-moon, for games where a player or side announces it at the
+      start of the hand (Rook, Euchre's going alone); the game's rules say what it's worth. Shown only for those
+      games (Zach, 3 Dec). Hearts has no key: nothing is declared, and one player taking the whole pool (Rest on an
+      empty round) is the moon, which the sheet flips by Hearts' rule.
+      Right, the arithmetic: + · − · =. − first makes the number negative, between two numbers it subtracts; + adds
+      a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
+    No help key: the score sheet's Rules tab holds the game's scoring, and every key says what it does on its face
+    (a ? key was drawn and dropped, Zach, 3 Dec).
+    ⌫ removes the last key pressed, one at a time ("10 + 15" → "10 + 1" → "10 +" → "10"); on a cell holding a score
+    with nothing typed yet, it clears the score in one press. A sign with no number after it is ignored by = and Next,
+    so "10 +" enters 10 (Zach, 3 Dec).
+    Size: keys 48px tall, 6px apart, so the panel is about 274px with its prompt line, shorter than today's golf
+    keypad (54px keys, about 301px). The keypad and its prompt line keep their phone width, 366px, centered, at every
+    screen size: on desktop they do not stretch to the container (Zach, 3 Dec).
+    Nothing on the keypad is ever disabled."""
+    m = MODES[mode]
+    k = lambda inner, bg='#FFFFFF', extra='': f'<span style="{_KEY}; border: 1.5px solid {m["line"]}; background: {bg}; color: {INK}{extra}">{inner}</span>'
+    d = lambda v: (f'<span style="{_KEY}; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"><span style="{t("score")}">{v}</span></span>'
+                   if chosen is not None and v == chosen else k(f'<span style="{t("score")}">{v}</span>'))
+    side = lambda inner: k(inner, m['raised'], '; flex-direction: column; gap: 0')
+    sym = lambda v: side(f'<span style="{t("score")}">{v}</span>')
+    back = k(lu(I['delete'], 22))
+    nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
+    e = '<span></span>'
+    act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
+    if golf:
+        left = [act('+1'), act('\u22121'), e, e]
+        right = [e, e, e, e]
+        mid0 = k(f'<span style="{t("chip")}">10+</span>')
+    else:
+        restk = side(f'<span style="{t("chip")}; line-height: 1.15">Rest</span><span style="{t("chip")}; line-height: 1.15">{num(rest)}</span>') if rest is not None else e
+        left = [act('+1'), act('\u22121'), restk, act('Moon') if moon else e]
+        right = [sym('+'), sym('\u2212'), sym('='), e]
+        mid0 = d(0)
+    rows = [[d(1), d(2), d(3)], [d(4), d(5), d(6)], [d(7), d(8), d(9)], [back, mid0, nxt]]
+    keys = ''.join(left[n] + ''.join(r) + right[n] for n, r in enumerate(rows))
+    return f'<div style="display: grid; grid-template-columns: 2fr 3fr 3fr 3fr 2fr; gap: 6px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto">{keys}</div>'
+
+def who_went_out(players, chosen=None):
+    """RULED (3 Dec): Went out's first step, in place of the keypad. A choice row per player, two across."""
+    return ('<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">'
+            + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
+
+# ---------------------------------------------------------------- people ---------------------------------
+def avatar(name, photo=None, size=28):
+    """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
+    default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does."""
+    if photo:
+        return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: center / cover url({photo})"></span>'
+    role = 'chip' if size < 36 else 'rowTitle'
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; display: inline-flex; align-items: center; justify-content: center; {t(role, PAPER)}">{name[:1].upper()}</span>'
+
+def person(name, photo=None, size=28):
+    """RULED: avatar + name (rowTitle), as typed."""
+    return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
+
+# ---------------------------------------------------------------- Count by kind (OPEN, drawn 3 Dec) -----------------
+def stepper(count, mode='dark'):
+    """OPEN (drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
+    the count sits between them in the score role. A count never goes below 0."""
+    m = MODES[mode]
+    key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
+    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
+
+def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
+    """OPEN (drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
+    kinds: (label, value each, count). A row per kind: the label and its value ("× 500"), the stepper, and the row's
+    points right-aligned. Going out is a choice of chips. Card points is typed: tapping its box opens the keypad
+    (it can be negative). Next settles the side's hand and moves to the next side. One panel width with the keypad."""
+    m = MODES[mode]; q = m['quiet']
+    def line(left, mid, right):
+        return (f'<div style="display: grid; grid-template-columns: 1fr auto 64px; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid {m["ground"]}">'
+                f'{left}{mid}<span style="text-align: right; {t("score")}; font-variant-numeric: tabular-nums">{right}</span></div>')
+    lab = lambda a, b: f'<span style="display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{a}</span><span style="{t("meta", q)}">{b}</span></span>'
+    rows = ''.join(line(lab(a, f'× {v:,}'), stepper(n), f'{v * n:,}') for a, v, n in kinds)
+    go_val = dict(going_out_choices)[going_out]
+    chips = ''.join(choice(lbl, lbl == going_out) for lbl, _ in going_out_choices)
+    rows += (f'<div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid {m["ground"]}">'
+             f'<div style="display: flex; justify-content: space-between; align-items: center"><span style="{t("bodyStrong")}">Going out</span><span style="{t("score")}">{go_val:,}</span></div>'
+             f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chips}</div></div>')
+    box = f'<span style="min-width: 88px; height: 40px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; border: 1.5px solid {m["line"]}; background: #FFFFFF; box-sizing: border-box; {t("score")}; font-variant-numeric: tabular-nums">{num(card_points)}</span>'
+    rows += line(lab('Card points', 'Melded minus left in hand'), box, num(card_points))
+    return (f'<div style="width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="background: #FFFFFF; border: 1.5px solid {m["line"]}; border-radius: 12px; padding: 0 12px">{rows}</div>'
+            f'{btn("Next", "settle", "full", mode).replace("display: inline-flex", "display: flex")}</div>')
