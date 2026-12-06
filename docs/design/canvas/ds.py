@@ -1,0 +1,206 @@
+"""The PMDF style guide's recipes: the ONE source for look D on the canvases.
+
+Every canvas generator builds from these functions instead of typing values (docs/design/canvas/ds.py). The Style guide page on the
+brand kit is rendered from this file, so a drawing and the guide cannot disagree. If a part is not here,
+it is not defined: ask Zach, then add it here and to the guide (status Open until he rules).
+
+Sources: claude/PALETTE.md (rev 9), docs/design/TYPOGRAPHY.md (D33), docs/design/BRAND.md "The app look" (D30-D32).
+Status of each part: RULED (a ruling names it), DRAWN (in use on approved boards, never ruled on its own), OPEN.
+"""
+
+# ---------------------------------------------------------------- color ------------------------------------
+INK, PAPER, PEN, PENP = '#10121F', '#F4F3EE', '#2DD4BF', '#0F766E'          # PALETTE: Ink, Paper, Pen, Pen on Paper
+CHOSEN_FILL = '#D5F5F0'                                                     # BRAND: the chosen choice's pale Pen fill
+MODES = {   # PALETTE "Neutrals" (ruling 12): both modes keep a light page
+  'light': dict(band='#FFFFFF', band_text=INK, band_quiet='#4B4D5C', band_line='#D5D2C9', band_card=PAPER, band_raised='#E3E1DA',
+                ground='#EDECE6', card='#FFFFFF', raised='#E3E1DA', line='#D5D2C9', quiet='#4B4D5C', pen_text=PENP),
+  'dark':  dict(band=INK, band_text=PAPER, band_quiet='#A5AAC0', band_line='#32374E', band_card='#1A1D2E', band_raised='#272B40',
+                ground='#E8EAEF', card='#FFFFFF', raised='#DDE1E8', line='#CDD2DB', quiet='#4B4D5C', pen_text=PEN),
+}
+FAINT = '#A5AAC0'           # TYPOGRAPHY: placeholders and disabled text only, never information
+FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # PALETTE "Float and chrome": sheets and dialogs (dark float #30354D belonged to the retired all-dark page)
+TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
+         ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
+         ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
+LIVE = {'light': ('#D42B2E', '#FFFFFF'), 'band': ('#FF5247', INK)}          # PALETTE "Signals": fill, text; always dot + word
+WON = dict(fill='#E3B341', text=INK, text_light='#7A5A0C', text_band='#F6DC8B')
+STATUS = {  # PALETTE "Status": never a fill. text, wash, line (light page) / (inside an Ink band)
+  'waiting': dict(text='#92400E', wash='#FBF1E6', line='#D97706', band_text='#FDBA74', band_wash='#353036', band_line='#FDBA74'),
+  'danger':  dict(text='#B91C1C', wash='#FCEEEE', line='#DC2626', band_text='#F87171', band_wash='#352736', band_line='#F87171'),
+}
+
+# ---------------------------------------------------------------- type (TYPOGRAPHY.md) ---------------------
+SYS = "font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-stretch: 100%"
+ARCH = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 62%; font-weight: 800"
+HAND = "font-family: 'Caveat Brush', cursive; font-weight: 400"
+FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Caveat+Brush&display=swap" rel="stylesheet">'
+A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'label': (12, 1.2, '.08em', True),
+           'time': (15, 1.2, '0', False), 'score': (20, 1.0, '0', False), 'scoreLg': (48, 1.0, '0', False)}
+S_ROLES = {'title': (22, 700, 1.2), 'sheetTitle': (18, 700, 1.25), 'rowTitle': (16, 700, 1.3), 'button': (16, 700, 1.2),
+           'body': (15, 400, 1.45), 'bodyStrong': (15, 700, 1.45), 'sub': (13, 400, 1.35), 'chip': (13, 700, 1.2),
+           'meta': (12, 400, 1.3), 'input': (16, 400, 1.3)}
+def t(role, color=INK):
+    """CSS for a type role. The only way to set text."""
+    if role in A_ROLES:
+        z, lh, tr, caps = A_ROLES[role]
+        return f"{ARCH}; font-size: {z}px; line-height: {lh}; letter-spacing: {tr}; color: {color}" + ('; text-transform: uppercase' if caps else '')
+    z, w, lh = S_ROLES[role]
+    return f"{SYS}; font-size: {z}px; font-weight: {w}; line-height: {lh}; color: {color}"
+
+# ---------------------------------------------------------------- icons ------------------------------------
+def lu(paths, size=20, sw=2):
+    return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>'
+I = {'check': '<path d="M20 6 9 17l-5-5"/>', 'back': '<path d="m15 18-6-6 6-6"/>', 'dir': '<path d="M12 2 2.5 11.5a.7.7 0 0 0 0 1L12 22l9.5-9.5a.7.7 0 0 0 0-1Z"/><path d="M9 14v-2.5a1.5 1.5 0 0 1 1.5-1.5H15"/><path d="m13 8 2 2-2 2"/>',
+     'house': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>', 'trash': '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+     'home': '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>', 'crews': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/>',
+     'events': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', 'you': '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+     'pencil': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 'food': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'}
+
+# ---------------------------------------------------------------- actions (BRAND: actions and choices look different) --
+_BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer; border-radius: 999px"
+def btn(label, kind='settle', size='small', mode='light', on_band=False):
+    """RULED. kind: settle (solid Pen, Ink text: the one action that settles something) | outline (every other action)
+    | danger (outlined, red text: anything that deletes) | add (dashed: adds a row). size: small (34px, chip role, in cards)
+    or full (52px, button role, the page's main action)."""
+    m = MODES[mode]
+    h, role = (34, 'chip') if size == 'small' else (52, 'button')
+    pad = '0 12px' if size == 'small' else '0 24px'
+    if kind == 'settle':
+        look, col = f'border: 0; background: {PEN}', INK
+    elif kind == 'outline':
+        look, col = (f'border: 1.5px solid {m["band_line"]}; background: transparent', m['band_text']) if on_band else (f'border: 1.5px solid {m["line"]}; background: {m["card"]}', INK)
+    elif kind == 'danger':
+        look, col = f'border: 1.5px solid {STATUS["danger"]["line"]}; background: {m["card"]}', STATUS['danger']['text']
+    else:  # add
+        look, col = f'border: 1.5px dashed {FAINT}; background: transparent', INK
+    radius = '' if kind != 'add' or size == 'small' else '; border-radius: 12px'
+    return f'<span style="{_BTN}; height: {h}px; padding: {pad}; {look}; {t(role, col)}{radius}">{label}</span>'
+
+def link(label, mode='light', on_band=False):
+    """RULED (PALETTE rule 5): a text action. Pen on Paper on a light surface, Pen inside an Ink band."""
+    m = MODES[mode]
+    col = (PEN if mode == 'dark' else PENP) if on_band else PENP
+    return f'<span style="{t("bodyStrong", col)}">{label}</span>'
+
+def plus(size=54):
+    """RULED (BRAND): the + is solid Pen with an Ink plus, the app's main action on every screen."""
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; background: {PEN}; color: {INK}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .52)}px; font-weight: 400; line-height: 1">+</span>'
+
+def round_icon(icon, mode='dark'):
+    """DRAWN (the trip header dock, D29 (9)): a round icon button inside a band, on the band's raised value."""
+    m = MODES[mode]
+    return f'<span style="width: 34px; height: 34px; border-radius: 17px; background: {m["band_raised"]}; color: {m["band_text"]}; display: inline-flex; align-items: center; justify-content: center">{lu(I[icon], 17)}</span>'
+
+# ---------------------------------------------------------------- choices ----------------------------------
+def choice(label, on=False):
+    """RULED (BRAND): a chip. Outlined when not chosen; chosen = pale Pen fill, Pen-on-Paper outline and a check, never solid."""
+    look = f'border: 1.5px solid {PENP}; background: {CHOSEN_FILL}' if on else f'border: 1.5px solid {MODES["light"]["line"]}; background: #FFFFFF'
+    ck = f'<span style="display: inline-flex">{lu(I["check"], 13, 3)}</span>' if on else ''
+    return f'<span style="{_BTN}; height: 32px; padding: 0 12px; gap: 4px; {look}; {t("chip")}">{ck}{label}</span>'
+
+def choice_row(title, sub, on=False, lead=''):
+    """DRAWN (Which crew?, D32): a radio row in a sheet. Chosen takes the choice look."""
+    look = f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}' if on else f'background: #FFFFFF; border: 1.5px solid {MODES["light"]["line"]}'
+    ck = f'<span style="color: {PENP}">{lu(I["check"], 18, 3)}</span>' if on else ''
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 12px; {look}">{lead}'
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span>{ck}</div>')
+
+def dot(color, emoji, size=30, ring=None):
+    """RULED (D32): a crew or team is a solid color. As a dot: the color with its emoji; ring = the band it sits on."""
+    rs = f'box-shadow: 0 0 0 2px {ring}, 0 0 0 3.5px #474D69; ' if ring else ''
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; {rs}display: inline-flex; align-items: center; justify-content: center; font-size: {size // 2}px">{emoji}</span>'
+
+def no_crew_dot(size=30, color=FAINT):
+    """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one."""
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; box-sizing: border-box; border: 2px dashed {color}; color: {color}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .55)}px; line-height: 1">+</span>'
+
+# ---------------------------------------------------------------- signals and status -----------------------
+def live(on_band=False):
+    """RULED (PALETTE "Signals"): Live is red with its dot and the word, a filled pill."""
+    bg, fg = LIVE['band'] if on_band else LIVE['light']
+    return f'<span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; background: {bg}; {t("label", fg)}"><span style="width: 6px; height: 6px; border-radius: 50%; background: {fg}"></span>Live</span>'
+
+def won(label='Won'):
+    """RULED: gold only ever means won. A fill with Ink text."""
+    return f'<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; background: {WON["fill"]}; {t("label", INK)}">{label}</span>'
+
+def status(label, kind='waiting', dashed=False, on_band=False):
+    """RULED (PALETTE "Status"): never a fill. Text, a faint wash and an outline; dashed when it waits on you."""
+    s = STATUS[kind]
+    tx, wa, ln = (s['band_text'], s['band_wash'], s['band_line']) if on_band else (s['text'], s['wash'], s['line'])
+    return f'<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; background: {wa}; border: 1.5px {"dashed" if dashed else "solid"} {ln}; {t("chip", tx)}">{label}</span>'
+
+# ---------------------------------------------------------------- tiles --------------------------------------
+def tile(inner, tint=None, size=44):
+    """RULED (PALETTE "Tints", BRAND stage rule): an Ink glyph or icon on a tint; grey (Raised) until earned."""
+    bg = tint or MODES['dark']['raised']
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: {size // 4}px; background: {bg}; color: {INK}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0">{inner}</span>'
+
+def score_tile(value, fill, text, size=40):
+    """RULED (16 Nov, scores in tiles): a score on its team's fill, in the score role; gold for the winner."""
+    return f'<span style="width: {size}px; height: {int(size * .9)}px; border-radius: 8px; background: {fill}; display: inline-flex; align-items: center; justify-content: center; {t("score", text)}">{value}</span>'
+
+# ---------------------------------------------------------------- bands and navigation ----------------------
+BLANK_LINE = lambda color: f'<svg aria-hidden="true" width="58" height="7" viewBox="0 0 58 7" style="position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%)"><path d="M2 4.5C11 2.6 21 5.2 30 3.6S48 2.4 56 3.2" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round"/></svg>'
+def folder_tabs(labels, chosen=0, mode='dark'):
+    """RULED (BRAND, D30): the chosen tab takes the page color and rises into the band with curved feet; the logo's
+    blank line marks it (Pen on Paper on the light page). Other tabs are quiet text. Chosen by color, not weight."""
+    m = MODES[mode]; F = 'position: absolute; bottom: 0; width: 13px; height: 13px; pointer-events: none'
+    out = ''
+    for i, l in enumerate(labels):
+        if i == chosen:
+            out += (f'<span style="position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", INK)}; background: {m["ground"]}; border-radius: 12px 12px 0 0">'
+                    f'<span aria-hidden="true" style="{F}; left: -12px; background: radial-gradient(circle at 0 0, transparent 11.5px, {m["ground"]} 12px)"></span>{l}{BLANK_LINE(PENP)}'
+                    f'<span aria-hidden="true" style="{F}; right: -12px; background: radial-gradient(circle at 100% 0, transparent 11.5px, {m["ground"]} 12px)"></span></span>')
+        else:
+            out += f'<span style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", m["band_quiet"])}">{l}</span>'
+    return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px">{out}</div>'
+
+def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True, tabs=None, extra=''):
+    """RULED (BRAND "The app look", D32): the top band. White (light mode) or Ink (dark mode); the crew's color as a
+    5px strip along its top edge when inside a crew; the screen title (title role, as typed)."""
+    m = MODES[mode]
+    border = f'border-top: 5px solid {strip}; ' if strip else ''
+    bb = f'border-bottom: 1px solid {m["band_line"]}; ' if mode == 'light' and not tabs else ''
+    bk = f'<span style="width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; color: {m["band_text"]}">{lu(I["back"], 22, 2.4)}</span>' if back else '<span style="width: 8px"></span>'
+    tb = folder_tabs(tabs, 0, mode) if tabs else ''
+    return (f'<div style="{border}{bb}background: {m["band"]}; padding: 6px 8px {0 if tabs else 8}px; display: flex; flex-direction: column; gap: 6px">'
+            f'<div style="height: 48px; display: flex; align-items: center; gap: 4px">{bk}<span style="flex: 1; min-width: 0; {t("title", m["band_text"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>{right}</div>{extra}'
+            + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
+
+def bottom_bar(mode='dark', chosen='Home'):
+    """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode)."""
+    m = MODES[mode]
+    def item(name, icon):
+        col = m['pen_text'] if name == chosen else m['band_quiet']
+        return f'<span style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: {col}">{lu(I[icon], 22)}<span style="{t("meta", col)}">{name}</span></span>'
+    top = f'border-top: 1px solid {m["band_line"]}; '
+    return (f'<div style="height: 76px; {top}background: {m["band"]}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding-bottom: 6px">'
+            f'{item("Home", "home")}{item("Crews", "crews")}<span style="justify-self: center">{plus()}</span>{item("Events", "events")}{item("You", "you")}</div>')
+
+# ---------------------------------------------------------------- sheets and lists ---------------------------
+def sheet(title, body, done='Done'):
+    """DRAWN (Which crew?, Players, Who's who): a bottom sheet on Paper: handle, sheetTitle, rows, one full button."""
+    return (f'<div style="border-radius: 18px 18px 0 0; background: {FLOAT}; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px">'
+            f'<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {FLOAT_LINE}; margin-bottom: 6px"></span>'
+            f'<span style="{t("sheetTitle")}; margin-bottom: 4px">{title}</span>{body}'
+            + (f'<span style="display: flex; margin-top: 6px">{btn(done, "settle", "full").replace("display: inline-flex", "display: flex; flex: 1")}</span>' if done else '') + '</div>')
+
+def section_label(label, mode='light'):
+    """RULED (TYPOGRAPHY label role): a section label above a group. Typed in sentence case; the role sets caps."""
+    return f'<span style="{t("label", MODES[mode]["quiet"])}">{label}</span>'
+
+def input_field(placeholder):
+    """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
+    return f'<span style="display: flex; align-items: center; height: 50px; padding: 0 14px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1.5px solid {MODES["light"]["line"]}; {t("input", FAINT)}">{placeholder}</span>'
+
+# ---------------------------------------------------------------- game glyphs (RULED, GAME_GLYPHS.md) -------
+import os, re as _re
+GLYPHS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'glyphs') + '/'
+GAME_GLYPHS = [('stroke-play', 'Stroke play', '#C2DEC9'), ('match-play', 'Match play', '#C2DEC9'), ('skins', 'Skins', '#C2DEC9'),
+               ('scramble', 'Scramble', '#C2DEC9'), ('rack-n-stack', 'Rack-n-stack', '#C2DEC9'), ('card-game', 'Cards', '#F1C1C9'),
+               ('yard-game', 'Yard', '#FCD8C0'), ('bar-game', 'Bar', '#FFF3C5'), ('any-game', 'Any game', '#C8D6FB'), ('pickem', "Pick'em", '#E1CDFF')]
+def glyph(name, size=24):
+    """RULED: the ten drawn game glyphs, from the repo's docs/design/glyphs. Never a stand-in icon for a game."""
+    d = _re.search(r'd="([^"]+)"', open(GLYPHS_DIR + name + '.svg').read()).group(1)
+    return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="{d}"/></svg>'
