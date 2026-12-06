@@ -598,3 +598,206 @@ def reorder_button(on=False):
 def list_head(label, right=''):
     """A section label with a quiet action at its right end (Reorder)."""
     return f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">{section_label(label)}{right}</div>'
+
+# ---------------------------------------------------------------- game settings (P0-101, 4-6 Dec) ------------
+# Today's game settings page (src/components/games/GameSettingsPage.tsx) in look D, with the tee times and match
+# builder Zach ruled on 4-6 Dec. Boards: canvas page "Competition setup · 4 Dec", rows 3, 4 and 6. Values are as drawn:
+# rows edge in Line (light), separators in the page ground (dark mode), tiles on Raised (light).
+_SL, _SG, _SR = MODES['light']['line'], MODES['dark']['ground'], MODES['light']['raised']
+GRIPV = ('<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/>'
+         '<circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>')
+SCROLL = ('<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>'
+          '<path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>')   # lucide scroll-text
+TABLE2 = '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>'   # lucide table-2
+GEAR = ('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>'
+        '<circle cx="12" cy="12" r="3"/>')   # lucide settings
+CHEV_R, CHEV_D, CHEV_U = '<path d="m9 6 6 6-6 6"/>', '<path d="m6 9 6 6 6-6"/>', '<path d="m18 15-6-6-6 6"/>'
+
+def chevron(direction='right'):
+    """A row's quiet affordance: right opens something, down/up opens or closes the row in place."""
+    p = {'right': CHEV_R, 'down': CHEV_D, 'up': CHEV_U}[direction]
+    return f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{lu(p, 18)}</span>'
+
+def settings_zone(label, danger=False):
+    """RULED (today's page, 4 Dec): a section of the settings page. The label role, then a hairline to the edge.
+    Sections in order: Game management, (Game setup card), Itinerary (in a trip), Player management, Danger zone."""
+    col = STATUS['danger']['text'] if danger else MODES['light']['quiet']
+    return (f'<div style="display: flex; align-items: center; gap: 10px; margin-top: 6px"><span style="{t("label", col)}">{label}</span>'
+            f'<span style="flex: 1; height: 1px; background: {_SL}"></span></div>')
+
+def settings_row(icon, title, sub, right='', body='', dashed=False, tone=None):
+    """RULED (today's settings rows, 4 Dec): a white card, a 38px tile with the lucide icon, the title, a sub line, and
+    a right side (a chevron, a stepper, a switch). body opens beneath it, flat, ruled off.
+    dashed: the row still needs something; its sub line carries the next step in Pen, bold (today's empty row). That is
+    how the page says what is missing; the Game setup card carries no warning of its own.
+    tone: 'waiting' (Reset rows), 'danger' (Delete game), 'done' (Finish, Pen wash)."""
+    edge = f'border: 1.5px dashed {FAINT}' if dashed else f'box-shadow: inset 0 0 0 1.5px {_SL}'
+    tb, tf, tt = _SR, INK, INK
+    if tone in ('waiting', 'danger'):
+        tb, tf, tt = STATUS[tone]['wash'], STATUS[tone]['text'], STATUS[tone]['text']
+    elif tone == 'done':
+        tb, tf = CHOSEN_FILL, PENP
+    s = sub if sub.startswith('<') else f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span>'
+    return (f'<div style="border-radius: 14px; background: #FFFFFF; {edge}; overflow: hidden">'
+            f'<div style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px 10px 14px; box-sizing: border-box">'
+            f'<span style="width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; background: {tb}; color: {tf}; display: inline-flex; align-items: center; justify-content: center">{lu(icon, 18)}</span>'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="{t("rowTitle", tt)}">{title}</span>{s}</span>{right}</div>'
+            + (f'<div style="border-top: 1px solid {_SG}">{body}</div>' if body else '') + '</div>')
+
+def special_rules_row(text=None):
+    """RULED (Zach, 6 Dec): the organizer's place to share anything, optional, so not a standing text box. A row in Game
+    management. Empty it is instructional; written, it shows the first line. Opens today's rules sheet, the same one the
+    game bar's rules icon opens for everyone. "Rules of the day" is renamed Special rules everywhere (display string)."""
+    q = MODES['light']['quiet']
+    sub = (f'<span style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; {t("sub", q)}">{text}</span>' if text else 'Share anything you want')
+    return settings_row(SCROLL, f'Special rules <span style="font-weight: 400; color: {q}">(optional)</span>', sub, chevron())
+
+def switch(on=True):
+    """DRAWN (6 Dec): an on/off switch, Pen when on. Used where a thing is either in play or not (a modifier, Show on
+    the itinerary). Saves with the page."""
+    return (f'<span aria-hidden="true" style="width: 44px; height: 26px; border-radius: 13px; position: relative; flex-shrink: 0; background: {PEN if on else MODES["dark"]["line"]}">'
+            f'<span style="position: absolute; top: 3px; left: {21 if on else 3}px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,18,31,.25)"></span></span>')
+
+RADIO = ('<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/>'
+         '<path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>')
+def setup_row(label, value):
+    """A row inside the Game setup card: the choice and its current value (How a hole is won · Tap the winner)."""
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 64px; border-top: 1px solid {_SG}">'
+            f'<span style="flex: 1; {t("rowTitle")}; font-size: 15px">{label}</span><span style="{t("body", MODES["light"]["quiet"])}; text-align: right">{value}</span>{chevron()}</div>')
+
+def game_setup_card(stage='setting', rows=()):
+    """RULED (Zach, thread 5bb09f6e, 4 Dec): what can't change once a game is played lives in one card: how a hole is
+    won and the modifiers (golf). It names the stage in the game list's words, Setting up or Ready for play, never
+    "Live" (that is a game in progress) and never "Not live". It ends in one button, Ready for play, faint until every
+    required row on the page is filled ('blocked'); ready, a check and a quiet Back to setting up.
+    stage: 'setting' | 'blocked' | 'ready'."""
+    q = MODES['light']['quiet']
+    sub = (f'<span style="display: inline-flex; align-items: center; gap: 4px; {t("sub", PENP)}; font-weight: 650">{lu(I["check"], 14, 3)}Ready for play</span>'
+           if stage == 'ready' else f'<span style="{t("sub", q)}">Setting up</span>')
+    if stage == 'ready':
+        foot = f'<div style="display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid {_SG}"><span style="{t("chip", q)}">Back to setting up</span></div>'
+    else:
+        b = btn('Ready for play', 'settle', 'full').replace('display: inline-flex', 'display: flex')
+        if stage == 'blocked':
+            b = b.replace(f'background: {PEN}', f'background: {_SR}').replace(f'color: {INK}', f'color: {FAINT}')
+        foot = f'<div style="padding: 12px 14px 14px; border-top: 1px solid {_SG}">{b}</div>'
+    return settings_row(RADIO, 'Game setup', sub, body=''.join(setup_row(l, v) for l, v in rows) + foot)
+
+def modifier_card(title, desc, on, setting=''):
+    """RULED (Zach, thread def387e8, 6 Dec): the Modifiers sheet is a list of these, each with its switch, so several
+    stack. A modifier is named by its effect (Last holes count double), never a house name (Glorious). Its own setting
+    sits inside its card under a dashed Pen rule, so it reads as part of that modifier, not a second one.
+    Only Last holes count double exists in code; Moving tee boxes and Sabotage are drawn for later (Later-19)."""
+    knob = (f'<div style="display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 10px 0 2px; border-top: 1px dashed {PENP}">{setting}</div>' if on and setting else '')
+    return (f'<div style="border-radius: 12px; background: {CHOSEN_FILL if on else "#FFFFFF"}; box-shadow: inset 0 0 0 1.5px {PENP if on else _SL}; padding: 12px 14px">'
+            f'<div style="display: flex; align-items: flex-start; gap: 12px">'
+            f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{title}</span>'
+            f'<span style="{t("sub", MODES["light"]["quiet"])}">{desc}</span></span>{switch(on)}</div>{knob}</div>')
+
+def confirm_card(question, line='', action='Remove'):
+    """RULED (Zach, 6 Dec, today's in-place delete confirm): a destructive action asks in place, where it was tapped,
+    not in a dialog. The question names the thing; one line only when something else moves with it ("Match 3 moves to
+    8:30."). Cancel, then the action filled in danger."""
+    D = STATUS['danger']
+    small = 'height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; box-sizing: border-box; ' + t('button')
+    return (f'<div style="padding: 14px; border-radius: 14px; background: {D["wash"]}; box-shadow: inset 0 0 0 1.5px {D["line"]}55; display: flex; flex-direction: column; gap: 10px">'
+            f'<span style="{t("rowTitle")}">{question}</span>' + (f'<span style="{t("body", MODES["light"]["quiet"])}">{line}</span>' if line else '')
+            + f'<div style="display: flex; justify-content: flex-end; gap: 8px"><span style="{small}; border: 1.5px solid {_SL}; background: #FFFFFF">Cancel</span>'
+              f'<span style="{small}; background: {D["line"]}; color: #FFFFFF">{action}</span></div></div>')
+
+def match_name(name, team, align='left', strokes=None):
+    """RULED (Zach, thread 703dbec1 and 3399d689): a player in a match row is a name and their team's dot (the avatar
+    rule: no other color says the team here). Strokes read like a spread: "+2" with the side that gets them, beside its
+    first name; an even match shows nothing. An empty slot is the next step, in Pen."""
+    if not name:
+        return f'<span style="{t("bodyStrong", PENP)}; font-size: 14px; white-space: nowrap">Pick a player</span>'
+    d = f'<span style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: {team[1]}"></span>'
+    x = f'<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; {t("bodyStrong")}">{fit_name(name, 7.2)}</span>'
+    sp = (f'<span style="flex-shrink: 0; height: 18px; padding: 0 5px; border-radius: 5px; background: {_SR}; display: inline-flex; align-items: center; '
+          f'{t("label", INK)}; font-size: 10px">+{strokes}</span>') if strokes else ''
+    return (f'<span style="display: flex; align-items: center; gap: 6px; min-width: 0; justify-content: {"flex-end" if align == "right" else "flex-start"}">'
+            f'{(sp + x + d) if align == "right" else (d + x + sp)}</span>')
+
+def tee_match_row(n, side_a, side_b, team_a, team_b, strokes=None, grip=True):
+    """RULED (Zach, threads 703dbec1, 3399d689, 4-6 Dec): one match in a tee time (named apart from the style guide's
+    own match_row, the P0-98 team-name specimen). The grip on the left (drag to another
+    tee time; numbers follow the order), the two sides around "vs", the match number over 1V1 / 2V2 on the right. No ×:
+    Remove match lives in the match builder, so a match set up over several steps can't go with one stray tap.
+    side_a / side_b: a name, or a list of two for doubles. strokes: ('a' | 'b', n) or None."""
+    q = MODES['light']['quiet']
+    dbl = isinstance(side_a, list)
+    def side(names, team, al, key):
+        names = names if isinstance(names, list) else [names]
+        return ('<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">'
+                + ''.join(match_name(x, team, al, strokes[1] if strokes and k == 0 and strokes[0] == key else None) for k, x in enumerate(names)) + '</span>')
+    numcol = (f'<span style="width: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center"><span style="{t("label", INK)}">{n}</span>'
+              f'<span style="{t("label", q)}; font-size: 9px">{"2V2" if dbl else "1V1"}</span></span>')
+    g = f'<span style="width: 22px; flex-shrink: 0; color: {q}; display: inline-flex; justify-content: center">{lu(GRIPV, 16)}</span>' if grip else '<span style="width: 6px"></span>'
+    return (f'<div style="display: flex; align-items: center; gap: 6px; min-height: {64 if dbl else 48}px; padding: 6px 6px 6px 4px; box-sizing: border-box; border-top: 1px solid {_SG}">'
+            f'{g}{side(side_a, team_a, "right", "a")}<span style="flex-shrink: 0; padding: 0 4px; {t("meta", q)}">vs</span>{side(side_b, team_b, "left", "b")}{numcol}</div>')
+
+def tee_section(time, rows, meta, add_label='+ Add match'):
+    """RULED (P0-101, Zach, threads 50297d2f, 703dbec1, 558da048): a golf game's tee times are headed sections inside
+    its one Matches (or Groupings) card, no panels inside panels. The time (tap the pencil: change it, or Remove tee
+    time, which moves its matches to the nearest tee time, the earlier on a tie), a count, and + Add match (or + Add
+    player for stroke play). Not capped at four. "No tee time" is one of these, shown only while it holds matches."""
+    q = MODES['light']['quiet']
+    head = (f'<div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; border-top: 1px solid {_SL}">'
+            f'<span style="display: inline-flex; align-items: center; gap: 6px"><span style="{t("time")}; font-size: 20px">{time}</span>'
+            f'<span style="color: {q}; display: inline-flex">{lu(I["pencil"], 14)}</span></span>'
+            f'<span style="flex: 1; {t("meta", q)}">{meta}</span><span style="{t("chip", PENP)}">{add_label}</span></div>')
+    return head + rows
+
+def handicap_section(name_a, team_a, name_b, team_b, receiving, strokes, holes_line):
+    """RULED (Zach, thread 3399d689, 6 Dec): a match's handicap lives in its match builder, shown once both sides are
+    filled, because strokes in a match only mean something against the player across from you. Who gets strokes (side ·
+    Even · side), how many, and the holes they fall on from the course's stroke index. Match play has no separate
+    Handicaps row; stroke play keeps its panel. receiving: 'a' | 'b' | None (even)."""
+    def opt(label, team, on):
+        d = f'<span style="width: 8px; height: 8px; border-radius: 50%; background: {team[1]}"></span>' if team else ''
+        look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 1.5px {PENP}' if on else f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {_SL}'
+        return (f'<span style="flex: 1; min-width: 0; height: 44px; border-radius: 10px; {look}; display: inline-flex; align-items: center; justify-content: center; gap: 6px; '
+                f'{t("chip")}; font-size: 14px">{d}{label}</span>')
+    return (section_label('Handicap')
+            + f'<div style="display: flex; gap: 6px">{opt(name_a, team_a, receiving == "a")}{opt("Even", None, receiving is None)}{opt(name_b, team_b, receiving == "b")}</div>'
+            + (f'<div style="border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {_SL}; padding: 8px 10px 8px 14px; display: flex; align-items: center; gap: 10px">'
+               f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">Strokes</span>'
+               f'<span style="{t("sub", MODES["light"]["quiet"])}">{holes_line}</span></span>{stepper(strokes)}</div>' if receiving else ''))
+
+def game_bar(name, organizer=True, crew=None, strip=None):
+    """RULED (Zach, 6 Dec): a game has no tabs, anywhere. It has two places, the scores and its settings, so the bar is
+    today's (GameChromeActions): back, the name, then Special rules (for everyone), the settings gear (organizers and
+    the delegate) and, for a game on its own, the crew dot (1 Dec: tap to set the crew; dashed with none). A player
+    who isn't running the game sees only Special rules. Golf's scorecard is not here: it opens from the hole strip.
+    crew: (color, emoji) for a game on its own, None in a competition (the cup's strip says where you are)."""
+    ic = lambda p: f'<span style="width: 36px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: {PAPER}">{lu(p, 20)}</span>'
+    right = ic(SCROLL) + (ic(GEAR) if organizer else '')
+    if crew and organizer:
+        right += f'<span style="padding: 0 4px 0 6px; display: inline-flex">{dot(crew[0], crew[1], 30, ring=INK)}</span>'
+    return header_band('dark', title=name, strip=strip, right=f'<span style="display: inline-flex; align-items: center">{right}</span>')
+
+def hole_strip(hole, par, yds, hdcp, glorious=False):
+    """RULED (Zach, 6 Dec): the hole selector, ‹ HOLE n › with par, yards and stroke index. Its middle is the scorecard
+    button: the scorecard icon sits left of HOLE n and tapping the middle opens the scorecard; the arrows move between
+    holes. A glorious hole carries the ×2 tag (option B, 4 Dec)."""
+    m = MODES['dark']
+    arrow = lambda flip: (f'<span style="width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; '
+                          f'border: 1.5px solid {m["line"]}; background: #FFFFFF; color: {INK}; transform: {"scaleX(-1)" if flip else "none"}">{lu(I["back"], 18, 2.4)}</span>')
+    tag = (f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 6px; background: {INK}; {t("label", PAPER)}">×2</span>' if glorious else '')
+    return (f'<div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px">{arrow(False)}'
+            f'<span style="display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="display: inline-flex; align-items: center; gap: 6px">'
+            f'<span style="display: inline-flex; color: {INK}">{lu(TABLE2, 16)}</span><span style="{t("day")}">Hole {hole}</span>{tag}</span>'
+            f'<span style="{t("meta", MODES["light"]["quiet"])}">Par {par} · {yds} yds · Hdcp {hdcp}</span></span>{arrow(True)}</div>')
+
+HASH = '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>'
+def total_points_row(label, value, count, customize=False):
+    """RULED (Zach, threads 29f24b21 and 558da048): today's Total Points row. The title, the derived readout under it
+    ("Points per match: 2"), the stepper. With no matches yet there is no readout. Match play adds Customize under the
+    readout: it opens per-match decimal boxes on the match rows themselves (no grip), with Split evenly to go back."""
+    q = MODES['light']['quiet']
+    if value is None:
+        sub = '<span></span>'
+    else:
+        cust = f'<span style="{t("chip", PENP)}; margin-top: 2px">Customize</span>' if customize else ''
+        sub = f'<span style="display: flex; flex-direction: column"><span style="{t("sub", q)}">{label}: <b style="color: {PENP}">{value}</b></span>{cust}</span>'
+    return settings_row(HASH, 'Total Points', sub, stepper(count))
