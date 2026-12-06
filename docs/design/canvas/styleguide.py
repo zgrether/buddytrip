@@ -429,6 +429,56 @@ parts = (
            'A 2v2 side entered by strokes takes one score for the hole, its best ball. Team avatars stacked, names by the ladder; the cell being entered takes the chosen look.', None))
 )
 f8 = board('Sg-8-GolfComp.dc.html', 'Style guide · Golf and competition parts', 'Parts this week’s drawings carried on their own, moved into ds.py so every board draws the same thing (Zach, thread 3146b688). Two are ruled; the rest are drawn and wait on a ruling. ' + LEGEND, parts, 1560)
+# ---------------------------------------------------------------- 9. Game settings parts (P0-101, 4-6 Dec) ----------------------
+_ph = lambda inner, w=358: f'<div style="width: {w}px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: {D["ground"]}; display: flex; flex-direction: column; gap: 8px">{inner}</div>'
+_card = lambda inner: f'<div style="border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {M["light"]["line"]}; overflow: hidden">{inner}</div>'
+USERS_I = '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+SWORDS_I = '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>'
+ROT_I = '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
+TRASH_I = '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'
+CHECKC_I = '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>'
+_blocked = f'<span style="{t("sub", M["light"]["quiet"])}">4 tee times · <b style="color: {PENP}; font-weight: 650">Pick the players</b></span>'
+_hole_setting = (f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}; font-size: 14px">How many holes</span>'
+                 f'<span style="{t("sub", M["light"]["quiet"])}">16, 17 and 18</span></span>{stepper(3)}')
+_tees = (tee_section('8:30', tee_match_row(1, 'Rob', 'Tyler', ORG, BLU, strokes=('b', 2)) + tee_match_row(2, 'Charlie', 'Matt', ORG, BLU), '4 players')
+         + tee_section('8:40', tee_match_row(3, ['Grether', 'Bill'], ['Taj', 'Merling'], ORG, BLU), '4 players')
+         + tee_section('8:50', '', 'No matches yet'))
+_on_band = lambda html: f'<div style="width: 390px; border-radius: 12px; overflow: hidden">{html}</div>'
+settings_parts = (
+  row(item('The settings page: sections and rows', RULED, 'Today’s GameSettingsPage in look D (4 Dec) · ds.settings_zone, ds.settings_row, ds.chevron',
+           _ph(settings_zone('Player management') + settings_row(USERS_I, 'Players', 'Both teams · all 6', chevron('down'))
+               + settings_row(SWORDS_I, 'Matches', _blocked, chevron('down'), dashed=True)
+               + settings_zone('Danger zone', danger=True) + settings_row(ROT_I, 'Reset scores', 'Clears every score. The players stay.', chevron(), tone='waiting')
+               + settings_row(TRASH_I, 'Delete game', 'Removes the game and everything in it.', chevron(), tone='danger')),
+           'One page in this order: Game management, the Game setup card, Itinerary (in a trip), Player management, Danger zone. A row still missing something is dashed, with its next step in Pen; that is how the page says what is missing. A game on its own puts Finish first (tone done) and saves as you go; in a competition or trip the page has Cancel / Save.', 420),
+      item('Total Points and Special rules', RULED, 'Zach, threads 29f24b21, 558da048 and 6 Dec · ds.total_points_row, ds.special_rules_row',
+           _ph(total_points_row('Points per match', None, 8) + total_points_row('Points per match', 2, 8, customize=True)
+               + special_rules_row() + special_rules_row('Two rounds of ten. Phones face down. Ties go to a sudden-death question.')),
+           'Total Points: the title, the derived readout, the stepper; no readout until there is a match. Match play adds Customize: per-match boxes on the match rows, Split evenly to go back. Special rules is optional and instructional when empty; written, it shows its first line and opens the same sheet the game bar opens.', 420),
+      item('Game setup', RULED, 'Zach, thread 5bb09f6e, 4 Dec · ds.game_setup_card, ds.setup_row',
+           _ph(game_setup_card('blocked', [('How a hole is won', 'Tap the winner'), ('Modifiers', 'Last 3 holes double')]) + game_setup_card('ready')),
+           'What can’t change once the game is played. Named in the game list’s words, Setting up or Ready for play, never Live and never Not live. Ready for play stays faint until every required row on the page is filled.')) +
+  row(item('Modifiers', RULED, 'Zach, thread def387e8, 6 Dec · ds.modifier_card, ds.switch (switch is drawn)',
+           _ph(modifier_card('Last holes count double', 'Every hole at the end is worth two, so a match can swing late.', True, _hole_setting)
+               + modifier_card('Moving tee boxes', 'Birdie and you move back a tee; bogey or worse, up one. Par stays put.', False)),
+           'A list of cards that stack, each with its switch, named by effect. A modifier’s own setting sits inside its card under a dashed Pen rule. Only Last holes count double exists in code; Moving tee boxes and Sabotage are drawn for later (Later-19).', 420),
+      item('Tee times and matches', RULED, 'P0-101, Zach, threads 50297d2f, 703dbec1, 3399d689 · ds.tee_section, ds.tee_match_row, ds.match_name',
+           _ph(_card(_tees)),
+           'Tee times are headed sections in the one Matches card; + Add match opens the match builder (Singles or Doubles first). A match row: the grip, the names with team dots, vs, the number over 1V1 / 2V2. No ×: Remove match is in the builder. Strokes read like a spread, “+2” with the side that gets them. Drag between tee times, not capped at four.', 420),
+      item('Handicap and confirming', RULED, 'Zach, thread 3399d689 and 6 Dec · ds.handicap_section, ds.confirm_card',
+           _ph(handicap_section('Rob', ORG, 'Tyler', BLU, 'b', 2, 'Tyler gets strokes on holes 5 and 14')
+               + confirm_card('Remove 8:40?', 'Match 3 moves to 8:30.')),
+           'A match’s handicap lives in its builder, once both sides are filled; match play has no separate Handicaps row. Removing a match, a tee time or a player asks in place: the question, one line only when something else moves, Cancel and the action in danger.')) +
+  row(item('The game bar, no tabs', RULED, 'Zach, 6 Dec · ds.game_bar',
+           _col(_lab('Running it, a game on its own'), _on_band(game_bar('Rummy 500', crew=('#167F2F', '⛳'), strip='#167F2F')),
+                _lab('Running it, in a competition'), _on_band(game_bar('Day 3 Best Ball', strip='#F56A0B')),
+                _lab('A player, not running it'), _on_band(game_bar('Day 3 Best Ball', organizer=False, strip='#F56A0B'))),
+           'A game has two places, the scores and its settings, so it never has tabs. The bar: back, the name, Special rules for everyone, the gear for whoever runs it, and on a game of its own the crew dot (tap to set the crew). A player who isn’t running it sees only Special rules.', 460),
+      item('The hole strip opens the scorecard', RULED, 'Zach, 6 Dec · ds.hole_strip',
+           _col(_ph(hole_strip(7, 4, 385, 13), 390), _ph(hole_strip(16, 4, 380, 2, glorious=True), 390)),
+           'Golf’s scorecard moves off the bar: its icon sits left of HOLE n, and tapping the middle of the strip opens it. The arrows still move between holes. A glorious hole keeps its ×2 tag.', 460))
+)
+f9 = board('Sg-9-GameSettings.dc.html', 'Style guide · Game settings parts', 'The game settings page, tee times, the match builder and the game bar, as Zach ruled them on 4–6 Dec (P0-101), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, settings_parts, 1900)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Bid and make, Count by kind', 'The next score-entry panels: bids then what was made; a count of each kind (Canasta, Hand and Foot). Not drawn yet.'),
@@ -438,4 +488,4 @@ opens = [
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
 f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
-print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8]))
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9]))
