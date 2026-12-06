@@ -381,20 +381,32 @@ def avatar(name, photo=None, size=28):
     role = 'chip' if size < 36 else 'rowTitle'
     return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; display: inline-flex; align-items: center; justify-content: center; {t(role, PAPER)}">{name[:1].upper()}</span>'
 
+def team_avatar(name, team, photo=None, size=28):
+    """RULED (Zach, 6 Dec, P0-98 option A): inside a competition a person's team shows on their avatar, as today's trip
+    competitions already do. No photo: the initial on the team's fill, in the team's own text color. A photo takes a
+    3px ring in the team color. The name beside it stays Ink, as typed, so a name reads the same everywhere. Where
+    nothing else on the row says the team and space is tight (a match row), the avatar shrinks to the team dot."""
+    if photo:
+        return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; '
+                f'border: 3px solid {team[1]}; background: center / cover url({photo})"></span>')
+    role = 'chip' if size < 36 else 'rowTitle'
+    return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {team[1]}; display: inline-flex; '
+            f'align-items: center; justify-content: center; {t(role, team[2])}">{name[:1].upper()}</span>')
+
 def person(name, photo=None, size=28):
     """RULED: avatar + name (rowTitle), as typed."""
     return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
 
-# ---------------------------------------------------------------- Count by kind (OPEN, drawn 3 Dec) -----------------
+# ---------------------------------------------------------------- Count by kind (drawn 3 Dec, RULED 6 Dec) ----------
 def stepper(count, mode='dark'):
-    """OPEN (drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
+    """RULED (Zach, 6 Dec; drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
     the count sits between them in the score role. A count never goes below 0."""
     m = MODES[mode]
     key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
     return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
-    """OPEN (drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
+    """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
     kinds: (label, value each, count). A row per kind: the label and its value ("× 500"), the stepper, and the row's
     points right-aligned. Going out is a choice of chips. Card points is typed: tapping its box opens the keypad
     (it can be negative). Next settles the side's hand and moves to the next side. One panel width with the keypad."""
