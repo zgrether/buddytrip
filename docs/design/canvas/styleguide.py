@@ -379,14 +379,62 @@ teams_body = (
            'The name sits on its team’s tint, in Ink; the avatar stays the ruled one (photo or initial on Ink). Easier to see across a standings list, and it marks the team without a second element. It costs a little width (8px each side) and changes how a person’s name looks inside a competition.', 860))
 )
 f7 = board('Sg-7-TeamName.dc.html', 'Style guide · A team name beside a person', 'Two options to choose between (Zach, 3 Dec; P0-98), each shown in a 2v2 match card, a standings list and a score table header, with a dark pair (Red, Blue) and a light pair (Yellow, Purple). ' + LEGEND, teams_body, 1200)
+# ---------------------------------------------------------------- 8. Golf and competition parts (4 Dec) ---------------------------
+BLU, RED, ORG = TEAMS[5], TEAMS[0], TEAMS[1]
+D = M['dark']
+def _band_bar(sa, sb, total, words):
+    return (f'<div style="width: 358px; padding: 14px 16px; border-radius: 12px; background: {D["band"]}; display: flex; flex-direction: column; gap: 8px">'
+            + clinch_bar(BLU[1], RED[1], sa / total if total else 0, sb / total if total else 0)
+            + f'<div style="text-align: center; {t("bodyStrong", D["band_quiet"])}; font-size: 13px">{words}</div></div>')
+_lab = lambda x: f'<span style="{t("meta", M["dark"]["quiet"])}">{x}</span>'
+_col = lambda *xs: '<div style="display: flex; flex-direction: column; gap: 8px">' + ''.join(xs) + '</div>'
+_g = lambda rowhtml: f'<div style="display: flex; align-items: center; gap: 6px">{grip()}<div style="flex: 1; min-width: 0">{rowhtml}</div></div>'
+_pt = lambda n: f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
+_hole = lambda n, mark_html: f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 34px">{mark_html}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>'
+SCORES = [(2, 4, 'Eagle'), (3, 4, 'Birdie'), (4, 4, 'Par'), (5, 4, 'Bogey'), (6, 4, 'Double')]
+MC = [(1, ['Rob', 'Charlie'], ['Tyler', 'Matt'], list('ahabhaahbhbahbhha'), '3&1', None),
+      (2, ['Samantha Ortiz-Reyes', 'Sam'], ['Chris', 'Pat O’Donnell'], list('abab'), None, None),
+      (3, ['Kate', 'Jo'], ['Lou', 'Dad'], list('hhhh'), None, None),
+      (4, ['Tom', 'Jerry'], ['Al', 'Ed'], [], None, '9:40')]
+parts = (
+  row(item('The clinch bar', DRAWN, 'Today’s CompetitionHero · ds.clinch_bar', _col(_band_bar(0, 0, 0, 'No points in play yet'), _band_bar(3, 2, 9, 'First to 5 wins'), _band_bar(5, 2, 9, 'First to 5 wins')),
+           'On the band, under the two team blocks. Each team’s share of the points in play fills from its own end; the line at halfway stays put, so crossing it is the lead. Under it, only the target. Not a line of text instead (Zach, thread eb478217).', 420),
+      item('Faces, for picking people', DRAWN, 'Competition setup, 4 Dec (thread a7e4dd5b) · ds.face, ds.faces_grid, ds.captain_legend',
+           _col(f'<div style="display: flex; justify-content: flex-end; width: 358px">{captain_legend()}</div>',
+                f'<div style="width: 358px">' + faces_grid([face('You', BLU, True), face('Dad', BLU), face('Mom', RED), face('Kate')]) + '</div>'),
+           'Every step that picks people uses the same grid, in the captain’s order. A team member is filled with the team’s color; someone not on a team is dashed; the captain wears the gold star, explained by the legend at the top right of the Teams tab (thread 75a16feb).', 420),
+      item('The grip and Reorder', DRAWN, 'Today’s Reorder toggle (thread 2dec52ab) · ds.grip, ds.reorder_button',
+           _col(f'<div style="display: flex; gap: 8px">{reorder_button()}{reorder_button(True)}</div>',
+                f'<div style="width: 358px; padding: 10px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
+                + _g(game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pt(3), action=True))
+                + _g(game_row('Game 3', 'Pick the kind', 'new', 'any-game', None, _pt(2), action=True)) + '</div>'),
+           'Reorder sits beside Add, for organizers once there are two games, and reads Done while it is on. Each row gets the six-dot grip and moves within its section; one order for the whole board. The same grip sets a roster’s order.')) +
+  row(item('Score marks', RULED, 'Zach, 4 Dec: shapes without color · ds.score_mark', ''.join(_hole(n, score_mark(sc, par)) for sc, par, n in SCORES),
+           'How far from par, the printed-card way, in Ink: a double circle for eagle or better, a circle for birdie, plain for par, a square for bogey, a double square for worse. The second line sits outside, so the number keeps its room.', 420),
+      item('Glorious holes', RULED, 'Zach, 4 Dec (P0-80) · ds.glorious_mark', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="{t("chip")}; font-size: 12px; height: 26px; display: inline-flex; align-items: center">{n}</span></span>' for n in (14, 15))
+           + glorious_mark(16) + glorious_mark(17) + glorious_mark(18)
+           + f'<span style="display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; {t("meta", M["dark"]["quiet"])}">{glorious_mark()}Worth double</span>',
+           'On the scorecard, a glorious hole’s number sits in an Ink diamond, inside the row’s own height. The hole selector keeps its ×2 tag. Match formats only: stroke play has no glorious holes.', 420),
+      item('Outcome entry', DRAWN, 'After today’s OutcomeChoiceRow · ds.outcome_row', _col(
+           f'<div style="width: 358px; display: flex; flex-direction: column; gap: 8px">' + outcome_row(['Kate', 'Jo'], ORG, chosen=True) + outcome_row(None, dim=True) + outcome_row(['Lou', 'Dad'], BLU, dim=True) + '</div>'),
+           'Hole outcome entry, the default for match play: who won the hole, or Halved. Chosen takes the side’s tint, a ring in its color and a filled check; the other two dim. No OK: the tap saves.')) +
+  row(item('The match card', DRAWN, 'Golf boards, 4 Dec (a stack of eight) · ds.match_card, ds.swing_bar, ds.swing_legend, ds.fit_name',
+           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%">'
+           + ''.join(f'<div style="width: 366px">{match_card(n, a, b, r, ORG, BLU, final=f, tee=tt)}</div>' for n, a, b, r, f, tt in MC)
+           + f'<div style="grid-column: 1 / -1">{swing_legend(ORG[1], BLU[1])}</div></div>',
+           'Each half holds names with their team’s dot; the middle holds the status in the leading team’s fill (3 UP / thru 15, AS, 3&1 / Final, a tee time, or a dash / Not started); the leader’s half is tinted. Never individual scores: in match play they mean nothing. Long names step down the app’s ladder (Samantha Ortiz-Reyes → S. Ortiz-Reyes). The & of a margin is set in the system face. Under it, the swing bar: a segment per hole in the winner’s color, glorious holes twice as wide.', 800),
+      item('A side, one score', DRAWN, 'Zach, 4 Dec: 2v2 by strokes is one score per side · ds.side_score_row',
+           f'<div style="width: 358px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">' + side_score_row(['Samantha Ortiz-Reyes', 'Sam'], ORG, 4) + side_score_row(['Chris', 'Pat O’Donnell'], BLU, chosen=True) + '</div>',
+           'A 2v2 side entered by strokes takes one score for the hole, its best ball. Team avatars stacked, names by the ladder; the cell being entered takes the chosen look.', None))
+)
+f8 = board('Sg-8-GolfComp.dc.html', 'Style guide · Golf and competition parts', 'Parts this week’s drawings carried on their own, moved into ds.py so every board draws the same thing (Zach, thread 3146b688). Two are ruled; the rest are drawn and wait on a ruling. ' + LEGEND, parts, 1470)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Bid and make, Count by kind', 'The next score-entry panels: bids then what was made; a count of each kind (Canasta, Hand and Foot). Not drawn yet.'),
-  ('Glorious', 'The mark for glorious holes, decided with the golf scorecard and entry pages; it needn’t be bronze, only stand out from ordinary holes (Zach, 3 Dec; P0-80).'),
   ('A team name beside a person’s name', 'Two options to draw: the person’s avatar in their team color, or their name on the team tint in the team’s dark color (Zach, 3 Dec).'),
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
 f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
-print('\n'.join([f1, f2, f3, f4, f5, f6, f7]))
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8]))
