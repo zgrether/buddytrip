@@ -195,8 +195,13 @@ MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
 
 def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
-    the crew cup). One row, five stages. Sections above them, with section_label: Live, Ready for play, Setting up,
-    Final, Side games.
+    the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
+    Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
+    The second line follows today's rule (GameRow.tsx), never invented copy (Zach, 6 Dec):
+      live   your own standing if you play in it ("2 UP thru 13"), then "Projected results" when the row carries
+             projection pills, or in a head-to-head cup why it can't project; otherwise none
+      ready  none (the section label says it); pick'em says "Open for pick selection"
+      setup  the first thing still missing (+N more), or "Mark ready for play"
     new    a shell with something still to decide: a dashed card and a dashed tile
     setup  being set up: a white card, the tile grey (the stage rule: grey until scoring is on)
     ready  ready for play: a white card, the tile on its tint
@@ -215,10 +220,11 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
         tl = f'background: {tint}; color: {INK}'
     sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
     pill = live() + ' ' if stage == 'live' else ''
+    line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span>' if (sub or pill) else '')
     return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
-            f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span></span>{right}</div>')
+            f'{line2}</span>{right}</div>')
 
 def input_field(placeholder):
     """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
@@ -444,13 +450,21 @@ def fit_name(x, cap_em):
     ps = x.split()
     return x if len(ps) < 2 else f'{ps[0][0].upper()}. {ps[-1]}'
 
-def clinch_bar(fill_a, fill_b, share_a=0, share_b=0, mode='dark'):
-    """DRAWN (today's CompetitionHero, 4 Dec): an 8px track in the band's raised shade; each team's share of the points
-    in play fills from its own end; a fixed line at halfway, so crossing the middle is what shows the lead. Under it,
-    only the target, in today's words ("First to 5 wins", "No points in play yet")."""
+def hatch(color):
+    """RULED (today's points cup, 6 Dec for the clinch bar): live points, not yet banked. Banked is solid, live hatched."""
+    return f'repeating-linear-gradient(135deg, {color} 0 3px, transparent 3px 6px)'
+
+def clinch_bar(fill_a, fill_b, share_a=0, share_b=0, mode='dark', proj_a=None, proj_b=None):
+    """RULED (today's CompetitionHero; Zach, 6 Dec, P0-89): an 8px track in the band's raised shade; each team's share
+    of the points in play fills from its own end; a fixed line at halfway, so crossing the middle is what shows the
+    lead. While a game is live, the share it would add if today holds runs on past the fill as a hatch (proj_a/proj_b,
+    the projected share). Under it, one status line in the sub role, band quiet: "First to 5 wins", "Team A has
+    clinched · 1 game remains", "Final · Team A wins"."""
     m = MODES[mode]
+    ext = lambda s, p, c: f'<span style="width: {(p - s) * 100}%; flex-shrink: 0; background: {hatch(c)}"></span>' if p and p > s else ''
     return (f'<div style="position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: {m["band_raised"]}; display: flex">'
-            f'<span style="width: {share_a * 100}%; background: {fill_a}"></span><span style="margin-left: auto; width: {share_b * 100}%; background: {fill_b}"></span>'
+            f'<span style="width: {share_a * 100}%; flex-shrink: 0; background: {fill_a}"></span>{ext(share_a, proj_a, fill_a)}<span style="flex: 1"></span>'
+            f'{ext(share_b, proj_b, fill_b)}<span style="width: {share_b * 100}%; flex-shrink: 0; background: {fill_b}"></span>'
             f'<span style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: {m["band_text"]}"></span></div>')
 
 def face(name, team=None, captain=False, size=52):
@@ -813,3 +827,180 @@ def total_points_row(label, value, count, customize=False):
         cust = f'<span style="{t("chip", PENP)}; margin-top: 2px">Customize</span>' if customize else ''
         sub = f'<span style="display: flex; flex-direction: column"><span style="{t("sub", q)}">{label}: <b style="color: {PENP}">{value}</b></span>{cust}</span>'
     return settings_row(HASH, 'Total Points', sub, stepper(count))
+
+
+# ---------------------------------------------------------------- the cup board (P0-89, Zach, 6 Dec) ---------------
+# Today's trophy, clinch bar, projections and finished-game rows (CompetitionHero, ClinchCelebration, CupTrophy,
+# PointsHeroTiers, StandingsRows, PlaceRibbon, GameRow's CompletedRow) in look D. Boards: canvas page "Competition
+# setup · 4 Dec", row P0-89.
+import math as _math
+_CUP_TSX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'components', 'competition', 'CupTrophy.tsx')
+def _bill_path():
+    try:
+        return _re.search(r'const BILL_SWING_PATH =\s*(["`\'])(.*?)\1', open(_CUP_TSX).read(), _re.S).group(2)
+    except (OSError, AttributeError):
+        return ''
+BILL = _bill_path()   # the engraved golfer, read from the app's own CupTrophy so the two can't drift
+
+def cup_trophy(w=250, opacity=0.17, tint=None):
+    """RULED (Zach, 6 Dec): today's CupTrophy, Bill engraved and all (a golfer template; a choice of engravings is
+    Later-21). opacity 0.17 at rest; 0.3 tinted once a points cup's 1st is clinched; 0.42 lit at Final. tint is the
+    winner's color, mixed into the gold as today."""
+    mix = lambda gold, pct: f'color-mix(in srgb, {tint} {pct}%, {gold})' if tint else gold
+    f, u = 19 / 92, ('l' if tint else 'r') + str(int(opacity * 100))
+    bs, bx, by = 82.5 / 1870, 150 - 354.2 * 82.5 / 1870, 159.1 - 82.5 / 2
+    return (f'<svg aria-hidden="true" width="{w}" viewBox="0 0 300 380" style="display: block">'
+            f'<defs><linearGradient id="bw{u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{mix("#f6e0a0", 26)}"/><stop offset="0.42" stop-color="{mix("#d9b350", 38)}"/><stop offset="1" stop-color="{mix("#8a6a24", 30)}"/></linearGradient>'
+            f'<linearGradient id="bs{u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{mix("#ecd282", 26)}"/><stop offset="1" stop-color="{mix("#87682a", 30)}"/></linearGradient>'
+            f'<linearGradient id="bt{u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{mix("#f6e6b4", 22)}"/><stop offset="1" stop-color="{mix("#b9944a", 26)}"/></linearGradient></defs>'
+            f'<g style="opacity: {opacity}">'
+            f'<ellipse cx="150" cy="352" rx="54" ry="{54*f}" fill="url(#bs{u})"/><rect x="96" y="322" width="108" height="30" fill="url(#bs{u})"/><ellipse cx="150" cy="322" rx="54" ry="{54*f}" fill="url(#bt{u})"/>'
+            f'<ellipse cx="150" cy="322" rx="32" ry="{32*f}" fill="url(#bs{u})"/><rect x="118" y="302" width="64" height="20" fill="url(#bs{u})"/><ellipse cx="150" cy="302" rx="32" ry="{32*f}" fill="url(#bt{u})"/>'
+            f'<ellipse cx="150" cy="296" rx="19" ry="{19*f}" fill="url(#bt{u})"/><rect x="142" y="258" width="16" height="40" fill="url(#bs{u})"/>'
+            f'<path d="M60,104 Q24,114 32,166 Q38,204 82,198" fill="none" stroke="{mix("#cfa94e", 32)}" stroke-width="13" stroke-linecap="round"/>'
+            f'<path d="M240,104 Q276,114 268,166 Q262,204 218,198" fill="none" stroke="{mix("#a5822f", 32)}" stroke-width="13" stroke-linecap="round"/>'
+            f'<path d="M58,88 Q58,228 150,260 Q242,228 242,88 Z" fill="url(#bw{u})"/><ellipse cx="106" cy="152" rx="11" ry="52" fill="#fff0bf" opacity="0.5"/>'
+            f'<g transform="translate({bx} {by}) scale({bs})"><path d="{BILL}" fill-rule="evenodd" fill="{mix("#57411a", 30)}"/></g>'
+            f'<ellipse cx="150" cy="86" rx="92" ry="19" fill="url(#bw{u})"/><ellipse cx="150" cy="85" rx="75" ry="13" fill="{mix("#4a3915", 26)}"/>'
+            f'<ellipse cx="133" cy="82" rx="38" ry="6" fill="{mix("#6b5320", 26)}" opacity="0.7"/></g></svg>')
+
+def trophy_watermark(lit=None, tilt=0, top=16, w=250, opacity=None):
+    """RULED (Zach, 6 Dec: "bigger, as a background element, like the way we have it currently"): today's
+    ClinchCelebration placement. The whole trophy sits behind the band, centred and anchored to the top; the band
+    crops it (position: relative; overflow: hidden), and the tab row is see-through, so it shows behind the other tabs.
+    A faint gold glow at rest; the winner's color and today's tilt toward the winning side when lit (tilt -8 for the
+    left team). The band's content sits above it (position: relative)."""
+    op = opacity if opacity is not None else (0.42 if lit else 0.17)
+    glow = (f'radial-gradient(ellipse 74% 96% at 50% 46%, color-mix(in srgb, {lit} 34%, transparent), transparent 70%)' if lit
+            else 'radial-gradient(ellipse 52% 82% at 50% 50%, rgba(216,180,82,0.14), transparent 64%)')
+    return (f'<div aria-hidden="true" style="position: absolute; inset: 0; background: {glow}; pointer-events: none"></div>'
+            f'<div aria-hidden="true" style="position: absolute; left: 50%; top: {top}px; transform: translateX(-50%) rotate({tilt}deg); transform-origin: 50% 90%; pointer-events: none">'
+            f'{cup_trophy(w, op, lit)}</div>')
+
+def team_glow(color_a, color_b, base=None):
+    """RULED (Zach, 6 Dec: "it gives the header some life"): today's teamGlow on a head-to-head band, team A from the
+    top-left, team B from the bottom-right; a touch stronger than today's 13 / 11% so it reads on Ink."""
+    return (f'radial-gradient(135% 135% at 0% 0%, color-mix(in srgb, {color_a} 22%, transparent), transparent 56%), '
+            f'radial-gradient(135% 135% at 100% 100%, color-mix(in srgb, {color_b} 19%, transparent), transparent 56%), {base or MODES["dark"]["band"]}')
+
+TROPHY_I = '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'   # lucide trophy
+def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
+    """RULED (today's "Projected if today holds", Zach, 6 Dec): only while a game is live, under the status line. Each
+    side's projected total, its gain in a pill on the team's fill, and a trophy when the total reaches the target.
+    team_* is a TEAMS entry."""
+    m = MODES['dark']
+    def side(team, p, g, right):
+        parts = [f'<span style="width: 10px; height: 10px; border-radius: 2px; background: {team[1]}"></span>',
+                 f'<span style="{ARCH}; font-size: 30px; line-height: 1; color: {m["band_text"]}">{p}</span>',
+                 (f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 10px; background: {team[1]}; {t("label", team[2])}">&#9650;{g}</span>' if g else ''),
+                 (f'<span style="display: inline-flex; color: {m["band_text"]}" aria-label="Projected to win">{lu(TROPHY_I, 16)}</span>' if p >= target else '')]
+        return f'<span style="display: flex; align-items: center; gap: 7px{"; flex-direction: row-reverse" if right else ""}">{"".join(parts)}</span>'
+    return (f'<div style="border-top: 1px solid {m["band_line"]}; padding-top: 10px; display: flex; flex-direction: column; gap: 8px">'
+            f'<div style="text-align: center; {t("label", m["band_quiet"])}; letter-spacing: .1em">Projected if today holds</div>'
+            f'<div style="display: flex; justify-content: space-between; align-items: center">{side(team_a, proj_a, gain_a, False)}{side(team_b, proj_b, gain_b, True)}</div></div>')
+
+def projection_pill(color, value):
+    """RULED (today's ProjectionPill, alwaysTriangle): a live head-to-head row's projected points per team, in the
+    finished games' team columns."""
+    return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, {color} 16%, transparent); '
+            f'color: {color}; font-size: 12px; font-weight: 700; line-height: 1.2"><span style="font-size: 8px">&#9650;</span>{value}</span>')
+
+def clinch_watch(label, segments, lead, leader_color, caption, field):
+    """RULED (today's Clinch watch, PointsHeroTiers): a points cup's clinch bar. label is today's ("Clinch watch · 4
+    games left", "Clinch watch · 2nd · 2 games left"); one segment per game left, sized by what the closest chaser could
+    still take; the leader's fill is its lead over that chaser, with a soft glow; the gold post at the end is the clinch.
+    Under it, the caption ("<b>+4</b> on Team B") in sub, and each contender's badge, one that is out of it at 28%.
+    field: (badge_letter, team, out) per contender."""
+    m = MODES['dark']
+    bars = ''.join(f'<span style="flex: {x}; height: 100%; border-radius: 3px; background: {m["band_raised"]}"></span>' for x in segments)
+    fill = (f'<span style="position: absolute; left: 0; top: 0; bottom: 0; width: {lead / sum(segments) * 100}%; border-radius: 3px; background: {leader_color}; '
+            f'box-shadow: 0 0 12px color-mix(in srgb, {leader_color} 60%, transparent)"></span>')
+    post = f'<span style="position: absolute; right: -3px; top: -6px; width: 4px; height: 24px; border-radius: 2px; background: {WON["fill"]}"></span>'
+    badges = ''.join(f'<span style="opacity: {0.28 if out else 1}; display: inline-flex">{team_avatar(n, tm, size=22)}</span>' for n, tm, out in field)
+    return (f'<div style="border-top: 1px solid {m["band_line"]}; padding-top: 12px; display: flex; flex-direction: column; gap: 9px">'
+            f'<div style="text-align: center; {t("label", m["band_quiet"])}">{label}</div>'
+            f'<div style="position: relative; height: 12px"><div style="position: absolute; inset: 0; display: flex; gap: 3px">{bars}</div>{fill}{post}</div>'
+            f'<div style="display: flex; align-items: center; justify-content: space-between"><span style="{t("sub", m["band_text"])}">{caption}</span>'
+            f'<span style="display: flex; gap: 4px">{badges}</span></div></div>')
+
+def points_story(headline, sub, team=None, name=''):
+    """RULED (Zach, 6 Dec): a points cup's story over the trophy, centred: the team (its color square and name) when
+    the headline is about one, the headline in the title role, the status line in sub. Celebrate the winner first:
+    once 1st is clinched it reads Team A / Clinched the cup / 2nd is up for grabs (reverses CLINCH_AND_PODIUM §3)."""
+    m = MODES['dark']
+    who = (f'<span style="display: flex; align-items: center; gap: 7px"><span style="width: 12px; height: 12px; border-radius: 3px; background: {team[1]}"></span>'
+           f'<span style="{ARCH}; font-size: 16px; text-transform: uppercase; color: {m["band_text"]}">{name}</span></span>') if team else ''
+    return (f'<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 96px; text-align: center">{who}'
+            f'<span style="{t("title", m["band_text"])}">{headline}</span><span style="{t("sub", m["band_quiet"])}">{sub}</span></div>')
+
+MEDALS = {1: ('#f7dc8a', '#d9a62e', '#7a5410'), 2: ('#f1f4f8', '#b4bcc8', '#4f5866'), 3: ('#f2bf92', '#c27a3c', '#643512')}   # globals.css --color-bt-medal-*
+def place_ribbon(place):
+    """RULED (today's PlaceRibbon; Zach, 6 Dec): a locked 1st, 2nd or 3rd earns a rosette in gold, silver or bronze
+    metal, never team colors."""
+    lt, mid, deep = MEDALS[place]
+    lobes = ''.join(f'<circle cx="{12 + _math.cos(i / 12 * 2 * _math.pi) * 9.4:.2f}" cy="{11 + _math.sin(i / 12 * 2 * _math.pi) * 9.4:.2f}" r="2.3" fill="{mid}"/>' for i in range(12))
+    return (f'<svg width="24" height="32" viewBox="0 0 24 32" role="img" aria-label="{place}{["", "st", "nd", "rd"][place]} place, locked" style="display: block">'
+            f'<defs><linearGradient id="rf{place}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{lt}"/><stop offset="1" stop-color="{mid}"/></linearGradient></defs>'
+            f'<path d="M16.5 15 L12 18.5 L14.5 31 L16.6 28.6 L19.5 30.6 Z" fill="{deep}"/><path d="M7.5 15 L12 18.5 L9.5 31 L7.4 28.6 L4.5 30.6 Z" fill="{mid}"/>'
+            f'<circle cx="12" cy="11" r="9.4" fill="{mid}"/>{lobes}<circle cx="12" cy="11" r="7.6" fill="url(#rf{place})" stroke="{deep}" stroke-width="0.9"/>'
+            f'<text x="12" y="11" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="{deep}" font-family="system-ui">{place}</text></svg>')
+
+def rank_slot(rank, locked=False):
+    """RULED (today's StandingsRows): an open place is its plain number; a locked 1st-3rd its ribbon; a locked 4th or
+    below its number in a quiet outlined square."""
+    q = MODES['light']['quiet']
+    if locked and rank <= 3: return place_ribbon(rank)
+    if locked: return f'<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid {q}; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; {t("label", q)}">{rank}</span>'
+    return f'<span style="{t("label", q)}">{rank}</span>'
+
+def standing_row(rank, name, badge, team, pts, top, locked=False):
+    """DRAWN (today's StandingsRows, P0-89): the rank slot, the team's badge and name, a bar of its points against the
+    leader's, the points (the leader's larger). Standings sit above a points cup's games, in a white card."""
+    return (f'<div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px">'
+            f'<span style="width: 26px; flex-shrink: 0; display: flex; justify-content: center">{rank_slot(rank, locked)}</span>'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px"><span style="display: flex; align-items: center; gap: 8px">{team_avatar(badge, team, size=22)}<span style="{t("rowTitle")}">{name}</span></span>'
+            f'<span style="height: 6px; border-radius: 3px; background: {MODES["light"]["raised"]}; display: flex"><span style="width: {pts / top * 100}%; border-radius: 3px; background: {team[1]}"></span></span></span>'
+            f'<span style="{ARCH}; font-size: {26 if rank == 1 else 20}px; line-height: 1">{pts}</span></div>')
+
+RESULT_COLW, RESULT_GAP = 56, 12
+def result_head(teams, label='Final'):
+    """RULED (today's GridColumnHeader): over a head-to-head cup's finished games only, the section label on the left
+    and each team's short name over its column, underlined in its color. teams: (short_name, team) pairs."""
+    cols = ''.join(f'<span style="position: relative; width: {RESULT_COLW}px; padding-bottom: 5px; text-align: center; {t("label", INK)}; letter-spacing: .06em">{n}'
+                   f'<span style="position: absolute; left: 50%; bottom: 0; width: 20px; height: 2px; border-radius: 1px; transform: translateX(-50%); background: {tm[1]}"></span></span>' for n, tm in teams)
+    return (f'<div style="display: flex; align-items: flex-end; gap: {RESULT_GAP}px; padding: 0 10px 2px; margin-top: 6px">'
+            f'<span style="flex: 1; {t("label", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
+
+def result_cells(teams, values):
+    """RULED (today's CompletedGridCells): every team's points in its column; the winner's in a faint team-tinted
+    chip, the rest plain; a tie, no chip. teams: (short_name, team) pairs."""
+    top = max(values); tie = values.count(top) > 1
+    out = ''
+    for (n, tm), v in zip(teams, values):
+        look = (f'background: color-mix(in srgb, {tm[1]} 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 45%, transparent)' if (v == top and not tie) else '')
+        out += f'<span style="width: {RESULT_COLW}px; padding: 2px 0; border-radius: 8px; text-align: center; {ARCH}; font-size: 18px; line-height: 1.2; color: {INK}; {look}">{v}</span>'
+    return f'<span style="display: flex; gap: {RESULT_GAP}px; flex-shrink: 0">{out}</span>'
+
+def result_tiles(teams, values):
+    """RULED (today's CompletedTiles): a points cup's finished game, one tile per team in the board's fixed team order
+    (never re-sorted, so each team is a column down the list); points on top, the team's dot and short name under; the
+    most points tints stronger, shared on a tie. No column header: the tiles carry the names."""
+    top = max(values); out = ''
+    for (n, tm), v in zip(teams, values):
+        win = v == top
+        ring = f'box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if win else ''
+        out += (f'<span style="width: 42px; height: 42px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; '
+                f'background: color-mix(in srgb, {tm[1]} {32 if win else 12}%, transparent); {ring}">'
+                f'<span style="{ARCH}; font-size: 17px; line-height: 1; color: {INK}">{v}</span>'
+                f'<span style="display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 650; line-height: 1; color: {MODES["light"]["quiet"]}">'
+                f'<span style="width: 7px; height: 7px; border-radius: 50%; background: {tm[1]}"></span>{n}</span></span>')
+    return f'<span style="display: flex; gap: 4px; flex-shrink: 0">{out}</span>'
+
+def done_row(name, glyph_name, result, last=False):
+    """RULED (today's CompletedRow; Zach, 6 Dec: "important, but not as important as current games"): a finished
+    game compressed to one flat line. No card, no tile, no second line; the glyph small in Quiet, the name in body (not
+    bold), the result on the right (result_cells or result_tiles), a hairline between rows and none under the last."""
+    line = 'border-bottom: 0' if last else f'border-bottom: 1px solid {MODES["light"]["line"]}'
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; {line}">'
+            f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{glyph(glyph_name, 18)}</span>'
+            f'<span style="flex: 1; min-width: 0; {t("body")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{result}</div>')
