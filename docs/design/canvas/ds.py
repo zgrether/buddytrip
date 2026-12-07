@@ -844,7 +844,8 @@ BILL = _bill_path()   # the engraved golfer, read from the app's own CupTrophy s
 
 def cup_trophy(w=250, opacity=0.17, tint=None):
     """RULED (Zach, 6 Dec): today's CupTrophy, Bill engraved and all (a golfer template; a choice of engravings is
-    Later-21). opacity 0.17 at rest; 0.3 tinted once a points cup's 1st is clinched; 0.42 lit at Final. tint is the
+    Later-21). opacity 0.17 at rest; 0.3 tinted once 1st is clinched, in either kind of cup (Zach, 7 Dec: a
+    head-to-head clinch tints it too); 0.42 lit at Final. tint is the
     winner's color, mixed into the gold as today."""
     mix = lambda gold, pct: f'color-mix(in srgb, {tint} {pct}%, {gold})' if tint else gold
     f, u = 19 / 92, ('l' if tint else 'r') + str(int(opacity * 100))
@@ -864,18 +865,19 @@ def cup_trophy(w=250, opacity=0.17, tint=None):
             f'<ellipse cx="150" cy="86" rx="92" ry="19" fill="url(#bw{u})"/><ellipse cx="150" cy="85" rx="75" ry="13" fill="{mix("#4a3915", 26)}"/>'
             f'<ellipse cx="133" cy="82" rx="38" ry="6" fill="{mix("#6b5320", 26)}" opacity="0.7"/></g></svg>')
 
-def trophy_watermark(lit=None, tilt=0, top=16, w=250, opacity=None):
+def trophy_watermark(lit=None, tilt=0, top=16, w=250, opacity=None, clinched=None):
     """RULED (Zach, 6 Dec: "bigger, as a background element, like the way we have it currently"): today's
     ClinchCelebration placement. The whole trophy sits behind the band, centred and anchored to the top; the band
     crops it (position: relative; overflow: hidden), and the tab row is see-through, so it shows behind the other tabs.
     A faint gold glow at rest; the winner's color and today's tilt toward the winning side when lit (tilt -8 for the
-    left team). The band's content sits above it (position: relative)."""
-    op = opacity if opacity is not None else (0.42 if lit else 0.17)
+    left team). clinched: the clincher's color once 1st is clinched and games remain, 0.3 tinted, no tilt, in either
+    kind of cup (Zach, 7 Dec). The band's content sits above it (position: relative)."""
+    op = opacity if opacity is not None else (0.42 if lit else (0.3 if clinched else 0.17))
     glow = (f'radial-gradient(ellipse 74% 96% at 50% 46%, color-mix(in srgb, {lit} 34%, transparent), transparent 70%)' if lit
             else 'radial-gradient(ellipse 52% 82% at 50% 50%, rgba(216,180,82,0.14), transparent 64%)')
     return (f'<div aria-hidden="true" style="position: absolute; inset: 0; background: {glow}; pointer-events: none"></div>'
             f'<div aria-hidden="true" style="position: absolute; left: 50%; top: {top}px; transform: translateX(-50%) rotate({tilt}deg); transform-origin: 50% 90%; pointer-events: none">'
-            f'{cup_trophy(w, op, lit)}</div>')
+            f'{cup_trophy(w, op, lit or clinched)}</div>')
 
 def team_glow(color_a, color_b, base=None):
     """RULED (Zach, 6 Dec: "it gives the header some life"): today's teamGlow on a head-to-head band, team A from the

@@ -456,10 +456,10 @@ f9 = board('Sg-9-GameSettings.dc.html', 'Style guide · Game settings parts', 'T
 YEL, GRN = TEAMS[2], TEAMS[4]
 H2 = [('A', BLU), ('B', RED)]
 P4 = [('A', BLU), ('B', RED), ('C', GRN), ('D', YEL)]
-def _band(inner, glow=None, h=None, lit=None, tilt=0, top=-30, op=None):
+def _band(inner, glow=None, h=None, lit=None, tilt=0, top=-30, op=None, clinched=None):
     bg = team_glow(BLU[1], RED[1]) if glow else D['band']
     return (f'<div style="position: relative; overflow: hidden; width: 390px; {"height: " + str(h) + "px; " if h else ""}box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: {bg}">'
-            + trophy_watermark(lit, tilt, top, opacity=op) + f'<div style="position: relative; display: flex; flex-direction: column; gap: 8px">{inner}</div></div>')
+            + trophy_watermark(lit, tilt, top, opacity=op, clinched=clinched) + f'<div style="position: relative; display: flex; flex-direction: column; gap: 8px">{inner}</div></div>')
 def _tiles2(a, b, small=None):
     side = lambda tm, n, al, lost: (f'<div style="width: 116px; display: flex; flex-direction: column; gap: 6px; align-items: {al}"><span style="{ARCH}; font-size: 16px; text-transform: uppercase; color: {D["band_text"]}">Team {tm[0][0]}</span>'
                                      f'<div style="height: 60px; width: 100%; border-radius: 6px; background: {tm[1][1]}; display: flex; align-items: center; justify-content: center; {ARCH}; font-size: {36 if lost else 50}px; line-height: 1; color: {tm[1][2]}">{n}</div></div>')
@@ -469,8 +469,9 @@ _light = lambda inner, w=358: f'<div style="width: {w}px; padding: 10px; box-siz
 cup_parts = (
   row(item('The trophy, behind the band', RULED, 'Today’s CupTrophy and ClinchCelebration; Zach, 6 Dec · ds.cup_trophy, ds.trophy_watermark, ds.team_glow',
            _col(_lab('At rest, a game live'), _band(_tiles2(2, 2) + clinch_bar(BLU[1], RED[1], 2 / 9, 2 / 9, proj_a=5 / 9) + _status('First to 5 wins'), glow=True),
+                _lab('Clinched, a game left'), _band(_tiles2(5, 2) + clinch_bar(BLU[1], RED[1], 5 / 9, 2 / 9) + _status('Team A has clinched · 1 game remains'), glow=True, clinched=BLU[1]),
                 _lab('Final'), _band(_tiles2(7, 2, small='b') + clinch_bar(BLU[1], RED[1], 7 / 9, 2 / 9) + _status('Final · Team A wins'), glow=True, lit=BLU[1], tilt=-8)),
-           'Today’s trophy, big and behind everything, centred and anchored to the top; the band crops it, and the tab row is see-through so it shows behind the other tabs. The scores flank it in narrower tiles. 0.17 at rest; a points cup tints it (0.3) once 1st is clinched, a head-to-head cup waits; at Final it lights in the winner’s color and tips toward them, and the loser’s number steps down. A head-to-head band keeps today’s two-corner team glow. Bill is the engraving until cups can pick one (Later-21).', 420),
+           'Today’s trophy, big and behind everything, centred and anchored to the top; the band crops it, and the tab row is see-through so it shows behind the other tabs. The scores flank it in narrower tiles. 0.17 at rest; once 1st is clinched it tints in the clincher’s color (0.3), in either kind of cup (Zach, 7 Dec); at Final it lights in the winner’s color and tips toward them, and the loser’s number steps down. A head-to-head band keeps today’s two-corner team glow. Bill is the engraving until cups can pick one (Later-21).', 420),
       item('Projected if today holds', RULED, 'Today’s CompetitionHero projection tier; Zach, 6 Dec · ds.projection_tier, ds.clinch_bar(proj_a, proj_b), ds.projection_pill',
            _col(_band(clinch_bar(BLU[1], RED[1], 2 / 9, 2 / 9, proj_a=5 / 9) + _status('First to 5 wins') + projection_tier(BLU, 5, 3, RED, 2, 0, 5), top=-400),
                 _lab('A live game’s row, in the finished games’ columns'),
@@ -480,7 +481,7 @@ cup_parts = (
            _col(_band(points_story('Two wins from the cup', 'Win any 2 of the 4 left · 3 still alive', BLU, 'Team A')
                       + clinch_watch('<span style="letter-spacing: .14em">CLINCH WATCH</span> · 4 GAMES LEFT', [4, 3, 3, 2], 4, BLU[1], '<b>+4</b> on Team B', [('A', BLU, False), ('B', RED, False), ('C', GRN, False), ('D', YEL, True)]), top=-20),
                 _band(points_story('Clinched the cup', '2nd is up for grabs', BLU, 'Team A')
-                      + clinch_watch('<span style="letter-spacing: .14em">CLINCH WATCH</span> · 2ND · 2 GAMES LEFT', [4, 3], 3, RED[1], '<b>+3</b> on Team C', [('B', RED, False), ('C', GRN, False), ('D', YEL, True)]), top=-20, lit=BLU[1], op=0.3)),
+                      + clinch_watch('<span style="letter-spacing: .14em">CLINCH WATCH</span> · 2ND · 2 GAMES LEFT', [4, 3], 3, RED[1], '<b>+3</b> on Team C', [('B', RED, False), ('C', GRN, False), ('D', YEL, True)]), top=-20, clinched=BLU[1])),
            'A points cup has no two scores, so its band tells the story over the trophy, centred: the team, the headline in the title role, the status line in sub. Its clinch bar is Clinch watch: a segment per game left, sized by what the closest chaser could still take; the leader’s fill is its lead; the gold post is the clinch. Once 1st is clinched, the winner leads and the watch moves to the next open place.', 420)) +
   row(item('Finished games', RULED, 'Today’s CompletedRow, GridColumnHeader, CompletedGridCells, CompletedTiles; Zach, 6 Dec · ds.done_row, ds.result_head, ds.result_cells, ds.result_tiles',
            _col(_lab('A head-to-head cup'), _light(result_head(H2) + done_row('Euchre', 'card-game', result_cells(H2, [2, 0])) + done_row('Cornhole', 'yard-game', result_cells(H2, [0, 2])) + done_row('Darts', 'bar-game', result_cells(H2, [1, 1]), last=True), 390),
@@ -497,7 +498,7 @@ cup_parts = (
                   + section_label('Setting up') + game_row('Bocce', 'Mark ready for play', 'setup', 'yard-game', None, action=True), 390),
            'Never invented copy. Live: your own standing if you play in it, then Projected results when the row carries pills (or, head to head, why it can’t project); otherwise none. Ready for play: none, the label says it (pick’em: Open for pick selection). Setting up: the first thing missing, or Mark ready for play. Organizers get Reorder on the first label and + Add another game at the end.', 420))
 )
-f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 1560)
+f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 1720)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
