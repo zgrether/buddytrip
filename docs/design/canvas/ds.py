@@ -964,6 +964,21 @@ def standing_row(rank, name, badge, team, pts, top, locked=False):
             f'<span style="height: 6px; border-radius: 3px; background: {MODES["light"]["raised"]}; display: flex"><span style="width: {pts / top * 100}%; border-radius: 3px; background: {team[1]}"></span></span></span>'
             f'<span style="{ARCH}; font-size: {26 if rank == 1 else 20}px; line-height: 1">{pts}</span></div>')
 
+def flip_tile(value, fill=None, fg=None, height=54, size=46):
+    """RULED (Zach, 9 Dec): the scoreboard tile. A score on a 6px-radius tile in Archivo 62/800 with tabular figures,
+    and a 1px seam across the middle, like a flip board. It comes from the palette board's "In use" panel (Pmdf-Palette,
+    the team scores there) and the Board logo route, and was missing from this file until now. Every scoreboard-style
+    view uses it: the cup band (head to head and points), a series' standings, the TV board, the share card. A team's
+    score fills with the team's color and carries the team's own text color; a person has no color, so Ink with Paper
+    figures. Gold stays for a win, never a lead. The seam darkens a light fill and lightens Ink."""
+    fill = fill or INK
+    fg = fg or (PAPER if fill == INK else INK)
+    seam = 'rgba(255,255,255,.18)' if fill == INK else 'rgba(0,0,0,.28)'
+    return (f'<div style="position: relative; box-sizing: border-box; height: {height}px; min-width: {height}px; padding: 3px 10px 0; border-radius: 6px; '
+            f'background: {fill}; color: {fg}; display: flex; align-items: center; justify-content: center; overflow: hidden; width: 100%; '
+            f'{ARCH}; font-size: {size}px; line-height: 1; font-variant-numeric: tabular-nums">{value}'
+            f'<div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: {seam}"></div></div>')
+
 RESULT_COLW, RESULT_GAP = 56, 12
 def result_head(teams, label='Final'):
     """RULED (today's GridColumnHeader): over a head-to-head cup's finished games only, the section label on the left
