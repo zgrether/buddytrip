@@ -986,7 +986,7 @@ def flip_tile(value, fill=None, fg=None, height=54, size=46):
             f'{ARCH}; font-size: {size}px; line-height: 1; font-variant-numeric: tabular-nums">{value}'
             f'<div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: {seam}"></div></div>')
 
-RESULT_COLW, RESULT_GAP = 56, 12
+RESULT_COLW, RESULT_GAP = 42, 4   # Zach, 10 Dec: as tight as a points cup's tiles (was 56 and 12)
 def team_score(value, team, height=60, size=50):
     """RULED (Zach, 10 Dec): a team's score where a scoreboard shows it, the cup band's team tile, one part wherever it
     appears (the cup band, a cup game in Home's Live now) so a change here reaches all of them. A flip_tile on the
@@ -1002,22 +1002,26 @@ def result_head(teams, label='Final'):
             f'<span style="flex: 1; {t("label", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
 
 def result_cells(teams, values):
-    """RULED (today's CompletedGridCells): every team's points in its column; the winner's in a faint team-tinted
-    chip, the rest plain; a tie, no chip. teams: (short_name, team) pairs."""
+    """RULED (today's CompletedGridCells; Zach, 10 Dec): every team's points in its column. The number in the team's
+    color says it scored, a 0 in Quiet; the fill says it scored MORE, so only a single top gets the winner's fill (the
+    points tile's: the team color at 32%, a 55% ring) and a tie fills nobody. teams: (short_name, team) pairs."""
     top = max(values); tie = values.count(top) > 1
     out = ''
     for (n, tm), v in zip(teams, values):
-        look = (f'background: color-mix(in srgb, {tm[1]} 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 45%, transparent)' if (v == top and not tie) else '')
-        out += f'<span style="width: {RESULT_COLW}px; padding: 2px 0; border-radius: 8px; text-align: center; {ARCH}; font-size: 18px; line-height: 1.2; color: {INK}; {look}">{v}</span>'
+        look = (f'background: color-mix(in srgb, {tm[1]} 32%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
+        col = tm[1] if v else MODES["light"]["quiet"]
+        out += (f'<span style="width: {RESULT_COLW}px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; '
+                f'{ARCH}; font-size: 17px; line-height: 1; color: {col}; {look}">{v}</span>')
     return f'<span style="display: flex; gap: {RESULT_GAP}px; flex-shrink: 0">{out}</span>'
 
 def result_tiles(teams, values):
     """RULED (today's CompletedTiles): a points cup's finished game, one tile per team in the board's fixed team order
     (never re-sorted, so each team is a column down the list); points on top, the team's dot and short name under; the
-    most points tints stronger, shared on a tie. No column header: the tiles carry the names."""
-    top = max(values); out = ''
+    most points tints stronger, only when one team has it (Zach, 10 Dec: a tie fills nobody). No column header: the
+    tiles carry the names."""
+    top = max(values); tie = values.count(top) > 1; out = ''
     for (n, tm), v in zip(teams, values):
-        win = v == top
+        win = v == top and not tie
         ring = f'box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if win else ''
         out += (f'<span style="width: 42px; height: 42px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; '
                 f'background: color-mix(in srgb, {tm[1]} {32 if win else 12}%, transparent); {ring}">'
