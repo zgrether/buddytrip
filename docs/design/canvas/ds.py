@@ -192,6 +192,9 @@ def section_label(label, mode='light'):
 
 # Your own live game's card: the brand kit's "Game list · stage by stage" (B), as drawn there.
 MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
+# Zach, 10 Dec (option A): two teals for yours. A ready game of yours keeps the pale fill above (waiting); a live one
+# takes a brighter teal (tap it now), always beside the red Live badge.
+MINE_LIVE_FILL, MINE_LIVE_LINE = 'color-mix(in srgb, #2DD4BF 42%, #FFFFFF)', PENP
 
 def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
@@ -205,7 +208,7 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     new    a shell with something still to decide: a dashed card and a dashed tile
     setup  being set up: a white card, the tile grey (the stage rule: grey until scoring is on)
     ready  ready for play: a white card, the tile on its tint
-    live   the Live pill before the sub line; your own game takes the pale Pen card
+    live   the Live pill before the sub line; your own game takes the brighter Pen card (a ready one of yours, the pale)
     final  the card falls away and fades; the result sits on the right
     action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold.
     strip: a crew's color, as a 5px strip along the card's top, for a row shown outside its crew (Home's Live now,
@@ -218,7 +221,8 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     elif stage == 'final':
         card = 'border: 1.5px solid transparent; background: transparent; opacity: 0.72'; tl = f'background: {tint}; color: {INK}'
     else:
-        card = (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
+        card = ((f'border: 1.5px solid {MINE_LIVE_LINE}; background: {MINE_LIVE_FILL}' if stage == 'live' else f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}')
+                if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
     sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
     pill = live() + ' ' if stage == 'live' else ''
