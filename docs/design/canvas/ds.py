@@ -193,7 +193,7 @@ def section_label(label, mode='light'):
 # Your own live game's card: the brand kit's "Game list · stage by stage" (B), as drawn there.
 MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
 
-def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False):
+def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
     the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
     Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
@@ -207,7 +207,9 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     ready  ready for play: a white card, the tile on its tint
     live   the Live pill before the sub line; your own game takes the pale Pen card
     final  the card falls away and fades; the result sits on the right
-    action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold."""
+    action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold.
+    strip: a crew's color, as a 5px strip along the card's top, for a row shown outside its crew (Home's Live now,
+    Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none."""
     line = MODES['light']['line']; quiet = MODES['light']['quiet']
     if stage == 'new':
         card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
@@ -221,10 +223,15 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
     pill = live() + ' ' if stage == 'live' else ''
     line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span>' if (sub or pill) else '')
-    return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
+    row = (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
             f'{line2}</span>{right}</div>')
+    if not strip:
+        return row
+    # the card's own border and fill move to a wrapper, so the strip sits flush along the top inside the rounding
+    row = row.replace(f'border-radius: 14px; box-sizing: border-box; {card}', 'box-sizing: border-box', 1)
+    return (f'<div style="border-radius: 14px; overflow: hidden; {card}; border-top: 0"><div style="height: 5px; background: {strip}"></div>{row}</div>')
 
 def input_field(placeholder):
     """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
@@ -980,6 +987,12 @@ def flip_tile(value, fill=None, fg=None, height=54, size=46):
             f'<div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: {seam}"></div></div>')
 
 RESULT_COLW, RESULT_GAP = 56, 12
+def team_score(value, team, height=60, size=50):
+    """RULED (Zach, 10 Dec): a team's score where a scoreboard shows it, the cup band's team tile, one part wherever it
+    appears (the cup band, a cup game in Home's Live now) so a change here reaches all of them. A flip_tile on the
+    team's fill, in the team's own text color. team: a TEAMS entry."""
+    return flip_tile(value, fill=team[1], fg=team[2], height=height, size=size)
+
 def result_head(teams, label='Final'):
     """RULED (today's GridColumnHeader): over a head-to-head cup's finished games only, the section label on the left
     and each team's short name over its column, underlined in its color. teams: (short_name, team) pairs."""
