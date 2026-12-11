@@ -147,7 +147,9 @@ def folder_tabs(labels, chosen=0, mode='dark'):
     blank line marks it (Pen on Paper on the light page). Other tabs are quiet text. Chosen by color, not weight.
     The chosen tab casts a small shadow up and to the sides, like a file folder's tab standing off the sheet behind it
     (Zach, 11 Dec: paper and pens). It is today's card shadow (--shadow-card, light or dark), turned to fall upward,
-    and clipped at the tab's foot so nothing falls on the page; on the dark band it barely shows, by design."""
+    and clipped at the tab's foot so nothing falls on the page; on the dark band it barely shows, by design.
+    The page's whole top edge casts the same shadow up onto the band (Zach, 11 Dec), so tab and page read as one sheet
+    of paper: an inset shadow along the foot of the tab row, which the chosen tab covers where it joins the page."""
     m = MODES[mode]; F = 'position: absolute; bottom: 0; width: 13px; height: 13px; pointer-events: none'
     shadow = ('0 -1px 3px rgba(0,0,0,.3), 0 -1px 2px rgba(0,0,0,.2)' if mode == 'dark'
               else '0 -1px 3px rgba(0,0,0,.08), 0 -1px 2px rgba(0,0,0,.06)')
@@ -160,7 +162,8 @@ def folder_tabs(labels, chosen=0, mode='dark'):
                     f'<span aria-hidden="true" style="{F}; right: -12px; background: radial-gradient(circle at 100% 0, transparent 11.5px, {m["ground"]} 12px)"></span></span>')
         else:
             out += f'<span style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", m["band_quiet"])}">{l}</span>'
-    return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px">{out}</div>'
+    edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
+    return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px; box-shadow: {edge}">{out}</div>'
 
 def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark'):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
