@@ -131,9 +131,11 @@ bands = (
   row(item('Folder tabs', RULED, 'BRAND.md · D30', f'<div style="width: 390px; background: #10121F; padding-top: 10px; border-radius: 10px 10px 0 0">{folder_tabs(["Games", "Teams", "Settings"], 0, "dark")}</div>',
            'The chosen tab takes the page color and rises into the band with curved feet; the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
       item('Bottom bar, dark mode', RULED, 'D5 · D30', phone_bottom('dark'), 'Home · Crews · + · Events · You. Chosen in Pen; the rest in band quiet; labels in the meta role.', 440),
-      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440))
+      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440)) +
+  row(item('Crew header', RULED, 'Zach, 11 Dec', f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">{crew_header("Mom, Dad &amp; me", "#F56A0B", "🏠", "86 games since 2023", ["Zach", "Mom", "Dad", "Kate"])}</div>',
+           'A crew page’s top, in place of the band: a crew is its own community. The crew’s color at 32% over white with a 55% edge (the team fill, for a crew) and its 5px strip; the crew dot; the name and a line in Ink; the faces, N people (opens the people) and Manage crew (opens its settings) as outline buttons. On desktop, one row.', 440))
 )
-f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 860)
+f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 1180)
 
 # ---------------------------------------------------------------- 4. Sheets, lists, tiles ------------------------------------------
 GOLF = glyph('stroke-play', 24)
