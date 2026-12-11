@@ -150,15 +150,9 @@ sheets = (
       item('Tiles', RULED, 'PALETTE.md · Tints · stage rule', tile(GOLF) + tile(GOLF, '#C2DEC9') + tile(FOOD) + tile(FOOD, '#FCD8C0') +
            score_tile(3, '#2A62F0', '#FFFFFF') + score_tile(2, M['dark']['raised'], INK) + score_tile(5, WON['fill'], INK),
            'An Ink glyph on a tint, grey until it earns it: a game once scoring is on, an itinerary item once Confirmed. Scores sit on their team’s fill; gold for the winner.', 460)) +
-  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
-           'One drawn glyph per game type, Ink on its tint. An unknown game type falls back to the dice (Any game). Lucide is for the tab bar and utility icons only, never a game.')) +
   row(item('A person', RULED, 'Zach, 1 Dec', '<div style="display: flex; flex-direction: column; gap: 10px">' + person('Gina') + person('Lou') + person('Sam', size=36) + '</div>' +
            '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + avatar('Zach', size=36, icon='trophy') + avatar('Mom', size=36, icon='flower') + '</div>',
-           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default; a person who picked an icon gets it as a line icon, Paper on Ink (ruled 11 Dec). The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460)) +
-  row(item('Crew marks', RULED, 'Zach, 11 Dec · docs/design/marks', '<div style="display: flex; flex-direction: column; gap: 12px">' + ''.join(
-           f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{g}</span><div style="display: flex; flex-wrap: wrap; gap: 8px">'
-           + ''.join(dot(TEAMS[i % 8][1], n, 36) for i, n in enumerate(ns)) + '</div></div>' for g, ns in CREW_MARKS) + '</div>',
-           'A crew’s dot is its color with a filled mark in the color’s own text color (Ink on light fills, white on dark). 42 marks in four groups, as the crew’s Settings picker shows them. Filled is for crews only: a person’s icon is line, so the two never look alike. Emoji are retired as crew marks.'))
+           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default; a person who picked an icon gets it as a line icon, Paper on Ink (ruled 11 Dec). The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
 )
 def _pts(n): return f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
 def _proj(a, b): return (f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for tm, v in ((TEAMS[5], a), (TEAMS[0], b))) + '</span>')
@@ -171,7 +165,7 @@ stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px;
   + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True) + '</div>')
 sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
   'One row, four stages, and finished games as flat done rows on top (Zach, 6 Dec; the old “final” card retired 10 Dec). New is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill and one line, your own standing, with the ▲ projection on the right. The pale Pen card is a highlight, never a background: your game among the cup’s, and nowhere everything is yours (Home). The next step someone can take reads in Pen, bold. The full set of states, by context: the wireframes’ “Game card · every state”.', 520))
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 2320)
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1680)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):
@@ -511,12 +505,54 @@ cup_parts = (
 )
 f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 2030)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
+# ---------------------------------------------------------------- Sg-11 Icons (Zach, 11 Dec) ----------------------
+# One home for every icon: the game glyphs, the app's own lucide set by job, crew marks, person icons. Moved here
+# from Sheets so there is one place to look (Zach, 11 Dec: "I don't want there to be two places with competing concepts").
+LUCIDE_JOBS = [
+  ('Getting around', ['house', 'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', 'arrow-left', 'arrow-right', 'x', 'more-horizontal',
+                      'external-link', 'panel-left-open', 'panel-left-close', 'navigation']),
+  ('Doing things', ['plus', 'minus', 'pencil', 'pencil-line', 'trash-2', 'delete', 'eraser', 'search', 'send', 'share', 'settings', 'sliders-horizontal',
+                    'refresh-cw', 'rotate-ccw', 'shuffle', 'arrow-up-down', 'arrow-right-left', 'grip-vertical', 'play', 'equal', 'hash',
+                    'link', 'link-2', 'link-2-off', 'image-plus', 'house-plus', 'user-plus', 'user-minus', 'bold', 'italic', 'list-ordered']),
+  ('Status and alerts', ['check', 'triangle-alert', 'info', 'help-circle', 'ban', 'lock', 'loader-2', 'cloud-off', 'bell', 'bell-ring', 'bell-off',
+                         'shield', 'shield-check', 'thumbs-up', 'megaphone', 'radio', 'zap']),
+  ('People and messages', ['users', 'user', 'user-circle-2', 'at-sign', 'mail', 'message-circle', 'smartphone', 'key-round', 'newspaper']),
+  ('Trips, places and money', ['calendar', 'calendar-days', 'clock', 'history', 'map-pin', 'pin', 'car', 'plane', 'plane-takeoff', 'plane-landing',
+                               'luggage', 'hotel', 'building-2', 'wifi', 'utensils', 'receipt', 'banknote', 'dollar-sign', 'scale']),
+  ('Scores and competitions', ['trophy', 'medal', 'flag', 'table-2', 'list-checks', 'list-tree', 'clipboard-list', 'scroll-text', 'trending-up',
+                               'sparkles', 'lightbulb']),
+]
+LUCIDE_RETIRED = [('land-plot', 'golf'), ('spade', 'cards'), ('target', 'yard'), ('beer', 'bar'), ('dices', 'any game'), ('dice-5', 'any game'),
+                  ('swords', 'match play'), ('coins', 'skins'), ('gamepad-2', 'a game'), ('home', 'same as house'), ('alert-triangle', 'same as triangle-alert')]
+def _ic(name, note=None):
+    return (f'<span style="display: flex; flex-direction: column; align-items: center; gap: 5px; width: 84px">'
+            f'<span style="width: 40px; height: 40px; border-radius: 10px; background: {M["dark"]["ground"]}; color: {INK}; display: inline-flex; align-items: center; justify-content: center">{lu(icon(name), 22)}</span>'
+            f'<span style="{t("meta", M["dark"]["quiet"])}; text-align: center; word-break: break-word">{name}</span>'
+            + (f'<span style="{t("meta", M["dark"]["quiet"])}; text-align: center">→ {note}</span>' if note else '') + '</span>')
+_jobs = ''.join(f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{j}</span>'
+                f'<div style="display: flex; flex-wrap: wrap; gap: 10px 4px">{"".join(_ic(n) for n in ns)}</div></div>' for j, ns in LUCIDE_JOBS)
+_people = ''.join(avatar('x', size=36, icon=n) for n in sorted(f[:-4] for f in os.listdir(MARKS_DIR + 'person')))
+icons_body = (
+  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
+           'One drawn glyph per game type, Ink on its tint (ruled 16 Nov). An unknown game type falls back to the dice. Never a lucide icon for a game.')) +
+  row(item('Utility icons', RULED, 'lucide-react 0.577.0 · docs/design/icons/lucide · ds.icon()', f'<div style="display: flex; flex-direction: column; gap: 14px; width: 100%">{_jobs}</div>',
+           'The icons the app uses today, by job: every lucide icon imported in src/, plus user and utensils, which the redesign’s bottom bar and itinerary tiles add. 2px stroke, the text color, 20 to 22px. Drawings take them from ds.icon() and never draw their own.')) +
+  row(item('Retired in the redesign', RULED, 'Zach, 16 Nov (glyphs) · 11 Dec', '<div style="display: flex; flex-wrap: wrap; gap: 10px 4px">' + ''.join(_ic(n, why) for n, why in LUCIDE_RETIRED) + '</div>',
+           'Today’s app uses these lucide icons for game types; the drawn glyphs replace them. home and alert-triangle are older names for house and triangle-alert, and both spellings are in the code today: the build uses one name each.')) +
+  row(item('Crew marks', RULED, 'Zach, 11 Dec · docs/design/marks/crew', '<div style="display: flex; flex-direction: column; gap: 12px">' + ''.join(
+           f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{g}</span><div style="display: flex; flex-wrap: wrap; gap: 8px">'
+           + ''.join(dot(TEAMS[i % 8][1], n, 36) for i, n in enumerate(ns)) + '</div></div>' for g, ns in CREW_MARKS) + '</div>',
+           'A crew’s dot: its color with a filled mark in the color’s own text color. 42 marks in four groups, as Settings shows them. Filled is for crews only.'),
+      item('Person icons', RULED, 'Zach, 11 Dec · src/lib/avatarIcons.ts · docs/design/marks/person', f'<div style="display: flex; flex-wrap: wrap; gap: 6px">{_people}</div>',
+           'Today’s avatar icons, as line icons, Paper on Ink. Line, never filled, so a face is never mistaken for a crew. The initial stays the default.', 640))
+)
+f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the app has one home here: drawn glyphs for game types, the app’s own lucide icons for everything else, filled marks for crews, line icons for people. ' + LEGEND, icons_body, 2030)
+
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
   ('A page under the crew header', 'Members and Settings show the page name under the crew name. Drawn without being defined; options come after the text face (Zach, 11 Dec).'),
-  ('Utility icons', 'The guide’s utility icons are hand-drawn stand-ins. The app’s own icons (lucide, 112 in use) are being brought in so drawings use the real ones (Zach, 11 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
-f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 360)
-print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10]))
+f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 300)
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]))

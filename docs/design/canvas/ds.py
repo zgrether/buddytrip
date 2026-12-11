@@ -52,11 +52,17 @@ def t(role, color=INK):
 # ---------------------------------------------------------------- icons ------------------------------------
 def lu(paths, size=20, sw=2):
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>'
-I = {'check': '<path d="M20 6 9 17l-5-5"/>', 'back': '<path d="m15 18-6-6 6-6"/>', 'dir': '<path d="M12 2 2.5 11.5a.7.7 0 0 0 0 1L12 22l9.5-9.5a.7.7 0 0 0 0-1Z"/><path d="M9 14v-2.5a1.5 1.5 0 0 1 1.5-1.5H15"/><path d="m13 8 2 2-2 2"/>',
-     'house': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>', 'trash': '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
-     'home': '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>', 'crews': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/>',
-     'events': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', 'you': '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
-     'pencil': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 'food': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'}
+# RULED (Zach, 11 Dec): every utility icon is the app's own lucide icon (lucide-react 0.577.0), read from
+# docs/design/icons/lucide. Never a hand-drawn stand-in: the keys below were approximations until 11 Dec.
+import os, re as _re
+ICONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icons', 'lucide') + '/'
+def icon(name):
+    """The inner markup of a lucide icon, for lu() or any 24-unit svg with stroke currentColor."""
+    src = open(ICONS_DIR + name + '.svg').read()
+    return ''.join(x.strip() for x in _re.search(r'<svg[^>]*>(.*)</svg>', src, _re.S).group(1).splitlines() if x.strip())
+_I_NAMES = {'check': 'check', 'back': 'chevron-left', 'dir': 'navigation', 'house': 'house', 'trash': 'trash-2', 'home': 'house',
+            'crews': 'users', 'events': 'calendar', 'you': 'user', 'pencil': 'pencil', 'food': 'utensils', 'delete': 'delete'}
+I = {k: icon(v) for k, v in _I_NAMES.items()}
 
 # ---------------------------------------------------------------- actions (BRAND: actions and choices look different) --
 _BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer; border-radius: 999px"
@@ -357,7 +363,6 @@ def glyph(name, size=24):
 # ---------------------------------------------------------------- score entry (SCORE_SHEET_PATTERNS.md) ----
 # The table is RULED (1 Dec). The keypad, its prompt line and the Went out panels are RULED (Zach, 3 Dec), after
 # the looks of 1-3 Dec on the Style guide's Score entry board.
-I['delete'] = '<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>'
 
 def num(v):
     """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger."""
@@ -752,10 +757,9 @@ GRIPV = ('<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx=
          '<circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>')
 SCROLL = ('<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>'
           '<path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>')   # lucide scroll-text
-TABLE2 = '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>'   # lucide table-2
-GEAR = ('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>'
-        '<circle cx="12" cy="12" r="3"/>')   # lucide settings
-CHEV_R, CHEV_D, CHEV_U = '<path d="m9 6 6 6-6 6"/>', '<path d="m6 9 6 6 6-6"/>', '<path d="m18 15-6-6-6 6"/>'
+TABLE2 = icon('table-2')
+GEAR = icon('settings')
+CHEV_R, CHEV_D, CHEV_U = icon('chevron-right'), icon('chevron-down'), icon('chevron-up')
 
 def chevron(direction='right'):
     """A row's quiet affordance: right opens something, down/up opens or closes the row in place."""
@@ -1003,7 +1007,7 @@ def team_glow(color_a, color_b, base=None):
     return (f'radial-gradient(135% 135% at 0% 0%, color-mix(in srgb, {color_a} 22%, transparent), transparent 56%), '
             f'radial-gradient(135% 135% at 100% 100%, color-mix(in srgb, {color_b} 19%, transparent), transparent 56%), {base or MODES["dark"]["band"]}')
 
-TROPHY_I = '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'   # lucide trophy
+TROPHY_I = icon('trophy')
 def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
     """RULED (today's "Projected if today holds", Zach, 6 Dec): only while a game is live, under the status line. Each
     side's projected total, its gain in a pill on the team's fill, and a trophy when the total reaches the target.
