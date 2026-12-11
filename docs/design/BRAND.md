@@ -123,6 +123,15 @@ evolution of the style guide and palette, not a new direction, and a first attem
   a day) are smaller chips: outlined when not chosen; the chosen one gets a pale Pen fill `#D5F5F0`, a
   `#0F766E` outline and a check, never the solid fill. A two-way switch in the header (the house)
   shows the chosen side by its outline alone.
+- **The pale Pen fill is a highlight, never a background** (Zach, 10 Dec). It has two jobs, and both
+  pick one thing out of several: **chosen** (the option you picked, above) and **you among others**
+  (your game on a cup board, your row in the standings, your match or foursome in a round). The test:
+  would this screen look different if the thing weren't yours? Where everything on screen is yours
+  (Home, your crews, Recent), nothing takes the fill; the red Live badge says live. There is one pale
+  fill, not a second brighter one for live. A list with more than one or two filled rows has failed the
+  test. Today's app also uses the faint accent for banners, icon tiles and hover; those move to Raised
+  or a status color as their screens are rebuilt. A screen that needs both meanings at once (pick'em's
+  match card) gives them two looks: the fill for chosen, the outline for yours.
 - **The + is solid Pen with an Ink plus**, the app's main action on every screen.
 
 Everything below the bands is the same in both modes: the cards, tints, chips, blank line (Pen on

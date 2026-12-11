@@ -190,11 +190,12 @@ def section_label(label, mode='light'):
     """RULED (TYPOGRAPHY label role): a section label above a group. Typed in sentence case; the role sets caps."""
     return f'<span style="{t("label", MODES[mode]["quiet"])}">{label}</span>'
 
-# Your own live game's card: the brand kit's "Game list · stage by stage" (B), as drawn there.
+# RULED (Zach, 10 Dec, the teal review): the pale Pen fill is a highlight, never a background. It has two jobs, and
+# both pick one thing out of several: CHOSEN (the option you picked, CHOSEN_FILL) and YOU AMONG OTHERS (your game on
+# a cup board, your row in standings, your match or foursome in a round). The test: would this screen look different
+# if the thing weren't yours? Where everything is yours (Home, your crews, Recent), no fill: the red Live badge says
+# live. No second teal (the brighter "live" fill of 10 Dec, option A, is retired the same day).
 MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
-# Zach, 10 Dec (option A): two teals for yours. A ready game of yours keeps the pale fill above (waiting); a live one
-# takes a brighter teal (tap it now), always beside the red Live badge.
-MINE_LIVE_FILL, MINE_LIVE_LINE = 'color-mix(in srgb, #2DD4BF 42%, #FFFFFF)', PENP
 
 def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
@@ -208,9 +209,11 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     new    a shell with something still to decide: a dashed card and a dashed tile
     setup  being set up: a white card, the tile grey (the stage rule: grey until scoring is on)
     ready  ready for play: a white card, the tile on its tint
-    live   the Live pill before the sub line; your own game takes the brighter Pen card (a ready one of yours, the pale)
+    live   the Live pill before the sub line; your own game takes the pale Pen card where other people's games
+           sit beside it (a cup board), never where every game is yours (Home): see MINE_FILL
     final  the card falls away and fades; the result sits on the right
     action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold.
+    mine: you among others only (MINE_FILL's rule). Home passes mine=False.
     strip: a crew's color, as a 5px strip along the card's top, for a row shown outside its crew (Home's Live now,
     Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none."""
     line = MODES['light']['line']; quiet = MODES['light']['quiet']
@@ -221,8 +224,7 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     elif stage == 'final':
         card = 'border: 1.5px solid transparent; background: transparent; opacity: 0.72'; tl = f'background: {tint}; color: {INK}'
     else:
-        card = ((f'border: 1.5px solid {MINE_LIVE_LINE}; background: {MINE_LIVE_FILL}' if stage == 'live' else f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}')
-                if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
+        card = (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
     sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
     pill = live() + ' ' if stage == 'live' else ''
