@@ -30,6 +30,12 @@ when a surface picks its own size. Section 6 shows how far it has already gone o
 | **System sans** | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | Everything people read or tap: screen titles, names, body, buttons, chips, inputs, meta | Scores in tiles, section labels |
 | **Caveat Brush** | weight 400 | Only the handwritten answer in the logo lockup ("a game", "the trip") | Any UI text, user content, emphasis |
 
+**Open (Zach, 11 Dec): the system sans was never chosen.** It is the app's existing setting
+(`globals.css` `--font-sans`, the old "system fonts only" rule), carried over here on 1 Dec. The 16 Nov
+ruling below was about width, not about which face. A study of three faces (the system fonts,
+Archivo at normal width, Inter) is on the brand kit's Logo and palette page, board `Pmdf-TextFace`.
+Until Zach rules, the roles in section 2 stand as written; only the face may change.
+
 This follows Zach's ruling of 16 Nov (`BRAND.md`, "Type and the look"): condensed caps are for
 scores, headlines and labels only; names and body text stay regular width. On 1 Dec Zach added
 that a screen title shows as typed, never in caps, because almost every screen title is a name:

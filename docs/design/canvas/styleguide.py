@@ -513,8 +513,11 @@ f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
+  ('The text face', 'Everything that isn’t a score or a label is in the system fonts because the app already was; nobody chose it. A study of three faces is on the Logo and palette page (11 Dec).'),
+  ('A page under the crew header', 'Members and Settings show the page name under the crew name. Drawn without being defined; options come after the text face (Zach, 11 Dec).'),
+  ('Utility icons', 'The guide’s utility icons are hand-drawn stand-ins. The app’s own icons (lucide, 112 in use) are being brought in so drawings use the real ones (Zach, 11 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
-f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
+f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 360)
 print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10]))

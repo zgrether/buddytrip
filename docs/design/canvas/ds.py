@@ -205,7 +205,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     page: a page inside the crew (Members, Settings: the Crews tab already says crew) keeps the header all the way through the flow (Zach, 11 Dec: "it
     should be more obvious which crew it's in"): the same header, crew name and dot at full size, with the page's
     name as a secondary heading where the faces sit, and that page's own action at the right (an outline button on
-    the band, not a white one). No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
+    the band, not a white one). OPEN (Zach, 11 Dec): the secondary heading was set in rowTitle, Quiet, without being
+    defined as its own part; options are to be drawn and ruled after the text face is chosen. No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
     game's settings stay a modal, since a game is reached from everywhere.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
