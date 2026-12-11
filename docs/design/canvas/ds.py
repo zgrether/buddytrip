@@ -174,8 +174,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     (result_cells' team fill, for a crew: D32, a crew is a solid color like a team) and the 5px strip on top; the crew
     dot; the name in the title role, Ink. The crew's settings are the settings gear in the top right corner (game_bar's
     GEAR, Ink here). Under the name, the faces, which are the way to the people: avatars ringed in the tint, the first
-    five and "+N" for the rest; tapping them opens the crew list (open_list), a white card of person rows, under the
-    header on a phone and dropped down over the page on desktop. tabs: folder_tabs at the foot of the header (the
+    five and "+N" for the rest, with the people icon beside them; tapping them opens the crew's people to see and manage
+    (Zach, 11 Dec; the crew list on the page itself is Stats). open_list draws the retired in-place list. tabs: folder_tabs at the foot of the header (the
     crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
@@ -185,8 +185,10 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     if len(people) > 5:
         faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
                   f'align-items: center; justify-content: center; {t("chip", INK)}; font-size: 11px">+{len(people) - 5}</span>')
-    faces = (f'<a href="#people" aria-label="{len(people)} people" aria-expanded="{str(open_list).lower()}" style="display: inline-flex; '
-             f'align-self: flex-start; text-decoration: none">{faces}</a>')
+    # the faces open the crew's people, to see and manage them (Zach, 11 Dec), with the people icon beside them to say so
+    faces = (f'<a href="p-Members.dc.html" aria-label="{len(people)} people, manage" style="display: inline-flex; align-items: center; '
+             f'align-self: flex-start; min-height: 44px; margin: -8px 0; text-decoration: none; color: {INK}">{faces}'
+             f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span></a>')
     gear = (f'<a href="{settings_href}" aria-label="Crew settings" style="width: 36px; height: 40px; display: inline-flex; align-items: center; '
             f'justify-content: center; color: {INK}">{lu(GEAR, 20)}</a>')
     title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">'
@@ -247,6 +249,10 @@ def section_label(label, mode='light'):
 # if the thing weren't yours? Where everything is yours (Home, your crews, Recent), no fill: the red Live badge says
 # live. No second teal (the brighter "live" fill of 10 Dec, option A, is retired the same day).
 MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
+# Elevation says "tap me" (Zach, 11 Dec, after Material Design): a card that is one tap target (a game row, an event or
+# series card) sits a hair above the page. Today's --shadow-card, Ink-tinted, and always fainter than the folder tab's.
+# Lists of rows inside one card, tables and read-only blocks (Stats) stay flat: they are not one thing to tap.
+CARD_LIFT = '0 1px 2px rgba(16,18,31,.08), 0 1px 3px rgba(16,18,31,.06)'
 
 def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
@@ -273,11 +279,11 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     if stage == 'new':
         card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
     elif stage == 'setup':
-        card = 'border: 1.5px solid #FFFFFF; background: #FFFFFF'; tl = f'background: {MODES["light"]["raised"]}; color: {quiet}'
+        card = f'box-shadow: {CARD_LIFT}; border: 1.5px solid #FFFFFF; background: #FFFFFF'; tl = f'background: {MODES["light"]["raised"]}; color: {quiet}'
     elif stage == 'final':
         card = 'border: 1.5px solid transparent; background: transparent; opacity: 0.72'; tl = f'background: {tint}; color: {INK}'
     else:
-        card = (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
+        card = f'box-shadow: {CARD_LIFT}; ' + (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
     sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
     pill = live() + ' ' if stage == 'live' else ''
