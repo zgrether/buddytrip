@@ -177,10 +177,11 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     five and "+N" for the rest, with the people icon beside them; tapping them opens the crew's people to see and manage
     (Zach, 11 Dec; the crew list on the page itself is Stats). open_list draws the retired in-place list. tabs: folder_tabs at the foot of the header (the
     crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page.
-    page: a page inside the crew (Crew members) keeps the header all the way through the flow (Zach, 11 Dec: "it
+    page: a page inside the crew (Crew members, Crew settings) keeps the header all the way through the flow (Zach, 11 Dec: "it
     should be more obvious which crew it's in"): the same header, crew name and dot at full size, with the page's
     name as a secondary heading where the faces sit, and that page's own action at the right (an outline button on
-    the band, not a white one). No faces, gear or tabs. The crew's settings are a sheet over the crew page, not a page.
+    the band, not a white one). No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
+    game's settings stay a modal, since a game is reached from everywhere.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
