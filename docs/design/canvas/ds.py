@@ -30,7 +30,9 @@ STATUS = {  # PALETTE "Status": never a fill. text, wash, line (light page) / (i
 }
 
 # ---------------------------------------------------------------- type (TYPOGRAPHY.md) ---------------------
-SYS = "font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-stretch: 100%"
+# The text face (Zach, 11 Dec): Archivo at normal width, 400 and 700, for everything that isn't a score or a label.
+# It replaced the system fonts, which were the app's old setting and never chosen. The name SYS is kept so callers don't change.
+SYS = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 100%"
 ARCH = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 62%; font-weight: 800"
 HAND = "font-family: 'Caveat Brush', cursive; font-weight: 400"
 FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Caveat+Brush&display=swap" rel="stylesheet">'
@@ -120,7 +122,8 @@ _EMOJI_MARK = {'🏠': 'home', '🃏': 'spade', '⛳': 'golf', '🏈': 'trophy',
 def mark_svg(name, style='crew', size=20):
     """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke)."""
     src = open(f'{MARKS_DIR}{style}/{name}.svg').read()
-    inner = _re.search(r'<svg[^>]*>(.*)</svg>', src, _re.S).group(1).replace('<path stroke="none" d="M0 0h24v24H0z" fill="none"/>', '')
+    inner = _re.search(r'<svg[^>]*>(.*)</svg>', src, _re.S).group(1)
+    inner = _re.sub(r'<path stroke="none" d="M0 0h24v24H0z" fill="none"\s*/>', '', inner).strip()
     if style == 'crew':
         return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor">{inner}</svg>'
     return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '

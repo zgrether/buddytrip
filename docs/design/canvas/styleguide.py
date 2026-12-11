@@ -513,7 +513,6 @@ f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
-  ('The text face', 'Everything that isn’t a score or a label is in the system fonts because the app already was; nobody chose it. A study of three faces is on the Logo and palette page (11 Dec).'),
   ('A page under the crew header', 'Members and Settings show the page name under the crew name. Drawn without being defined; options come after the text face (Zach, 11 Dec).'),
   ('Utility icons', 'The guide’s utility icons are hand-drawn stand-ins. The app’s own icons (lucide, 112 in use) are being brought in so drawings use the real ones (Zach, 11 Dec).'),
 ]

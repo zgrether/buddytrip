@@ -112,7 +112,7 @@ evolution of the style guide and palette, not a new direction, and a first attem
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper
   `#0F766E` on a light page, Pen on a dark one.
 - **Archivo** (condensed) for times, the countdown and day names, besides scores, section labels and
-  the logo lettering. Screen titles and every name show as typed in the system sans (1 Dec). The full
+  the logo lettering. Screen titles and every name show as typed in the text face, Archivo at normal width (1 Dec; the face ruled 11 Dec). The full
   type rules: `TYPOGRAPHY.md`.
 - **Tinted tiles** on Confirmed itinerary items, by kind: a pale tint of one of the eight with an Ink
   icon (food and yard orange, water blue, travel purple, the house lime, golf green, cards red). One set
@@ -160,7 +160,7 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 ## What changes in the app (for the specs, not built)
 
-- **Two standing rules change:** "system fonts only" (now Archivo for scores, labels, times and the logo lettering; `TYPOGRAPHY.md`) and game
+- **Two standing rules change:** "system fonts only" (now Archivo everywhere: condensed for scores, labels, times and the logo lettering, normal width for all other text, ruled 11 Dec; `TYPOGRAPHY.md`) and game
   icons (a drawn glyph per game type on a tinted tile, replacing `categoryIcon` / `CATEGORY_ICONS`). lucide
   stays for the tab bar and every utility icon. An unknown game type falls back to the dice. Category tabs
   are unchanged (Golf, Card, Yard, Bar, Other; Golf shows the stroke play glyph, Other the dice).
