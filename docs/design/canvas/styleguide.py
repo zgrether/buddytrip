@@ -107,10 +107,10 @@ acts = (
   section('Choices are chips', row(
       item('Choice', RULED, 'BRAND.md · The app look', choice('Yes', True) + choice('Maybe') + choice('No') + choice('Fri', True) + choice('Sat'),
            'Outlined when not chosen. Chosen: pale Pen fill, Pen-on-Paper outline and a check, never the solid fill. Chosen by color, never by weight.'),
-      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + choice_row('BBMI', '14 people', False, dot('#167F2F', '⛳')) + '</div>',
+      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', 'spade')) + choice_row('BBMI', '14 people', False, dot('#167F2F', 'golf')) + '</div>',
            'A radio row in a sheet: rowTitle and sub, the chosen one takes the choice look.'),
-      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', '🃏', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
-           'In a band: the crew’s color and emoji, on the right; dashed with no crew. Tap to change the crew.')))
+      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', 'spade', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
+           'In a band: the crew’s color and its mark, on the right; dashed with no crew. Tap to change the crew.')))
 )
 f2 = board('Sg-2-Actions.dc.html', 'Style guide · Actions and choices', LEGEND, acts, 1090)
 
@@ -129,11 +129,13 @@ bands = (
            'White with a Line border. Everything else is the same.', 440),
       item('No crew', RULED, 'D32 (1 Dec)', phone_top('dark', None, None, 'Blank sheet'), 'No strip, and the dot is dashed.', 440)) +
   row(item('Folder tabs', RULED, 'BRAND.md · D30', f'<div style="width: 390px; background: #10121F; padding-top: 10px; border-radius: 10px 10px 0 0">{folder_tabs(["Games", "Teams", "Settings"], 0, "dark")}</div>',
-           'The chosen tab takes the page color and rises into the band with curved feet; the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
+           'The chosen tab takes the page color and rises into the band with curved feet, casting a small shadow up and to the sides like a file folder’s tab, and the page’s whole top edge casts it too, so tab and page read as one sheet (11 Dec); the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
       item('Bottom bar, dark mode', RULED, 'D5 · D30', phone_bottom('dark'), 'Home · Crews · + · Events · You. Chosen in Pen; the rest in band quiet; labels in the meta role.', 440),
-      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440))
+      item('Bottom bar, light mode', RULED, 'D5 · D30', phone_bottom('light'), 'Chosen in Pen on Paper.', 440)) +
+  row(item('Crew header', RULED, 'Zach, 11 Dec', f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}">{crew_header("Mom, Dad &amp; me", "#F56A0B", "🏠", ["Zach", "Mom", "Dad", "Kate"], tabs=["Current", "Coming up", "Stats", "History"])}</div><div style="height: 12px"></div><div style="width: 390px; border-radius: 14px; overflow: hidden">{crew_header("Mom, Dad &amp; me", "#F56A0B", "🏠", [], page="Members", right=btn("Email", "outline", mode="light", on_band=True))}</div>',
+           'A crew page’s top, in place of the band: a crew is its own community. The crew’s color at 32% over white with a 55% edge (the team fill, for a crew) and its 5px strip; the crew dot and its name; the settings gear in the top right; under the name, the faces (the first five, then +N), which open People. Its four folder tabs: Current, Coming up, Stats, History. Below: a page inside the crew (Members, Settings) keeps the header, with the page’s name as a secondary heading where the faces sit and its action as an outline button on the band. A game keeps only the strip, and its settings stay a modal (11 Dec).', 440))
 )
-f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 860)
+f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND + ' Below the bands, both modes are the same: cards, tints, chips, the blank line and Pen.', bands, 1340)
 
 # ---------------------------------------------------------------- 4. Sheets, lists, tiles ------------------------------------------
 GOLF = glyph('stroke-play', 24)
@@ -148,23 +150,22 @@ sheets = (
       item('Tiles', RULED, 'PALETTE.md · Tints · stage rule', tile(GOLF) + tile(GOLF, '#C2DEC9') + tile(FOOD) + tile(FOOD, '#FCD8C0') +
            score_tile(3, '#2A62F0', '#FFFFFF') + score_tile(2, M['dark']['raised'], INK) + score_tile(5, WON['fill'], INK),
            'An Ink glyph on a tint, grey until it earns it: a game once scoring is on, an itinerary item once Confirmed. Scores sit on their team’s fill; gold for the winner.', 460)) +
-  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
-           'One drawn glyph per game type, Ink on its tint. An unknown game type falls back to the dice (Any game). Lucide is for the tab bar and utility icons only, never a game.')) +
   row(item('A person', RULED, 'Zach, 1 Dec', '<div style="display: flex; flex-direction: column; gap: 10px">' + person('Gina') + person('Lou') + person('Sam', size=36) + '</div>' +
-           '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + '</div>',
-           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default. The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
+           '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + avatar('Zach', size=36, icon='trophy') + avatar('Mom', size=36, icon='flower') + '</div>',
+           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default; a person who picked an icon gets it as a line icon, Paper on Ink (ruled 11 Dec). The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
 )
 def _pts(n): return f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
-def _res(a, b): return f'<span style="display: flex; gap: 4px">{score_tile(a, "#C8102E", "#FFFFFF", 30)}{score_tile(b, "#2A62F0", "#FFFFFF", 30)}</span>'
+def _proj(a, b): return (f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for tm, v in ((TEAMS[5], a), (TEAMS[0], b))) + '</span>')
 stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
-  + section_label('Live') + game_row('Euchre', 'Hand 6 · you’re in it', 'live', 'card-game', '#F1C1C9', _res(3, 1), mine=True)
-  + section_label('Ready for play') + game_row('Rack-n-stack', 'Fri · tees off 8:10', 'ready', 'rack-n-stack', '#C2DEC9', _pts(8))
+  + result_head([('A', TEAMS[5]), ('B', TEAMS[0])]) + done_row('Cornhole', 'yard-game', result_cells([('A', TEAMS[5]), ('B', TEAMS[0])], [2, 0]), last=True)
+  + section_label('Live') + game_row('Singles', '2 UP thru 13', 'live', 'match-play', '#C2DEC9', _proj(3, 0), mine=True)
+  + game_row('Euchre', '', 'live', 'card-game', '#F1C1C9', _proj(1, 1))
+  + section_label('Ready for play') + game_row('Rack-n-stack', '', 'ready', 'rack-n-stack', '#C2DEC9', _pts(8))
   + section_label('Setting up') + game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pts(3), action=True)
-  + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True)
-  + section_label('Final') + game_row('Cornhole', 'Thursday', 'final', 'yard-game', '#FCD8C0', _res(2, 0)) + '</div>')
+  + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True) + '</div>')
 sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
-  'One row, five stages: new is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill, and your own game the pale Pen card; final fades with its result. The next step someone can take reads in Pen, bold. Sections: Live, Ready for play, Setting up, Final, Side games.', 520))
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1760)
+  'One row, four stages, and finished games as flat done rows on top (Zach, 6 Dec; the old “final” card retired 10 Dec). New is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill and one line, your own standing, with the ▲ projection on the right. The pale Pen card is a highlight, never a background: your game among the cup’s, and nowhere everything is yours (Home). The next step someone can take reads in Pen, bold. The full set of states, by context: the wireframes’ “Game card · every state”.', 520))
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1680)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):
@@ -462,7 +463,7 @@ def _band(inner, glow=None, h=None, lit=None, tilt=0, top=-30, op=None, clinched
             + trophy_watermark(lit, tilt, top, opacity=op, clinched=clinched) + f'<div style="position: relative; display: flex; flex-direction: column; gap: 8px">{inner}</div></div>')
 def _tiles2(a, b, small=None):
     side = lambda tm, n, al, lost: (f'<div style="width: 116px; display: flex; flex-direction: column; gap: 6px; align-items: {al}"><span style="{ARCH}; font-size: 16px; text-transform: uppercase; color: {D["band_text"]}">Team {tm[0][0]}</span>'
-                                     f'<div style="height: 60px; width: 100%; border-radius: 6px; background: {tm[1][1]}; display: flex; align-items: center; justify-content: center; {ARCH}; font-size: {36 if lost else 50}px; line-height: 1; color: {tm[1][2]}">{n}</div></div>')
+                                     f'{team_score(n, tm[1], 60, 36 if lost else 50)}</div>')   # the band's tile is ds.team_score (Zach, 10 Dec)
     return f'<div style="display: flex">{side(H2[0], a, "flex-start", small == "a")}<span style="flex: 1"></span>{side(H2[1], b, "flex-end", small == "b")}</div>'
 _status = lambda x: f'<div style="text-align: center; {t("sub", D["band_quiet"])}">{x}</div>'
 _light = lambda inner, w=358: f'<div style="width: {w}px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: {D["ground"]}; display: flex; flex-direction: column; gap: 8px">{inner}</div>'
@@ -475,8 +476,8 @@ cup_parts = (
       item('Projected if today holds', RULED, 'Today’s CompetitionHero projection tier; Zach, 6 Dec · ds.projection_tier, ds.clinch_bar(proj_a, proj_b), ds.projection_pill',
            _col(_band(clinch_bar(BLU[1], RED[1], 2 / 9, 2 / 9, proj_a=5 / 9) + _status('First to 5 wins') + projection_tier(BLU, 5, 3, RED, 2, 0, 5), top=-400),
                 _lab('A live game’s row, in the finished games’ columns'),
-                _light(game_row('Trivia', 'Projected results', 'live', 'any-game', '#C8D6FB', f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for (n, tm), v in zip(H2, (3, 0))) + '</span>'), 390)),
-           'Only while a game is live. On the bar, what the live games would add runs on past each fill as a hatch (banked solid, live hatched, the points cup’s own rule). Under the status line, each side’s projected total, its gain on the team’s fill, and a trophy when it reaches the target. On the board, the live row carries a ▲ pill per team and says Projected results.', 420),
+                _light(game_row('Trivia', '', 'live', 'any-game', '#C8D6FB', f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for (n, tm), v in zip(H2, (3, 0))) + '</span>'), 390)),
+           'Only while a game is live. On the bar, what the live games would add runs on past each fill as a hatch (banked solid, live hatched, the points cup’s own rule). Under the status line, each side’s projected total, its gain on the team’s fill, and a trophy when it reaches the target. On the board, the live row carries a ▲ pill per team, and no words for it (10 Dec).', 420),
       item('Clinch watch', RULED, 'Today’s PointsHeroTiers; Zach, 6 Dec · ds.points_story, ds.clinch_watch',
            _col(_band(points_story('Two wins from the cup', 'Win any 2 of the 4 left · 3 still alive', BLU, 'Team A')
                       + clinch_watch('<span style="letter-spacing: .14em">CLINCH WATCH</span> · 4 GAMES LEFT', [4, 3, 3, 2], 4, BLU[1], '<b>+4</b> on Team B', [('A', BLU, False), ('B', RED, False), ('C', GRN, False), ('D', YEL, True)]), top=-20),
@@ -485,25 +486,73 @@ cup_parts = (
            'A points cup has no two scores, so its band tells the story over the trophy, centred: the team, the headline in the title role, the status line in sub. Its clinch bar is Clinch watch: a segment per game left, sized by what the closest chaser could still take; the leader’s fill is its lead; the gold post is the clinch. Once 1st is clinched, the winner leads and the watch moves to the next open place.', 420)) +
   row(item('Finished games', RULED, 'Today’s CompletedRow, GridColumnHeader, CompletedGridCells, CompletedTiles; Zach, 6 Dec · ds.done_row, ds.result_head, ds.result_cells, ds.result_tiles',
            _col(_lab('A head-to-head cup'), _light(result_head(H2) + done_row('Euchre', 'card-game', result_cells(H2, [2, 0])) + done_row('Cornhole', 'yard-game', result_cells(H2, [0, 2])) + done_row('Darts', 'bar-game', result_cells(H2, [1, 1]), last=True), 390),
-                _lab('A points cup'), _light(section_label('Final') + done_row('Euchre', 'card-game', result_tiles(P4, [4, 3, 2, 1])) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 3, 2, 0]), last=True), 390)),
-           'On top of the board, as today, and compressed: one flat line each, the glyph small in Quiet, the name in body, a hairline between. Every team’s result, never only the winner’s. Head to head: both teams’ points in columns under their short names; the winner’s in a tinted chip, a tie plain. Points cup: a tile per team in the board’s fixed order, the most points tinted stronger.', 420),
+                _lab('A points cup'), _light(section_label('Final') + done_row('Euchre', 'card-game', result_tiles(P4, [4, 3, 2, 1])) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 3, 2, 0]), last=True), 390),
+                _lab('After the fact: in review, re-credited, a side game'),
+                _light(result_head(H2) + done_row('Euchre', 'card-game', in_review(2)) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 2, 1, 0]), note=recredit_note('Zach', 'Nov 26'))
+                       + done_row('Scrabble', 'any-game', side_result('Mom'), last=True), 390)),
+           'On top of the board, as today, and compressed: one flat line each, the glyph small in Quiet, the name in body, a hairline between. Every team’s result, never only the winner’s. Head to head: both teams’ points in 42px columns, 4 apart, under their short names; a number in its team’s color when it scored, a 0 in Quiet. Points cup: a tile per team in the board’s fixed order. The winner’s fill is the same in both (the team color at 32%, a 55% ring), and a tie at the top fills nobody (10 Dec). In review stands in for the whole result, in Waiting; a re-credit is the one second line, under the name; a side game shows its winner.', 420),
       item('Standings and place ribbons', RULED, 'Today’s StandingsRows and PlaceRibbon; Zach, 6 Dec · ds.standing_row, ds.rank_slot, ds.place_ribbon',
            _col(f'<div style="display: flex; gap: 14px; align-items: flex-end">{place_ribbon(1)}{place_ribbon(2)}{place_ribbon(3)}{rank_slot(4, True)}{rank_slot(5)}</div>',
                 _light(section_label('Standings') + '<div style="background: #FFFFFF; border-radius: 14px; padding: 4px 0">'
                        + standing_row(1, 'Team A', 'A', BLU, 22, 22, True) + standing_row(2, 'Team B', 'B', RED, 14, 22) + standing_row(3, 'Team C', 'C', GRN, 11, 22) + standing_row(4, 'Team D', 'D', YEL, 3, 22, True) + '</div>', 390)),
            'A points cup’s standings sit above its games. A locked 1st, 2nd or 3rd earns its rosette in gold, silver or bronze metal, never team colors; a locked 4th or below its number in a quiet outlined square; an open place its plain number. The standing row itself is drawn, not yet ruled.', 420),
       item('The game list’s second line', RULED, 'Today’s GameRow subtitle rules; Zach, 6 Dec · ds.game_row',
-           _light(list_head('Live', reorder_button()) + game_row('Trivia', 'Projected results', 'live', 'any-game', '#C8D6FB')
+           _light(list_head('Live', reorder_button()) + game_row('Singles', '2 UP thru 13', 'live', 'match-play', '#C2DEC9', mine=True) + game_row('Trivia', '', 'live', 'any-game', '#C8D6FB')
+                  + game_row('Match play', 'Game settings need attention', 'live', 'match-play', '#C2DEC9', action=True)
                   + section_label('Ready for play') + game_row('Darts', '', 'ready', 'bar-game', '#FFF3C5')
                   + section_label('Setting up') + game_row('Bocce', 'Mark ready for play', 'setup', 'yard-game', None, action=True), 390),
-           'Never invented copy. Live: your own standing if you play in it, then Projected results when the row carries pills (or, head to head, why it can’t project); otherwise none. Ready for play: none, the label says it (pick’em: Open for pick selection). Setting up: the first thing missing, or Mark ready for play. Organizers get Reorder on the first label and + Add another game at the end.', 420))
+           'A row that is one tap target sits a hair above the page (CARD_LIFT, 11 Dec: elevation says tap me); finished rows and lists stay flat. Never invented copy. Live: one line, your own standing if you play in it, nothing otherwise (10 Dec: the ▲ says projected, so Projected results is retired). A head-to-head cup that can’t project gives no reason; when something needs fixing, an organizer sees one line, Game settings need attention, as an action. Ready for play: none, the label says it (pick’em: Open for pick selection). Setting up: the first thing missing, or Mark ready for play. Organizers get Reorder on the first label and + Add another game at the end.', 420))
 )
-f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 1720)
+f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 2030)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
+# ---------------------------------------------------------------- Sg-11 Icons (Zach, 11 Dec) ----------------------
+# One home for every icon: the game glyphs, the app's own lucide set by job, crew marks, person icons. Moved here
+# from Sheets so there is one place to look (Zach, 11 Dec: "I don't want there to be two places with competing concepts").
+LUCIDE_JOBS = [
+  ('Getting around', ['house', 'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', 'arrow-left', 'arrow-right', 'x', 'more-horizontal',
+                      'external-link', 'panel-left-open', 'panel-left-close', 'navigation']),
+  ('Doing things', ['plus', 'minus', 'pencil', 'pencil-line', 'trash-2', 'delete', 'eraser', 'search', 'send', 'share', 'settings', 'sliders-horizontal',
+                    'refresh-cw', 'rotate-ccw', 'shuffle', 'arrow-up-down', 'arrow-right-left', 'grip-vertical', 'play', 'equal', 'hash',
+                    'link', 'link-2', 'link-2-off', 'image-plus', 'house-plus', 'user-plus', 'user-minus', 'bold', 'italic', 'list-ordered']),
+  ('Status and alerts', ['check', 'triangle-alert', 'info', 'help-circle', 'ban', 'lock', 'loader-2', 'cloud-off', 'bell', 'bell-ring', 'bell-off',
+                         'shield', 'shield-check', 'thumbs-up', 'megaphone', 'radio', 'zap']),
+  ('People and messages', ['users', 'user', 'user-circle-2', 'at-sign', 'mail', 'message-circle', 'smartphone', 'key-round', 'newspaper']),
+  ('Trips, places and money', ['calendar', 'calendar-days', 'clock', 'history', 'map-pin', 'pin', 'car', 'plane', 'plane-takeoff', 'plane-landing',
+                               'luggage', 'hotel', 'building-2', 'wifi', 'utensils', 'receipt', 'banknote', 'dollar-sign', 'scale']),
+  ('Scores and competitions', ['trophy', 'medal', 'flag', 'table-2', 'list-checks', 'list-tree', 'clipboard-list', 'scroll-text', 'trending-up',
+                               'sparkles', 'lightbulb']),
+]
+LUCIDE_RETIRED = [('land-plot', 'golf'), ('spade', 'cards'), ('target', 'yard'), ('beer', 'bar'), ('dices', 'any game'), ('dice-5', 'any game'),
+                  ('swords', 'match play'), ('coins', 'skins'), ('gamepad-2', 'a game'), ('home', 'same as house'), ('alert-triangle', 'same as triangle-alert')]
+def _ic(name, note=None):
+    return (f'<span style="display: flex; flex-direction: column; align-items: center; gap: 5px; width: 84px">'
+            f'<span style="width: 40px; height: 40px; border-radius: 10px; background: {M["dark"]["ground"]}; color: {INK}; display: inline-flex; align-items: center; justify-content: center">{lu(icon(name), 22)}</span>'
+            f'<span style="{t("meta", M["dark"]["quiet"])}; text-align: center; word-break: break-word">{name}</span>'
+            + (f'<span style="{t("meta", M["dark"]["quiet"])}; text-align: center">→ {note}</span>' if note else '') + '</span>')
+_jobs = ''.join(f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{j}</span>'
+                f'<div style="display: flex; flex-wrap: wrap; gap: 10px 4px">{"".join(_ic(n) for n in ns)}</div></div>' for j, ns in LUCIDE_JOBS)
+_people = ''.join(avatar('x', size=36, icon=n) for n in sorted(f[:-4] for f in os.listdir(MARKS_DIR + 'person')))
+icons_body = (
+  row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
+           'One drawn glyph per game type, Ink on its tint (ruled 16 Nov). An unknown game type falls back to the dice. Never a lucide icon for a game.')) +
+  row(item('Utility icons', RULED, 'lucide-react 0.577.0 · docs/design/icons/lucide · ds.icon()', f'<div style="display: flex; flex-direction: column; gap: 14px; width: 100%">{_jobs}</div>',
+           'The icons the app uses today, by job: every lucide icon imported in src/, plus user and utensils, which the redesign’s bottom bar and itinerary tiles add. 2px stroke, the text color, 20 to 22px. Drawings take them from ds.icon() and never draw their own.')) +
+  row(item('Retired in the redesign', RULED, 'Zach, 16 Nov (glyphs) · 11 Dec', '<div style="display: flex; flex-wrap: wrap; gap: 10px 4px">' + ''.join(_ic(n, why) for n, why in LUCIDE_RETIRED) + '</div>',
+           'Today’s app uses these lucide icons for game types; the drawn glyphs replace them. home and alert-triangle are older names for house and triangle-alert, and both spellings are in the code today: the build uses one name each.')) +
+  row(item('Crew marks', RULED, 'Zach, 11 Dec · docs/design/marks/crew', '<div style="display: flex; flex-direction: column; gap: 12px">' + ''.join(
+           f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{g}</span><div style="display: flex; flex-wrap: wrap; gap: 8px">'
+           + ''.join(dot(TEAMS[i % 8][1], n, 36) for i, n in enumerate(ns)) + '</div></div>' for g, ns in CREW_MARKS) + '</div>',
+           'A crew’s dot: its color with a filled mark in the color’s own text color. 42 marks in four groups, as Settings shows them. Filled is for crews only.'),
+      item('Person icons', RULED, 'Zach, 11 Dec · src/lib/avatarIcons.ts · docs/design/marks/person', f'<div style="display: flex; flex-wrap: wrap; gap: 6px">{_people}</div>',
+           'Today’s avatar icons, as line icons, Paper on Ink. Line, never filled, so a face is never mistaken for a crew. The initial stays the default.', 640))
+)
+f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the app has one home here: drawn glyphs for game types, the app’s own lucide icons for everything else, filled marks for crews, line icons for people. ' + LEGEND, icons_body, 2030)
+
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
+  ('A page under the crew header', 'Members and Settings show the page name under the crew name. Drawn without being defined; options come after the text face (Zach, 11 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
-f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 340)
-print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10]))
+f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 300)
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]))

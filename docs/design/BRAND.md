@@ -112,7 +112,7 @@ evolution of the style guide and palette, not a new direction, and a first attem
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper
   `#0F766E` on a light page, Pen on a dark one.
 - **Archivo** (condensed) for times, the countdown and day names, besides scores, section labels and
-  the logo lettering. Screen titles and every name show as typed in the system sans (1 Dec). The full
+  the logo lettering. Screen titles and every name show as typed in the text face, Archivo at normal width (1 Dec; the face ruled 11 Dec). The full
   type rules: `TYPOGRAPHY.md`.
 - **Tinted tiles** on Confirmed itinerary items, by kind: a pale tint of one of the eight with an Ink
   icon (food and yard orange, water blue, travel purple, the house lime, golf green, cards red). One set
@@ -123,6 +123,15 @@ evolution of the style guide and palette, not a new direction, and a first attem
   a day) are smaller chips: outlined when not chosen; the chosen one gets a pale Pen fill `#D5F5F0`, a
   `#0F766E` outline and a check, never the solid fill. A two-way switch in the header (the house)
   shows the chosen side by its outline alone.
+- **The pale Pen fill is a highlight, never a background** (Zach, 10 Dec). It has two jobs, and both
+  pick one thing out of several: **chosen** (the option you picked, above) and **you among others**
+  (your game on a cup board, your row in the standings, your match or foursome in a round). The test:
+  would this screen look different if the thing weren't yours? Where everything on screen is yours
+  (Home, your crews, Recent), nothing takes the fill; the red Live badge says live. There is one pale
+  fill, not a second brighter one for live. A list with more than one or two filled rows has failed the
+  test. Today's app also uses the faint accent for banners, icon tiles and hover; those move to Raised
+  or a status color as their screens are rebuilt. A screen that needs both meanings at once (pick'em's
+  match card) gives them two looks: the fill for chosen, the outline for yours.
 - **The + is solid Pen with an Ink plus**, the app's main action on every screen.
 
 Everything below the bands is the same in both modes: the cards, tints, chips, blank line (Pen on
@@ -151,7 +160,7 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 ## What changes in the app (for the specs, not built)
 
-- **Two standing rules change:** "system fonts only" (now Archivo for scores, labels, times and the logo lettering; `TYPOGRAPHY.md`) and game
+- **Two standing rules change:** "system fonts only" (now Archivo everywhere: condensed for scores, labels, times and the logo lettering, normal width for all other text, ruled 11 Dec; `TYPOGRAPHY.md`) and game
   icons (a drawn glyph per game type on a tinted tile, replacing `categoryIcon` / `CATEGORY_ICONS`). lucide
   stays for the tab bar and every utility icon. An unknown game type falls back to the dice. Category tabs
   are unchanged (Golf, Card, Yard, Bar, Other; Golf shows the stroke play glyph, Other the dice).
