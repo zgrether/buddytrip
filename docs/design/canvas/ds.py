@@ -204,8 +204,8 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     The second line follows today's rule (GameRow.tsx), never invented copy (Zach, 6 Dec):
       live   your own standing if you play in it ("2 UP thru 13"), nothing otherwise (Zach, 10 Dec: one line; the
              ▲ pills already say projected, so "Projected results" is retired). A head-to-head cup that can't project
-             gives no reason, except to an organizer when there is something to fix: "Matches need re-pairing",
-             "Matches not drawn yet" (Zach, 10 Dec)
+             gives no reason (Zach, 10 Dec). If something needs fixing (matches to re-pair or draw), an organizer
+             sees one line, "Game settings need attention", whatever the fault (Zach, 11 Dec)
       ready  none (the section label says it); pick'em says "Open for pick selection"
       setup  the first thing still missing (+N more), or "Mark ready for play"
     new    a shell with something still to decide: a dashed card and a dashed tile
