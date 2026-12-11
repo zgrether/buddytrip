@@ -144,12 +144,18 @@ def score_tile(value, fill, text, size=40):
 BLANK_LINE = lambda color: f'<svg aria-hidden="true" width="58" height="7" viewBox="0 0 58 7" style="position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%)"><path d="M2 4.5C11 2.6 21 5.2 30 3.6S48 2.4 56 3.2" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round"/></svg>'
 def folder_tabs(labels, chosen=0, mode='dark'):
     """RULED (BRAND, D30): the chosen tab takes the page color and rises into the band with curved feet; the logo's
-    blank line marks it (Pen on Paper on the light page). Other tabs are quiet text. Chosen by color, not weight."""
+    blank line marks it (Pen on Paper on the light page). Other tabs are quiet text. Chosen by color, not weight.
+    The chosen tab casts a small shadow up and to the sides, like a file folder's tab standing off the sheet behind it
+    (Zach, 11 Dec: paper and pens). It is today's card shadow (--shadow-card, light or dark), turned to fall upward,
+    and clipped at the tab's foot so nothing falls on the page; on the dark band it barely shows, by design."""
     m = MODES[mode]; F = 'position: absolute; bottom: 0; width: 13px; height: 13px; pointer-events: none'
+    shadow = ('0 -1px 3px rgba(0,0,0,.3), 0 -1px 2px rgba(0,0,0,.2)' if mode == 'dark'
+              else '0 -1px 3px rgba(0,0,0,.08), 0 -1px 2px rgba(0,0,0,.06)')
     out = ''
     for i, l in enumerate(labels):
         if i == chosen:
-            out += (f'<span style="position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", INK)}; background: {m["ground"]}; border-radius: 12px 12px 0 0">'
+            out += (f'<span style="position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", INK)}; background: {m["ground"]}; border-radius: 12px 12px 0 0; '
+                    f'box-shadow: {shadow}; clip-path: inset(-8px -13px 0 -13px)">'
                     f'<span aria-hidden="true" style="{F}; left: -12px; background: radial-gradient(circle at 0 0, transparent 11.5px, {m["ground"]} 12px)"></span>{l}{BLANK_LINE(PENP)}'
                     f'<span aria-hidden="true" style="{F}; right: -12px; background: radial-gradient(circle at 100% 0, transparent 11.5px, {m["ground"]} 12px)"></span></span>')
         else:
@@ -187,7 +193,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
         lst = f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden{drop}">{lst}{rows}</div>'
     # the chosen tab takes the page's own ground (mode); the others are Quiet, as on any light band, since the tint is light
     ft = folder_tabs(tabs, chosen, mode).replace(MODES[mode]['band_quiet'], MODES['light']['quiet']) if tabs else ''
-    tb = f'<div style="margin: 0 {-40 if desktop else -12}px">{ft}</div>' if tabs else ''
+    # on desktop the tabs keep a phone's tab width (about 200px each) rather than stretching across the page
+    tb = (f'<div style="margin: 0 {-40 if desktop else -12}px{"; max-width: " + str(200 * len(tabs)) + "px" if desktop else ""}">{ft}</div>') if tabs else ''
     if desktop:
         return (f'<div style="position: relative; {box}; padding: 14px 40px {0 if tabs else 14}px; display: flex; flex-direction: column; gap: 10px">'
                 f'<div style="display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}{gear}</div>{lst}{tb}</div>')
