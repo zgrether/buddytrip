@@ -168,7 +168,7 @@ def folder_tabs(labels, chosen=0, mode='dark'):
     edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
     return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px; box-shadow: {edge}">{out}</div>'
 
-def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark'):
+def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark', page=None, right=''):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
     dark bars, in the crew's own color. Every value is a ruled one: the crew's color at 32% over white with a 55% edge
     (result_cells' team fill, for a crew: D32, a crew is a solid color like a team) and the 5px strip on top; the crew
@@ -176,7 +176,11 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     GEAR, Ink here). Under the name, the faces, which are the way to the people: avatars ringed in the tint, the first
     five and "+N" for the rest, with the people icon beside them; tapping them opens the crew's people to see and manage
     (Zach, 11 Dec; the crew list on the page itself is Stats). open_list draws the retired in-place list. tabs: folder_tabs at the foot of the header (the
-    crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page."""
+    crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page.
+    page: a page inside the crew (People, the crew's settings) keeps a compact form of the header all the way through
+    the flow (Zach, 11 Dec: "it should be more obvious which crew it's in"): the same tint, strip and edge, back, a
+    smaller dot, the crew's name over the page's name, and that page's own action at the right. No faces, gear or tabs.
+    A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
     ring = f'box-shadow: 0 0 0 2px {tint}'
@@ -194,6 +198,12 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">'
              f'<span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{faces}</span>')
     box = f'border-top: 5px solid {color}; border-bottom: {"0" if tabs else "1px solid " + edge}; background: {tint}'
+    if page:
+        bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
+        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("sub", INK)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+                f'<span style="{t("title")}">{page}</span></span>')
+        return (f'<div style="{box}; padding: {"10px 40px" if desktop else "6px 12px 10px"}; display: flex; align-items: center; gap: 10px">'
+                f'{bk}{dot(color, emoji, 36 if desktop else 32)}{head}{right}</div>')
     lst = ''
     if open_list:
         rows = ''.join(f'<div style="{"border-top: 1px solid " + MODES["light"]["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
