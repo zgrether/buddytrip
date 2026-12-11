@@ -155,16 +155,17 @@ sheets = (
            'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default. The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
 )
 def _pts(n): return f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
-def _res(a, b): return f'<span style="display: flex; gap: 4px">{score_tile(a, "#C8102E", "#FFFFFF", 30)}{score_tile(b, "#2A62F0", "#FFFFFF", 30)}</span>'
+def _proj(a, b): return (f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for tm, v in ((TEAMS[5], a), (TEAMS[0], b))) + '</span>')
 stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'
-  + section_label('Live') + game_row('Euchre', 'Hand 6 · you’re in it', 'live', 'card-game', '#F1C1C9', _res(3, 1), mine=True)
-  + section_label('Ready for play') + game_row('Rack-n-stack', 'Fri · tees off 8:10', 'ready', 'rack-n-stack', '#C2DEC9', _pts(8))
+  + result_head([('A', TEAMS[5]), ('B', TEAMS[0])]) + done_row('Cornhole', 'yard-game', result_cells([('A', TEAMS[5]), ('B', TEAMS[0])], [2, 0]), last=True)
+  + section_label('Live') + game_row('Singles', '2 UP thru 13', 'live', 'match-play', '#C2DEC9', _proj(3, 0), mine=True)
+  + game_row('Euchre', '', 'live', 'card-game', '#F1C1C9', _proj(1, 1))
+  + section_label('Ready for play') + game_row('Rack-n-stack', '', 'ready', 'rack-n-stack', '#C2DEC9', _pts(8))
   + section_label('Setting up') + game_row('Trivia', 'Turn on scoring', 'setup', 'any-game', None, _pts(3), action=True)
-  + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True)
-  + section_label('Final') + game_row('Cornhole', 'Thursday', 'final', 'yard-game', '#FCD8C0', _res(2, 0)) + '</div>')
+  + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True) + '</div>')
 sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
-  'One row, five stages: new is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill, and your own game the pale Pen card; final fades with its result. The next step someone can take reads in Pen, bold. Sections: Live, Ready for play, Setting up, Final, Side games.', 520))
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1760)
+  'One row, four stages, and finished games as flat done rows on top (Zach, 6 Dec; the old “final” card retired 10 Dec). New is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill and one line, your own standing, with the ▲ projection on the right. The pale Pen card is a highlight, never a background: your game among the cup’s, and nowhere everything is yours (Home). The next step someone can take reads in Pen, bold. The full set of states, by context: the wireframes’ “Game card · every state”.', 520))
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1870)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):
@@ -462,7 +463,7 @@ def _band(inner, glow=None, h=None, lit=None, tilt=0, top=-30, op=None, clinched
             + trophy_watermark(lit, tilt, top, opacity=op, clinched=clinched) + f'<div style="position: relative; display: flex; flex-direction: column; gap: 8px">{inner}</div></div>')
 def _tiles2(a, b, small=None):
     side = lambda tm, n, al, lost: (f'<div style="width: 116px; display: flex; flex-direction: column; gap: 6px; align-items: {al}"><span style="{ARCH}; font-size: 16px; text-transform: uppercase; color: {D["band_text"]}">Team {tm[0][0]}</span>'
-                                     f'<div style="height: 60px; width: 100%; border-radius: 6px; background: {tm[1][1]}; display: flex; align-items: center; justify-content: center; {ARCH}; font-size: {36 if lost else 50}px; line-height: 1; color: {tm[1][2]}">{n}</div></div>')
+                                     f'{team_score(n, tm[1], 60, 36 if lost else 50)}</div>')   # the band's tile is ds.team_score (Zach, 10 Dec)
     return f'<div style="display: flex">{side(H2[0], a, "flex-start", small == "a")}<span style="flex: 1"></span>{side(H2[1], b, "flex-end", small == "b")}</div>'
 _status = lambda x: f'<div style="text-align: center; {t("sub", D["band_quiet"])}">{x}</div>'
 _light = lambda inner, w=358: f'<div style="width: {w}px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: {D["ground"]}; display: flex; flex-direction: column; gap: 8px">{inner}</div>'
@@ -475,8 +476,8 @@ cup_parts = (
       item('Projected if today holds', RULED, 'Today’s CompetitionHero projection tier; Zach, 6 Dec · ds.projection_tier, ds.clinch_bar(proj_a, proj_b), ds.projection_pill',
            _col(_band(clinch_bar(BLU[1], RED[1], 2 / 9, 2 / 9, proj_a=5 / 9) + _status('First to 5 wins') + projection_tier(BLU, 5, 3, RED, 2, 0, 5), top=-400),
                 _lab('A live game’s row, in the finished games’ columns'),
-                _light(game_row('Trivia', 'Projected results', 'live', 'any-game', '#C8D6FB', f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for (n, tm), v in zip(H2, (3, 0))) + '</span>'), 390)),
-           'Only while a game is live. On the bar, what the live games would add runs on past each fill as a hatch (banked solid, live hatched, the points cup’s own rule). Under the status line, each side’s projected total, its gain on the team’s fill, and a trophy when it reaches the target. On the board, the live row carries a ▲ pill per team and says Projected results.', 420),
+                _light(game_row('Trivia', '', 'live', 'any-game', '#C8D6FB', f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for (n, tm), v in zip(H2, (3, 0))) + '</span>'), 390)),
+           'Only while a game is live. On the bar, what the live games would add runs on past each fill as a hatch (banked solid, live hatched, the points cup’s own rule). Under the status line, each side’s projected total, its gain on the team’s fill, and a trophy when it reaches the target. On the board, the live row carries a ▲ pill per team, and no words for it (10 Dec).', 420),
       item('Clinch watch', RULED, 'Today’s PointsHeroTiers; Zach, 6 Dec · ds.points_story, ds.clinch_watch',
            _col(_band(points_story('Two wins from the cup', 'Win any 2 of the 4 left · 3 still alive', BLU, 'Team A')
                       + clinch_watch('<span style="letter-spacing: .14em">CLINCH WATCH</span> · 4 GAMES LEFT', [4, 3, 3, 2], 4, BLU[1], '<b>+4</b> on Team B', [('A', BLU, False), ('B', RED, False), ('C', GRN, False), ('D', YEL, True)]), top=-20),
@@ -485,20 +486,24 @@ cup_parts = (
            'A points cup has no two scores, so its band tells the story over the trophy, centred: the team, the headline in the title role, the status line in sub. Its clinch bar is Clinch watch: a segment per game left, sized by what the closest chaser could still take; the leader’s fill is its lead; the gold post is the clinch. Once 1st is clinched, the winner leads and the watch moves to the next open place.', 420)) +
   row(item('Finished games', RULED, 'Today’s CompletedRow, GridColumnHeader, CompletedGridCells, CompletedTiles; Zach, 6 Dec · ds.done_row, ds.result_head, ds.result_cells, ds.result_tiles',
            _col(_lab('A head-to-head cup'), _light(result_head(H2) + done_row('Euchre', 'card-game', result_cells(H2, [2, 0])) + done_row('Cornhole', 'yard-game', result_cells(H2, [0, 2])) + done_row('Darts', 'bar-game', result_cells(H2, [1, 1]), last=True), 390),
-                _lab('A points cup'), _light(section_label('Final') + done_row('Euchre', 'card-game', result_tiles(P4, [4, 3, 2, 1])) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 3, 2, 0]), last=True), 390)),
-           'On top of the board, as today, and compressed: one flat line each, the glyph small in Quiet, the name in body, a hairline between. Every team’s result, never only the winner’s. Head to head: both teams’ points in columns under their short names; the winner’s in a tinted chip, a tie plain. Points cup: a tile per team in the board’s fixed order, the most points tinted stronger.', 420),
+                _lab('A points cup'), _light(section_label('Final') + done_row('Euchre', 'card-game', result_tiles(P4, [4, 3, 2, 1])) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 3, 2, 0]), last=True), 390),
+                _lab('After the fact: in review, re-credited, a side game'),
+                _light(result_head(H2) + done_row('Euchre', 'card-game', in_review(2)) + done_row('Hearts', 'card-game', result_tiles(P4, [3, 2, 1, 0]), note=recredit_note('Zach', 'Nov 26'))
+                       + done_row('Scrabble', 'any-game', side_result('Mom'), last=True), 390)),
+           'On top of the board, as today, and compressed: one flat line each, the glyph small in Quiet, the name in body, a hairline between. Every team’s result, never only the winner’s. Head to head: both teams’ points in 42px columns, 4 apart, under their short names; a number in its team’s color when it scored, a 0 in Quiet. Points cup: a tile per team in the board’s fixed order. The winner’s fill is the same in both (the team color at 32%, a 55% ring), and a tie at the top fills nobody (10 Dec). In review stands in for the whole result, in Waiting; a re-credit is the one second line, under the name; a side game shows its winner.', 420),
       item('Standings and place ribbons', RULED, 'Today’s StandingsRows and PlaceRibbon; Zach, 6 Dec · ds.standing_row, ds.rank_slot, ds.place_ribbon',
            _col(f'<div style="display: flex; gap: 14px; align-items: flex-end">{place_ribbon(1)}{place_ribbon(2)}{place_ribbon(3)}{rank_slot(4, True)}{rank_slot(5)}</div>',
                 _light(section_label('Standings') + '<div style="background: #FFFFFF; border-radius: 14px; padding: 4px 0">'
                        + standing_row(1, 'Team A', 'A', BLU, 22, 22, True) + standing_row(2, 'Team B', 'B', RED, 14, 22) + standing_row(3, 'Team C', 'C', GRN, 11, 22) + standing_row(4, 'Team D', 'D', YEL, 3, 22, True) + '</div>', 390)),
            'A points cup’s standings sit above its games. A locked 1st, 2nd or 3rd earns its rosette in gold, silver or bronze metal, never team colors; a locked 4th or below its number in a quiet outlined square; an open place its plain number. The standing row itself is drawn, not yet ruled.', 420),
       item('The game list’s second line', RULED, 'Today’s GameRow subtitle rules; Zach, 6 Dec · ds.game_row',
-           _light(list_head('Live', reorder_button()) + game_row('Trivia', 'Projected results', 'live', 'any-game', '#C8D6FB')
+           _light(list_head('Live', reorder_button()) + game_row('Singles', '2 UP thru 13', 'live', 'match-play', '#C2DEC9', mine=True) + game_row('Trivia', '', 'live', 'any-game', '#C8D6FB')
+                  + game_row('Match play', 'Matches need re-pairing', 'live', 'match-play', '#C2DEC9', action=True)
                   + section_label('Ready for play') + game_row('Darts', '', 'ready', 'bar-game', '#FFF3C5')
                   + section_label('Setting up') + game_row('Bocce', 'Mark ready for play', 'setup', 'yard-game', None, action=True), 390),
-           'Never invented copy. Live: your own standing if you play in it, then Projected results when the row carries pills (or, head to head, why it can’t project); otherwise none. Ready for play: none, the label says it (pick’em: Open for pick selection). Setting up: the first thing missing, or Mark ready for play. Organizers get Reorder on the first label and + Add another game at the end.', 420))
+           'Never invented copy. Live: one line, your own standing if you play in it, nothing otherwise (10 Dec: the ▲ says projected, so Projected results is retired). A head-to-head cup that can’t project says why only to an organizer with something to fix: Matches need re-pairing, Matches not drawn yet, as an action. Ready for play: none, the label says it (pick’em: Open for pick selection). Setting up: the first thing missing, or Mark ready for play. Organizers get Reorder on the first label and + Add another game at the end.', 420))
 )
-f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 1720)
+f10 = board('Sg-10-CupBoard.dc.html', 'Style guide · The cup board', 'Today’s trophy, clinch bar, projections, standings and finished games in look D, as Zach ruled them on 6 Dec (P0-89), moved into ds.py so the build and every board draw the same thing. ' + LEGEND, cup_parts, 2030)
 # ---------------------------------------------------------------- 5. Not defined yet --------------------------------------------------
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
