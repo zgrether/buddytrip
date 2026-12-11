@@ -107,10 +107,10 @@ acts = (
   section('Choices are chips', row(
       item('Choice', RULED, 'BRAND.md · The app look', choice('Yes', True) + choice('Maybe') + choice('No') + choice('Fri', True) + choice('Sat'),
            'Outlined when not chosen. Chosen: pale Pen fill, Pen-on-Paper outline and a check, never the solid fill. Chosen by color, never by weight.'),
-      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + choice_row('BBMI', '14 people', False, dot('#167F2F', '⛳')) + '</div>',
+      item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', 'spade')) + choice_row('BBMI', '14 people', False, dot('#167F2F', 'golf')) + '</div>',
            'A radio row in a sheet: rowTitle and sub, the chosen one takes the choice look.'),
-      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', '🃏', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
-           'In a band: the crew’s color and emoji, on the right; dashed with no crew. Tap to change the crew.')))
+      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', 'spade', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
+           'In a band: the crew’s color and its mark, on the right; dashed with no crew. Tap to change the crew.')))
 )
 f2 = board('Sg-2-Actions.dc.html', 'Style guide · Actions and choices', LEGEND, acts, 1090)
 
@@ -153,8 +153,12 @@ sheets = (
   row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
            'One drawn glyph per game type, Ink on its tint. An unknown game type falls back to the dice (Any game). Lucide is for the tab bar and utility icons only, never a game.')) +
   row(item('A person', RULED, 'Zach, 1 Dec', '<div style="display: flex; flex-direction: column; gap: 10px">' + person('Gina') + person('Lou') + person('Sam', size=36) + '</div>' +
-           '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + '</div>',
-           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default. The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460))
+           '<div style="display: flex; gap: 8px; align-items: center">' + avatar('Gina', size=28) + avatar('Dad', size=36) + avatar('Kate', size=44) + avatar('Zach', size=36, icon='trophy') + avatar('Mom', size=36, icon='flower') + '</div>',
+           'Their avatar and their name, as typed. With no photo the avatar is their first initial, Paper on Ink, by default; a person who picked an icon gets it as a line icon, Paper on Ink (ruled 11 Dec). The face shows no state: on Who’s playing, in or out is the row’s choice look.', 460)) +
+  row(item('Crew marks', RULED, 'Zach, 11 Dec · docs/design/marks', '<div style="display: flex; flex-direction: column; gap: 12px">' + ''.join(
+           f'<div style="display: flex; flex-direction: column; gap: 8px"><span style="{t("label", M["dark"]["quiet"])}">{g}</span><div style="display: flex; flex-wrap: wrap; gap: 8px">'
+           + ''.join(dot(TEAMS[i % 8][1], n, 36) for i, n in enumerate(ns)) + '</div></div>' for g, ns in CREW_MARKS) + '</div>',
+           'A crew’s dot is its color with a filled mark in the color’s own text color (Ink on light fills, white on dark). 42 marks in four groups, as the crew’s Settings picker shows them. Filled is for crews only: a person’s icon is line, so the two never look alike. Emoji are retired as crew marks.'))
 )
 def _pts(n): return f'<span style="{t("label", M["dark"]["quiet"])}; white-space: nowrap">{n} pts</span>'
 def _proj(a, b): return (f'<span style="display: flex; gap: {RESULT_GAP}px">' + ''.join(f'<span style="width: {RESULT_COLW}px; display: flex; justify-content: center">{projection_pill(tm[1], v)}</span>' for tm, v in ((TEAMS[5], a), (TEAMS[0], b))) + '</span>')
@@ -167,7 +171,7 @@ stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px;
   + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True) + '</div>')
 sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
   'One row, four stages, and finished games as flat done rows on top (Zach, 6 Dec; the old “final” card retired 10 Dec). New is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill and one line, your own standing, with the ▲ projection on the right. The pale Pen card is a highlight, never a background: your game among the cup’s, and nowhere everything is yours (Home). The next step someone can take reads in Pen, bold. The full set of states, by context: the wireframes’ “Game card · every state”.', 520))
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1870)
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 2320)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):

@@ -105,10 +105,35 @@ def choice_row(title, sub, on=False, lead=''):
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 12px; {look}">{lead}'
             f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span>{ck}</div>')
 
-def dot(color, emoji, size=30, ring=None):
-    """RULED (D32): a crew or team is a solid color. As a dot: the color with its emoji; ring = the band it sits on."""
+import os, re as _re
+# ---------------------------------------------------------------- marks (RULED, Zach 11 Dec) ---------------
+# A crew's mark is a FILLED Tabler icon; a person's is a LINE one. Different on purpose, so a crew and a face are
+# never mistaken for each other. Files: docs/design/marks (see its README). Emoji are retired as crew marks.
+MARKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'marks') + '/'
+CREW_MARKS = [('Play', ['cards', 'spade', 'heart', 'diamond', 'dice-5', 'golf', 'flag-2', 'ball-bowling', 'chess-knight', 'puzzle', 'bike', 'barbell']),
+              ('Winning', ['trophy', 'crown', 'star', 'bolt', 'flame', 'sparkles']),
+              ('Together', ['home', 'beer', 'glass-full', 'mug', 'pizza', 'bowl', 'campfire', 'confetti', 'microphone', 'caravan', 'car', 'paw']),
+              ('Outdoors', ['mountain', 'sun', 'moon', 'leaf', 'flower', 'clover', 'cactus', 'butterfly', 'umbrella', 'christmas-tree', 'compass', 'map-pin'])]
+# Drawing transition only: older boards still pass the emoji they were drawn with. Each maps to its mark.
+_EMOJI_MARK = {'🏠': 'home', '🃏': 'spade', '⛳': 'golf', '🏈': 'trophy', '🍂': 'leaf', '🎲': 'dice-5', '🍺': 'beer', '🏆': 'trophy',
+               '🎯': 'flag-2', '🎳': 'ball-bowling', '♠️': 'spade', '🏖️': 'sun', '🏔️': 'mountain', '🎉': 'confetti', '🍕': 'pizza'}
+def mark_svg(name, style='crew', size=20):
+    """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke)."""
+    src = open(f'{MARKS_DIR}{style}/{name}.svg').read()
+    inner = _re.search(r'<svg[^>]*>(.*)</svg>', src, _re.S).group(1).replace('<path stroke="none" d="M0 0h24v24H0z" fill="none"/>', '')
+    if style == 'crew':
+        return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="currentColor">{inner}</svg>'
+    return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            f'stroke-linecap="round" stroke-linejoin="round">{inner}</svg>')
+
+def dot(color, mark, size=30, ring=None):
+    """RULED (D32; mark ruled 11 Dec): a crew or team is a solid color. As a dot: the color with its crew mark (a
+    filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot; ring = the band it sits on."""
+    mark = _EMOJI_MARK.get(mark, mark)
+    fg = next((c[2] for c in TEAMS if c[1].lower() == color.lower()), INK)
     rs = f'box-shadow: 0 0 0 2px {ring}, 0 0 0 3.5px #474D69; ' if ring else ''
-    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; {rs}display: inline-flex; align-items: center; justify-content: center; font-size: {size // 2}px">{emoji}</span>'
+    return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
+            f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
 
 def no_crew_dot(size=30, color=FAINT):
     """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one."""
@@ -463,9 +488,14 @@ def who_went_out(players, chosen=None):
             + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
 
 # ---------------------------------------------------------------- people ---------------------------------
-def avatar(name, photo=None, size=28):
+def avatar(name, photo=None, size=28, icon=None):
     """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
-    default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does."""
+    default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does.
+    icon (RULED 11 Dec): a person who picked an avatar icon gets it as a LINE icon, Paper on Ink, about 55% of the
+    circle. Line, never filled: filled is a crew's mark, so a face and a crew never look alike."""
+    if icon and not photo:
+        return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; color: {PAPER}; '
+                f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(icon, "person", round(size * .55))}</span>')
     if photo:
         return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: center / cover url({photo})"></span>'
     role = 'chip' if size < 36 else 'rowTitle'
