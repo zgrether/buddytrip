@@ -202,8 +202,10 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
     Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
     The second line follows today's rule (GameRow.tsx), never invented copy (Zach, 6 Dec):
-      live   your own standing if you play in it ("2 UP thru 13"), then "Projected results" when the row carries
-             projection pills, or in a head-to-head cup why it can't project; otherwise none
+      live   your own standing if you play in it ("2 UP thru 13"), nothing otherwise (Zach, 10 Dec: one line; the
+             ▲ pills already say projected, so "Projected results" is retired). A head-to-head cup that can't project
+             gives no reason, except to an organizer when there is something to fix: "Matches need re-pairing",
+             "Matches not drawn yet" (Zach, 10 Dec)
       ready  none (the section label says it); pick'em says "Open for pick selection"
       setup  the first thing still missing (+N more), or "Mark ready for play"
     new    a shell with something still to decide: a dashed card and a dashed tile
@@ -1036,11 +1038,49 @@ def result_tiles(teams, values):
                 f'<span style="width: 7px; height: 7px; border-radius: 50%; background: {tm[1]}"></span>{n}</span></span>')
     return f'<span style="display: flex; gap: 4px; flex-shrink: 0">{out}</span>'
 
-def done_row(name, glyph_name, result, last=False):
+def done_row(name, glyph_name, result, last=False, note=''):
     """RULED (today's CompletedRow; Zach, 6 Dec: "important, but not as important as current games"): a finished
-    game compressed to one flat line. No card, no tile, no second line; the glyph small in Quiet, the name in body (not
-    bold), the result on the right (result_cells or result_tiles), a hairline between rows and none under the last."""
+    game compressed to one flat line. No card, no tile; the glyph small in Quiet, the name in body (not bold), the
+    result on the right (result_cells, result_tiles, side_result or in_review), a hairline between rows and none under
+    the last. note: the one second line a finished game can have, under the name in Quiet: recredit_note (today's
+    RecreditedNote, Zach 10 Dec)."""
     line = 'border-bottom: 0' if last else f'border-bottom: 1px solid {MODES["light"]["line"]}'
+    nm = f'<span style="{t("body")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+    if note:
+        nm = (f'<span style="display: flex; flex-direction: column; min-width: 0">{nm}'
+              f'<span style="{t("meta", MODES["light"]["quiet"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{note}</span></span>')
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; {line}">'
             f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{glyph(glyph_name, 18)}</span>'
-            f'<span style="flex: 1; min-width: 0; {t("body")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{result}</div>')
+            f'<span style="flex: 1; min-width: 0; display: flex">{nm}</span>{result}</div>')
+
+def recredit_note(by, day):
+    """RULED (today's recreditedNoteText; Zach, 10 Dec): who moved a finished game's credit to another team, and when.
+    Every member sees it, under the game's name (done_row's note), never beside the result."""
+    return f'Re-credited by {by} · {day}'
+
+def in_review(n_cols):
+    """RULED (today's InReviewBadge; Zach, 10 Dec): a finished game reopened to fix scores. The badge stands in for the
+    whole result, centered across the span the result columns take, in the Waiting status (text, wash, outline, never
+    a fill). The cup's totals stay as they were until it is locked again."""
+    w = n_cols * RESULT_COLW + (n_cols - 1) * RESULT_GAP
+    st = STATUS['waiting']
+    return (f'<span style="width: {w}px; display: flex; justify-content: center; flex-shrink: 0">'
+            f'<span style="padding: 3px 7px; border-radius: 6px; background: {st["wash"]}; border: 1px solid {st["line"]}; {t("label", st["text"])}; white-space: nowrap">In review</span></span>')
+
+def side_result(winner):
+    """RULED (Zach, 10 Dec): a finished side game has no teams, so no result columns: the winner, in Quiet, on the
+    right ("Mom won")."""
+    return f'<span style="{t("sub", MODES["light"]["quiet"])}; white-space: nowrap; flex-shrink: 0">{winner} won</span>'
+
+def series_strip(rows):
+    """RULED (Zach, 10 Dec): a series card's standing, a strip of names and wins, leader first. The top three, or two
+    when three won't fit; the name in Quiet, the wins in bodyStrong."""
+    top = rows[:3] if sum(len(n) + len(str(w)) for n, w in rows[:3]) <= 18 else rows[:2]
+    place = lambda n, w: (f'<span style="white-space: nowrap"><span style="{t("sub", MODES["light"]["quiet"])}">{n}</span> '
+                          f'<span style="{t("bodyStrong")}; font-variant-numeric: tabular-nums">{w}</span></span>')
+    return f'<span style="display: inline-flex; align-items: baseline; gap: 14px">{"".join(place(n, w) for n, w in top)}</span>'
+
+def count_tile(n):
+    """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
+    down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
+    return f'<span style="display: block; width: 40px">{flip_tile(n, fill=MODES["dark"]["raised"], fg=INK, height=34, size=24)}</span>'
