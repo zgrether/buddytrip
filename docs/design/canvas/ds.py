@@ -156,16 +156,15 @@ def folder_tabs(labels, chosen=0, mode='dark'):
             out += f'<span style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", m["band_quiet"])}">{l}</span>'
     return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px">{out}</div>'
 
-def crew_header(name, color, emoji, sub, people, desktop=False, back=True, open_list=False, manage_href='p-CrewEdit.dc.html'):
+def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark'):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
-    dark bars, in the crew's own color, and opens its people and its settings. Every value is a ruled one: the crew's
-    color at 32% over white with a 55% edge (result_cells' team fill, for a crew: D32, a crew is a solid color like a
-    team) and the 5px strip on top; the crew dot; the title and sub roles in Ink; "Manage crew" as an outline button.
-    The faces are the way to the people (Zach, 11 Dec): avatars ringed in the tint, the first five and "+N" for the
-    rest; tapping them opens the crew list (open_list), a white card of person rows: under the header on a phone,
-    dropped down over the page from the faces on desktop.
-    Phone: back, dot and name on top, the faces and the button under them. Desktop: one row."""
-    q = MODES['light']['quiet']
+    dark bars, in the crew's own color. Every value is a ruled one: the crew's color at 32% over white with a 55% edge
+    (result_cells' team fill, for a crew: D32, a crew is a solid color like a team) and the 5px strip on top; the crew
+    dot; the name in the title role, Ink. The crew's settings are the settings gear in the top right corner (game_bar's
+    GEAR, Ink here). Under the name, the faces, which are the way to the people: avatars ringed in the tint, the first
+    five and "+N" for the rest; tapping them opens the crew list (open_list), a white card of person rows, under the
+    header on a phone and dropped down over the page on desktop. tabs: folder_tabs at the foot of the header (the
+    crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
     ring = f'box-shadow: 0 0 0 2px {tint}'
@@ -174,25 +173,27 @@ def crew_header(name, color, emoji, sub, people, desktop=False, back=True, open_
     if len(people) > 5:
         faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
                   f'align-items: center; justify-content: center; {t("chip", INK)}; font-size: 11px">+{len(people) - 5}</span>')
-    acts = (f'<a href="#people" aria-label="{len(people)} people" aria-expanded="{str(open_list).lower()}" style="display: inline-flex; align-items: center; gap: 4px; '
-            f'text-decoration: none; color: {INK}"><span style="display: inline-flex">{faces}</span></a>'
-            f'<a href="{manage_href}" style="display: inline-flex; text-decoration: none">{btn("Manage crew", "outline")}</a>')
-    title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">'
-             f'<span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span><span style="{t("sub", q)}">{sub}</span></span>')
-    box = f'border-top: 5px solid {color}; border-bottom: 1px solid {edge}; background: {tint}'
+    faces = (f'<a href="#people" aria-label="{len(people)} people" aria-expanded="{str(open_list).lower()}" style="display: inline-flex; '
+             f'align-self: flex-start; text-decoration: none">{faces}</a>')
+    gear = (f'<a href="{settings_href}" aria-label="Crew settings" style="width: 36px; height: 40px; display: inline-flex; align-items: center; '
+            f'justify-content: center; color: {INK}">{lu(GEAR, 20)}</a>')
+    title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">'
+             f'<span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{faces}</span>')
+    box = f'border-top: 5px solid {color}; border-bottom: {"0" if tabs else "1px solid " + edge}; background: {tint}'
     lst = ''
     if open_list:
         rows = ''.join(f'<div style="{"border-top: 1px solid " + MODES["light"]["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
-        drop = f'; position: absolute; z-index: 2; top: calc(100% - 6px); right: 40px; width: 320px; box-shadow: 0 0 0 1px {MODES["light"]["line"]}' if desktop else ''
-        lst = f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden{drop}">{rows}</div>'
+        drop = f'; position: absolute; z-index: 2; top: 100px; left: 108px; width: 320px; box-shadow: 0 0 0 1px {MODES["light"]["line"]}' if desktop else ''
+        lst = f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden{drop}">{lst}{rows}</div>'
+    # the chosen tab takes the page's own ground (mode); the others are Quiet, as on any light band, since the tint is light
+    ft = folder_tabs(tabs, chosen, mode).replace(MODES[mode]['band_quiet'], MODES['light']['quiet']) if tabs else ''
+    tb = f'<div style="margin: 0 {-40 if desktop else -12}px">{ft}</div>' if tabs else ''
     if desktop:
-        # on desktop the list drops down over the page from the faces, rather than pushing it down
-        return (f'<div style="position: relative; {box}; padding: 14px 40px; display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}'
-                f'<span style="display: flex; align-items: center; gap: 14px">{acts}</span>{lst}</div>')
+        return (f'<div style="position: relative; {box}; padding: 14px 40px {0 if tabs else 14}px; display: flex; flex-direction: column; gap: 10px">'
+                f'<div style="display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}{gear}</div>{lst}{tb}</div>')
     bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
-    return (f'<div style="{box}; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 10px">'
-            f'<div style="display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}</div>'
-            f'<div style="display: flex; align-items: center; gap: 14px; padding-left: {42 if back else 0}px">{acts}</div>{lst}</div>')
+    return (f'<div style="{box}; padding: 6px 12px {0 if tabs else 12}px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}{gear}</div>{lst}{tb}</div>')
 def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True, tabs=None, extra=''):
     """RULED (BRAND "The app look", D32): the top band. White (light mode) or Ink (dark mode); the crew's color as a
     5px strip along its top edge when inside a crew; the screen title (title role, as typed)."""
