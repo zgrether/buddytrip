@@ -153,13 +153,16 @@ def folder_tabs(labels, chosen=0, mode='dark'):
     m = MODES[mode]; F = 'position: absolute; bottom: 0; width: 13px; height: 13px; pointer-events: none'
     shadow = ('0 -1px 3px rgba(0,0,0,.3), 0 -1px 2px rgba(0,0,0,.2)' if mode == 'dark'
               else '0 -1px 3px rgba(0,0,0,.08), 0 -1px 2px rgba(0,0,0,.06)')
+    # the curved feet carry the shadow round their curve too (Zach, 11 Dec), so it runs unbroken from the page's edge
+    # up the tab: a soft band of shadow on the band's side of the curve
+    foot = 'rgba(0,0,0,.18)' if mode == 'dark' else 'rgba(0,0,0,.08)'
     out = ''
     for i, l in enumerate(labels):
         if i == chosen:
             out += (f'<span style="position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", INK)}; background: {m["ground"]}; border-radius: 12px 12px 0 0; '
                     f'box-shadow: {shadow}; clip-path: inset(-8px -13px 0 -13px)">'
-                    f'<span aria-hidden="true" style="{F}; left: -12px; background: radial-gradient(circle at 0 0, transparent 11.5px, {m["ground"]} 12px)"></span>{l}{BLANK_LINE(PENP)}'
-                    f'<span aria-hidden="true" style="{F}; right: -12px; background: radial-gradient(circle at 100% 0, transparent 11.5px, {m["ground"]} 12px)"></span></span>')
+                    f'<span aria-hidden="true" style="{F}; left: -12px; background: radial-gradient(circle at 0 0, transparent 8px, {foot} 11.5px, {m["ground"]} 12px)"></span>{l}{BLANK_LINE(PENP)}'
+                    f'<span aria-hidden="true" style="{F}; right: -12px; background: radial-gradient(circle at 100% 0, transparent 8px, {foot} 11.5px, {m["ground"]} 12px)"></span></span>')
         else:
             out += f'<span style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", m["band_quiet"])}">{l}</span>'
     edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
