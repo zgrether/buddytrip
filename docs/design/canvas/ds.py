@@ -177,9 +177,10 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     five and "+N" for the rest, with the people icon beside them; tapping them opens the crew's people to see and manage
     (Zach, 11 Dec; the crew list on the page itself is Stats). open_list draws the retired in-place list. tabs: folder_tabs at the foot of the header (the
     crew page's Current · Coming up · Stats · History, Zach 11 Dec), the chosen one rising into the page.
-    page: a page inside the crew (People, the crew's settings) keeps a compact form of the header all the way through
-    the flow (Zach, 11 Dec: "it should be more obvious which crew it's in"): the same tint, strip and edge, back, a
-    smaller dot, the crew's name over the page's name, and that page's own action at the right. No faces, gear or tabs.
+    page: a page inside the crew (Crew members) keeps the header all the way through the flow (Zach, 11 Dec: "it
+    should be more obvious which crew it's in"): the same header, crew name and dot at full size, with the page's
+    name as a secondary heading where the faces sit, and that page's own action at the right (an outline button on
+    the band, not a white one). No faces, gear or tabs. The crew's settings are a sheet over the crew page, not a page.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
@@ -200,10 +201,10 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     box = f'border-top: 5px solid {color}; border-bottom: {"0" if tabs else "1px solid " + edge}; background: {tint}'
     if page:
         bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
-        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("sub", INK)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
-                f'<span style="{t("title")}">{page}</span></span>')
-        return (f'<div style="{box}; padding: {"10px 40px" if desktop else "6px 12px 10px"}; display: flex; align-items: center; gap: 10px">'
-                f'{bk}{dot(color, emoji, 36 if desktop else 32)}{head}{right}</div>')
+        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+                f'<span style="{t("rowTitle", MODES["light"]["quiet"])}">{page}</span></span>')
+        return (f'<div style="{box}; padding: {"14px 40px" if desktop else "6px 12px 12px"}; display: flex; align-items: center; gap: {16 if desktop else 10}px">'
+                f'{bk}{dot(color, emoji, 48 if desktop else 40)}{head}{right}</div>')
     lst = ''
     if open_list:
         rows = ''.join(f'<div style="{"border-top: 1px solid " + MODES["light"]["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
