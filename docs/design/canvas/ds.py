@@ -156,30 +156,43 @@ def folder_tabs(labels, chosen=0, mode='dark'):
             out += f'<span style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", m["band_quiet"])}">{l}</span>'
     return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px">{out}</div>'
 
-def crew_header(name, color, emoji, sub, people, desktop=False, back=True, people_href='p-Members.dc.html', manage_href='p-CrewEdit.dc.html'):
+def crew_header(name, color, emoji, sub, people, desktop=False, back=True, open_list=False, manage_href='p-CrewEdit.dc.html'):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
     dark bars, in the crew's own color, and opens its people and its settings. Every value is a ruled one: the crew's
     color at 32% over white with a 55% edge (result_cells' team fill, for a crew: D32, a crew is a solid color like a
-    team) and the 5px strip on top; the crew dot; the title and sub roles in Ink; the faces as avatars, ringed in the
-    tint; "N people" and "Manage crew" as outline buttons. Phone: back, dot and name on top, the faces and buttons
-    under them. Desktop: one row. people: the first names, the faces show them all (a big crew: the first five)."""
+    team) and the 5px strip on top; the crew dot; the title and sub roles in Ink; "Manage crew" as an outline button.
+    The faces are the way to the people (Zach, 11 Dec): avatars ringed in the tint, the first five and "+N" for the
+    rest; tapping them opens the crew list (open_list), a white card of person rows: under the header on a phone,
+    dropped down over the page from the faces on desktop.
+    Phone: back, dot and name on top, the faces and the button under them. Desktop: one row."""
     q = MODES['light']['quiet']
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
-    faces = ''.join(f'<span style="display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px {tint}; {"margin-left: -6px" if i else ""}">{avatar(n)}</span>'
+    ring = f'box-shadow: 0 0 0 2px {tint}'
+    faces = ''.join(f'<span style="display: inline-flex; border-radius: 50%; {ring}; {"margin-left: -6px" if i else ""}">{avatar(n)}</span>'
                     for i, n in enumerate(people[:5]))
-    acts = (f'<a href="{people_href}" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none"><span style="display: inline-flex">{faces}</span>'
-            f'{btn(f"{len(people)} people", "outline")}</a><a href="{manage_href}" style="display: inline-flex; text-decoration: none">{btn("Manage crew", "outline")}</a>')
+    if len(people) > 5:
+        faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
+                  f'align-items: center; justify-content: center; {t("chip", INK)}; font-size: 11px">+{len(people) - 5}</span>')
+    acts = (f'<a href="#people" aria-label="{len(people)} people" aria-expanded="{str(open_list).lower()}" style="display: inline-flex; align-items: center; gap: 4px; '
+            f'text-decoration: none; color: {INK}"><span style="display: inline-flex">{faces}</span></a>'
+            f'<a href="{manage_href}" style="display: inline-flex; text-decoration: none">{btn("Manage crew", "outline")}</a>')
     title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">'
              f'<span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span><span style="{t("sub", q)}">{sub}</span></span>')
     box = f'border-top: 5px solid {color}; border-bottom: 1px solid {edge}; background: {tint}'
+    lst = ''
+    if open_list:
+        rows = ''.join(f'<div style="{"border-top: 1px solid " + MODES["light"]["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
+        drop = f'; position: absolute; z-index: 2; top: calc(100% - 6px); right: 40px; width: 320px; box-shadow: 0 0 0 1px {MODES["light"]["line"]}' if desktop else ''
+        lst = f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden{drop}">{rows}</div>'
     if desktop:
-        return (f'<div style="{box}; padding: 14px 40px; display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}'
-                f'<span style="display: flex; align-items: center; gap: 10px">{acts}</span></div>')
+        # on desktop the list drops down over the page from the faces, rather than pushing it down
+        return (f'<div style="position: relative; {box}; padding: 14px 40px; display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}'
+                f'<span style="display: flex; align-items: center; gap: 14px">{acts}</span>{lst}</div>')
     bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
     return (f'<div style="{box}; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 10px">'
             f'<div style="display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}</div>'
-            f'<div style="display: flex; align-items: center; gap: 8px; padding-left: {42 if back else 0}px">{acts}</div></div>')
+            f'<div style="display: flex; align-items: center; gap: 14px; padding-left: {42 if back else 0}px">{acts}</div>{lst}</div>')
 def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True, tabs=None, extra=''):
     """RULED (BRAND "The app look", D32): the top band. White (light mode) or Ink (dark mode); the crew's color as a
     5px strip along its top edge when inside a crew; the screen title (title role, as typed)."""
