@@ -805,7 +805,8 @@ def special_rules_row(text=None):
 
 def switch(on=True):
     """DRAWN (6 Dec): an on/off switch, Pen when on. Used where a thing is either in play or not (a modifier, Show on
-    the itinerary). Saves with the page."""
+    the itinerary). Saves with the page. Approved (Zach, 14 Dec) for "Send Dad an invite" on the person sheet, where D27
+    had named a checkbox: a yes/no that goes out on Save is a switch, so the guide has no checkbox."""
     return (f'<span aria-hidden="true" style="width: 44px; height: 26px; border-radius: 13px; position: relative; flex-shrink: 0; background: {PEN if on else MODES["dark"]["line"]}">'
             f'<span style="position: absolute; top: 3px; left: {21 if on else 3}px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,18,31,.25)"></span></span>')
 
