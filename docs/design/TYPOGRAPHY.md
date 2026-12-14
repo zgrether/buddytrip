@@ -61,7 +61,7 @@ All of these are width 62, weight 800.
 
 | Role | Size | Line height | Tracking | Case | Default color | Use for |
 |---|---|---|---|---|---|---|
-| `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start. Nothing else |
+| `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start, and filled in with the crew's name on the crew link's joining screen. Nothing else |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
 | `label` | 12 | 1.2 | .08em | caps | quiet | Section labels ("PLAYERS", "WAYS TO SCORE", "TOTAL"), badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi") |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
