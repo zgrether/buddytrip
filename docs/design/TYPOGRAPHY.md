@@ -86,8 +86,9 @@ Two notes on these:
 | `chip` | 13 | 700 | 1.2 | by chip | Choice chips (Yes / Maybe / No), small buttons inside a card (Vote, Decline), folder tab labels, the band's step label ("Who's playing") |
 | `meta` | 12 | 400 | 1.3 | quiet | Dates beside a title, captions under avatars, row numbers on a score sheet, bottom-bar labels |
 | `input` | 16 | 400 | 1.3 | text | Every text field, including its placeholder |
+| `subtitle` | 15 | **500** | 1.2 | Ink mixed 72% with the band's color | The page name under a crew's name in a crew page's header ("Members", "Settings"), tight under the `title` (no gap; the title's line height drops to 1.1). Ruled 14 Dec (Zach) |
 
-**Weights in the text face are 400 and 700 only.** No 500, 600, 650, 800 or 900. Two weights
+**Weights in the text face are 400 and 700 only,** with one exception: `subtitle` is 500, Zach's call on the look (14 Dec), because 400 read too light and 700 too heavy on the band's tint. It is the only 500. No 500, 600, 650, 800 or 900. Two weights
 are enough to say "this is the thing" and "this is about the thing". Every weight added after
 that only makes the difference between them harder to read.
 

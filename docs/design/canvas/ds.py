@@ -40,7 +40,10 @@ A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True),
            'time': (15, 1.2, '0', False), 'score': (20, 1.0, '0', False), 'scoreLg': (48, 1.0, '0', False)}
 S_ROLES = {'title': (22, 700, 1.2), 'sheetTitle': (18, 700, 1.25), 'rowTitle': (16, 700, 1.3), 'button': (16, 700, 1.2),
            'body': (15, 400, 1.45), 'bodyStrong': (15, 700, 1.45), 'sub': (13, 400, 1.35), 'chip': (13, 700, 1.2),
-           'meta': (12, 400, 1.3), 'input': (16, 400, 1.3)}
+           'meta': (12, 400, 1.3), 'input': (16, 400, 1.3),
+           # subtitle (Zach, 11-14 Dec): the page name under a crew name in a crew page's header (Members, Settings). The one
+           # weight-500 role, by his call on the look; its color is set by crew_header (Ink mixed with the band's color).
+           'subtitle': (15, 500, 1.2)}
 def t(role, color=INK):
     """CSS for a type role. The only way to set text."""
     if role in A_ROLES:
@@ -214,8 +217,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     page: a page inside the crew (Members, Settings: the Crews tab already says crew) keeps the header all the way through the flow (Zach, 11 Dec: "it
     should be more obvious which crew it's in"): the same header, crew name and dot at full size, with the page's
     name as a secondary heading where the faces sit, and that page's own action at the right (an outline button on
-    the band, not a white one). OPEN (Zach, 11 Dec): the secondary heading was set in rowTitle, Quiet, without being
-    defined as its own part; options are to be drawn and ruled after the text face is chosen. No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
+    the band, not a white one). RULED (Zach, 14 Dec, option A of d-PageHead): the page name is the `subtitle` role in
+    Ink mixed 72% with the crew's color, tight under the title (no gap, title line height 1.1). No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
     game's settings stay a modal, since a game is reached from everywhere.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
@@ -237,8 +240,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     box = f'border-top: 5px solid {color}; border-bottom: {"0" if tabs else "1px solid " + edge}; background: {tint}'
     if page:
         bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
-        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
-                f'<span style="{t("rowTitle", MODES["light"]["quiet"])}">{page}</span></span>')
+        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0px"><span style="{t("title")}; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+                f'<span style="{t("subtitle", f"color-mix(in srgb, {INK} 72%, {color})")}">{page}</span></span>')
         return (f'<div style="{box}; padding: {"14px 40px" if desktop else "6px 12px 12px"}; display: flex; align-items: center; gap: {16 if desktop else 10}px">'
                 f'{bk}{dot(color, emoji, 48 if desktop else 40)}{head}{right}</div>')
     lst = ''

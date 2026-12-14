@@ -550,7 +550,6 @@ f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the ap
 
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
-  ('A page under the crew header', 'Members and Settings show the page name under the crew name. Drawn without being defined; options come after the text face (Zach, 11 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
