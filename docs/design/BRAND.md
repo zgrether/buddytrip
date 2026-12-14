@@ -107,6 +107,16 @@ evolution of the style guide and palette, not a new direction, and a first attem
   everything on the trip. The crew's name and color also sit in the band (a chip on + Start, the ‹ back
   link inside a crew competition; past + Start the chip is the crew's dot alone). A solid color means a
   team or a crew, so the strip needs no label. No crew (Enter names), no strip.
+- **Crew colors are their own** (Zach, 14 Dec, `d-CrewColors` option B): the eight team hues made deep
+  enough that every crew icon is white (Red `#C8102E`, Orange `#C2410C`, Ochre `#A16207`, Lime `#4D7C0F`,
+  Green `#167F2F`, Blue `#2A62F0`, Purple `#8B3DFF`, Pink `#C2185B`). Teams keep the bright team colors on
+  cup boards. A new crew starts in the brand: the PMDF icon (the P and its blank) on deep teal `#0F766E`,
+  until someone picks a color and icon in its optional second step or in Settings. `ds.CREW_COLORS`,
+  `ds.CREW_DEFAULT`.
+- **The wordmark names the main pages** (Zach, 14 Dec): Home's band is the PMDF wordmark with its blank
+  empty; the Crews tab fills it in, "PMDF *a crew*", and Events "PMDF *an event*", the answer in the hand on
+  the Pen blank. You is just "Settings". On desktop the rail's wordmark fills in the same way. Everywhere
+  else, no PMDF.
 - **Folder tabs.** The chosen tab takes the page's color and rises into the bar with rounded top corners
   and small curved feet, so tab and page read as one piece; the other tabs are quiet text on the bar.
 - **The blank line marks the chosen tab:** the logo's hand-drawn line under the label, Pen on Paper

@@ -22,6 +22,14 @@ FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # RULED (Zach, 1 Dec): sheets and dialogs
 TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
          ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
          ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
+# RULED (Zach, 14 Dec, option B of d-CrewColors): a crew's colors are its own. The team colors stay bright for cup
+# boards, where two teams sit side by side; four of them (Orange, Yellow, Lime, Pink) are too light for a white icon,
+# so crews take the same eight hues deep enough that every crew icon is white (3:1 or better; Yellow becomes Ochre).
+CREW_COLORS = [('Red', '#C8102E'), ('Orange', '#C2410C'), ('Ochre', '#A16207'), ('Lime', '#4D7C0F'),
+               ('Green', '#167F2F'), ('Blue', '#2A62F0'), ('Purple', '#8B3DFF'), ('Pink', '#C2185B')]
+# RULED (Zach, 14 Dec): a new crew starts in the brand, the PMDF icon (the P and its blank) on a deep teal that holds
+# white (Pen on Paper, 5.5:1), until someone picks its color and icon.
+CREW_DEFAULT = ('#0F766E', 'pmdf')
 LIVE = {'light': ('#D42B2E', '#FFFFFF'), 'band': ('#FF5247', INK)}          # PALETTE "Signals": fill, text; always dot + word
 WON = dict(fill='#E3B341', text=INK, text_light='#7A5A0C', text_band='#F6DC8B')
 STATUS = {  # PALETTE "Status": never a fill. text, wash, line (light page) / (inside an Ink band)
@@ -129,7 +137,12 @@ CREW_MARKS = [('Play', ['cards', 'spade', 'heart', 'diamond', 'dice-5', 'golf', 
 _EMOJI_MARK = {'🏠': 'home', '🃏': 'spade', '⛳': 'golf', '🏈': 'trophy', '🍂': 'leaf', '🎲': 'dice-5', '🍺': 'beer', '🏆': 'trophy',
                '🎯': 'flag-2', '🎳': 'ball-bowling', '♠️': 'spade', '🏖️': 'sun', '🏔️': 'mountain', '🎉': 'confetti', '🍕': 'pizza'}
 def mark_svg(name, style='crew', size=20):
-    """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke)."""
+    """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke).
+    'pmdf' is the brand icon (the favicon's P and its blank, logo/svg/option-favicon-p.svg), a new crew's default."""
+    if name == 'pmdf':
+        return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="90 95 820 820"><g transform="translate(75.8 684.4) scale(0.5917)">'
+                '<path fill="currentColor" d="M45 0V-688H283Q350 -688 390 -660Q429 -632 446 -582Q464 -532 464 -465Q464 -396 444 -343Q425 -290 386 -260Q346 -230 283 -230H198V0ZM198 -357H251Q284 -357 297 -386Q310 -414 310 -459Q310 -493 304 -516Q299 -538 286 -549Q272 -560 248 -560H198Z"/>'
+                '<path fill="none" stroke="currentColor" stroke-width="85" stroke-linecap="round" d="M757 54C816 37 944 63 1088 50S1344 37 1387 54"/></g></svg>')
     src = open(f'{MARKS_DIR}{style}/{name}.svg').read()
     inner = _re.search(r'<svg[^>]*>(.*)</svg>', src, _re.S).group(1)
     inner = _re.sub(r'<path stroke="none" d="M0 0h24v24H0z" fill="none"\s*/>', '', inner).strip()
@@ -142,7 +155,8 @@ def dot(color, mark, size=30, ring=None):
     """RULED (D32; mark ruled 11 Dec): a crew or team is a solid color. As a dot: the color with its crew mark (a
     filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot; ring = the band it sits on."""
     mark = _EMOJI_MARK.get(mark, mark)
-    fg = next((c[2] for c in TEAMS if c[1].lower() == color.lower()), INK)
+    crew_hexes = {c[1].lower() for c in CREW_COLORS} | {CREW_DEFAULT[0].lower()}
+    fg = '#FFFFFF' if color.lower() in crew_hexes else next((c[2] for c in TEAMS if c[1].lower() == color.lower()), INK)
     rs = f'box-shadow: 0 0 0 2px {ring}, 0 0 0 3.5px #474D69; ' if ring else ''
     return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
             f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
