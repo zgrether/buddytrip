@@ -382,7 +382,7 @@ Two standard screens (prototype row 12), used by every game type including golf:
 
 **Phase 3 — Crews.** Spec: `CREW_PAGES.md`. Crews tab, crew page, Edit crew (Lime replaces
 cyan), people flows (admins add and remove, members suggest, D21; merging placeholders, D22),
-crew invites (a link with expiry and uses), leave / archive / delete and the Archived list (D16),
+crew invites (a shared link to ask to join, no expiry, reset by an admin: D28, 14 Dec), leave / archive / delete and the Archived list (D16),
 and the Contact us page D16 needs.
 
 **Phase 4 — Home, navigation and the desktop shell.** Spec: `HOME_AND_NAV.md`. Home by urgency,
