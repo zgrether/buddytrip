@@ -238,7 +238,7 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
     ring = f'box-shadow: 0 0 0 2px {tint}'
-    faces = ''.join(f'<span style="display: inline-flex; border-radius: 50%; {ring}; {"margin-left: -6px" if i else ""}">{avatar(n)}</span>'
+    faces = ''.join(f'<span style="display: inline-flex; border-radius: 50%; {ring}; {"margin-left: -6px" if i else ""}">{avatar(n[0], state=n[1]) if isinstance(n, tuple) else avatar(n)}</span>'
                     for i, n in enumerate(people[:5]))
     if len(people) > 5:
         faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
@@ -268,8 +268,12 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     # on desktop the tabs keep a phone's tab width (about 200px each) rather than stretching across the page
     tb = (f'<div style="margin: 0 {-40 if desktop else -12}px{"; max-width: " + str(200 * len(tabs)) + "px" if desktop else ""}">{ft}</div>') if tabs else ''
     if desktop:
-        return (f'<div style="position: relative; {box}; padding: 14px 40px {0 if tabs else 14}px; display: flex; flex-direction: column; gap: 10px">'
-                f'<div style="display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{title}{gear}</div>{lst}{tb}</div>')
+        # Zach, 11 Dec (d-Crew): room to breathe, and the faces in one row with the dot, the name and the gear, at the right
+        dfaces = faces.replace('align-self: flex-start; min-height: 44px; margin: -8px 0;', 'flex-shrink: 0; min-height: 44px;', 1)
+        dtitle = (f'<span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px">'
+                  f'<span style="flex: 1; min-width: 0; {t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{dfaces}</span>')
+        return (f'<div style="position: relative; {box}; padding: 22px 40px {0 if tabs else 22}px; display: flex; flex-direction: column; gap: 18px">'
+                f'<div style="display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{dtitle}{gear}</div>{lst}{tb}</div>')
     bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
     return (f'<div style="{box}; padding: 6px 12px {0 if tabs else 12}px; display: flex; flex-direction: column; gap: 10px">'
             f'<div style="display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}{gear}</div>{lst}{tb}</div>')
