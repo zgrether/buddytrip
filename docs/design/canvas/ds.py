@@ -296,8 +296,13 @@ def bottom_bar(mode='dark', chosen='Home'):
         col = m['pen_text'] if name == chosen else m['band_quiet']
         return f'<span style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: {col}">{lu(I[icon], 22)}<span style="{t("meta", col)}">{name}</span></span>'
     top = f'border-top: 1px solid {m["band_line"]}; '
-    return (f'<div style="height: 76px; {top}background: {m["band"]}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding-bottom: 6px">'
-            f'{item("Home", "home")}{item("Crews", "crews")}<span style="justify-self: center">{plus()}</span>{item("Events", "events")}{item("You", "you")}</div>')
+    # RULED (Zach, 15 Dec): the bar carries a fade above it, the page's ground from clear, 44px tall and ending on the
+    # bar's top line, so anything scrolling under the bar shows that there's more. Part of the bar, so every screen has it.
+    g = m['ground'].lstrip('#'); clear = 'rgba(' + ','.join(str(int(g[i:i + 2], 16)) for i in (0, 2, 4)) + ',0)'
+    fade = (f'<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: -45px; height: 44px; pointer-events: none; '
+            f'background: linear-gradient(to bottom, {clear}, {m["ground"]})"></div>')
+    return (f'<div style="position: relative; height: 76px; {top}background: {m["band"]}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding-bottom: 6px">'
+            f'{fade}{item("Home", "home")}{item("Crews", "crews")}<span style="justify-self: center">{plus()}</span>{item("Events", "events")}{item("You", "you")}</div>')
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
