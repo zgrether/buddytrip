@@ -85,7 +85,7 @@ labels); warning becomes Waiting. Values and contrast: `claude/PALETTE.md` revis
 | Archivo, and scores in tiles (gold for the winner) | **Adopted on the score surfaces** Phase 2 builds. Condensed caps for scores, headlines and labels only (refined 1 Dec: screen titles show as typed, `TYPOGRAPHY.md`); names and body text stay regular width |
 | Game glyphs | **Adopted** (16 Nov). Ten drawn glyphs, one per game type, Ink on a tinted tile; lucide for the tab bar and utility icons. Files in `docs/design/glyphs/`; `claude/GAME_GLYPHS.md` (source, stage table, build notes); how it was decided: `claude/GLYPH_STUDY.md` |
 | Crests | **Left out** unless the design needs them |
-| Light as the default theme | **Not ruled.** Both themes work today; dark is the default |
+| One look, no theme choice | **Ruled (Zach, 15 Dec):** the app is bright on purpose, so it ships one look and drops today's Appearance setting (light, dark or system). Which of the two band treatments below it keeps is open: every look D drawing uses the Ink bands |
 
 Process (Zach, 16 Nov): design first, then work out the cost, then decide; cost is not a reason to skip
 the design step.

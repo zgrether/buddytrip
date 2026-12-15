@@ -523,6 +523,12 @@ def who_went_out(players, chosen=None):
             + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
 
 # ---------------------------------------------------------------- people ---------------------------------
+ME = 'Zach'   # the signed-in person in every drawing
+def _me(name):
+    """RULED (Zach, 15 Dec): the signed-in person is drawn with their own avatar and name, never a "Y" beside "You".
+    A sentence may still say you ("You lead 3-2", "Assigned to you"); a face and the name beside it never do."""
+    return ME if name == 'You' else name
+
 def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
     """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
     default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does.
@@ -534,6 +540,7 @@ def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
                      (today's InvitedAvatar; amber is Waiting, "needs your attention"). ring: the surface it sits on.
       'placeholder'  no email: a muted face, Quiet initial on a Raised circle (today's PlaceholderAvatar).
     Never dashed: a dashed face means someone not on a team (team_avatar)."""
+    name = _me(name)
     if state == 'placeholder':
         role = 'chip' if size < 36 else 'rowTitle'
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {MODES["dark"]["raised"]}; '
@@ -557,6 +564,7 @@ def team_avatar(name, team, photo=None, size=28):
     competitions already do. No photo: the initial on the team's fill, in the team's own text color. A photo takes a
     3px ring in the team color. The name beside it stays Ink, as typed, so a name reads the same everywhere. Where
     nothing else on the row says the team and space is tight (a match row), the avatar shrinks to the team dot."""
+    name = _me(name)
     if photo:
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; '
                 f'border: 3px solid {team[1]}; background: center / cover url({photo})"></span>')
@@ -565,7 +573,8 @@ def team_avatar(name, team, photo=None, size=28):
             f'align-items: center; justify-content: center; {t(role, team[2])}">{name[:1].upper()}</span>')
 
 def person(name, photo=None, size=28):
-    """RULED: avatar + name (rowTitle), as typed."""
+    """RULED: avatar + name (rowTitle), as typed. The signed-in person shows as themselves (_me)."""
+    name = _me(name)
     return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
 
 # ---------------------------------------------------------------- Count by kind (drawn 3 Dec, RULED 6 Dec) ----------
@@ -635,6 +644,7 @@ def clinch_bar(fill_a, fill_b, share_a=0, share_b=0, mode='dark', proj_a=None, p
 def face(name, team=None, captain=False, size=52):
     """DRAWN (4 Dec): the faces grid's face, the one way to pick people. A team member's face is filled with the
     team's color (a solid fill means a team); someone not on a team is dashed; the captain wears a gold star."""
+    name = _me(name)
     light = MODES['light']
     if team:
         star = (f'<span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: {WON["fill"]}; '
