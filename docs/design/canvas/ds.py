@@ -514,11 +514,27 @@ def who_went_out(players, chosen=None):
             + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
 
 # ---------------------------------------------------------------- people ---------------------------------
-def avatar(name, photo=None, size=28, icon=None):
+def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
     """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
     default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does.
     icon (RULED 11 Dec): a person who picked an avatar icon gets it as a LINE icon, Paper on Ink, about 55% of the
-    circle. Line, never filled: filled is a crew's mark, so a face and a crew never look alike."""
+    circle. Line, never filled: filled is a crew's mark, so a face and a crew never look alike.
+    state (RULED, Zach 15 Dec: today's three states, CrewTab's legend and Avatar.tsx, one word each):
+      None           Active (on screen Confirmed): on the app.
+      'pending'      has an email, hasn't joined yet: the avatar with an amber envelope badge at its lower right
+                     (today's InvitedAvatar; amber is Waiting, "needs your attention"). ring: the surface it sits on.
+      'placeholder'  no email: a muted face, Quiet initial on a Raised circle (today's PlaceholderAvatar).
+    Never dashed: a dashed face means someone not on a team (team_avatar)."""
+    if state == 'placeholder':
+        role = 'chip' if size < 36 else 'rowTitle'
+        return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {MODES["dark"]["raised"]}; '
+                f'display: inline-flex; align-items: center; justify-content: center; {t(role, MODES["light"]["quiet"])}">{name[:1].upper()}</span>')
+    if state == 'pending':
+        b = max(14, round(size * .4))
+        return (f'<span style="position: relative; display: inline-flex; flex-shrink: 0">{avatar(name, photo, size, icon)}'
+                f'<span aria-label="Invited" style="position: absolute; right: -2px; bottom: -2px; width: {b}px; height: {b}px; box-sizing: border-box; border-radius: 50%; '
+                f'background: {STATUS["waiting"]["line"]}; color: #FFFFFF; border: 2px solid {ring}; display: inline-flex; align-items: center; justify-content: center">'
+                f'{lu(globals()['icon']('mail'), round(b * .55), 2.6)}</span></span>')
     if icon and not photo:
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; color: {PAPER}; '
                 f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(icon, "person", round(size * .55))}</span>')
