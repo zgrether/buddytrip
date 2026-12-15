@@ -876,16 +876,23 @@ def modifier_card(title, desc, on, setting=''):
             f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{title}</span>'
             f'<span style="{t("sub", MODES["light"]["quiet"])}">{desc}</span></span>{switch(on)}</div>{knob}</div>')
 
-def confirm_card(question, line='', action='Remove'):
+def confirm_card(question, line='', action='Remove', tone='danger'):
     """RULED (Zach, 6 Dec, today's in-place delete confirm): a destructive action asks in place, where it was tapped,
     not in a dialog. The question names the thing; one line only when something else moves with it ("Match 3 moves to
-    8:30."). Cancel, then the action filled in danger."""
+    8:30."). Cancel, then the action filled in danger.
+    tone='neutral' (RULED, Zach 15 Dec): leaving a crew is not a warning, it's someone who doesn't want to be in it
+    any more. The same card in white on the card line, the action filled in Pen. Danger stays for what deletes or
+    removes someone, and for the one real warning, the last admin trying to leave."""
     D = STATUS['danger']
     small = 'height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; box-sizing: border-box; ' + t('button')
-    return (f'<div style="padding: 14px; border-radius: 14px; background: {D["wash"]}; box-shadow: inset 0 0 0 1.5px {D["line"]}55; display: flex; flex-direction: column; gap: 10px">'
+    if tone == 'neutral':
+        box, act = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {_SL}', f'background: {PEN}; color: {INK}'
+    else:
+        box, act = f'background: {D["wash"]}; box-shadow: inset 0 0 0 1.5px {D["line"]}55', f'background: {D["line"]}; color: #FFFFFF'
+    return (f'<div style="padding: 14px; border-radius: 14px; {box}; display: flex; flex-direction: column; gap: 10px">'
             f'<span style="{t("rowTitle")}">{question}</span>' + (f'<span style="{t("body", MODES["light"]["quiet"])}">{line}</span>' if line else '')
             + f'<div style="display: flex; justify-content: flex-end; gap: 8px"><span style="{small}; border: 1.5px solid {_SL}; background: #FFFFFF">Cancel</span>'
-              f'<span style="{small}; background: {D["line"]}; color: #FFFFFF">{action}</span></div></div>')
+              f'<span style="{small}; {act}">{action}</span></div></div>')
 
 def match_name(name, team, align='left', strokes=None):
     """RULED (Zach, thread 703dbec1 and 3399d689): a player in a match row is a name and their team's dot (the avatar
