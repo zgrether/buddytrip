@@ -46,7 +46,7 @@ Those docs stay in the claude.ai project as history.*
 | Waiting | text `#92400E` / `#FDBA74`, line `#D97706` / `#FDBA74`, faint wash | Something waits on someone (Suggested, Pending, Invited, a vote not cast); dashed when it waits on you. Never a fill |
 | Danger | text `#B91C1C` / `#F87171`, line `#DC2626` / `#F87171`, faint wash | Errors, declined, anything that deletes. Never a fill; Delete is an outlined button |
 
-**Two modes, both with a light page** (Zach, 30 Nov; the first attempt at each). The page stays light
+**Two modes, both with a light page** (Zach, 30 Nov; the first attempt at each). **15 Dec: the app ships the dark mode only (Ink bands); light mode is kept here as a record, not built** (see Type and the look). The page stays light
 in both because it has to read in sun on a golf course and at any hour, for a glance or for entering
 scores; light mode was added late in v1 and worked better on bright days. What changes is the bands and
 the page's tone:
@@ -85,7 +85,7 @@ labels); warning becomes Waiting. Values and contrast: `claude/PALETTE.md` revis
 | Archivo, and scores in tiles (gold for the winner) | **Adopted on the score surfaces** Phase 2 builds. Condensed caps for scores, headlines and labels only (refined 1 Dec: screen titles show as typed, `TYPOGRAPHY.md`); names and body text stay regular width |
 | Game glyphs | **Adopted** (16 Nov). Ten drawn glyphs, one per game type, Ink on a tinted tile; lucide for the tab bar and utility icons. Files in `docs/design/glyphs/`; `claude/GAME_GLYPHS.md` (source, stage table, build notes); how it was decided: `claude/GLYPH_STUDY.md` |
 | Crests | **Left out** unless the design needs them |
-| One look, no theme choice | **Ruled (Zach, 15 Dec):** the app is bright on purpose, so it ships one look and drops today's Appearance setting (light, dark or system). Which of the two band treatments below it keeps is open: every look D drawing uses the Ink bands |
+| One look, no theme choice | **Ruled (Zach, 15 Dec):** the app is bright on purpose, so it ships one look and drops today's Appearance setting (light, dark or system). The look is the **Ink bands** (the dark column below), as every look D drawing has it; the white-band version is retired for now. A theme choice may come back later (Later-25) |
 
 Process (Zach, 16 Nov): design first, then work out the cost, then decide; cost is not a reason to skip
 the design step.
