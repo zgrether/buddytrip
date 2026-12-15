@@ -136,9 +136,16 @@ CREW_MARKS = [('Play', ['cards', 'spade', 'heart', 'diamond', 'dice-5', 'golf', 
 # Drawing transition only: older boards still pass the emoji they were drawn with. Each maps to its mark.
 _EMOJI_MARK = {'🏠': 'home', '🃏': 'spade', '⛳': 'golf', '🏈': 'trophy', '🍂': 'leaf', '🎲': 'dice-5', '🍺': 'beer', '🏆': 'trophy',
                '🎯': 'flag-2', '🎳': 'ball-bowling', '♠️': 'spade', '🏖️': 'sun', '🏔️': 'mountain', '🎉': 'confetti', '🍕': 'pizza'}
+def has_mark(name, style):
+    return os.path.exists(f'{MARKS_DIR}{style}/{name}.svg')
+
 def mark_svg(name, style='crew', size=20):
     """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke).
-    'pmdf' is the brand icon (the favicon's P and its blank, logo/svg/option-favicon-p.svg), a new crew's default."""
+    'pmdf' is the brand icon (the favicon's P and its blank, logo/svg/option-favicon-p.svg), a new crew's default.
+    RULED (Zach, 15 Dec): an icon that is no longer in the set never breaks a face. A crew falls back to the default
+    (the brand mark); a person falls back to their initial (avatar() checks has_mark first)."""
+    if style == 'crew' and name != 'pmdf' and not has_mark(name, 'crew'):
+        name = 'pmdf'
     if name == 'pmdf':
         return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="90 95 820 820"><g transform="translate(75.8 684.4) scale(0.5917)">'
                 '<path fill="currentColor" d="M45 0V-688H283Q350 -688 390 -660Q429 -632 446 -582Q464 -532 464 -465Q464 -396 444 -343Q425 -290 386 -260Q346 -230 283 -230H198V0ZM198 -357H251Q284 -357 297 -386Q310 -414 310 -459Q310 -493 304 -516Q299 -538 286 -549Q272 -560 248 -560H198Z"/>'
@@ -551,6 +558,8 @@ def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
                 f'<span aria-label="Invited" style="position: absolute; right: -2px; bottom: -2px; width: {b}px; height: {b}px; box-sizing: border-box; border-radius: 50%; '
                 f'background: {STATUS["waiting"]["line"]}; color: #FFFFFF; border: 2px solid {ring}; display: inline-flex; align-items: center; justify-content: center">'
                 f'{lu(globals()['icon']('mail'), round(b * .55), 2.6)}</span></span>')
+    if icon and not has_mark(icon, 'person'):
+        icon = None   # an icon no longer in the set falls back to the initial (Zach, 15 Dec)
     if icon and not photo:
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; color: {PAPER}; '
                 f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(icon, "person", round(size * .55))}</span>')
