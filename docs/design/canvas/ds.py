@@ -1267,6 +1267,16 @@ def needs_badge(n, ring=None):
     return (f'<span aria-label="{n} waiting on you" style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; {rs}'
             f'background: {PEN}; color: {INK}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; {t("chip")}; font-size: 13px">{n}</span>')
 
+def comment_line(n, about):
+    """OPEN (P0-58, 16 Dec; D28 (5)): new comments on something you follow (you suggested it, commented on it, or
+    organize the trip), as a line at the foot of the trip's card wherever the card shows (Home, Events, the crew's
+    Coming Up). A comment is not something waiting on you, so it never takes needs_badge: Pen icon, the count and
+    what it is about in Quiet. No push unless the person turns on Replies to you."""
+    q = MODES['light']['quiet']
+    return (f'<div style="display: flex; align-items: center; gap: 8px; padding: 7px 14px 8px; border-top: 1px solid {MODES["light"]["ground"]}">'
+            f'<span style="display: inline-flex; color: {PENP}">{lu(icon("message-circle"), 16, 2.2)}</span>'
+            f'<span style="{t("sub", q)}"><span style="font-weight: 700; color: {INK}">{n} new</span> comments on {about}</span></div>')
+
 def count_tile(n):
     """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
     down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
