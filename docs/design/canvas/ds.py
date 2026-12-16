@@ -1256,6 +1256,16 @@ def series_strip(rows):
                           f'<span style="{t("bodyStrong")}; font-variant-numeric: tabular-nums">{w}</span></span>')
     return f'<span style="display: inline-flex; align-items: baseline; gap: 14px">{"".join(place(n, w) for n, w in top)}</span>'
 
+def needs_badge(n, ring=None):
+    """OPEN (Zach, 15 Dec; drawn for his look): how many things in a crew or an event are waiting on you. Needs you no
+    longer lists every item on the Crews and Events tabs; each crew row or event card carries this count and the items
+    are answered inside (Members' Suggested, the vote, the picks). The bottom bar's tab dot is its one-line summary, so
+    it takes the same Pen. On a row it sits before the chevron; on a card, over its top-right corner (ring = the page
+    behind, so it cuts out of the card's edge)."""
+    rs = f'box-shadow: 0 0 0 2px {ring}; ' if ring else ''
+    return (f'<span aria-label="{n} waiting on you" style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; {rs}'
+            f'background: {PEN}; color: {INK}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; {t("chip")}; font-size: 13px">{n}</span>')
+
 def count_tile(n):
     """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
     down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
