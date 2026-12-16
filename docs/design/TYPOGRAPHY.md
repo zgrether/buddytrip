@@ -1,7 +1,8 @@
 # Typography: the ruleset for look D
 
-**Ruled by Zach, 1 Dec 2026.** He adopted two weights in the system sans and one reading size,
-and screen titles show as typed. Team names keep the 16 Nov rule for now. How a team name looks
+**Ruled by Zach, 1 Dec 2026.** He adopted two weights in the text face and one reading size,
+and screen titles show as typed. **The text face is Archivo at normal width (Zach, 11 Dec)**, replacing
+the system fonts. Team names keep the 16 Nov rule for now. How a team name looks
 next to a person's name is carried to the competition design (section 7).
 
 **The specimen:** board `Pmdf-Type` on the brand kit canvas. It shows every role in the real
@@ -27,16 +28,24 @@ when a surface picks its own size. Section 6 shows how far it has already gone o
 | Face | Set as | Its job | Never |
 |---|---|---|---|
 | **Archivo, condensed** | width 62, weight 800 | The logo lettering, section labels, scores, times, day names | Anything a person named (people, teams, crews, trips, games, sheets), body text, buttons |
-| **System sans** | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | Everything people read or tap: screen titles, names, body, buttons, chips, inputs, meta | Scores in tiles, section labels |
+| **Archivo, normal width** (the text face) | width 100, weights 400 and 700 | Everything people read or tap: screen titles, names, body, buttons, chips, inputs, meta | Scores in tiles, section labels |
 | **Caveat Brush** | weight 400 | Only the handwritten answer in the logo lockup ("a game", "the trip") | Any UI text, user content, emphasis |
+
+**Ruled 11 Dec (Zach): the text face is Archivo at normal width.** Until then text was in the system
+fonts (SF Pro, Roboto, Segoe UI by device), but nobody chose that: it was the app's existing setting
+(`globals.css` `--font-sans`, the old "system fonts only" rule), carried over here on 1 Dec, and the
+16 Nov ruling below was about width, not about which face. Zach picked Archivo from a study of three
+(the system fonts, Archivo at normal width, Inter; board `Pmdf-TextFace` on the brand kit). One
+family everywhere: the condensed cut for scores and labels, the normal width for everything else, and
+nothing new to download. The roles, sizes and weights in section 2 did not change.
 
 This follows Zach's ruling of 16 Nov (`BRAND.md`, "Type and the look"): condensed caps are for
 scores, headlines and labels only; names and body text stay regular width. On 1 Dec Zach added
 that a screen title shows as typed, never in caps, because almost every screen title is a name:
 a crew, a trip, a competition, or a score sheet someone named.
 
-**Archivo is always weight 800.** The condensed face reads as itself only when heavy. Anything that
-needs to be lighter belongs in the system sans.
+**Condensed Archivo is always weight 800.** The condensed face reads as itself only when heavy. Anything that
+needs to be lighter belongs in the text face (normal width, 400 or 700).
 
 **Checked against the font file** (`@fontsource-variable/archivo`): the axes are `wght` 100–900 and
 `wdth` 62–125. Its digits are tabular by default (advance widths 575–577), and it has `tnum`, so
@@ -52,7 +61,7 @@ All of these are width 62, weight 800.
 
 | Role | Size | Line height | Tracking | Case | Default color | Use for |
 |---|---|---|---|---|---|---|
-| `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start. Nothing else |
+| `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start, and filled in with the crew's name on the crew link's joining screen. Nothing else |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
 | `label` | 12 | 1.2 | .08em | caps | quiet | Section labels ("PLAYERS", "WAYS TO SCORE", "TOTAL"), badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi") |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
@@ -63,7 +72,7 @@ Two notes on these:
 - `display` is the logo's lettering set live. The handwritten answer next to it is Caveat Brush
   at 38px, and the two always appear together.
 
-### 2b. System roles
+### 2b. Text roles (Archivo, normal width)
 
 | Role | Size | Weight | Line height | Default color | Use for |
 |---|---|---|---|---|---|
@@ -77,8 +86,9 @@ Two notes on these:
 | `chip` | 13 | 700 | 1.2 | by chip | Choice chips (Yes / Maybe / No), small buttons inside a card (Vote, Decline), folder tab labels, the band's step label ("Who's playing") |
 | `meta` | 12 | 400 | 1.3 | quiet | Dates beside a title, captions under avatars, row numbers on a score sheet, bottom-bar labels |
 | `input` | 16 | 400 | 1.3 | text | Every text field, including its placeholder |
+| `subtitle` | 15 | **500** | 1.2 | Ink mixed 72% with the band's color | The page name under a crew's name in a crew page's header ("Members", "Settings"), tight under the `title` (no gap; the title's line height drops to 1.1). Ruled 14 Dec (Zach) |
 
-**Weights in the system sans are 400 and 700 only.** No 500, 600, 650, 800 or 900. Two weights
+**Weights in the text face are 400 and 700 only,** with one exception: `subtitle` is 500, Zach's call on the look (14 Dec), because 400 read too light and 700 too heavy on the band's tint. It is the only 500. No 500, 600, 650, 800 or 900. Two weights
 are enough to say "this is the thing" and "this is about the thing". Every weight added after
 that only makes the difference between them harder to read.
 
@@ -137,8 +147,8 @@ values in `claude/PALETTE.md`.
 ### Numbers
 - **A value and its unit:** the number takes the text color and the unit the quiet one, at the same
   weight (`STYLE_GUIDE.md` section 2c, `ValueUnit`). This rule carries over unchanged.
-- **Numbers in a column line up.** Archivo's digits do this already. Any score or total in the
-  system sans gets `font-variant-numeric: tabular-nums`.
+- **Numbers in a column line up.** Archivo's digits are tabular at every width, so scores and totals
+  line up without extra work.
 - Never truncate or wrap a number. If a number doesn't fit its slot, the layout is wrong.
 
 ### Long text
@@ -230,10 +240,10 @@ canvas generators read their recipes from one shared file instead of typing size
 **Ruled 1 Dec 2026 (Zach):**
 1. **Team names keep the 16 Nov rule** for now: regular width, as typed (`rowTitle`). The cup
    drawing's team names in Archivo caps come into line with the rest of the canvas.
-2. **Two weights in the system sans, 400 and 700.** Adopted after the before-and-after on the
+2. **Two weights in the text face, 400 and 700.** Adopted after the before-and-after on the
    specimen.
 3. **One reading size (15) and one secondary size (13).** Adopted with 2.
-4. **Screen titles show as typed, never in caps.** `title` moved from Archivo to the system sans
+4. **Screen titles show as typed, never in caps.** `title` moved from condensed Archivo to the text face
    (22 / 700). That covers game names ("Scrabble") as well as names people chose. A blank sheet's
    title is whatever its owner types, so a separate caps style for game names would split one
    slot into two looks.
