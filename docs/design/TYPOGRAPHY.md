@@ -76,7 +76,8 @@ Two notes on these:
 
 | Role | Size | Weight | Line height | Default color | Use for |
 |---|---|---|---|---|---|
-| `title` | 22 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit |
+| `title` | 19 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit. 19 since 17 Dec (Zach: 22 was too big on almost every header) |
+| `headline` | 22 | 700 | 1.2 | text | A screen's own headline in the page, never in a band: the result on a finished game ("You won game 4") |
 | `sheetTitle` | 18 | 700 | 1.25 | text | The title of a bottom sheet or dialog ("Which crew?", "Players") |
 | `rowTitle` | 16 | 700 | 1.3 | text | The first line of a list row or card ("Golf · Kiva Dunes", a crew, a game), a person's name in a row |
 | `button` | 16 | 700 | 1.2 | by button | Every pill and full-width button, filled or outlined ("Start · 3 playing", "+ Add a player", "Done") |
@@ -150,6 +151,16 @@ values in `claude/PALETTE.md`.
 - **Numbers in a column line up.** Archivo's digits are tabular at every width, so scores and totals
   line up without extra work.
 - Never truncate or wrap a number. If a number doesn't fit its slot, the layout is wrong.
+
+### The bands, ruled 17 Dec (Zach; the header audit, style guide "Every header in use" and "Headers · before and after")
+- **One inside-page bar.** Ink, back, the `title`, padding 6 / 8 / 8, a 48px row; on a game screen the crew's 5px strip
+  on top (the game bar). The score sheet, the finished game and add or edit an itinerary item all use it.
+- **A setup step's band** (Who's playing, Round options, How to score, Pick a game, How is it scored?): the step name in
+  `chip`, then the big title in condensed Archivo at 30 beside a 56px tile when there is a game. One size for every step.
+- **The trip's band:** the trip name is the `title` with the row to itself, up to two lines; the role, place and dates
+  go on the line under it ("ADMIN · Gulf Shores, AL · Apr 15–19").
+- **Desktop:** the tabs (Home, Crews, Events, You) have no band, the rail carries the wordmark; every game screen uses
+  the one game bar.
 
 ### Long text
 - **Names stay on one line and end in an ellipsis.** Never shrink the text to fit, and never
