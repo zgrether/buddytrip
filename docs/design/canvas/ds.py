@@ -1255,6 +1255,14 @@ def side_result(winner):
     right ("Mom won")."""
     return f'<span style="{t("sub", MODES["light"]["quiet"])}; white-space: nowrap; flex-shrink: 0">{winner} won</span>'
 
+def fun_badge():
+    """RULED (Zach, 17 Dec, P0-118): a side game in a cup's one game list carries this where a cup game shows its points.
+    Dimmer and lighter than the points' label on purpose: meta in Quiet, sentence case, on a Raised pill. Next to a
+    finished side game's winner: fun_badge() then side_result(). The words are the app's for a side game everywhere
+    on screen ("Just for fun", the Counts for choice too)."""
+    return (f'<span style="padding: 2px 8px; border-radius: 999px; background: {MODES["light"]["raised"]}; '
+            f'{t("meta", MODES["light"]["quiet"])}; white-space: nowrap; flex-shrink: 0">Just for fun</span>')
+
 def series_strip(rows):
     """RULED (Zach, 10 Dec): a series card's standing, a strip of names and wins, leader first. The top three, or two
     when three won't fit; the name in Quiet, the wins in bodyStrong."""
