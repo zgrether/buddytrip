@@ -46,7 +46,8 @@ HAND = "font-family: 'Caveat Brush', cursive; font-weight: 400"
 FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Caveat+Brush&display=swap" rel="stylesheet">'
 # section (Zach, 17 Dec): a section label above a group, and the team letters over a cup's result columns, at 17;
 # label stays 12 for badges, captions in tiles and a game's points.
-A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'section': (17, 1.2, '.08em', True), 'label': (12, 1.2, '.08em', True),
+# step (17 Dec): the setup-step band's title, condensed 30 caps ("How is it scored?"), as the header audit ruled it.
+A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'step': (30, 1.0, '0', True), 'section': (17, 1.2, '.08em', True), 'label': (12, 1.2, '.08em', True),
            'time': (15, 1.2, '0', False), 'score': (20, 1.0, '0', False), 'scoreLg': (48, 1.0, '0', False)}
 # title is the band's title (Zach, 17 Dec: 22 was too big on almost every header; 19). headline keeps 22 for a
 # screen's own headline in the page ("You won game 4"), which is not a band title.
@@ -277,7 +278,14 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     # the chosen tab takes the page's own ground (mode); the others are Quiet, as on any light band, since the tint is light
     ft = folder_tabs(tabs, chosen, mode).replace(MODES[mode]['band_quiet'], MODES['light']['quiet']) if tabs else ''
     # on desktop the tabs keep a phone's tab width (about 200px each) rather than stretching across the page
-    tb = (f'<div style="margin: 0 {-40 if desktop else -12}px{"; max-width: " + str(200 * len(tabs)) + "px" if desktop else ""}">{ft}</div>') if tabs else ''
+    # The page edge's shadow runs the band's full width either way (Zach, 17 Dec): on desktop the cap moves from the
+    # wrapper onto the tabs themselves, so the tabs stay narrow and the shadow doesn't stop where they do.
+    if tabs and desktop:
+        edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
+        ft = ft.replace(f'; box-shadow: {edge}">', f'; max-width: {200 * len(tabs)}px">', 1)
+        tb = f'<div style="margin: 0 -40px; box-shadow: {edge}">{ft}</div>'
+    else:
+        tb = (f'<div style="margin: 0 -12px">{ft}</div>') if tabs else ''
     if desktop:
         # Zach, 11 Dec (d-Crew): room to breathe, and the faces in one row with the dot, the name and the gear, at the right
         dfaces = faces.replace('align-self: flex-start; min-height: 44px; margin: -8px 0;', 'flex-shrink: 0; min-height: 44px;', 1)
@@ -370,9 +378,9 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     else:
         card = f'box-shadow: {CARD_LIFT}; ' + (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
-    sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
+    ln2 = t('chip', PENP) if action else t('sub', quiet)   # a next step is chip in Pen (17 Dec: was sub at 650)
     pill = live() + ' ' if stage == 'live' else ''
-    line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span>' if (sub or pill) else '')
+    line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {ln2}">{pill}{sub}</span>' if (sub or pill) else '')
     row = (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
@@ -887,7 +895,7 @@ def game_setup_card(stage='setting', rows=()):
     required row on the page is filled ('blocked'); ready, a check and a quiet Back to setting up.
     stage: 'setting' | 'blocked' | 'ready'."""
     q = MODES['light']['quiet']
-    sub = (f'<span style="display: inline-flex; align-items: center; gap: 4px; {t("sub", PENP)}; font-weight: 650">{lu(I["check"], 14, 3)}Ready for play</span>'
+    sub = (f'<span style="display: inline-flex; align-items: center; gap: 4px; {t("chip", PENP)}">{lu(I["check"], 14, 3)}Ready for play</span>'
            if stage == 'ready' else f'<span style="{t("sub", q)}">Setting up</span>')
     if stage == 'ready':
         foot = f'<div style="display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid {_SG}"><span style="{t("chip", q)}">Back to setting up</span></div>'
@@ -1089,7 +1097,7 @@ def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
     m = MODES['dark']
     def side(team, p, g, right):
         parts = [f'<span style="width: 10px; height: 10px; border-radius: 2px; background: {team[1]}"></span>',
-                 f'<span style="{ARCH}; font-size: 30px; line-height: 1; color: {m["band_text"]}">{p}</span>',
+                 f'<span style="{t("score", m["band_text"])}">{p}</span>',
                  (f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 10px; background: {team[1]}; {t("label", team[2])}">&#9650;{g}</span>' if g else ''),
                  (f'<span style="display: inline-flex; color: {m["band_text"]}" aria-label="Projected to win">{lu(TROPHY_I, 16)}</span>' if p >= target else '')]
         return f'<span style="display: flex; align-items: center; gap: 7px{"; flex-direction: row-reverse" if right else ""}">{"".join(parts)}</span>'
@@ -1101,7 +1109,7 @@ def projection_pill(color, value):
     """RULED (today's ProjectionPill, alwaysTriangle): a live head-to-head row's projected points per team, in the
     finished games' team columns."""
     return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, {color} 16%, transparent); '
-            f'color: {color}; font-size: 12px; font-weight: 700; line-height: 1.2"><span style="font-size: 8px">&#9650;</span>{value}</span>')
+            f'{t("chip", color)}"><span style="font-size: 8px">&#9650;</span>{value}</span>')
 
 def clinch_watch(label, segments, lead, leader_color, caption, field):
     """RULED (today's Clinch watch, PointsHeroTiers): a points cup's clinch bar. label is today's ("Clinch watch · 4
@@ -1158,9 +1166,9 @@ def standing_row(rank, name, badge, team, pts, top, locked=False):
             f'<span style="width: 26px; flex-shrink: 0; display: flex; justify-content: center">{rank_slot(rank, locked)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px"><span style="display: flex; align-items: center; gap: 8px">{team_avatar(badge, team, size=22)}<span style="{t("rowTitle")}">{name}</span></span>'
             f'<span style="height: 6px; border-radius: 3px; background: {MODES["light"]["raised"]}; display: flex"><span style="width: {pts / top * 100}%; border-radius: 3px; background: {team[1]}"></span></span></span>'
-            f'<span style="{ARCH}; font-size: {26 if rank == 1 else 20}px; line-height: 1">{pts}</span></div>')
+            f'<span style="{t("score")}">{pts}</span></div>')
 
-def flip_tile(value, fill=None, fg=None, height=54, size=46):
+def flip_tile(value, fill=None, fg=None, height=54, size=48):
     """RULED (Zach, 9 Dec): the scoreboard tile. A score on a 6px-radius tile in Archivo 62/800 with tabular figures,
     and a 1px seam across the middle, like a flip board. It comes from the palette board's "In use" panel (Pmdf-Palette,
     the team scores there) and the Board logo route, and was missing from this file until now. Every scoreboard-style
@@ -1176,7 +1184,7 @@ def flip_tile(value, fill=None, fg=None, height=54, size=46):
             f'<div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: {seam}"></div></div>')
 
 RESULT_COLW, RESULT_GAP = 42, 4   # Zach, 10 Dec: as tight as a points cup's tiles (was 56 and 12)
-def team_score(value, team, height=60, size=50):
+def team_score(value, team, height=60, size=48):
     """RULED (Zach, 10 Dec): a team's score where a scoreboard shows it, the cup band's team tile, one part wherever it
     appears (the cup band, a cup game in Home's Live now) so a change here reaches all of them. A flip_tile on the
     team's fill, in the team's own text color. team: a TEAMS entry."""
@@ -1202,7 +1210,7 @@ def result_cells(teams, values):
         look = (f'background: color-mix(in srgb, {tm[1]} 32%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
         col = tm[1] if v else MODES["light"]["quiet"]
         out += (f'<span style="width: {RESULT_COLW}px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; '
-                f'{ARCH}; font-size: 17px; line-height: 1; color: {col}; {look}">{v}</span>')
+                f'{t("score", col)}; {look}">{v}</span>')
     return f'<span style="display: flex; gap: {RESULT_GAP}px; flex-shrink: 0">{out}</span>'
 
 def result_tiles(teams, values):
@@ -1216,8 +1224,8 @@ def result_tiles(teams, values):
         ring = f'box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if win else ''
         out += (f'<span style="width: 42px; height: 42px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; '
                 f'background: color-mix(in srgb, {tm[1]} {32 if win else 12}%, transparent); {ring}">'
-                f'<span style="{ARCH}; font-size: 17px; line-height: 1; color: {INK}">{v}</span>'
-                f'<span style="display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 650; line-height: 1; color: {MODES["light"]["quiet"]}">'
+                f'<span style="{t("score")}">{v}</span>'
+                f'<span style="display: flex; align-items: center; gap: 3px; {t("label", MODES["light"]["quiet"])}">'
                 f'<span style="width: 7px; height: 7px; border-radius: 50%; background: {tm[1]}"></span>{n}</span></span>')
     return f'<span style="display: flex; gap: 4px; flex-shrink: 0">{out}</span>'
 
@@ -1295,4 +1303,4 @@ def comment_line(n):
 def count_tile(n):
     """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
     down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
-    return f'<span style="display: block; width: 40px">{flip_tile(n, fill=MODES["dark"]["raised"], fg=INK, height=34, size=24)}</span>'
+    return f'<span style="display: block; width: 40px">{flip_tile(n, fill=MODES["dark"]["raised"], fg=INK, height=34, size=20)}</span>'

@@ -63,6 +63,7 @@ All of these are width 62, weight 800.
 |---|---|---|---|---|---|---|
 | `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start, and filled in with the crew's name on the crew link's joining screen. Nothing else |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
+| `step` | 30 | 1.0 | 0 | caps | Ink or band text | The setup-step band's title ("How is it scored?", a game's kind while it is set up). Ruled with the header audit, 17 Dec |
 | `section` | 17 | 1.2 | .08em | caps | quiet | Section labels above a group ("PLAYERS", "WAYS TO SCORE", "FINAL"), flush left; the team letters over a cup's result columns. 17 since 17 Dec (Zach: 12 was too small on the board) |
 | `label` | 12 | 1.2 | .08em | caps | quiet | Badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi"), a game's points ("2 PTS"), "TOTAL" on a score sheet |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
@@ -162,6 +163,19 @@ values in `claude/PALETTE.md`.
   go on the line under it ("ADMIN · Gulf Shores, AL · Apr 15–19").
 - **Desktop:** the tabs (Home, Crews, Events, You) have no band, the rail carries the wordmark; every game screen uses
   the one game bar.
+
+### The sweep, ruled 17 Dec (P0-114)
+
+Every look D screen was moved onto the roles, by the mapping on the style guide's "Type in use · before and after"
+board, with three calls Zach made that day:
+
+- An item's name in the itinerary is `rowTitle` (16), as in any row; the rows grow a little.
+- The desktop rail's labels, crews included, are `body` (15 / 400), chosen by color like the bottom bar.
+- A score below 40 is `score` (20); 40 and up is `scoreLg` (48). There is no size between.
+
+Left as they are, on purpose: avatar initials (the avatar part sizes them), glyphs typed as characters (they become
+icons), the logo, team names (section 7), and the 9.5px golf diagrams. The Competition setup and Score sheets pages
+of the canvas were not in the sweep.
 
 ### Long text
 - **Names stay on one line and end in an ellipsis.** Never shrink the text to fit, and never
