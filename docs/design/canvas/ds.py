@@ -44,7 +44,9 @@ SYS = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 100%"
 ARCH = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 62%; font-weight: 800"
 HAND = "font-family: 'Caveat Brush', cursive; font-weight: 400"
 FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Caveat+Brush&display=swap" rel="stylesheet">'
-A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'label': (12, 1.2, '.08em', True),
+# section (Zach, 17 Dec): a section label above a group, and the team letters over a cup's result columns, at 17;
+# label stays 12 for badges, captions in tiles and a game's points.
+A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'section': (17, 1.2, '.08em', True), 'label': (12, 1.2, '.08em', True),
            'time': (15, 1.2, '0', False), 'score': (20, 1.0, '0', False), 'scoreLg': (48, 1.0, '0', False)}
 # title is the band's title (Zach, 17 Dec: 22 was too big on almost every header; 19). headline keeps 22 for a
 # screen's own headline in the page ("You won game 4"), which is not a band title.
@@ -322,8 +324,9 @@ def sheet(title, body, done='Done'):
             + (f'<span style="display: flex; margin-top: 6px">{btn(done, "settle", "full").replace("display: inline-flex", "display: flex; flex: 1")}</span>' if done else '') + '</div>')
 
 def section_label(label, mode='light'):
-    """RULED (TYPOGRAPHY label role): a section label above a group. Typed in sentence case; the role sets caps."""
-    return f'<span style="{t("label", MODES[mode]["quiet"])}">{label}</span>'
+    """RULED (TYPOGRAPHY section role, 17 since Zach, 17 Dec): a section label above a group. Typed in sentence case;
+    the role sets caps."""
+    return f'<span style="{t("section", MODES[mode]["quiet"])}">{label}</span>'
 
 # RULED (Zach, 10 Dec, the teal review): the pale Pen fill is a highlight, never a background. It has two jobs, and
 # both pick one thing out of several: CHOSEN (the option you picked, CHOSEN_FILL) and YOU AMONG OTHERS (your game on
@@ -1182,10 +1185,12 @@ def team_score(value, team, height=60, size=50):
 def result_head(teams, label='Final'):
     """RULED (today's GridColumnHeader): over a head-to-head cup's finished games only, the section label on the left
     and each team's short name over its column, underlined in its color. teams: (short_name, team) pairs."""
-    cols = ''.join(f'<span style="position: relative; width: {RESULT_COLW}px; padding-bottom: 5px; text-align: center; {t("label", INK)}; letter-spacing: .06em">{n}'
+    cols = ''.join(f'<span style="position: relative; width: {RESULT_COLW}px; padding-bottom: 5px; text-align: center; {t("section", INK)}; letter-spacing: .06em">{n}'
                    f'<span style="position: absolute; left: 50%; bottom: 0; width: 20px; height: 2px; border-radius: 1px; transform: translateX(-50%); background: {tm[1]}"></span></span>' for n, tm in teams)
-    return (f'<div style="display: flex; align-items: flex-end; gap: {RESULT_GAP}px; padding: 0 10px 2px; margin-top: 6px">'
-            f'<span style="flex: 1; {t("label", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
+    # The label sits flush left like every other section label (Zach, 17 Dec: it was indented to the rows' glyph);
+    # the columns keep the rows' right padding so they stay over the result cells.
+    return (f'<div style="display: flex; align-items: flex-end; gap: {RESULT_GAP}px; padding: 0 10px 2px 0; margin-top: 6px">'
+            f'<span style="flex: 1; {t("section", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
 
 def result_cells(teams, values):
     """RULED (today's CompletedGridCells; Zach, 10 Dec): every team's points in its column. The number in the team's

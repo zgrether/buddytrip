@@ -63,7 +63,8 @@ All of these are width 62, weight 800.
 |---|---|---|---|---|---|---|
 | `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start, and filled in with the crew's name on the crew link's joining screen. Nothing else |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
-| `label` | 12 | 1.2 | .08em | caps | quiet | Section labels ("PLAYERS", "WAYS TO SCORE", "TOTAL"), badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi") |
+| `section` | 17 | 1.2 | .08em | caps | quiet | Section labels above a group ("PLAYERS", "WAYS TO SCORE", "FINAL"), flush left; the team letters over a cup's result columns. 17 since 17 Dec (Zach: 12 was too small on the board) |
+| `label` | 12 | 1.2 | .08em | caps | quiet | Badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi"), a game's points ("2 PTS"), "TOTAL" on a score sheet |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
 | `score` | 20 | 1.0 | 0 | as typed | text, or by tile | A score in a row tile, a match margin ("2 UP"), the trip-ring number |
 | `scoreLg` | 48 | 1.0 | 0 | as typed | text, or by tile | The one big score on a board or hero |
@@ -99,7 +100,7 @@ that only makes the difference between them harder to read.
 
 ### Case
 - **Write strings in sentence case.** Uppercase comes only from `text-transform: uppercase` on the
-  Archivo roles that call for caps (`display`, `day`, `label`).
+  Archivo roles that call for caps (`display`, `day`, `section`, `label`).
 - **Never type a word in capitals in source.** A string typed as "PLAYING WITH" reads letter by
   letter on some screen readers and becomes a second spelling of the word for
   `vocabulary.guard.test.ts` to miss. Type "Playing with" and let the role set it in caps. (The
@@ -121,7 +122,7 @@ values in `claude/PALETTE.md`.
 | Text | On | Ratio | Use |
 |---|---|---|---|
 | Ink `#10121F` | page `#E8EAEF` / card `#FFFFFF` / float `#F4F3EE` | 15.5 / 18.6 / 16.8 | text |
-| Quiet `#4B4D5C` | page / card / float | 6.9 / 8.4 / 7.5 | `sub`, `meta`, `label` |
+| Quiet `#4B4D5C` | page / card / float | 6.9 / 8.4 / 7.5 | `sub`, `meta`, `section`, `label` |
 | Pen on light `#0F766E` | card / page / chosen fill `#D5F5F0` | 5.5 / 4.6 / 4.7 | Links and chosen text on a light surface |
 | Paper `#F4F3EE` | Ink band | 16.8 | Band text |
 | Band quiet `#A5AAC0` | Ink band | 8.1 | Band `sub`, `meta`, step label |
@@ -225,7 +226,7 @@ pages move by half a pixel or one weight step. The mapping:
 
 | Today on the canvas | Becomes |
 |---|---|
-| Section labels in the system sans, 11.5 / 700, typed in caps ("PLAYING WITH", "WHAT ARE YOU PLAYING?", "TRIP NAME") | `label` |
+| Section labels in the system sans, 11.5 / 700, typed in caps ("PLAYING WITH", "WHAT ARE YOU PLAYING?", "TRIP NAME") | `section` |
 | Archivo caps at 11 and 11.5 ("Door", "Wi-fi", "Won", "Admin") | `label` |
 | Band titles in Archivo caps at 24, 26 and 30 | `title` (22 / 700, as typed) |
 | Team names on the cup header in Archivo caps at 16 ("Turkeys ›") | `rowTitle` (as typed) |
