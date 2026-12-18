@@ -711,62 +711,62 @@ def people_picker(people, label='Players', hint='Tap someone to sit them out.', 
             f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px">{faces}</div>'
             + (f'<span style="{t("sub", q)}">{hint}</span>' if hint else '') + add + '</section>')
 
-# The Add someone sheet (Zach, 18 Dec; D37). It works like today's Crew tab add: a name, an optional email, and an
-# email check that answers only "has an account" or "we'll invite them", never whose account it is. Nobody is found by
-# name except people you've already played with (newest first, five at most, without anyone already on the page); the
-# second line says where, which tells two of the same name apart. Where it opens decides the rest:
-#   crew_game   - asks Join the crew or Just playing today; today is a name on this game only (no email, no access),
-#                 and its results never carry over, even if they join later (Zach, 18 Dec: only competition
-#                 placeholders carry history)
+# The Add someone sheet (Zach, 18 Dec; D37). Name first: a name and one tap is the whole job. It reuses today's Crew tab
+# add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
+# whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
+# (validationBorder). No one is found by name. Where it opens decides the rest:
+#   crew_game   - two buttons after the name: Add to the crew, or Just today (a name on this game only; no email, no
+#                 access, and its results never carry over, even if they join later: only competition placeholders do)
 #   no_crew     - a name only: everyone in a game with no crew is a name on it (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
 #                 also offer the crew's link to ask to join
-#   helpers     - an email only: helping needs an account
+#   helpers     - an email, required: helping needs an account
+# You've played with (people from your other crews and games) is Later.
 ADD_SOMEONE = {
-    'crew_game':   dict(played=True, email=True, link=False, hint=''),
-    'no_crew':     dict(played=False, email=False, link=False, hint='A name on this game. To share a game, start it in a crew.'),
-    'competition': dict(played=True, email=True, link=False, hint='They join the crew too.'),
-    'trip':        dict(played=True, email=True, link=True, hint='They join the trip and the crew.'),
-    'new_crew':    dict(played=True, email=True, link=False, hint=''),
-    'members':     dict(played=True, email=True, link=True, hint=''),
-    'helpers':     dict(played=True, email=True, link=False, hint='Helping needs an account. An email invites them.'),
+    'crew_game':   dict(email=True, link=False, hint=''),
+    'no_crew':     dict(email=False, link=False, hint='A name on this game. To share a game, start it in a crew.'),
+    'competition': dict(email=True, link=False, hint='They join the crew too.'),
+    'trip':        dict(email=True, link=True, hint='They join the trip and the crew.'),
+    'new_crew':    dict(email=True, link=False, hint=''),
+    'members':     dict(email=True, link=True, hint=''),
+    'helpers':     dict(email=True, link=False, hint='Helping needs an account.'),
 }
-EMAIL_CHECK = {'account': 'Has an account', 'invite': 'No account yet. We’ll invite them.'}
+# today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
+EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
+               'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
-def add_someone_sheet(where='members', played=(('Julie', 'Yahtzee · 12 games with you', True), ('Sam', 'Poker night · Oct 24', False), ('Sam', 'Scrabble with you · Oct 2', False)),
-                      crew='Mom, Dad &amp; me', today=False, member=False, name='', email='', check=None, done=''):
-    """The one sheet behind every + Someone else (ADD_SOMEONE says what each place offers). today: in a crew game,
-    Just playing today is chosen (the email field goes). member: a member's Join waits for an admin. name / email:
-    typed values; check: 'account' or 'invite' under the email. done: where Done goes."""
+def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
+    """The one sheet behind every + Someone else (ADD_SOMEONE says what each place offers). name: the typed name.
+    email: None leaves '+ Add an email' folded; '' or a value opens the field (helpers always). check: an
+    EMAIL_CHECK state under it. member: in a crew game, a member's add to the crew waits for an admin. done: where Done goes."""
     w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
-    def field(val, ph):
-        return input_field(val).replace(f'color: {FAINT}', f'color: {INK}') if val else input_field(ph)
+    tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
+    def field(val, ph, border=None):
+        f = input_field(val).replace(f'color: {FAINT}', f'color: {INK}') if val else input_field(ph)
+        return f.replace(f'border: 1.5px solid {MODES["light"]["line"]}', f'border: 1.5px solid {border}') if border else f
     body = ''
-    if where == 'crew_game':
-        body += (choice_row(f'Join {crew}', 'Waits for an admin to approve' if member else 'In the crew from now on', not today)
-                 + choice_row('Just playing today', 'A name on this game. It won’t carry over if they join later.', today))
-    if w['played'] and played:
-        rows = ''
-        for k, (nm, sub, added) in enumerate(played):
-            act = (f'<span style="display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: {CHOSEN_FILL}; '
-                   f'box-shadow: inset 0 0 0 1.5px {PENP}; {t("chip", PENP)}">{lu(I["check"], 14, 3)}Added</span>' if added else
-                   f'<span style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; '
-                   f'box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Add</span>')
-            rows += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; box-sizing: border-box{"; border-top: 1px solid " + MODES["dark"]["ground"] if k else ""}">'
-                     f'<span style="width: 36px; height: 36px; border-radius: 50%; background: {INK}; color: #F4F3EE; display: flex; align-items: center; justify-content: center; {t("chip", "#F4F3EE")}">{nm[0]}</span>'
-                     f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{nm}</span><span style="{t("sub", q)}">{sub}</span></span>{act}</div>')
-        body += section_label('You’ve played with', 'dark') + f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden; margin-top: -2px">{rows}</div>'
-    body += section_label('Someone new', 'dark')
     if where != 'helpers': body += field(name, 'Name')
-    if w['email'] and not today:
-        body += field(email, 'Email (optional)' if where != 'helpers' else 'Email')
-        if check:
-            ok = check == 'account'
-            body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", "#0F766E" if ok else q)}">'
-                     + (lu(I['check'], 14, 3) if ok else '') + EMAIL_CHECK[check] + '</span>')
-    hint = '' if today else w['hint']
-    if hint: body += f'<span style="{t("sub", q)}">{hint}</span>'
-    body += f'<span style="display: flex">{btn("Add", "outline", "full").replace("display: inline-flex", "display: flex; flex: 1")}</span>'
+    if w['email']:
+        if email is None and where != 'helpers':
+            body += f'<span style="align-self: flex-start; {t("button")}; padding: 4px 2px; color: {INK}">+ Add an email</span>'
+        else:
+            border = tone[EMAIL_CHECK[check][1]][1] if check else None
+            body += field(email or '', 'Email' if where == 'helpers' else 'Email (optional)', border)
+            if check:
+                words, tn = EMAIL_CHECK[check]
+                body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
+                         + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+    wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    if where == 'crew_game':
+        if email is None:
+            body += f'<span style="display: flex; gap: 8px; margin-top: 4px">{wide("Add to the crew")}{wide("Just today")}</span>'
+            body += f'<span style="{t("sub", q)}">Just today: a name on this game. It won’t carry over if they join later.</span>'
+        else:
+            body += f'<span style="display: flex; margin-top: 4px">{wide("Add to the crew")}</span>'
+        if member: body += f'<span style="{t("sub", q)}">An admin approves new crew members.</span>'
+    else:
+        if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
+        body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     if w['link']:
         body += (section_label('Or share a link to ask to join', 'dark')
                  + f'<span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Copy link</span>'
