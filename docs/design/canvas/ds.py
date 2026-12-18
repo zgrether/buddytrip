@@ -609,36 +609,39 @@ def stepper(count, mode='dark'):
     key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
     return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
 
-# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices by name only; the chosen one opens in place to say what
-# it means, and the two with a number show it under that. Replaces Keep going / Play a set number / First to a number
-# of wins (9 Dec). Used by New series, the Make it a series sheet and the series' settings.
+# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices; the chosen one opens in place to say what it means,
+# and the two with a number show it under that. Replaces Keep going / Play a set number / First to a number of wins
+# (9 Dec). The third is named by its number of wins, not "Best of": a sports "best of 7" counts games, so a helper line
+# says which to pick (Zach, 18 Dec). Used by New series, the Make it a series sheet and the series' settings.
 SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.', None),
                   ('count', 'Game count', 'You play {n} games together, and we track who wins each one.', 'Games'),
-                  ('best', 'Best of', 'First to {n} wins takes the series.', 'Wins'))
+                  ('first', 'First to {n} wins', 'Whoever gets there first takes the series.', 'Wins'))
 def series_length(pick='open', n=None, taps=None):
     """The rows only (put section_label('Series length') above them where the page has labels). n: the count shown
-    for Game count (default 10) or Best of (default 5). taps: {key: extra attributes for that row}, for clickable boards."""
-    line = MODES['dark']['line']; rows = ''
+    for Game count (default 10) or First to (default 5). taps: {key: extra attributes for that row}, for clickable boards."""
+    line = MODES['dark']['line']; q = MODES['dark']['quiet']; rows = ''
     for key, title, sub, unit in SERIES_LENGTHS:
         attr = (' ' + taps[key]) if taps and key in taps else ''
+        k = n if (n is not None and key == pick) else (10 if key == 'count' else 5)
+        title = title.format(n=k)
         if key != pick:
             rows += (f'<div{attr} style="display: flex; align-items: center; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; '
                      f'background: #FFFFFF; border: 1.5px solid {line}; cursor: pointer"><span style="{t("rowTitle")}">{title}</span></div>')
             continue
-        k = n if n is not None else (10 if key == 'count' else 5)
         num = (f'<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">'
                f'<span style="{t("bodyStrong")}">{unit}</span>{stepper(k, "dark")}</div>') if unit else ''
+        helper = f'<span style="{t("meta", q)}">Thinking best of 7? Choose first to 4.</span>' if key == 'first' else ''
         rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 4px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
                  f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}; cursor: pointer">'
                  f'<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; {t("rowTitle")}">{title}</span>'
                  f'<span style="color: {PENP}; display: inline-flex">{lu(I["check"], 18, 3)}</span></span>'
-                 f'<span style="{t("sub", MODES["dark"]["quiet"])}">{sub.format(n=k)}</span>{num}</div>')
+                 f'<span style="{t("sub", q)}">{sub.format(n=k)}</span>{num}{helper}</div>')
     return f'<div style="display: flex; flex-direction: column; gap: 8px">{rows}</div>'
 
 def series_length_value(pick='open', n=None):
-    """The one-line answer for a settings row: Open ended · Game count: 10 · Best of: first to 5."""
+    """The one-line answer for a settings row: Open ended · Game count: 10 · First to 5 wins."""
     k = n if n is not None else (10 if pick == 'count' else 5)
-    return {'open': 'Open ended', 'count': f'Game count: {k}', 'best': f'Best of: first to {k}'}[pick]
+    return {'open': 'Open ended', 'count': f'Game count: {k}', 'first': f'First to {k} wins'}[pick]
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
