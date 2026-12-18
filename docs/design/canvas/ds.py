@@ -680,7 +680,8 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 #   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
 #        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
 #        a placeholder, nothing to wait on).
-#   RING says whether they're picked on this page: a thick, bright Pen ring is picked (playing; on other pickers,
+#   RING says whether they're picked on this page, and only on the picker: a thick, bright Pen ring with a soft
+#        Pen halo is picked (playing; on other pickers,
 #        in the competition or helping); no ring is sitting out. Nothing else changes: the face keeps its fill, so
 #        who they are reads the same either way (Zach, 18 Dec). App or crew status is the fill.
 #   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
@@ -708,7 +709,7 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
         badge += (f'<span style="position: absolute; right: -1px; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
                   f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
     word = PICK_STATES.get(base) if not off else None
-    face = (f'<span style="position: relative; width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; border: 4px {style} {ring}; padding: 2px; display: flex">'
+    face = (f'<span style="position: relative; width: 66px; height: 66px; box-sizing: border-box; border-radius: 50%; border: 5px {style} {ring}; padding: 2px; display: flex{"" if off else "; box-shadow: 0 0 0 5px rgba(45,212,191,.28)"}">'
             f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}">{letter}</span>{badge}</span>')
     return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
             f'{face}<span style="{t("chip")}">{name}</span>'
