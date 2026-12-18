@@ -689,11 +689,13 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 # There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
 # email is in at once), so the only wait is pending, an email with no account (Zach, 18 Dec). 'invited' reads as
 # pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to take the ring off any of them.
+# 'listed' is a face where nothing is being picked (a new crew's people: there's no pool to pick them from, Zach
+# 18 Dec): no ring, and no sit-out.
 PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
 def person_face(name, state='in', letter=None, fill=None, attrs=''):
     """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink."""
     q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
-    off = state == 'out' or state.endswith('-out'); base = state.replace('-out', '')
+    off = state in ('out', 'listed') or state.endswith('-out'); base = state.replace('-out', '')
     if base == 'invited': base = 'pending'
     if base == 'name':
         look = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: {q}'
