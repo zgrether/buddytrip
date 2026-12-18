@@ -725,7 +725,7 @@ def people_picker(people, label='Players', hint='Tap someone to sit them out.', 
     add = (f'<a href="{more}" style="{t("button")}; min-height: 50px; border-radius: 14px; border: 1.5px dashed #A5AAC0; display: flex; align-items: center; '
            f'justify-content: center; gap: 8px; text-decoration: none; color: {INK}">+ Someone else</a>') if more else ''
     return (f'<section style="display: flex; flex-direction: column; gap: 10px">{section_label(label, "dark") if label else ""}{box}'
-            f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px">{faces}</div>'
+            f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px">{faces}</div>'
             + (f'<span style="{t("sub", q)}">{hint}</span>' if hint else '') + add + '</section>')
 
 # The Add someone sheet (Zach, 18 Dec; D37). Name first: a name and one tap is the whole job. It reuses today's Crew tab
