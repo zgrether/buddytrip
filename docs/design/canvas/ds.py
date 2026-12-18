@@ -680,8 +680,8 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 #   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
 #        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
 #        a placeholder, nothing to wait on).
-#   RING says whether they're in: a solid Pen-on-Paper ring is in (playing, in the competition, helping); no ring
-#        and the face faded is out.
+#   RING says whether they're picked on this page: a solid Pen-on-Paper ring is picked (playing; on other pickers,
+#        in the competition or helping); no ring and the face faded is sitting out. App or crew status is the fill.
 #   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
 #        says it.
 # There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
