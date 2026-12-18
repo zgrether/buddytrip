@@ -615,8 +615,8 @@ def stepper(count, mode='dark', down='', up=''):
 # Best of and First to are one setting (first to k wins is best of 2k − 1), so the third choice is "Best of / First to"
 # with both numbers side by side, each following the other: first to 2 is best of 3; first to 3 makes best of 5; best of
 # goes up and down by 2 (Zach, 18 Dec). Best of only holds for two sides: with three or more, first to 2 can take more
-# than 3 games, so the choice is plain First to (Zach, 18 Dec). Where the players aren't picked yet (New series), both
-# show with a line saying so. Used by New series, the Make it a series sheet and the series' settings.
+# than 3 games, so the choice is plain First to (Zach, 18 Dec). So the length is asked after Who's playing, when the
+# sides are known. Used by Series length (after Who's playing), the Make it a series sheet and the series' settings.
 SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.'),
                   ('count', 'Game count', 'A set number of games, and we track who wins each one.'),
                   ('first', 'Best of / First to', 'Whoever wins enough games first takes the series.'))
@@ -624,8 +624,8 @@ def series_length(pick='open', n=None, taps=None, live=None, sides=None):
     """The rows only (put section_label('Series length') above them where the page has labels). n: Game count's games
     (default 10) or First to's wins (default 2, so best of 3). taps: {key: extra attributes for that row}. live: for a
     clickable board, template values in place of the numbers and handlers for the keys:
-    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}. sides: 2, 3 or more, or None when
-    the players aren't picked yet."""
+    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}. sides: how many play (2 by default);
+    three or more makes the third choice plain First to."""
     line = MODES['dark']['line']; q = MODES['dark']['quiet']; rows = ''
     L = live or {}
     def num(label, value, down, up):
@@ -651,8 +651,6 @@ def series_length(pick='open', n=None, taps=None, live=None, sides=None):
                 nums = (f'<div style="display: flex; gap: 12px; margin-top: 6px">'
                         f'{num("Best of", L.get("bestOf", 2 * k - 1), L.get("bDown", ""), L.get("bUp", ""))}'
                         f'{num("First to", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>')
-                if sides is None:
-                    nums += f'<span style="{t("meta", q)}; margin-top: 6px">Best of is for two players or teams. With more, it’s first to {L.get("firstTo", k)}.</span>'
         else:
             nums = ''
         rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
