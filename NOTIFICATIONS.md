@@ -442,7 +442,7 @@ sections above describe today's app and stay true until a spec changes them.
 | Running things | Someone to approve (a suggested person, a request to join) | the crew's admins | when it arrives | no |
 | Running things | Results needed on a game you run | the game's organizers | as wired today | no |
 | Running things | A player asked you to finish a game | the game's organizers | once ("Gina asked you to finish Rummy 500 · it finishes on its own Dec 10"); asking again sends nothing new (P0-107) | no |
-| Replies to you | A reply to your comment | the person replied to | when it's posted | no |
+| Replies to you | A new comment on something you follow | the people following it | when it's posted | no · **open:** what "follow" covers (your own posts and comments, at least) |
 
 Settings show these six switches (`p-Notifications`). `chat` retires with chat.
 
