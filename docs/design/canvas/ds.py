@@ -680,23 +680,25 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 #   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
 #        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
 #        a placeholder, nothing to wait on).
-#   RING says whether they're in: a solid Pen-on-Paper ring is in (playing, in the competition, helping); a dashed
-#        ring is asked, waiting on their answer (Invited, Asked, with the word); no ring and the face faded is out.
+#   RING says whether they're in: a solid Pen-on-Paper ring is in (playing, in the competition, helping); no ring
+#        and the face faded is out.
 #   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
 #        says it.
-# state: 'in', 'out', 'pending', 'name', 'invited', 'asked', 'helping', 'captain'; add '-out' to fade any of them
-# ('name-out', 'pending-out').
-PICK_STATES = {'invited': 'Invited', 'asked': 'Asked'}
+# There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
+# email is in at once), so the only wait is pending, an email with no account (Zach, 18 Dec). 'invited' reads as
+# pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to fade any of them.
+PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
 def person_face(name, state='in', letter=None, fill=None, attrs=''):
     """One face (FACES above): fill for who, ring for in, badge for a role. fill: a team color, else Ink."""
     q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
     off = state == 'out' or state.endswith('-out'); base = state.replace('-out', '')
+    if base == 'invited': base = 'pending'
     if base == 'name':
         look = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: {q}'
     else:
         look = f'background: {fill or INK}; color: #F4F3EE'
     ring = 'transparent' if off else PENP
-    style = 'dashed' if base in ('invited', 'asked') and not off else 'solid'
+    style = 'solid'
     badge = ''
     if base == 'captain':
         badge += (f'<span style="position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
