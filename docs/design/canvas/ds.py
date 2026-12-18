@@ -675,23 +675,29 @@ def series_length_value(pick='open', n=None, sides=2):
 #   3. a person's state shows on their face: invited, asked, helping, captain
 #   4. whatever the page adds (standings, teams, helpers) goes below the picker, never inside it
 #   5. a big crew (20 or more) gets a search box above the faces
-PICK_STATES = {'in': None, 'out': None, 'invited': 'Invited', 'asked': 'Asked', 'helping': None, 'captain': None, 'today': 'Today'}
+PICK_STATES = {'in': None, 'out': None, 'invited': 'Invited', 'asked': 'Asked', 'helping': None, 'captain': None, 'name': None, 'pending': None}
+MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>'
 def person_face(name, state='in', letter=None, fill=None, attrs=''):
     """One face in the picker. state: in (check), out (dimmed), invited / asked (dashed ring and a word under the name),
-    helping (check), captain (the gold star), today (check and Today: playing this game only, not in the
-    crew). fill: a team color for the circle, else Ink."""
+    helping (check), captain (the gold star), and two from today's Crew tab avatars (18 Dec, Zach): name (a
+    placeholder: a muted face, white with a grey letter, and the check: playing, nothing to wait on) and pending (an
+    email with no account: the amber mail badge, as InvitedAvatar). fill: a team color for the circle, else Ink."""
     q = MODES['dark']['quiet']; letter = letter or name[0]
     dashed = state in ('invited', 'asked'); off = state == 'out'
     circle = ('width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; '
               + ('border: 2px dashed #A5AAC0; background: #FFFFFF; color: ' + q if dashed else
-                 ('background: #DDE1E8; color: ' + q if off else f'background: {fill or INK}; color: #F4F3EE')))
+                 ('background: #DDE1E8; color: ' + q if off else
+                  (f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: ' + q if state == 'name' else f'background: {fill or INK}; color: #F4F3EE'))))
     badge = ''
-    if state in ('in', 'helping', 'today'):
+    if state in ('in', 'helping', 'name', 'pending'):
         badge = (f'<span style="position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: #0F766E; color: #FFFFFF; '
                  f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center">{lu(I["check"], 12, 3)}</span>')
     elif state == 'captain':
         badge = (f'<span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
                  f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center; font-size: 11px">★</span>')
+    if state == 'pending':
+        badge += (f'<span style="position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
+                  f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
     word = PICK_STATES.get(state)
     return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer{"; opacity: .6" if off else ""}">'
             f'<span style="{t("rowTitle")}; {circle}">{letter}{badge}</span>'
@@ -715,10 +721,10 @@ def people_picker(people, label='Players', hint='Tap someone to sit them out.', 
 # add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
-#   crew_game   - only adds: they play as a name on this game and show under Not in the crew on Who's playing, with
-#                 an Invite (an email) or Add to crew (a name only) button. Nothing is sent automatically, as on
-#                 today's Crew tab (Pending until Send invites). Not invited: no access, and the results never carry
-#                 over, even if they join later (only competition placeholders do)
+#   crew_game   - the email decides, as on today's Crew tab. With one they join the crew: in at once if it has an
+#                 account, else Pending (amber mail badge) until Send invites (invite_nudge). A name alone plays on this
+#                 game only: a muted face, nothing to wait on, no access, and the game never carries over (only
+#                 competition placeholders do). Everyone playing is a face under Players
 #   no_crew     - a name only: everyone in a game with no crew is a name on it (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
 #                 also offer the crew's link to ask to join
@@ -760,8 +766,9 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
                          + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if where == 'crew_game':
-        # The sheet only adds (Zach, 18 Dec). Anyone outside the crew lands in Who's playing under Not in the crew,
-        # where each has an Invite or Add to crew button (outside_players): nothing is sent from here.
+        # The email decides (Zach, 18 Dec), as on today's Crew tab: with one they are crew people (in at once if the
+        # email has an account, else Pending until Send invites); a name alone is a name on this game, a muted face.
+        body += f'<span style="{t("sub", q)}">With an email they join the crew. A name alone plays on this game only.</span>'
         body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     else:
         if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
@@ -776,28 +783,14 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
         out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
     return out
 
-OUTSIDE_STATE = {'account': 'Has an account', 'invite': 'No account yet', 'name': 'Name only'}
-def outside_players(people, crew, member=False):
-    """Who's playing in a crew game: the players who aren't in the crew (Zach, 18 Dec), under the crew's faces.
-    people: [(name, kind, done)], kind: account / invite (an email) or name (no email); done: already invited or added.
-    Invite sends the crew's invite; Add to crew makes them a crew placeholder; a member's waits for an admin (Asked).
-    Until then they are a name on this game. A done row stays until you leave; next time they are among the crew's
-    faces."""
-    q = MODES['dark']['quiet']; line = MODES['dark']['line']
-    rows = ''
-    for k, (nm, kind, done) in enumerate(people):
-        label = ('Asked' if member else ('Invited' if kind != 'name' else 'Added')) if done else ('Invite' if kind != 'name' else 'Add to crew')
-        act = (f'<span style="display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: {CHOSEN_FILL}; '
-               f'box-shadow: inset 0 0 0 1.5px {PENP}; {t("chip", PENP)}">{lu(I["check"], 14, 3)}{label}</span>' if done else
-               f'<span style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; '
-               f'box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">{label}</span>')
-        sub = ('Waiting for an admin' if member else ('Invite sent' if kind != 'name' else 'Added to the crew')) if done else OUTSIDE_STATE[kind]
-        rows += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; box-sizing: border-box{"; border-top: 1px solid " + MODES["dark"]["ground"] if k else ""}">'
-                 f'<span style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px dashed #A5AAC0; background: #FFFFFF; color: {q}; display: flex; align-items: center; justify-content: center; {t("chip", q)}">{nm[0]}</span>'
-                 f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{nm}</span><span style="{t("sub", q)}">{sub}</span></span>{act}</div>')
-    return (f'<section style="display: flex; flex-direction: column; gap: 8px">{section_label("Not in " + crew, "dark")}'
-            f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden">{rows}</div>'
-            f'<span style="{t("sub", q)}">Until you invite them, they play as a name. This game won’t carry over if they join later.</span></section>')
+def invite_nudge(n):
+    """Today's Crew tab nudge (18 Dec, Zach): people with an email and no account are Pending until you send the
+    invites, so a batch can be checked first. Under the faces on Who's playing, and on Members."""
+    who = '1 person is' if n == 1 else f'{n} people are'
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 12px; box-sizing: border-box; border-radius: 12px; '
+            f'background: {STATUS["waiting"]["wash"]}; box-shadow: inset 0 0 0 1px {STATUS["waiting"]["line"]}">'
+            f'<span style="flex: 1; {t("bodyStrong", STATUS["waiting"]["text"])}">{who} ready to invite</span>'
+            f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">Send invites</span></div>')
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
