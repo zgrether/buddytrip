@@ -667,6 +667,72 @@ def series_length_value(pick='open', n=None, sides=2):
     k = n if n is not None else 2
     return f'First to {k} wins' if sides and sides > 2 else f'Best of {2 * k - 1}, first to {k}'
 
+# RULED (Zach, 18 Dec, P0-125): ONE WAY TO PICK PEOPLE. Games, series, golf, competitions, teams, new crews, trips and
+# who helps decide all pick people with this part, so they can't drift apart:
+#   1. the crew's people first, as faces you tap to put in or leave out; nothing sits above them
+#   2. one "+ Someone else" under them, opening the same Add someone sheet everywhere (add_someone_sheet)
+#   3. a person's state shows on their face: invited, asked, helping, captain
+#   4. whatever the page adds (standings, teams, helpers) goes below the picker, never inside it
+#   5. a big crew (20 or more) gets a search box above the faces
+PICK_STATES = {'in': None, 'out': None, 'invited': 'Invited', 'asked': 'Asked', 'helping': None, 'captain': None}
+def person_face(name, state='in', letter=None, fill=None, attrs=''):
+    """One face in the picker. state: in (check), out (dimmed), invited / asked (dashed ring and a word under the name),
+    helping (check), captain (the gold star). fill: a team color for the circle, else Ink."""
+    q = MODES['dark']['quiet']; letter = letter or name[0]
+    dashed = state in ('invited', 'asked'); off = state == 'out'
+    circle = ('width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; '
+              + ('border: 2px dashed #A5AAC0; background: #FFFFFF; color: ' + q if dashed else
+                 ('background: #DDE1E8; color: ' + q if off else f'background: {fill or INK}; color: #F4F3EE')))
+    badge = ''
+    if state in ('in', 'helping'):
+        badge = (f'<span style="position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: #0F766E; color: #FFFFFF; '
+                 f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center">{lu(I["check"], 12, 3)}</span>')
+    elif state == 'captain':
+        badge = (f'<span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
+                 f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center; font-size: 11px">★</span>')
+    word = PICK_STATES.get(state)
+    return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer{"; opacity: .6" if off else ""}">'
+            f'<span style="{t("rowTitle")}; {circle}">{letter}{badge}</span>'
+            f'<span style="{t("chip")}">{name}</span>'
+            + (f'<span style="{t("meta", q)}; margin-top: -3px">{word}</span>' if word else '') + '</button>')
+
+def people_picker(people, label='Players', hint='Tap someone to sit them out.', more='p-AddPerson.dc.html', search=False):
+    """The picker. people: [(name, state)] or [(name, state, fill)]. more: where + Someone else goes (the Add someone
+    sheet), or None where no one can be added. search: a big crew's search box above the faces."""
+    q = MODES['dark']['quiet']
+    faces = ''.join(person_face(*p) if len(p) < 3 else person_face(p[0], p[1], fill=p[2]) for p in people)
+    box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
+           f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
+    add = (f'<a href="{more}" style="{t("button")}; min-height: 50px; border-radius: 14px; border: 1.5px dashed #A5AAC0; display: flex; align-items: center; '
+           f'justify-content: center; gap: 8px; text-decoration: none; color: {INK}">+ Someone else</a>') if more else ''
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{section_label(label, "dark") if label else ""}{box}'
+            f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px">{faces}</div>'
+            + (f'<span style="{t("sub", q)}">{hint}</span>' if hint else '') + add + '</section>')
+
+def add_someone_sheet(link=True, played=(('Julie', 'Yahtzee · 12 games with you', True), ('Sam', 'Scrabble with you · Oct 24', False), ('Alex', 'Scrabble with you · Oct 24', False))):
+    """The one sheet behind every + Someone else: find a name, people you've played with, a new name (an email is
+    optional and sends the invite), and for a crew or a trip (link=True) a link to ask to join."""
+    q = MODES['dark']['quiet']; line = MODES['dark']['line']
+    box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
+           f'box-shadow: inset 0 0 0 1.5px {line}; {t("input", "#A5AAC0")}">Type a name</span>')
+    rows = ''
+    for name, sub, added in played:
+        act = (f'<span style="display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: {CHOSEN_FILL}; '
+               f'box-shadow: inset 0 0 0 1.5px {PENP}; {t("chip", PENP)}">{lu(I["check"], 14, 3)}Added</span>' if added else
+               f'<span style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; '
+               f'box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Add</span>')
+        rows += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; box-sizing: border-box; border-top: 1px solid {MODES["dark"]["ground"]}">'
+                 f'<span style="width: 36px; height: 36px; border-radius: 50%; background: {INK}; color: #F4F3EE; display: flex; align-items: center; justify-content: center; {t("chip", "#F4F3EE")}">{name[0]}</span>'
+                 f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{name}</span><span style="{t("sub", q)}">{sub}</span></span>{act}</div>')
+    body = (box + section_label("You’ve played with", 'dark')
+            + f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden; margin-top: -2px">{rows.replace("border-top: 1px solid " + MODES["dark"]["ground"], "", 1)}</div>'
+            + f'<span style="{t("sub", q)}">Someone new? Type their name. A name is enough to keep score; an email invites them.</span>')
+    if link:
+        body += (section_label('Or share a link to ask to join', 'dark')
+                 + f'<span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Copy link</span>'
+                 + f'<span style="flex: 1; {t("sub", q)}">You approve each one.</span></span>')
+    return sheet('Add someone', body, 'Done')
+
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
     kinds: (label, value each, count). A row per kind: the label and its value ("× 500"), the stepper, and the row's
