@@ -680,16 +680,17 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 #   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
 #        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
 #        a placeholder, nothing to wait on).
-#   RING says whether they're picked on this page: a solid Pen-on-Paper ring is picked (playing; on other pickers,
-#        in the competition or helping); no ring and the face faded is sitting out. App or crew status is the fill.
+#   RING says whether they're picked on this page: a thick, bright Pen ring is picked (playing; on other pickers,
+#        in the competition or helping); no ring is sitting out. Nothing else changes: the face keeps its fill, so
+#        who they are reads the same either way (Zach, 18 Dec). App or crew status is the fill.
 #   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
 #        says it.
 # There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
 # email is in at once), so the only wait is pending, an email with no account (Zach, 18 Dec). 'invited' reads as
-# pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to fade any of them.
+# pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to take the ring off any of them.
 PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
 def person_face(name, state='in', letter=None, fill=None, attrs=''):
-    """One face (FACES above): fill for who, ring for in, badge for a role. fill: a team color, else Ink."""
+    """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink."""
     q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
     off = state == 'out' or state.endswith('-out'); base = state.replace('-out', '')
     if base == 'invited': base = 'pending'
@@ -697,7 +698,7 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
         look = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: {q}'
     else:
         look = f'background: {fill or INK}; color: #F4F3EE'
-    ring = 'transparent' if off else PENP
+    ring = 'transparent' if off else PEN
     style = 'solid'
     badge = ''
     if base == 'captain':
@@ -707,10 +708,10 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
         badge += (f'<span style="position: absolute; right: -1px; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
                   f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
     word = PICK_STATES.get(base) if not off else None
-    face = (f'<span style="position: relative; width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; border: 2.5px {style} {ring}; padding: 2.5px; display: flex">'
-            f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}{"; opacity: .45" if off else ""}">{letter}</span>{badge}</span>')
+    face = (f'<span style="position: relative; width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; border: 4px {style} {ring}; padding: 2px; display: flex">'
+            f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}">{letter}</span>{badge}</span>')
     return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
-            f'{face}<span style="{t("chip", q if off else INK)}">{name}</span>'
+            f'{face}<span style="{t("chip")}">{name}</span>'
             + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
 
 def people_picker(people, label='Players', hint='Tap someone to sit them out.', more='p-AddPerson.dc.html', search=False):
