@@ -614,21 +614,26 @@ def stepper(count, mode='dark', down='', up=''):
 # in place to show its numbers. Replaces Keep going / Play a set number / First to a number of wins (9 Dec).
 # Best of and First to are one setting (first to k wins is best of 2k − 1), so the third choice is "Best of / First to"
 # with both numbers side by side, each following the other: first to 2 is best of 3; first to 3 makes best of 5; best of
-# goes up and down by 2 (Zach, 18 Dec). Used by New series, the Make it a series sheet and the series' settings.
+# goes up and down by 2 (Zach, 18 Dec). Best of only holds for two sides: with three or more, first to 2 can take more
+# than 3 games, so the choice is plain First to (Zach, 18 Dec). Where the players aren't picked yet (New series), both
+# show with a line saying so. Used by New series, the Make it a series sheet and the series' settings.
 SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.'),
                   ('count', 'Game count', 'A set number of games, and we track who wins each one.'),
                   ('first', 'Best of / First to', 'Whoever wins enough games first takes the series.'))
-def series_length(pick='open', n=None, taps=None, live=None):
+def series_length(pick='open', n=None, taps=None, live=None, sides=None):
     """The rows only (put section_label('Series length') above them where the page has labels). n: Game count's games
     (default 10) or First to's wins (default 2, so best of 3). taps: {key: extra attributes for that row}. live: for a
     clickable board, template values in place of the numbers and handlers for the keys:
-    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}."""
+    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}. sides: 2, 3 or more, or None when
+    the players aren't picked yet."""
     line = MODES['dark']['line']; q = MODES['dark']['quiet']; rows = ''
     L = live or {}
     def num(label, value, down, up):
         return (f'<span style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px">'
                 f'<span style="{t("bodyStrong")}">{label}</span>{stepper(value, "dark", down, up)}</span>')
+    many = sides is not None and sides > 2
     for key, title, sub in SERIES_LENGTHS:
+        if key == 'first' and many: title, sub = 'First to', 'Whoever wins that many games first takes the series.'
         attr = (' ' + taps[key]) if taps and key in taps else ''
         if key != pick:
             rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
@@ -640,9 +645,14 @@ def series_length(pick='open', n=None, taps=None, live=None):
             nums = f'<div style="display: flex; margin-top: 6px">{num("Games", g, L.get("gDown", ""), L.get("gUp", ""))}</div>'
         elif key == 'first':
             k = n if n is not None else 2
-            nums = (f'<div style="display: flex; gap: 12px; margin-top: 6px">'
-                    f'{num("Best of", L.get("bestOf", 2 * k - 1), L.get("bDown", ""), L.get("bUp", ""))}'
-                    f'{num("First to", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>')
+            if many:
+                nums = f'<div style="display: flex; margin-top: 6px">{num("Wins", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>'
+            else:
+                nums = (f'<div style="display: flex; gap: 12px; margin-top: 6px">'
+                        f'{num("Best of", L.get("bestOf", 2 * k - 1), L.get("bDown", ""), L.get("bUp", ""))}'
+                        f'{num("First to", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>')
+                if sides is None:
+                    nums += f'<span style="{t("meta", q)}; margin-top: 6px">Best of is for two players or teams. With more, it’s first to {L.get("firstTo", k)}.</span>'
         else:
             nums = ''
         rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
@@ -652,12 +662,12 @@ def series_length(pick='open', n=None, taps=None, live=None):
                  f'<span style="{t("sub", q)}">{sub}</span>{nums}</div>')
     return f'<div style="display: flex; flex-direction: column; gap: 8px">{rows}</div>'
 
-def series_length_value(pick='open', n=None):
-    """The one-line answer for a settings row: Open ended · 10 games · Best of 3, first to 2."""
+def series_length_value(pick='open', n=None, sides=2):
+    """The one-line answer for a settings row: Open ended · 10 games · Best of 3, first to 2 · First to 2 wins (3+ sides)."""
     if pick == 'open': return 'Open ended'
     if pick == 'count': return f'{n if n is not None else 10} games'
     k = n if n is not None else 2
-    return f'Best of {2 * k - 1}, first to {k}'
+    return f'First to {k} wins' if sides and sides > 2 else f'Best of {2 * k - 1}, first to {k}'
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
