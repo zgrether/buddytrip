@@ -35,7 +35,7 @@ money (the app tracks who owes whom; it never handles payments), or pro/league s
 | **Crew** | A group of people who play together. Everything lives in a crew. A person can be in many crews. |
 | **Game** | One game of anything, scored on a sheet. "Mom won game 5." |
 | **Series** | Best of 3/5/7 between the same people. "You lead 3–2." |
-| **Competition** | Several games adding up to one winner, for teams or individuals. Built from stages: **Standings** (games add points), **Head to head** (two teams win, lose or halve each game, first to a number), **Bracket** (lose and you're out), **Game series** (one game played again and again: open ended, a game count, or first to a number of wins; D34). Give it any name: "The Turkey Cup". Seasons with playoffs come later, as their own release. |
+| **Competition** | Several games adding up to one winner, for teams or individuals. Built from stages: **Standings** (games add points), **Head to head** (two teams win, lose or halve each game, first to a number), **Bracket** (lose and you're out), **Game series** (one game played again and again: open ended, a game count, or best of / first to, with both numbers shown; D34). Give it any name: "The Turkey Cup". Seasons with playoffs come later, as their own release. |
 | **Trip** | Going somewhere together: where, when, where to stay, the plan, the money. A trip can hold a Cup. |
 | **Events** | One tab listing every competition and trip you're in, past and coming. |
 | **Member · Admin · Organizer** | A crew has members and admins (several admins allowed). Whoever starts a trip, a competition or a game organizes it and can add co-organizers. |

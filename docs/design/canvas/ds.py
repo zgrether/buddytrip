@@ -602,46 +602,62 @@ def person(name, photo=None, size=28):
     return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
 
 # ---------------------------------------------------------------- Count by kind (drawn 3 Dec, RULED 6 Dec) ----------
-def stepper(count, mode='dark'):
+def stepper(count, mode='dark', down='', up=''):
     """RULED (Zach, 6 Dec; drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
-    the count sits between them in the score role. A count never goes below 0."""
+    the count sits between them in the score role. A count never goes below 0. down / up: extra attributes for the keys
+    (a clickable board's handlers)."""
     m = MODES[mode]
-    key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
-    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
+    key = lambda s, a: f'<span{(" " + a) if a else ""} style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; cursor: pointer; {t("score")}">{s}</span>'
+    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212), down)}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+", up)}</span>'
 
-# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices; the chosen one opens in place to say what it means,
-# and the two with a number show it under that. Replaces Keep going / Play a set number / First to a number of wins
-# (9 Dec). The third is named by its number of wins, not "Best of": a sports "best of 7" counts games, so a helper line
-# says which to pick (Zach, 18 Dec). Used by New series, the Make it a series sheet and the series' settings.
-SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.', None),
-                  ('count', 'Game count', 'You play {n} games together, and we track who wins each one.', 'Games'),
-                  ('first', 'First to {n} wins', 'Whoever gets there first takes the series.', 'Wins'))
-def series_length(pick='open', n=None, taps=None):
-    """The rows only (put section_label('Series length') above them where the page has labels). n: the count shown
-    for Game count (default 10) or First to (default 5). taps: {key: extra attributes for that row}, for clickable boards."""
+# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices, each a button with its own line; the chosen one opens
+# in place to show its numbers. Replaces Keep going / Play a set number / First to a number of wins (9 Dec).
+# Best of and First to are one setting (first to k wins is best of 2k − 1), so the third choice is "Best of / First to"
+# with both numbers side by side, each following the other: first to 2 is best of 3; first to 3 makes best of 5; best of
+# goes up and down by 2 (Zach, 18 Dec). Used by New series, the Make it a series sheet and the series' settings.
+SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.'),
+                  ('count', 'Game count', 'A set number of games, and we track who wins each one.'),
+                  ('first', 'Best of / First to', 'Whoever wins enough games first takes the series.'))
+def series_length(pick='open', n=None, taps=None, live=None):
+    """The rows only (put section_label('Series length') above them where the page has labels). n: Game count's games
+    (default 10) or First to's wins (default 2, so best of 3). taps: {key: extra attributes for that row}. live: for a
+    clickable board, template values in place of the numbers and handlers for the keys:
+    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}."""
     line = MODES['dark']['line']; q = MODES['dark']['quiet']; rows = ''
-    for key, title, sub, unit in SERIES_LENGTHS:
+    L = live or {}
+    def num(label, value, down, up):
+        return (f'<span style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px">'
+                f'<span style="{t("bodyStrong")}">{label}</span>{stepper(value, "dark", down, up)}</span>')
+    for key, title, sub in SERIES_LENGTHS:
         attr = (' ' + taps[key]) if taps and key in taps else ''
-        k = n if (n is not None and key == pick) else (10 if key == 'count' else 5)
-        title = title.format(n=k)
         if key != pick:
-            rows += (f'<div{attr} style="display: flex; align-items: center; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; '
-                     f'background: #FFFFFF; border: 1.5px solid {line}; cursor: pointer"><span style="{t("rowTitle")}">{title}</span></div>')
+            rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
+                     f'background: #FFFFFF; border: 1.5px solid {line}; cursor: pointer"><span style="{t("rowTitle")}">{title}</span>'
+                     f'<span style="{t("sub", q)}">{sub}</span></div>')
             continue
-        num = (f'<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">'
-               f'<span style="{t("bodyStrong")}">{unit}</span>{stepper(k, "dark")}</div>') if unit else ''
-        helper = f'<span style="{t("meta", q)}">Thinking best of 7? Choose first to 4.</span>' if key == 'first' else ''
-        rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 4px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
+        if key == 'count':
+            g = L.get('games', n if n is not None else 10)
+            nums = f'<div style="display: flex; margin-top: 6px">{num("Games", g, L.get("gDown", ""), L.get("gUp", ""))}</div>'
+        elif key == 'first':
+            k = n if n is not None else 2
+            nums = (f'<div style="display: flex; gap: 12px; margin-top: 6px">'
+                    f'{num("Best of", L.get("bestOf", 2 * k - 1), L.get("bDown", ""), L.get("bUp", ""))}'
+                    f'{num("First to", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>')
+        else:
+            nums = ''
+        rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
                  f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}; cursor: pointer">'
                  f'<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; {t("rowTitle")}">{title}</span>'
                  f'<span style="color: {PENP}; display: inline-flex">{lu(I["check"], 18, 3)}</span></span>'
-                 f'<span style="{t("sub", q)}">{sub.format(n=k)}</span>{num}{helper}</div>')
+                 f'<span style="{t("sub", q)}">{sub}</span>{nums}</div>')
     return f'<div style="display: flex; flex-direction: column; gap: 8px">{rows}</div>'
 
 def series_length_value(pick='open', n=None):
-    """The one-line answer for a settings row: Open ended · Game count: 10 · First to 5 wins."""
-    k = n if n is not None else (10 if pick == 'count' else 5)
-    return {'open': 'Open ended', 'count': f'Game count: {k}', 'first': f'First to {k} wins'}[pick]
+    """The one-line answer for a settings row: Open ended · 10 games · Best of 3, first to 2."""
+    if pick == 'open': return 'Open ended'
+    if pick == 'count': return f'{n if n is not None else 10} games'
+    k = n if n is not None else 2
+    return f'Best of {2 * k - 1}, first to {k}'
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
