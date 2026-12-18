@@ -715,9 +715,10 @@ def people_picker(people, label='Players', hint='Tap someone to sit them out.', 
 # add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
-#   crew_game   - a name alone adds a name on this game. An email with no account adds them to the crew (an invite).
-#                 Only an email that has an account asks: Add to the crew, or Just today (a name on this game; no
-#                 access, and its results never carry over, even if they join later: only competition placeholders do)
+#   crew_game   - only adds: they play as a name on this game and show under Not in the crew on Who's playing, with
+#                 an Invite (an email) or Add to crew (a name only) button. Nothing is sent automatically, as on
+#                 today's Crew tab (Pending until Send invites). Not invited: no access, and the results never carry
+#                 over, even if they join later (only competition placeholders do)
 #   no_crew     - a name only: everyone in a game with no crew is a name on it (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
 #                 also offer the crew's link to ask to join
@@ -759,19 +760,9 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
                          + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if where == 'crew_game':
-        # The choice only matters for someone on the app (Zach, 18 Dec): a name alone is a name on this game, and an
-        # email with no account means inviting them, which is joining the crew.
-        if check == 'match':
-            body += f'<span style="display: flex; gap: 8px; margin-top: 4px">{wide("Add to the crew")}{wide("Just today")}</span>'
-            body += f'<span style="{t("sub", q)}">Just today: a name on this game. It won’t carry over if they join later.</span>'
-        elif check == 'invite':
-            body += f'<span style="display: flex; margin-top: 4px">{wide("Add to the crew")}</span>'
-        elif email is None:
-            body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
-            body += f'<span style="{t("sub", q)}">A name on this game. Add an email to invite them to the crew.</span>'
-        else:
-            body += f'<span style="display: flex; margin-top: 4px; opacity: .4">{wide("Add")}</span>'
-        if member and check in ('match', 'invite'): body += f'<span style="{t("sub", q)}">An admin approves new crew members.</span>'
+        # The sheet only adds (Zach, 18 Dec). Anyone outside the crew lands in Who's playing under Not in the crew,
+        # where each has an Invite or Add to crew button (outside_players): nothing is sent from here.
+        body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     else:
         if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
         body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
@@ -784,6 +775,29 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
         k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
         out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
     return out
+
+OUTSIDE_STATE = {'account': 'Has an account', 'invite': 'No account yet', 'name': 'Name only'}
+def outside_players(people, crew, member=False):
+    """Who's playing in a crew game: the players who aren't in the crew (Zach, 18 Dec), under the crew's faces.
+    people: [(name, kind, done)], kind: account / invite (an email) or name (no email); done: already invited or added.
+    Invite sends the crew's invite; Add to crew makes them a crew placeholder; a member's waits for an admin (Asked).
+    Until then they are a name on this game. A done row stays until you leave; next time they are among the crew's
+    faces."""
+    q = MODES['dark']['quiet']; line = MODES['dark']['line']
+    rows = ''
+    for k, (nm, kind, done) in enumerate(people):
+        label = ('Asked' if member else ('Invited' if kind != 'name' else 'Added')) if done else ('Invite' if kind != 'name' else 'Add to crew')
+        act = (f'<span style="display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: {CHOSEN_FILL}; '
+               f'box-shadow: inset 0 0 0 1.5px {PENP}; {t("chip", PENP)}">{lu(I["check"], 14, 3)}{label}</span>' if done else
+               f'<span style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; '
+               f'box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">{label}</span>')
+        sub = ('Waiting for an admin' if member else ('Invite sent' if kind != 'name' else 'Added to the crew')) if done else OUTSIDE_STATE[kind]
+        rows += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; box-sizing: border-box{"; border-top: 1px solid " + MODES["dark"]["ground"] if k else ""}">'
+                 f'<span style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px dashed #A5AAC0; background: #FFFFFF; color: {q}; display: flex; align-items: center; justify-content: center; {t("chip", q)}">{nm[0]}</span>'
+                 f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}">{nm}</span><span style="{t("sub", q)}">{sub}</span></span>{act}</div>')
+    return (f'<section style="display: flex; flex-direction: column; gap: 8px">{section_label("Not in " + crew, "dark")}'
+            f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden">{rows}</div>'
+            f'<span style="{t("sub", q)}">Until you invite them, they play as a name. This game won’t carry over if they join later.</span></section>')
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
