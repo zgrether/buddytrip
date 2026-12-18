@@ -405,25 +405,52 @@ ends up in a phone's notification tray, the OS is that layer, and it is better
 positioned than we are — it knows the timezone, it follows travel, and the user
 has usually already configured it.
 
-## Redesign: what "Your move" pushes (decided 2026-11-16, NOT built)
+## Redesign (PMDF): every push, in one list (revised 2026-12-18, NOT built)
 
-From `docs/design/REDESIGN_PLAN.md` D18. A plan for the crew-centric redesign; nothing below is
-wired, and no existing row above changes until a spec says so. Rule: push only when someone is
-waiting on you or a deadline is close. One push per item, at most one reminder.
+**This is the one place every redesign notification is listed.** Anything that would push
+gets a row here before it is drawn or built. Sources: `docs/design/REDESIGN_PLAN.md` D18
+(16 Nov), D34/D35 (17–18 Dec), and Zach's rulings on the boards. Nothing below is wired; the
+sections above describe today's app and stay true until a spec changes them.
 
-| Your move item | Push | Category | When |
-|---|---|---|---|
-| Invited to a crew, trip or game | yes | `invites` | at once; replaces the invite email when the person has the app, never both |
-| Make your picks | reminder only | `game_results` | once, ~3h before lock, only if no sheet |
-| Vote on dates or ideas | yes | `planning` | when the poll opens; one reminder a day before close if unvoted |
-| Approve a suggested person (admins, Helpers) | yes | `organizer` | when the suggestion arrives |
-| Results needed on a game you run | yes | `organizer` | as wired today (`pickem.setResult`) |
-| Trip mode starting (early or by date) | yes | `planning` | once |
-| Settle up after a trip | yes | `planning` | once, when the trip becomes its recap, only if you owe or are owed |
-| Made a Helper or admin | yes | `invites` | once |
-| "Make a crew?" suggestion | no | | |
-| Start game N of a series | no | | |
-| Removed from a crew; a crew archived | no | | |
+### The rules
 
-`chat` retires with chat (News replaces it). Settings then expose five categories: Games & cups
-(`game_results`), News, Trips (`planning`), Invites, Running things (`organizer`).
+1. **Push only when someone is waiting on you or a deadline is close.** Everything else is a dot.
+2. **One push per thing, at most one reminder.** Never a second reminder.
+3. **Dots lead to where you act.** A dot on Crews or Events, then on the crew or event, then on
+   the tab or row where you act. Only that last place says why. There is no Needs you list or
+   row (Zach, 18 Dec; replaces D18's "Your move").
+4. **Each kind has its own switch, all on by default.** Turning a kind off stops its pushes;
+   **its dots stay**. That is the usual pattern (a phone app's notification switches control
+   pushes, never the badges inside the app), and it is the answer to "I want fewer buzzes but
+   don't want to miss anything".
+5. **Quiet hours are the phone's job** (see above): the OS defers a push, it never drops one.
+
+### Every push
+
+| Kind (switch) | What | Who gets it | When | Reminder |
+|---|---|---|---|---|
+| Games & cups | Your picks are due | a player with no sheet | once, about 3h before the lock | that is the one push |
+| Games & cups | A cup is clinched or won | everyone in the cup | when it happens | no |
+| Games & cups | A game you played is final | its players | when it's finished, unless you finished it | no · **open:** keep for every game, or cup games only? |
+| News | A post on a trip you're on | the trip's people | when it's posted | no |
+| Trips | A vote opens (dates or ideas) | the people who vote | when it opens | once, a day before it closes, if you haven't voted |
+| Trips | Trip mode starts | the trip's people | once, early or by date | no |
+| Trips | Settle up | only people who owe or are owed | once, when the trip becomes its recap | no |
+| Invites | You're invited to a crew, trip or game | the person invited | at once; replaces the email when they have the app, never both | no |
+| Invites | You're in: a request to join was approved | the person who asked | at once ("You're in Mom, Dad & me"); the crew shows on Crews with a dot (Zach, 18 Dec) | no |
+| Invites | You're now an admin or an organizer | that person | once | no |
+| Running things | Someone to approve (a suggested person, a request to join) | the crew's admins | when it arrives | no |
+| Running things | Results needed on a game you run | the game's organizers | as wired today | no |
+| Running things | A player asked you to finish a game | the game's organizers | once ("Gina asked you to finish Rummy 500 · it finishes on its own Dec 10"); asking again sends nothing new (P0-107) | no |
+| Replies to you | A reply to your comment | the person replied to | when it's posted | no |
+
+Settings show these six switches (`p-Notifications`). `chat` retires with chat.
+
+### Dots only, never a push
+
+- A game or a competition going live, or opening to members
+- Start game N of a series
+- "Make a crew?" after a game
+- Someone joined your crew; someone was suggested (admins get the push above, nobody else)
+- A game that finishes on its own (7 days after the last score, P0-106); Tidy up (P0-108)
+- Removed from a crew; a crew archived or ended
