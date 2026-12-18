@@ -675,34 +675,41 @@ def series_length_value(pick='open', n=None, sides=2):
 #   3. a person's state shows on their face: invited, asked, helping, captain
 #   4. whatever the page adds (standings, teams, helpers) goes below the picker, never inside it
 #   5. a big crew (20 or more) gets a search box above the faces
-PICK_STATES = {'in': None, 'out': None, 'invited': 'Invited', 'asked': 'Asked', 'helping': None, 'captain': None, 'name': None, 'pending': None}
 MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>'
+# FACES (Zach, 18 Dec): three things on a face, each carried by one thing and nothing else.
+#   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
+#        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
+#        a placeholder, nothing to wait on).
+#   RING says whether they're in: a solid Pen-on-Paper ring is in (playing, in the competition, helping); a dashed
+#        ring is asked, waiting on their answer (Invited, Asked, with the word); no ring and the face faded is out.
+#   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
+#        says it.
+# state: 'in', 'out', 'pending', 'name', 'invited', 'asked', 'helping', 'captain'; add '-out' to fade any of them
+# ('name-out', 'pending-out').
+PICK_STATES = {'invited': 'Invited', 'asked': 'Asked'}
 def person_face(name, state='in', letter=None, fill=None, attrs=''):
-    """One face in the picker. state: in (check), out (dimmed), invited / asked (dashed ring and a word under the name),
-    helping (check), captain (the gold star), and two from today's Crew tab avatars (18 Dec, Zach): name (a
-    placeholder: a muted face, white with a grey letter, and the check: playing, nothing to wait on) and pending (an
-    email with no account: the amber mail badge, as InvitedAvatar). fill: a team color for the circle, else Ink."""
-    q = MODES['dark']['quiet']; letter = letter or name[0]
-    dashed = state in ('invited', 'asked'); off = state == 'out'
-    circle = ('width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; '
-              + ('border: 2px dashed #A5AAC0; background: #FFFFFF; color: ' + q if dashed else
-                 ('background: #DDE1E8; color: ' + q if off else
-                  (f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: ' + q if state == 'name' else f'background: {fill or INK}; color: #F4F3EE'))))
+    """One face (FACES above): fill for who, ring for in, badge for a role. fill: a team color, else Ink."""
+    q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
+    off = state == 'out' or state.endswith('-out'); base = state.replace('-out', '')
+    if base == 'name':
+        look = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: {q}'
+    else:
+        look = f'background: {fill or INK}; color: #F4F3EE'
+    ring = 'transparent' if off else PENP
+    style = 'dashed' if base in ('invited', 'asked') and not off else 'solid'
     badge = ''
-    if state in ('in', 'helping', 'name', 'pending'):
-        badge = (f'<span style="position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: #0F766E; color: #FFFFFF; '
-                 f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center">{lu(I["check"], 12, 3)}</span>')
-    elif state == 'captain':
-        badge = (f'<span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
-                 f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center; font-size: 11px">★</span>')
-    if state == 'pending':
-        badge += (f'<span style="position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
-                  f'border: 2px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
-    word = PICK_STATES.get(state)
-    return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer{"; opacity: .6" if off else ""}">'
-            f'<span style="{t("rowTitle")}; {circle}">{letter}{badge}</span>'
-            f'<span style="{t("chip")}">{name}</span>'
-            + (f'<span style="{t("meta", q)}; margin-top: -3px">{word}</span>' if word else '') + '</button>')
+    if base == 'captain':
+        badge += (f'<span style="position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
+                  f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center; font-size: 11px">★</span>')
+    if base == 'pending':
+        badge += (f'<span style="position: absolute; right: -1px; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
+                  f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
+    word = PICK_STATES.get(base) if not off else None
+    face = (f'<span style="position: relative; width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; border: 2.5px {style} {ring}; padding: 2.5px; display: flex">'
+            f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}{"; opacity: .45" if off else ""}">{letter}</span>{badge}</span>')
+    return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
+            f'{face}<span style="{t("chip", q if off else INK)}">{name}</span>'
+            + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
 
 def people_picker(people, label='Players', hint='Tap someone to sit them out.', more='p-AddPerson.dc.html', search=False):
     """The picker. people: [(name, state)] or [(name, state, fill)]. more: where + Someone else goes (the Add someone
