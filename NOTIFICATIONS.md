@@ -431,7 +431,7 @@ sections above describe today's app and stay true until a spec changes them.
 |---|---|---|---|---|
 | Games & cups | Your picks are due | a player with no sheet | once, about 3h before the lock | that is the one push |
 | Games & cups | A cup is clinched or won | everyone in the cup | when it happens | no |
-| Games & cups | A game you played is final | its players | when it's finished, unless you finished it | no · **open:** keep for every game, or cup games only? |
+| Games & cups | A competition's game is final | everyone in the competition | when it's finished, unless you finished it | no · only in a competition (Zach, 18 Dec): a competition is spread out over many games and times, so this keeps everyone on the same page; a game on its own sends nothing |
 | News | A post on a trip you're on | the trip's people | when it's posted | no |
 | Trips | A vote opens (dates or ideas) | the people who vote | when it opens | once, a day before it closes, if you haven't voted |
 | Trips | Trip mode starts | the trip's people | once, early or by date | no |
@@ -448,6 +448,7 @@ Settings show five switches (`p-Notifications`), under one Push notifications sw
 ### Dots only, never a push
 
 - A game or a competition going live, or opening to members
+- A game on its own (not in a competition) finishing
 - Start game N of a series
 - "Make a crew?" after a game
 - Someone joined your crew; someone was suggested (admins get the push above, nobody else)

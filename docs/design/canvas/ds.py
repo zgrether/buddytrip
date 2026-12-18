@@ -327,7 +327,7 @@ def bottom_bar(mode='dark', chosen='Home'):
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
-    """RULED (Zach, 1 Dec: Paper in both modes). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
+    """RULED (Zach, 1 Dec; color 18 Dec: FLOAT, the cool page gray). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
     return (f'<div style="border-radius: 18px 18px 0 0; background: {FLOAT}; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px">'
             f'<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {FLOAT_LINE}; margin-bottom: 6px"></span>'
             f'<span style="{t("sheetTitle")}; margin-bottom: 4px">{title}</span>{body}'
