@@ -715,7 +715,8 @@ def people_picker(people, label='Players', hint='Tap someone to sit them out.', 
 # add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
-#   crew_game   - two buttons after the name: Add to the crew, or Just today (a name on this game only; no email, no
+#   crew_game   - a name alone adds a name on this game. An email with no account adds them to the crew (an invite).
+#                 Only an email that has an account asks: Add to the crew, or Just today (a name on this game; no
 #                 access, and its results never carry over, even if they join later: only competition placeholders do)
 #   no_crew     - a name only: everyone in a game with no crew is a name on it (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
@@ -758,12 +759,19 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
                          + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if where == 'crew_game':
-        if email is None:
+        # The choice only matters for someone on the app (Zach, 18 Dec): a name alone is a name on this game, and an
+        # email with no account means inviting them, which is joining the crew.
+        if check == 'match':
             body += f'<span style="display: flex; gap: 8px; margin-top: 4px">{wide("Add to the crew")}{wide("Just today")}</span>'
             body += f'<span style="{t("sub", q)}">Just today: a name on this game. It won’t carry over if they join later.</span>'
-        else:
+        elif check == 'invite':
             body += f'<span style="display: flex; margin-top: 4px">{wide("Add to the crew")}</span>'
-        if member: body += f'<span style="{t("sub", q)}">An admin approves new crew members.</span>'
+        elif email is None:
+            body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
+            body += f'<span style="{t("sub", q)}">A name on this game. Add an email to invite them to the crew.</span>'
+        else:
+            body += f'<span style="display: flex; margin-top: 4px; opacity: .4">{wide("Add")}</span>'
+        if member and check in ('match', 'invite'): body += f'<span style="{t("sub", q)}">An admin approves new crew members.</span>'
     else:
         if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
         body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
