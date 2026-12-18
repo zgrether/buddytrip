@@ -75,12 +75,12 @@ def mode_strip(mode):
     return ''.join(sw(m[k], n, border=m[k].upper() in ('#FFFFFF', '#F4F3EE')) for k, n in vals)
 color = (
   section('Brand', row(item('Ink, Paper, Pen, Pen on Paper', RULED, 'PALETTE.md · The idea',
-        sw(INK, 'Ink', 'Text, scores') + sw(PAPER, 'Paper', 'Text on Ink, sheets', border=True) + sw(PEN, 'Pen', 'Fills, always Ink text') + sw(PENP, 'Pen on Paper', 'Lines and links on light') + sw(CHOSEN_FILL, 'Chosen fill', 'A chosen choice'),
+        sw(INK, 'Ink', 'Text, scores') + sw(PAPER, 'Paper', 'Text on Ink, the logo, marketing', border=True) + sw(PEN, 'Pen', 'Fills, always Ink text') + sw(PENP, 'Pen on Paper', 'Lines and links on light') + sw(CHOSEN_FILL, 'Chosen fill', 'A chosen choice'),
         'Pen is for the person: anything you write, tap or fill in. Never a team, a score tile or a status. Bright Pen is never text on a light surface (1.55:1).'))) +
-  section('Neutrals, two modes, both with a light page', row(
-        item('Light mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('light'), 'White bands with a Line border; the warm page.'),
+  section('Neutrals: one look, Ink bands on a cool page', row(
+        item('The page and its parts', RULED, 'PALETTE.md · Neutrals · ruling 12; one look, P0-116 (15 Dec)', mode_strip('dark'), 'Ink bands; the cool light slate page; white cards. Inside the bands: card #1A1D2E, raised #272B40. Faint #A5AAC0 is for placeholders and disabled text only. Light mode (white bands, a warm page) was retired 15 Dec.'),
         )) +
-  row(item('Dark mode', RULED, 'PALETTE.md · Neutrals · ruling 12', mode_strip('dark'), 'Ink bands; the cool light slate page. Inside the bands: card #1A1D2E, raised #272B40. Faint #A5AAC0 is for placeholders and disabled text only.')) +
+  row(item('Sheets and dialogs', RULED, 'ds.FLOAT · Zach, 18 Dec (was Paper, 1 Dec)', sw(FLOAT, 'Float', 'Sheets, dialogs') + sw(FLOAT_LINE, 'Float line', 'Handle, rules inside') + sw('#FFFFFF', 'Card', 'Rows inside a sheet', border=True), 'The same cool gray as the page, over a scrim. Warm Paper is no longer a surface in the app.')) +
   section('Teams and crews: the eight, and their tints', row(item('A solid color is a team or a crew', RULED, 'PALETTE.md · Teams · Tints',
         ''.join(f'<div style="width: 118px; display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 10px; background: {f}; display: flex; align-items: center; justify-content: center; {t("score", tx)}">8</div><div style="height: 22px; border-radius: 6px; background: {tn}"></div><span style="{t("chip")}">{n}</span><span style="{t("meta", M["dark"]["quiet"])}; font-family: ui-monospace, Menlo, monospace">{f} · {tn}</span></div>' for n, f, tx, tn in TEAMS),
         'Fill with its text color, then its tint (26% over white) for game and itinerary tiles. Cyan is gone; hues 150°–205° belong to Pen.'))) +
@@ -144,8 +144,8 @@ f3 = board('Sg-3-Bands.dc.html', 'Style guide · Bands and navigation', LEGEND +
 GOLF = glyph('stroke-play', 24)
 FOOD = lu(I['food'], 22)
 sheets = (
-  row(item('Bottom sheet', RULED, 'Zach, 1 Dec · D32', '<div style="width: 390px">' + sheet('Which crew?', '<div style="display: flex; flex-direction: column; gap: 6px">' + choice_row('Mom, Dad &amp; me', 'Mom, Dad, Kate', False, dot('#F56A0B', '🏠')) + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + '</div>' + btn('+ New crew', 'add', 'full').replace('display: inline-flex', 'display: flex'), None) + '</div>',
-           'On Paper in both modes (the dark float is retired): a handle, the sheetTitle, rows, then at most one full button. Tapping outside closes it.', 460),
+  row(item('Bottom sheet', RULED, 'Zach, 1 Dec · D32 · color 18 Dec', '<div style="width: 390px">' + sheet('Which crew?', '<div style="display: flex; flex-direction: column; gap: 6px">' + choice_row('Mom, Dad &amp; me', 'Mom, Dad, Kate', False, dot('#F56A0B', '🏠')) + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', '🃏')) + '</div>' + btn('+ New crew', 'add', 'full').replace('display: inline-flex', 'display: flex'), None) + '</div>',
+           'The cool page gray over a scrim (Zach, 18 Dec; was Paper): a handle, the sheetTitle, rows, then at most one full button. Tapping outside closes it.', 460),
       item('List row and fields', DRAWN, 'Itinerary, crews, Who’s playing', '<div style="width: 390px; display: flex; flex-direction: column; gap: 10px">' + section_label('Players') +
            f'<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}">{tile(GOLF, "#C2DEC9")}<span style="display: flex; flex-direction: column"><span style="{t("rowTitle")}">Golf · Kiva Dunes</span><span style="{t("sub", M["dark"]["quiet"])}">Fri Apr 16 · Stroke play · 8:10</span></span></div>'
            + input_field('Type a name') + '</div>',
@@ -168,7 +168,8 @@ stage_list = (f'<div style="width: 390px; box-sizing: border-box; padding: 12px;
   + game_row('Game 4', 'Pick the kind', 'new', 'any-game', None, _pts(2), action=True) + '</div>')
 sheets += row(item('A game list, stage by stage', RULED, 'Zach, 16 Nov · brand kit “Game list · stage by stage” (B) · ds.game_row', stage_list,
   'One row, four stages, and finished games as flat done rows on top (Zach, 6 Dec; the old “final” card retired 10 Dec). New is dashed; setting up is a white card with a grey tile; ready takes the tint; live adds the Live pill and one line, your own standing, with the ▲ projection on the right. The pale Pen card is a highlight, never a background: your game among the cup’s, and nowhere everything is yours (Home). The next step someone can take reads in Pen, bold. The full set of states, by context: the wireframes’ “Game card · every state”.', 520))
-f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 1680)
+sheets += row(item('Series length', RULED, 'Zach, 18 Dec · P0-110 · ds.series_length', '<div style="width: 360px; display: flex; flex-direction: column; gap: 8px">' + section_label('Series length') + series_length('open') + '</div>' + '<div style="width: 360px">' + series_length('best') + '</div>', 'By name only; the chosen one opens to say what it means and shows its number (Game count: games, Best of: wins). The settings row reads series_length_value: Open ended · Game count: 10 · Best of: first to 5.'))
+f4 = board('Sg-4-Sheets.dc.html', 'Style guide · Sheets, lists and tiles', LEGEND, sheets, 2080)
 
 # ---------------------------------------------------------------- 6. Score entry (proposed) ------------------------------------------
 def phone_entry(table, line, panel):

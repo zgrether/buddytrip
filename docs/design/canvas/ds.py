@@ -18,7 +18,9 @@ MODES = {   # PALETTE "Neutrals" (ruling 12): both modes keep a light page
                 ground='#E8EAEF', card='#FFFFFF', raised='#DDE1E8', line='#CDD2DB', quiet='#4B4D5C', pen_text=PEN),
 }
 FAINT = '#A5AAC0'           # TYPOGRAPHY: placeholders and disabled text only, never information
-FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # RULED (Zach, 1 Dec): sheets and dialogs are Paper in both modes; the dark float #30354D is retired with the all-dark page
+FLOAT, FLOAT_LINE = '#E8EAEF', '#CDD2DB'   # RULED (Zach, 18 Dec): sheets and dialogs are the cool page gray, not Paper. Revises 1 Dec
+# (Paper in both modes), which was set while light mode's page was warm; light mode went on 15 Dec (P0-116), so warm Paper
+# under a cool page was a holdover. Paper stays for text on Ink, the logo and marketing.
 TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
          ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
          ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
@@ -606,6 +608,37 @@ def stepper(count, mode='dark'):
     m = MODES[mode]
     key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
     return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
+
+# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices by name only; the chosen one opens in place to say what
+# it means, and the two with a number show it under that. Replaces Keep going / Play a set number / First to a number
+# of wins (9 Dec). Used by New series, the Make it a series sheet and the series' settings.
+SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.', None),
+                  ('count', 'Game count', 'You play {n} games together, and we track who wins each one.', 'Games'),
+                  ('best', 'Best of', 'First to {n} wins takes the series.', 'Wins'))
+def series_length(pick='open', n=None, taps=None):
+    """The rows only (put section_label('Series length') above them where the page has labels). n: the count shown
+    for Game count (default 10) or Best of (default 5). taps: {key: extra attributes for that row}, for clickable boards."""
+    line = MODES['dark']['line']; rows = ''
+    for key, title, sub, unit in SERIES_LENGTHS:
+        attr = (' ' + taps[key]) if taps and key in taps else ''
+        if key != pick:
+            rows += (f'<div{attr} style="display: flex; align-items: center; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; '
+                     f'background: #FFFFFF; border: 1.5px solid {line}; cursor: pointer"><span style="{t("rowTitle")}">{title}</span></div>')
+            continue
+        k = n if n is not None else (10 if key == 'count' else 5)
+        num = (f'<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">'
+               f'<span style="{t("bodyStrong")}">{unit}</span>{stepper(k, "dark")}</div>') if unit else ''
+        rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 4px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
+                 f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}; cursor: pointer">'
+                 f'<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; {t("rowTitle")}">{title}</span>'
+                 f'<span style="color: {PENP}; display: inline-flex">{lu(I["check"], 18, 3)}</span></span>'
+                 f'<span style="{t("sub", MODES["dark"]["quiet"])}">{sub.format(n=k)}</span>{num}</div>')
+    return f'<div style="display: flex; flex-direction: column; gap: 8px">{rows}</div>'
+
+def series_length_value(pick='open', n=None):
+    """The one-line answer for a settings row: Open ended · Game count: 10 · Best of: first to 5."""
+    k = n if n is not None else (10 if pick == 'count' else 5)
+    return {'open': 'Open ended', 'count': f'Game count: {k}', 'best': f'Best of: first to {k}'}[pick]
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).

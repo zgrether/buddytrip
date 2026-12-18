@@ -38,7 +38,7 @@ Those docs stay in the claude.ai project as history.*
 |---|---|---|
 | **Ink** | `#10121F` | Text, scores, the logo's letters; dark mode's header and bar |
 | **Ground** | `#EDECE6` light mode · `#E8EAEF` dark mode | The app's page; cards are white on both. Light mode is warm between white bands; dark mode is a cool light slate between Ink bands (30 Nov) |
-| **Paper** | `#F4F3EE` | Warm. Light text on Ink, dialogs, the logo and marketing |
+| **Paper** | `#F4F3EE` | Warm. Light text on Ink, the logo and marketing. Not a surface in the app: sheets and dialogs are the cool page gray (18 Dec) |
 | **Pen** | `#2DD4BF` | The one brand color: every button and fill, always with Ink text (10:1) |
 | **Pen on Paper** | `#0F766E` | Pen for thin lines and links on light grounds (never on Ink) |
 | Live | `#D42B2E` Day · `#FF5247` Night | Always with its dot and the word Live |
@@ -63,7 +63,8 @@ the page's tone:
 
 There is no all-dark page any more: the former Night ground `#10121F` and its card, raised and line
 values live on only inside dark mode's Ink bands. The Night values of Live, Waiting and Danger apply
-there too (a Live badge in an Ink header). Paper stays warm for dialogs, the logo and marketing.
+there too (a Live badge in an Ink header). Paper stays warm for the logo and marketing; dialogs moved to
+the cool page gray on 18 Dec.
 
 Teams and crews pick from eight: Red `#C8102E`, Orange `#F56A0B`, Yellow `#FFD21F`, Lime
 `#84CC16` (replaces today's cyan), Green `#167F2F`, Blue `#2A62F0`, Purple `#8B3DFF`, Pink
@@ -161,8 +162,8 @@ headline or the line. Money: "it tracks who owes whom; it never touches the mone
 
 | Surface | Light | Dark |
 |---|---|---|
-| Float (dialogs, bottom sheets, popovers), `--color-bt-card-float` | Paper `#F4F3EE` | `#30354D` |
-| Line on a float | `#D5D2C9` | `#474D69` |
+| Float (dialogs, bottom sheets, popovers), `--color-bt-card-float` | `#E8EAEF`, the page's cool gray (Zach, 18 Dec; was Paper `#F4F3EE`, ruled 1 Dec while light mode's page was warm) | retired with the all-dark page |
+| Line on a float | `#CDD2DB` (18 Dec; was `#D5D2C9`) | retired |
 | Chrome (navigation) | `#FFFFFF` with a Line border | Ink `#10121F` header and bottom bar (30 Nov; was `#151726` over an all-dark page) |
 | Sticky nav, translucent, `--color-bt-nav-bg` | `rgba(244,243,238,0.85)` | `rgba(16,18,31,0.85)` |
 
@@ -200,8 +201,8 @@ Weak spots to watch on a phone: white cards separate less on the light ground (1
 
 - **The marketing kit still shows crests and the round 1 glyphs.**
 
-- **Dialogs in dark mode:** sheets are warm Paper today; check them against the cool slate page when the
-  first sheet is drawn in the new look. The dark float `#30354D` belonged to the all-dark page.
+- ~~**Dialogs in dark mode:** sheets are warm Paper today; check them against the cool slate page.~~
+  Settled 18 Dec (Zach): sheets and dialogs are the cool page gray `#E8EAEF` (ds.FLOAT), with white rows inside.
 - **Glorious** (the bronze on glorious holes) is tabled until the game and competition styles are
   reviewed (Zach, 29 Nov); it sits next to Won gold. The other status colors were ruled 29 Nov.
 - **Domains:** Zach buys them himself (`putmedownfor.com`, `putmedownfor.app`; `pmdf.app` for
