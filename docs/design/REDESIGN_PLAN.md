@@ -448,22 +448,19 @@ one page of a few panels, no tabs:
 - **Money** — "all settled", only if money was used.
 A panel with no data doesn't show. The crew page's Events list and Events → Past link here.
 
-### Home: the rules (decided 2026-11-12, prototype row 1)
+### Home: the rules (decided 2026-11-12, prototype row 1; brought up to date 2026-12-19 from p-Home)
 Always this order; a section shows only when it has something:
-- **LIVE NOW**: live = a game being scored now, or an event you're in that's on today. One tinted
-  panel (the only red on Home) with its title inside, one card per live thing: your game gets the
-  mini sheet (name and crew; golf adds the course; no series info), an event is one line with its
-  key number, a trip on today is one card with your match inside. Over 3: "+N more live".
-- **YOUR MOVE**: one line and one button per item (picks, invites, decisions, "make a crew?"
-  suggestions); details on tap. Up to 3, then "+N more".
-- **GOING ON**: a series as the series card (dots, who leads, Start game N), leagues, competitions
-  between games. Up to 3.
+- **CURRENT** (was Live now, Zach 11 Dec): what's happening now in games you're in: live games with their scores and the
+  Live badge, then games ready for play. An event you're in that's on today is one card (a trip, with your match inside).
+  A competition opens the competition, never a game in it (D35 (5)). With nothing on, it says All quiet (p-HomeSunday, d-HomeQuiet).
 - **COMING UP**: the next 2 dated events.
-- **RECENT** (replaces Play again): last finished games, one row per group (same game, same
-  people), newest first, up to 3; each row is the result plus ▶ to play again (▶ continues an open
-  series). Live games and games in an open series don't repeat here. "All your games ›" in the header.
-- **Starters** (+ Keep score, + Plan a trip): only while nothing is Live, Going on or Coming up and
-  there are fewer than 3 recent games.
+- **RECENT** (replaces Play again): last finished games, one row per group (same game, same people), newest first, up to 3:
+  the game, its crew under it in Quiet (no second line without a crew), and the date. No score (Zach, 8 Dec). Tapping one
+  opens the finished game, whose one button is Play again. Live games don't repeat here. "All your games ›" in the header.
+- **Starters** (+ Keep score, + Plan a trip): only while nothing is Current or Coming up and there are fewer than 3 recent games.
+- **Not on Home:** **Your move** is retired (Zach, 8 Dec; D35 (3)): anything waiting on you is a dot on Crews or Events,
+  leading to where you act. **Going on** is retired: a series lives on Events and its crew's page (Zach, 15 Dec); leagues are later.
+  A no-crew game's "make a crew?" ask is on its finished page (p-NoCrewNew).
 A first game and a busy week are the same Home; there is no separate new-user mode.
 
 ### Already built: carry it over, never re-spec it (checked against main @ bbc3bcc)
