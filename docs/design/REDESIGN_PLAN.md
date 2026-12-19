@@ -452,7 +452,7 @@ A panel with no data doesn't show. The crew page's Events list and Events → Pa
 Always this order; a section shows only when it has something:
 - **CURRENT** (was Live now, Zach 11 Dec): what's happening now in games you're in: live games with their scores and the
   Live badge, then games ready for play. An event you're in that's on today is one card (a trip, with your match inside).
-  A competition opens the competition, never a game in it (D35 (5)). With nothing on, it says All quiet (p-HomeSunday, d-HomeQuiet).
+  A competition opens the competition, never a game in it (D35 (5)). With nothing on, it stays and says All quiet (p-HomeSunday, d-HomeQuiet; Zach, 19 Dec): the one section that shows empty.
 - **COMING UP**: the next 2 dated events.
 - **RECENT** (replaces Play again): last finished games, one row per group (same game, same people), newest first, up to 3:
   the game, its crew under it in Quiet (no second line without a crew), and the date. No score (Zach, 8 Dec). Tapping one
