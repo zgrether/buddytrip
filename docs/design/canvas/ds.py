@@ -737,6 +737,8 @@ def people_picker(people, label='Players', hint='Tap who’s playing.', more='p-
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
 #   crew_game   - a name only (Zach, 19 Dec): game time is no time to sign anyone up, so no email, no account check,
+#                 and since 19 Dec no sheet either: Who's playing has a Just this game section ending in add_tile,
+#                 which opens name_dialog (one field, Cancel / Add). The rows below stay for the record:
 #                 no invite. They play as a name on this game (a white face) and the game never carries over. Crew
 #                 people keep their own face (a pending one keeps the mail badge) but nothing asks you to act on it.
 #                 Inviting happens ahead of time, on the crew's Members page (invite_nudge), a trip or a competition.
@@ -801,6 +803,29 @@ def invite_nudge(n):
             f'background: {STATUS["waiting"]["wash"]}; box-shadow: inset 0 0 0 1px {STATUS["waiting"]["line"]}">'
             f'<span style="flex: 1; {t("bodyStrong", STATUS["waiting"]["text"])}">{who} ready to invite</span>'
             f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">Send invites</span></div>')
+
+def add_tile(label='Add', href=''):
+    """The + at the end of a face grid (Zach, 19 Dec): adds a name to this game without leaving the page. A dashed
+    circle the size of a face, so it reads as one more seat. Opens name_dialog."""
+    tag = 'a' if href else 'span'
+    return (f'<{tag}{(" href=" + chr(34) + href + chr(34)) if href else ""} style="text-decoration: none; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 16px">'
+            f'<span style="width: 52px; height: 52px; margin: 7px 0 0; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
+            f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
+
+def name_dialog(value='', add='', cancel=''):
+    """Asks for one name (Zach, 19 Dec): a small centered card, not a sheet, because it holds one field. Add puts
+    them in the game, picked; Cancel closes. Used by add_tile at game time; the crew's Members page keeps its full
+    add form (add_someone_sheet)."""
+    q = MODES['dark']['quiet']
+    field = input_field(value).replace(f'color: {FAINT}', f'color: {INK}') if value else input_field('Name')
+    b_cancel = btn('Cancel', 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    b_add = btn('Add', 'settle', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    if cancel: b_cancel = b_cancel.replace('<span ', f'<a href="{cancel}" ', 1)[:-7] + '</a>'
+    if add: b_add = b_add.replace('<span ', f'<a href="{add}" ', 1)[:-7] + '</a>'
+    return (f'<div role="dialog" aria-label="Add a name" style="width: 320px; box-sizing: border-box; padding: 20px; border-radius: 20px; background: {FLOAT}; '
+            f'box-shadow: 0 12px 40px rgba(16,18,31,.35); display: flex; flex-direction: column; gap: 14px">'
+            f'<span style="{t("rowTitle")}">Add a name</span>{field}'
+            f'<span style="display: flex; gap: 10px; text-decoration: none">{b_cancel}{b_add}</span></div>')
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
