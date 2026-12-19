@@ -555,6 +555,8 @@ _people = ''.join(avatar('x', size=36, icon=n) for n in sorted(f[:-4] for f in o
 icons_body = (
   row(item('Game glyphs', RULED, 'GAME_GLYPHS.md · docs/design/glyphs', ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px">{tile(glyph(g, 26), tn, 48)}<span style="{t("meta", M["dark"]["quiet"])}">{n}</span></span>' for g, n, tn in GAME_GLYPHS),
            'One drawn glyph per game type, Ink on its tint (ruled 16 Nov). An unknown game type falls back to the dice. Never a lucide icon for a game.')) +
+  row(item('Series mark', RULED, 'Zach, 8 Dec · 19 Dec · ds.series_mark', '<div style="display: flex; gap: 16px; flex-wrap: wrap">' + ''.join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="padding: 14px 18px; border-radius: 14px; background: {bg}; display: flex">{series_mark(g, w, m)}</span>'f'<span style="{t("meta", M["dark"]["quiet"])}">{cap}</span></span>' for g, w, m, bg, cap in (('any-game', 'Series', 'light', '#FFFFFF', 'On a card'), ('any-game', 'Series', 'dark', INK, 'In an Ink header'), ('pickem', 'League', 'light', '#FFFFFF', 'A league, later'))) + '</div>',
+           'A series wears its game’s tile stacked three deep, with SERIES under it (LEAGUE for a weekly league). The back tiles are the tint faded over white as solid colors and the ring between tiles is the surface’s own color, so it reads the same on a card and in an Ink header, where the word takes the band’s quiet.')) +
   row(item('Utility icons', RULED, 'lucide-react 0.577.0 · docs/design/icons/lucide · ds.icon()', f'<div style="display: flex; flex-direction: column; gap: 14px; width: 100%">{_jobs}</div>',
            'The icons the app uses today, by job: every lucide icon imported in src/, plus user and utensils, which the redesign’s bottom bar and itinerary tiles add. 2px stroke, the text color, 20 to 22px. Drawings take them from ds.icon() and never draw their own.')) +
   row(item('Retired in the redesign', RULED, 'Zach, 16 Nov (glyphs) · 11 Dec', '<div style="display: flex; flex-wrap: wrap; gap: 10px 4px">' + ''.join(_ic(n, why) for n, why in LUCIDE_RETIRED) + '</div>',
@@ -566,7 +568,7 @@ icons_body = (
       item('Person icons', RULED, 'Zach, 11 Dec · src/lib/avatarIcons.ts · docs/design/marks/person', f'<div style="display: flex; flex-wrap: wrap; gap: 6px">{_people}</div>',
            'Today’s avatar icons, as line icons, Paper on Ink. Line, never filled, so a face is never mistaken for a crew. The initial stays the default.', 640))
 )
-f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the app has one home here: drawn glyphs for game types, the app’s own lucide icons for everything else, filled marks for crews, line icons for people. ' + LEGEND, icons_body, 2030)
+f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the app has one home here: drawn glyphs for game types, the app’s own lucide icons for everything else, filled marks for crews, line icons for people. ' + LEGEND, icons_body, 2310)
 
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),

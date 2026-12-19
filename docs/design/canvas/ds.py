@@ -1579,6 +1579,28 @@ def comment_line(n):
             f'<span style="display: inline-flex; color: {PENP}">{lu(icon("message-circle"), 16, 2.2)}</span>'
             f'<span style="{t("sub", q)}"><span style="font-weight: 700; color: {INK}">{n} new</span> comments</span></div>')
 
+def series_mark(g, word='Series', mode='light', size=40):
+    """RULED (Zach, 8 Dec): a series wears its game's tile stacked three deep (a run of games, not one), with SERIES
+    under it (LEAGUE for a weekly league). Used on the series card (Home's Ongoing, Events, a crew's Current, How to
+    score) and in the header of a new series' Series length page. mode is the surface it sits on: 'light' for a white
+    card, 'dark' for an Ink header. Two rulings for the dark header (Zach, 19 Dec): the back tiles are the tint faded
+    over white as SOLID colors, never opacity (opacity let the Ink through), and the ring between the tiles is the
+    surface's own color, so it reads as a gap on either; the word takes the band's quiet. The back tiles are one SVG and
+    the front tile is placed exactly (Zach, 19 Dec: laid out with flex, the canvas drew the back tile a pixel off)."""
+    tint = dict((k, c) for k, _, c in GAME_GLYPHS)[g]
+    ring = INK if mode == 'dark' else '#FFFFFF'
+    word_color = MODES['dark']['band_quiet'] if mode == 'dark' else MODES['light']['quiet']
+    solid = lambda a: '#' + ''.join(f'{round(255 - a * (255 - int(tint[i:i + 2], 16))):02X}' for i in (1, 3, 5))
+    W, r = size + 8, size // 4
+    rects = ''.join(f'<rect x="{dx}" y="{8 - dx}" width="{size}" height="{size}" rx="{r}" fill="{solid(a)}" stroke="{ring}" stroke-width="3" paint-order="stroke"/>'
+                    for dx, a in ((8, .45), (4, .7)))
+    stack = (f'<span style="position: relative; display: block; width: {W}px; height: {W}px; flex-shrink: 0">'
+             f'<svg aria-hidden="true" width="{W}" height="{W}" viewBox="0 0 {W} {W}" style="position: absolute; left: 0; top: 0; overflow: visible">{rects}</svg>'
+             f'<span style="position: absolute; left: 0; top: 8px; box-shadow: 0 0 0 1.5px {ring}; border-radius: {r}px; display: flex">'
+             f'{tile(glyph(g, int(size * .58)), tint, size)}</span></span>')
+    return (f'<span style="width: {W + 4}px; display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0">{stack}'
+            f'<span style="{t("section", word_color)}">{word}</span></span>')
+
 def count_tile(n):
     """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
     down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
