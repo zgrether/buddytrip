@@ -815,29 +815,33 @@ def add_tile(label='Add', href=''):
             f'<span style="width: 52px; height: 52px; margin: 7px 0 0; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
 
+def fit_names(labels, width=314):
+    """One size for every name in a sheet header (Zach, 19 Dec): rowTitle's 16px, shrunk together until the longest
+    fits its column, never below 10px. width: the table less its 44px round column; estimated here, measured in the
+    app."""
+    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1])
+    return max(10, min(16, int((width / n - 12) / (longest * 0.58))))
+
 def sheet_preview(names, partners=False):
-    """The top of the score sheet you're about to start, under Who's playing (Zach, 19 Dec). One part for every game
-    but golf (whose card runs by hole): the sheet's columns, filled in the order people are picked, each name a chip
-    with a grip (it says the chip moves): drag it onto another, or tap two, to swap seats; an empty seat is dashed. Not partners: one column per player.
-    partners (Rook): one column per team, both names stacked, seats 1 and 2 against 3 and 4, so partners are set
-    here. At four or more columns names drop to 12px; past that they cut off with an ellipsis, as on the sheet."""
+    """Who's playing shows the real score sheet header it is about to start (Zach, 19 Dec): score_table's names over
+    the Ink rule and two empty rounds, filled in the order people are picked. Partners read "You & Mom", one column a
+    side, as Canasta was ruled; seats 1 and 2 against 3 and 4. Every name shrinks together until the longest fits
+    (fit_names). Tap and hold a name to drag it to another slot; one line under the sheet says so. Not on golf."""
     q = MODES['dark']['quiet']
-    xs = (list(names) + ['', '', '', ''])[:4] if partners else (list(names) or [''])
-    ncol = 2 if partners else len(xs)
-    small = ncol >= 4
-    def seat(x, i):
-        pos = f'grid-column: {(2 if i < 2 else 3) if partners else i + 2}; grid-row: {i % 2 + 1 if partners else 1}; '
-        if not x: return f'<span style="{pos}height: 34px; margin: 2px; border-radius: 10px; border: 1.5px dashed #CDD2DB; box-sizing: border-box"></span>'
-        grip = '<svg aria-hidden="true" width="6" height="12" viewBox="0 0 6 12" fill="#A5AAC0" style="flex-shrink: 0"><circle cx="1.5" cy="1.5" r="1.2"/><circle cx="4.5" cy="1.5" r="1.2"/><circle cx="1.5" cy="6" r="1.2"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="1.5" cy="10.5" r="1.2"/><circle cx="4.5" cy="10.5" r="1.2"/></svg>'
-        return (f'<span style="{pos}display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 34px; margin: 2px; padding: 0 {3 if small else 6}px; border-radius: 10px; '
-                f'background: #F4F5F8; box-shadow: inset 0 0 0 1px {FLOAT_LINE}; {t("bodyStrong")}; font-size: {12 if small else 14}px; white-space: nowrap; overflow: hidden">'
-                f'{grip}<span style="overflow: hidden; text-overflow: ellipsis">{x}</span></span>')
-    head = ''.join(seat(x, i) for i, x in enumerate(xs))
-    return (f'<div aria-label="Score sheet preview" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
-            f'<div style="display: grid; grid-template-columns: 28px repeat({ncol}, minmax(0, 1fr)); grid-template-rows: {"38px 38px" if partners else "38px"}; padding: 6px 4px; border-bottom: 2px solid {INK}">'
-            f'<span style="grid-column: 1; grid-row: 1 / -1"></span>{head}</div>'
-            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 12px; {t("sub", q)}">1</div>'
-            f'<div style="height: 40px; display: flex; align-items: center; padding-left: 12px; {t("sub", q)}; opacity: .45">2</div></div>')
+    if partners:
+        xs = (list(names) + ['—', '—', '—', '—'])[:4]
+        labels = [f'{xs[0]} &amp; {xs[1]}', f'{xs[2]} &amp; {xs[3]}']
+    else:
+        labels = list(names) or ['—']
+    fs = fit_names([x.replace('&amp;', '&') for x in labels])
+    n = len(labels)
+    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; {t("rowTitle")}; font-size: {fs}px">{x}</span>' for x in labels)
+    return (f'<div style="display: flex; flex-direction: column; gap: 8px">'
+            f'<div aria-label="Score sheet preview" style="border-radius: 12px; background: #FFFFFF; border: 1.5px solid {FLOAT_LINE}; overflow: hidden">'
+            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
+            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; {t("sub", q)}"><span style="width: 44px; text-align: center">1</span></div>'
+            f'<div style="height: 40px; display: flex; align-items: center; {t("sub", q)}; opacity: .45"><span style="width: 44px; text-align: center">2</span></div></div>'
+            f'<span style="{t("sub", q)}; text-align: center">Tap and hold a name to move it.</span></div>')
 
 def name_dialog(value='', add='', cancel=''):
     """Asks for one name (Zach, 19 Dec): a small centered card, not a sheet, because it holds one field. Add puts
