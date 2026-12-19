@@ -689,6 +689,8 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 # There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
 # email is in at once), so the only wait is pending, an email with no account (Zach, 18 Dec). 'invited' reads as
 # pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to take the ring off any of them.
+# Picking is opt in (Zach, 18 Dec): only you start picked; everyone else is tapped in, which teaches the two
+# states. People you just added come in picked.
 # 'listed' is a face where nothing is being picked (a new crew's people: there's no pool to pick them from, Zach
 # 18 Dec): no ring, and no sit-out.
 PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
@@ -717,7 +719,7 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
             f'{face}<span style="{t("chip")}">{name}</span>'
             + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
 
-def people_picker(people, label='Players', hint='Tap someone to sit them out.', more='p-AddPerson.dc.html', search=False):
+def people_picker(people, label='Players', hint='Tap who’s playing.', more='p-AddPerson.dc.html', search=False):
     """The picker. people: [(name, state)] or [(name, state, fill)]. more: where + Someone else goes (the Add someone
     sheet), or None where no one can be added. search: a big crew's search box above the faces."""
     q = MODES['dark']['quiet']
