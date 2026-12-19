@@ -815,6 +815,18 @@ def add_tile(label='Add', href=''):
             f'<span style="width: 52px; height: 52px; margin: 7px 0 0; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
 
+def sheet_preview(names):
+    """The top of the score sheet, under Who's playing (Zach, 19 Dec): the score pad's white card and name row
+    (score_table), filled live from whoever is picked or added, with two empty rounds fading out, so you see the
+    sheet you're about to start. Not on golf, whose card is laid out by hole."""
+    n = max(len(names), 1)
+    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 4px; {t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{x}</span>' for x in names)
+    q = MODES['dark']['quiet']
+    return (f'<div aria-label="Score sheet preview" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
+            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); min-height: 44px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
+            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}">1</div>'
+            f'<div style="height: 40px; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}; opacity: .45">2</div></div>')
+
 def name_dialog(value='', add='', cancel=''):
     """Asks for one name (Zach, 19 Dec): a small centered card, not a sheet, because it holds one field. Add puts
     them in the game, picked; Cancel closes. Used by add_tile at game time; the crew's Members page keeps its full
