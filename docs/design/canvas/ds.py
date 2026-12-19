@@ -719,7 +719,7 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
             f'{face}<span style="{t("chip")}">{name}</span>'
             + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
 
-def people_picker(people, label='Players', hint='Tap who’s playing.', more='p-AddPerson.dc.html', search=False):
+def people_picker(people, label='Pick from Mom, Dad &amp; me', hint='', more='p-AddPerson.dc.html', search=False):
     """The picker. people: [(name, state)] or [(name, state, fill)]. more: where + Someone else goes (the Add someone
     sheet), or None where no one can be added. search: a big crew's search box above the faces."""
     q = MODES['dark']['quiet']
@@ -737,7 +737,8 @@ def people_picker(people, label='Players', hint='Tap who’s playing.', more='p-
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
 #   crew_game   - a name only (Zach, 19 Dec): game time is no time to sign anyone up, so no email, no account check,
-#                 and since 19 Dec no sheet either: Who's playing has a Just this game section ending in add_tile,
+#                 and since 19 Dec no sheet either: Who's playing has an Add some names to fill out the score sheet
+#                 section ending in add_tile,
 #                 which opens name_dialog (one field, Cancel / Add). The rows below stay for the record:
 #                 no invite. They play as a name on this game (a white face) and the game never carries over. Crew
 #                 people keep their own face (a pending one keeps the mail badge) but nothing asks you to act on it.
@@ -805,6 +806,8 @@ def invite_nudge(n):
             f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">Send invites</span></div>')
 
 def add_tile(label='Add', href=''):
+    # Labels say what to do, so no hint line is needed (Zach, 19 Dec): the crew's faces sit under "Pick from <crew>",
+    # the names under "Add some names to fill out the score sheet" (with no crew, that is the only section).
     """The + at the end of a face grid (Zach, 19 Dec): adds a name to this game without leaving the page. A dashed
     circle the size of a face, so it reads as one more seat. Opens name_dialog."""
     tag = 'a' if href else 'span'
