@@ -395,7 +395,7 @@ parts = (
            'On the band, under the two team blocks. Each team’s share of the points in play fills from its own end; the line at halfway stays put, so crossing it is the lead. While a game is live, what it would add runs on as a hatch (see Cup board parts). Under it, one status line in sub. Not a line of text instead (Zach, thread eb478217).', 420),
       item('Faces, for picking people', DRAWN, 'Competition setup, 4 Dec (thread a7e4dd5b) · ds.face, ds.faces_grid, ds.captain_legend',
            _col(f'<div style="display: flex; justify-content: flex-end; width: 358px">{captain_legend()}</div>',
-                f'<div style="width: 358px">' + faces_grid([face('You', BLU, True), face('Dad', BLU), face('Mom', RED), face('Kate')]) + '</div>'),
+                f'<div style="width: 358px">' + faces_grid([face('Zach', BLU, True), face('Dad', BLU), face('Mom', RED), face('Kate')]) + '</div>'),
            'Every step that picks people uses the same grid, in the captain’s order. A team member is filled with the team’s color; someone not on a team is dashed; the captain wears the gold star, explained by the legend at the top right of the Teams tab (thread 75a16feb).', 420),
       item('The grip and Reorder', DRAWN, 'Today’s Reorder toggle, made quiet (threads 2dec52ab, 040eaed7) · ds.grip, ds.reorder_button, ds.list_head',
            _col(f'<div style="width: 358px; padding: 10px; border-radius: 12px; background: {M["dark"]["ground"]}; display: flex; flex-direction: column; gap: 8px">'

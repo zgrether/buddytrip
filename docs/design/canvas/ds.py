@@ -437,7 +437,19 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
     box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
-    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
+    # Names, never "You" (_me); one size for all, shrunk until the longest fits; a partner pair too long for one line
+    # wraps after its "&" first (Zach, 19 Dec: fit_names, as on Who's playing).
+    players = [_me(p) for p in players]
+    plain = [p.replace('&amp;', '&') for p in players]
+    two = any('&' in p for p in plain) and any(len(p) * 9.3 > 314 / max(n, 1) - 12 for p in plain)
+    if two:
+        parts = [p.split(' & ') for p in plain]
+        fs = max(10, min(16, int((314 / max(n, 1) - 12) / (max(max(len(a) + 2, len(b)) for a, b in parts) * 9.3) * 16)))
+        labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in parts]
+    else:
+        fs = fit_names(plain)
+        labels = players
+    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
@@ -463,7 +475,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         fade = f'<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(#FFFFFF, rgba(255,255,255,0))"></span>'
         body = f'<div style="position: relative; height: {vis}px; overflow: hidden"><div style="margin-top: -{off}px">{body}</div>{fade}</div>'
     return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
-            f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
+            f'<div style="{grid}; {"min-height: 60px; padding: 6px 0; box-sizing: border-box" if two else "height: 48px"}; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
 
 def entry_line(left, right=''):
     """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
