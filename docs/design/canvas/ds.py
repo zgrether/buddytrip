@@ -824,21 +824,35 @@ def fit_names(labels, width=314):
 
 def sheet_preview(names, partners=False):
     """Who's playing shows the real score sheet header it is about to start (Zach, 19 Dec): score_table's names over
-    the Ink rule and two empty rounds, filled in the order people are picked. Partners read "You & Mom", one column a
-    side, as Canasta was ruled; seats 1 and 2 against 3 and 4. Every name shrinks together until the longest fits
-    (fit_names). Tap and hold a name to drag it to another slot; one line under the sheet says so. Not on golf."""
+    the Ink rule and two empty rounds, filled in the order people are picked. People go by their names, never "You"
+    (Zach, 19 Dec). Partners read "Zach & Mom", one column a side, as Canasta was ruled; seats 1 and 2 against 3 and 4.
+    Names shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
+    ("Alexandra &" over "Bartholomew") before anything shrinks. Tap and hold a name to drag it to another slot; one
+    line under the sheet says so. Not on golf."""
     q = MODES['dark']['quiet']
+    two = False
     if partners:
         xs = (list(names) + ['—', '—', '—', '—'])[:4]
-        labels = [f'{xs[0]} &amp; {xs[1]}', f'{xs[2]} &amp; {xs[3]}']
+        pairs = [(xs[0], xs[1]), (xs[2], xs[3])]
+        col = 314 / 2 - 12
+        two = any(len(f'{a} & {b}') * 9.3 > col for a, b in pairs)
+        if two:
+            longest = max(max(len(a) + 2, len(b)) for a, b in pairs)
+            fs = max(10, min(16, int(col / (longest * 9.3) * 16)))
+            labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in pairs]
+        else:
+            fs = fit_names([f'{a} & {b}' for a, b in pairs])
+            labels = [f'{a} &amp; {b}' for a, b in pairs]
     else:
         labels = list(names) or ['—']
-    fs = fit_names([x.replace('&amp;', '&') for x in labels])
+        fs = fit_names(labels)
     n = len(labels)
-    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; {t("rowTitle")}; font-size: {fs}px">{x}</span>' for x in labels)
+    cell = (f'display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; '
+            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px')
+    head = ''.join(f'<span style="{cell}">{x}</span>' for x in labels)
     return (f'<div style="display: flex; flex-direction: column; gap: 8px">'
             f'<div aria-label="Score sheet preview" style="border-radius: 12px; background: #FFFFFF; border: 1.5px solid {FLOAT_LINE}; overflow: hidden">'
-            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
+            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); min-height: 48px; padding: {"6px 0" if two else "0"}; box-sizing: border-box; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
             f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; {t("sub", q)}"><span style="width: 44px; text-align: center">1</span></div>'
             f'<div style="height: 40px; display: flex; align-items: center; {t("sub", q)}; opacity: .45"><span style="width: 44px; text-align: center">2</span></div></div>'
             f'<span style="{t("sub", q)}; text-align: center">Tap and hold a name to move it.</span></div>')
