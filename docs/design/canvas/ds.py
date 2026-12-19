@@ -818,7 +818,7 @@ def add_tile(label='Add', href=''):
 def sheet_preview(names, partners=False):
     """The top of the score sheet you're about to start, under Who's playing (Zach, 19 Dec). One part for every game
     but golf (whose card runs by hole): the sheet's columns, filled in the order people are picked, each name a chip
-    you drag onto another (or tap two) to swap seats; an empty seat is dashed. Not partners: one column per player.
+    with a grip (it says the chip moves): drag it onto another, or tap two, to swap seats; an empty seat is dashed. Not partners: one column per player.
     partners (Rook): one column per team, both names stacked, seats 1 and 2 against 3 and 4, so partners are set
     here. At four or more columns names drop to 12px; past that they cut off with an ellipsis, as on the sheet."""
     q = MODES['dark']['quiet']
@@ -828,9 +828,10 @@ def sheet_preview(names, partners=False):
     def seat(x, i):
         pos = f'grid-column: {(2 if i < 2 else 3) if partners else i + 2}; grid-row: {i % 2 + 1 if partners else 1}; '
         if not x: return f'<span style="{pos}height: 34px; margin: 2px; border-radius: 10px; border: 1.5px dashed #CDD2DB; box-sizing: border-box"></span>'
-        return (f'<span style="{pos}display: flex; align-items: center; justify-content: center; min-width: 0; height: 34px; margin: 2px; padding: 0 {3 if small else 6}px; border-radius: 10px; '
+        grip = '<svg aria-hidden="true" width="6" height="12" viewBox="0 0 6 12" fill="#A5AAC0" style="flex-shrink: 0"><circle cx="1.5" cy="1.5" r="1.2"/><circle cx="4.5" cy="1.5" r="1.2"/><circle cx="1.5" cy="6" r="1.2"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="1.5" cy="10.5" r="1.2"/><circle cx="4.5" cy="10.5" r="1.2"/></svg>'
+        return (f'<span style="{pos}display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 34px; margin: 2px; padding: 0 {3 if small else 6}px; border-radius: 10px; '
                 f'background: #F4F5F8; box-shadow: inset 0 0 0 1px {FLOAT_LINE}; {t("bodyStrong")}; font-size: {12 if small else 14}px; white-space: nowrap; overflow: hidden">'
-                f'<span style="overflow: hidden; text-overflow: ellipsis">{x}</span></span>')
+                f'{grip}<span style="overflow: hidden; text-overflow: ellipsis">{x}</span></span>')
     head = ''.join(seat(x, i) for i, x in enumerate(xs))
     return (f'<div aria-label="Score sheet preview" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
             f'<div style="display: grid; grid-template-columns: 28px repeat({ncol}, minmax(0, 1fr)); grid-template-rows: {"38px 38px" if partners else "38px"}; padding: 6px 4px; border-bottom: 2px solid {INK}">'
