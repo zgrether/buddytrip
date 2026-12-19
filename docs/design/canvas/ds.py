@@ -627,8 +627,10 @@ def stepper(count, mode='dark', down='', up=''):
 # Best of and First to are one setting (first to k wins is best of 2k − 1), so the third choice is "Best of / First to"
 # with both numbers side by side, each following the other: first to 2 is best of 3; first to 3 makes best of 5; best of
 # goes up and down by 2 (Zach, 18 Dec). Best of only holds for two sides: with three or more, first to 2 can take more
-# than 3 games, so the choice is plain First to (Zach, 18 Dec). So the length is asked after Who's playing, when the
-# sides are known. Used by Series length (after Who's playing), the Make it a series sheet and the series' settings.
+# than 3 games, so the choice is plain First to (Zach, 18 Dec). A new series asks the length FIRST (Zach, 19 Dec: New
+# series -> Series length -> How to score -> Who's playing), before the sides are known, so it shows Best of / First to
+# (sides=2); three or more picked later drops Best of and leaves First to. Where the sides are known (the Make it a
+# series sheet, the series' settings) pass sides. Who's playing's Start button names the length.
 SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.'),
                   ('count', 'Game count', 'A set number of games, and we track who wins each one.'),
                   ('first', 'Best of / First to', 'Whoever wins enough games first takes the series.'))
