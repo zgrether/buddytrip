@@ -736,18 +736,18 @@ def people_picker(people, label='Players', hint='Tap who’s playing.', more='p-
 # add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
 # whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
 # (validationBorder). No one is found by name. Where it opens decides the rest:
-#   crew_game   - the email decides, as on today's Crew tab. With one they join the crew: in at once if it has an
-#                 account, else Pending (amber mail badge) until Send invites (invite_nudge). A name alone plays on this
-#                 game only: a muted face, nothing to wait on, no access, and the game never carries over (only
-#                 competition placeholders do). Everyone playing is a face under Players
-#   no_crew     - a name only: everyone in a game with no crew is a name on it (Enter names retired, 18 Dec)
+#   crew_game   - a name only (Zach, 19 Dec): game time is no time to sign anyone up, so no email, no account check,
+#                 no invite. They play as a name on this game (a white face) and the game never carries over. Crew
+#                 people keep their own face (a pending one keeps the mail badge) but nothing asks you to act on it.
+#                 Inviting happens ahead of time, on the crew's Members page (invite_nudge), a trip or a competition.
+#   no_crew     - a name only, as in a crew game (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
 #                 also offer the crew's link to ask to join
 #   helpers     - an email, required: helping needs an account
 # You've played with (people from your other crews and games) is Later.
 ADD_SOMEONE = {
-    'crew_game':   dict(email=True, link=False, hint=''),
-    'no_crew':     dict(email=False, link=False, hint='A name on this game. To share a game, start it in a crew.'),
+    'crew_game':   dict(email=False, link=False, hint='A name on this game. Invites happen on the crew’s page.'),
+    'no_crew':     dict(email=False, link=False, hint='A name on this game.'),
     'competition': dict(email=True, link=False, hint='They join the crew too.'),
     'trip':        dict(email=True, link=True, hint='They join the trip and the crew.'),
     'new_crew':    dict(email=True, link=False, hint=''),
@@ -780,14 +780,8 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
                 body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
                          + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
-    if where == 'crew_game':
-        # The email decides (Zach, 18 Dec), as on today's Crew tab: with one they are crew people (in at once if the
-        # email has an account, else Pending until Send invites); a name alone is a name on this game, a muted face.
-        body += f'<span style="{t("sub", q)}">With an email they join the crew. A name alone plays on this game only.</span>'
-        body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
-    else:
-        if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
-        body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
+    if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
+    body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     if w['link']:
         body += (section_label('Or share a link to ask to join', 'dark')
                  + f'<span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Copy link</span>'
@@ -800,7 +794,8 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 
 def invite_nudge(n):
     """Today's Crew tab nudge (18 Dec, Zach): people with an email and no account are Pending until you send the
-    invites, so a batch can be checked first. Under the faces on Who's playing, and on Members."""
+    invites, so a batch can be checked first. On the crew's Members page only, never at game time (19 Dec). Its
+    button opens today's Email the crew dialog, which holds every invite and follow-up."""
     who = '1 person is' if n == 1 else f'{n} people are'
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 12px; box-sizing: border-box; border-radius: 12px; '
             f'background: {STATUS["waiting"]["wash"]}; box-shadow: inset 0 0 0 1px {STATUS["waiting"]["line"]}">'
