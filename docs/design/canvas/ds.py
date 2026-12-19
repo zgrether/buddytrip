@@ -815,13 +815,31 @@ def add_tile(label='Add', href=''):
             f'<span style="width: 52px; height: 52px; margin: 7px 0 0; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
 
-def sheet_preview(names):
+def sheet_preview(names, partners=False):
     """The top of the score sheet, under Who's playing (Zach, 19 Dec): the score pad's white card and name row
     (score_table), filled live from whoever is picked or added, with two empty rounds fading out, so you see the
-    sheet you're about to start. Not on golf, whose card is laid out by hole."""
+    sheet you're about to start. Not on golf, whose card is laid out by hole.
+    partners: a partner game (Rook) seats people in the order they're picked, seats 1 and 2 against 3 and 4, with an
+    Ink rule between the pairs. Each name is a chip with a grip: drag one onto another (or tap two) to swap seats, so
+    partners are set here and there's no separate partners step. Empty seats are dashed."""
+    q = MODES['dark']['quiet']
+    if partners:
+        cols = '36px minmax(0, 1fr) minmax(0, 1fr) 16px minmax(0, 1fr) minmax(0, 1fr)'
+        grip = '<svg aria-hidden="true" width="8" height="14" viewBox="0 0 8 14" fill="#A5AAC0"><circle cx="2" cy="2" r="1.3"/><circle cx="6" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="6" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="6" cy="12" r="1.3"/></svg>'
+        def seat(x):
+            if not x: return '<span style="height: 36px; margin: 4px 2px; border-radius: 10px; border: 1.5px dashed #CDD2DB; box-sizing: border-box"></span>'
+            return (f'<span style="display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 36px; margin: 4px 2px; padding: 0 6px; border-radius: 10px; '
+                    f'background: #F4F5F8; box-shadow: inset 0 0 0 1px {FLOAT_LINE}; {t("bodyStrong")}; white-space: nowrap; overflow: hidden">{grip}{x}</span>')
+        rule = f'<span aria-hidden="true" style="align-self: stretch; display: flex; justify-content: center"><span style="width: 2px; background: {INK}"></span></span>'
+        xs = (list(names) + ['', '', '', ''])[:4]
+        head = seat(xs[0]) + seat(xs[1]) + rule + seat(xs[2]) + seat(xs[3])
+        row = lambda lab, fade: (f'<div style="display: grid; grid-template-columns: {cols}; height: 40px; padding: 0 4px; {"opacity: .45; " if fade else ""}border-bottom: {"0" if fade else "1px solid " + MODES["dark"]["ground"]}">'
+                                 f'<span style="display: flex; align-items: center; padding-left: 12px; {t("sub", q)}">{lab}</span><span></span><span></span>{rule}<span></span><span></span></div>')
+        return (f'<div aria-label="Score sheet preview, partners" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
+                f'<div style="display: grid; grid-template-columns: {cols}; align-items: center; padding: 4px 4px 2px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
+                + row('1', False) + row('2', True) + '</div>')
     n = max(len(names), 1)
     head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 4px; {t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{x}</span>' for x in names)
-    q = MODES['dark']['quiet']
     return (f'<div aria-label="Score sheet preview" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
             f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); min-height: 44px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
             f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}">1</div>'
