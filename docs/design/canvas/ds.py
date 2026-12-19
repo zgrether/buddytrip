@@ -808,15 +808,25 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
         out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
     return out
 
-def invite_nudge(n):
-    """Today's Crew tab nudge (18 Dec, Zach): people with an email and no account are Pending until you send the
-    invites, so a batch can be checked first. On the crew's Members page only, never at game time (19 Dec). Its
-    button opens today's Email the crew dialog, which holds every invite and follow-up."""
-    who = '1 person is' if n == 1 else f'{n} people are'
+def invite_nudge(n, follow=False):
+    """Today's Crew tab nudges (CrewTab.tsx; 18 Dec, Zach): someone added with an email waits as "pending invite" until
+    you send the invites, so a batch can be checked first; once sent, anyone who hasn't joined gets the second nudge.
+    On the crew's Members page only, never at game time (19 Dec). Each button opens today's Email the crew dialog with
+    those people ticked. follow=False: "N people are ready to invite" + Send invites; True: "hasn't joined yet" + Follow up."""
+    if follow:
+        what, act = ('1 person hasn’t joined yet' if n == 1 else f'{n} people haven’t joined yet'), 'Follow up'
+    else:
+        what, act = ('1 person is ready to invite' if n == 1 else f'{n} people are ready to invite'), 'Send invites'
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 12px; box-sizing: border-box; border-radius: 12px; '
             f'background: {STATUS["waiting"]["wash"]}; box-shadow: inset 0 0 0 1px {STATUS["waiting"]["line"]}">'
-            f'<span style="flex: 1; {t("bodyStrong", STATUS["waiting"]["text"])}">{who} ready to invite</span>'
-            f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">Send invites</span></div>')
+            f'<span style="flex: 1; {t("bodyStrong", STATUS["waiting"]["text"])}">{what}</span>'
+            f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">{act}</span></div>')
+
+def invite_state(email, sent=None):
+    """A person's line under their name while they have an email and no account (CrewRoster.tsx): the email, then
+    "· pending invite" in Waiting until the invite is sent (it needs you), "· invited Dec 17" in Pen once it has (it doesn't)."""
+    tail = (f'<span style="color: {PENP}">· invited {sent}</span>' if sent else f'<span style="color: {STATUS["waiting"]["text"]}">· pending invite</span>')
+    return f'<span style="{t("sub", MODES["light"]["quiet"])}">{email} {tail}</span>'
 
 def add_tile(label='Add', href=''):
     # Two short headers, each with one line under it (Zach, 19 Dec): "Crew members / Pick who is going to play." and
