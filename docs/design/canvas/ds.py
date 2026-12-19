@@ -816,34 +816,27 @@ def add_tile(label='Add', href=''):
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
 
 def sheet_preview(names, partners=False):
-    """The top of the score sheet, under Who's playing (Zach, 19 Dec): the score pad's white card and name row
-    (score_table), filled live from whoever is picked or added, with two empty rounds fading out, so you see the
-    sheet you're about to start. Not on golf, whose card is laid out by hole.
-    partners: a partner game (Rook) is one column per team with both names at the top (Zach, 19 Dec), like its
-    score sheet. People take seats in the order they're picked: 1 and 2 are the first team, 3 and 4 the second. Each
-    name is a chip with a grip: drag one onto another (or tap two) to swap seats, so partners are set here and there's
-    no separate partners step. Empty seats are dashed. Two columns leave room for long names."""
+    """The top of the score sheet you're about to start, under Who's playing (Zach, 19 Dec). One part for every game
+    but golf (whose card runs by hole): the sheet's columns, filled in the order people are picked, each name a chip
+    you drag onto another (or tap two) to swap seats; an empty seat is dashed. Not partners: one column per player.
+    partners (Rook): one column per team, both names stacked, seats 1 and 2 against 3 and 4, so partners are set
+    here. At four or more columns names drop to 12px; past that they cut off with an ellipsis, as on the sheet."""
     q = MODES['dark']['quiet']
-    if partners:
-        grip = '<svg aria-hidden="true" width="8" height="14" viewBox="0 0 8 14" fill="#A5AAC0" style="flex-shrink: 0"><circle cx="2" cy="2" r="1.3"/><circle cx="6" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="6" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="6" cy="12" r="1.3"/></svg>'
-        def seat(x, i):
-            pos = f'grid-column: {2 if i < 2 else 3}; grid-row: {i % 2 + 1}; '
-            if not x: return f'<span style="{pos}height: 34px; margin: 2px 4px; border-radius: 10px; border: 1.5px dashed #CDD2DB; box-sizing: border-box"></span>'
-            return (f'<span style="{pos}display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 34px; margin: 2px 4px; padding: 0 6px; border-radius: 10px; '
-                    f'background: #F4F5F8; box-shadow: inset 0 0 0 1px {FLOAT_LINE}; {t("bodyStrong")}; white-space: nowrap; overflow: hidden">{grip}<span style="overflow: hidden; text-overflow: ellipsis">{x}</span></span>')
-        xs = (list(names) + ['', '', '', ''])[:4]
-        head = ''.join(seat(x, i) for i, x in enumerate(xs))
-        return (f'<div aria-label="Score sheet preview, partners" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
-                f'<div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 38px 38px; padding: 6px 4px; border-bottom: 2px solid {INK}">'
-                f'<span style="grid-column: 1; grid-row: 1 / 3"></span>{head}</div>'
-                f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}">1</div>'
-                f'<div style="height: 40px; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}; opacity: .45">2</div></div>')
-    n = max(len(names), 1)
-    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 4px; {t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{x}</span>' for x in names)
+    xs = (list(names) + ['', '', '', ''])[:4] if partners else (list(names) or [''])
+    ncol = 2 if partners else len(xs)
+    small = ncol >= 4
+    def seat(x, i):
+        pos = f'grid-column: {(2 if i < 2 else 3) if partners else i + 2}; grid-row: {i % 2 + 1 if partners else 1}; '
+        if not x: return f'<span style="{pos}height: 34px; margin: 2px; border-radius: 10px; border: 1.5px dashed #CDD2DB; box-sizing: border-box"></span>'
+        return (f'<span style="{pos}display: flex; align-items: center; justify-content: center; min-width: 0; height: 34px; margin: 2px; padding: 0 {3 if small else 6}px; border-radius: 10px; '
+                f'background: #F4F5F8; box-shadow: inset 0 0 0 1px {FLOAT_LINE}; {t("bodyStrong")}; font-size: {12 if small else 14}px; white-space: nowrap; overflow: hidden">'
+                f'<span style="overflow: hidden; text-overflow: ellipsis">{x}</span></span>')
+    head = ''.join(seat(x, i) for i, x in enumerate(xs))
     return (f'<div aria-label="Score sheet preview" style="border-radius: 14px; background: #FFFFFF; overflow: hidden">'
-            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); min-height: 44px; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
-            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}">1</div>'
-            f'<div style="height: 40px; display: flex; align-items: center; padding-left: 16px; {t("sub", q)}; opacity: .45">2</div></div>')
+            f'<div style="display: grid; grid-template-columns: 28px repeat({ncol}, minmax(0, 1fr)); grid-template-rows: {"38px 38px" if partners else "38px"}; padding: 6px 4px; border-bottom: 2px solid {INK}">'
+            f'<span style="grid-column: 1; grid-row: 1 / -1"></span>{head}</div>'
+            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; padding-left: 12px; {t("sub", q)}">1</div>'
+            f'<div style="height: 40px; display: flex; align-items: center; padding-left: 12px; {t("sub", q)}; opacity: .45">2</div></div>')
 
 def name_dialog(value='', add='', cancel=''):
     """Asks for one name (Zach, 19 Dec): a small centered card, not a sheet, because it holds one field. Add puts
