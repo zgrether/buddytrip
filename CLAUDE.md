@@ -101,11 +101,11 @@ from it stops and asks.
 |---------|--------------|-----------|----------|
 | People who play together | **Crew** on screen | `circles` in code | D1 (the new schema's table names are the foundation spec's call) |
 | Crew roles | **Admin**, **Member** | no crew roles; a drawn Helper role, retired | D12, D21 |
-| Running one thing | **Organizer** at every level, scoped to a trip (whoever started it plus co-organizers), a competition or a game; no Owner word | trip Owner and Organizer; game `delegate` | D21: `delegate` becomes organizer in the new schema |
-| One play vs. many | **game** is one play; anything with more than one play is a **competition** | competition was code-only | D29 (4), D34 (3) |
+| Running one thing | **Organizer** at every level, scoped to a trip (whoever started it plus co-organizers), a competition or a game; no Owner word. Not a crew role: a job on one thing, so a member can plan a trip without being an admin | trip Owner and Organizer; game `delegate` | D21, confirmed 20 Dec (D41); `delegate` becomes organizer in the new schema |
+| One play vs. many | **game** is one play and never a competition; anything with more than one game is a **competition** | competition was code-only | D29 (4), D34 (3), D41 |
 | The competition as copy | **"competition"** is a screen word: a collection of games with an end result in mind, series included | "competition" was never copy | D34 (3), reverses the 2026-10-12 ruling |
-| Kinds of competition | **Head to head, Standings, Bracket, Series** (how it's scored); a series' kind is **Game Series** | Cup / Tournament as type words | D25, D29 (6), D34 (4) |
-| The trip's competition | **Cup**: the many-games, one-trophy competition, one per trip; 1st place wins the cup | Cup = head to head | D29 (6); **Tournament** is retired |
+| Kinds of competition | **Cup** (Head to head, with teams; or Standings, teams optional) and **Game Series**. **Bracket** is a competition too, but off the build list for now (Later-26) | Cup / Tournament as type words | D25, D29 (6), D34 (4), D41 |
+| A competition on a trip | the **same competition**, linked to a trip; it differs only in its player pool (the trip's people rather than the crew). A cup needs no trip: the link exists for trip mode (the bar) and the trip's archive. At most one per trip; 1st place wins the cup | a competition had to belong to a trip | D11, D29 (6), D41; **Tournament** is retired |
 | A game outside any competition's points | **Just for fun** on screen | "side game" on screen | D34 (2); code and database keep side game |
 | A person's state | on the app; **pending** (an email, no account: "pending invite" until the invite is sent, then "invited Dec 17"); **placeholder** (a name only) | guest / ghost | D21, D40 |
 | Picking people | **Player pool** (with **Manage**), **Add names** at game time and on a competition or trip, **+ Add someone** on the crew | + Someone else; the Add someone sheet everywhere | D40 |
@@ -121,10 +121,16 @@ from it stops and asks.
   carries only what every listener may already read; the active enterer still wins
   (#15); catching up is one fetch of the current state on wake or reconnect; a slow
   backstop poll runs only while the screen is open. Public topics keep #20 as written.
-- **Rule #29 (a game's competition is `game.competition_id`)** generalises: in the
-  rebuild a game belongs to a crew, a competition, or neither (a no-crew game, D3;
-  `REDESIGN_PLAN.md` Phase 1); how a trip holds its games is the foundation spec's call
-  (unconfirmed). A game's home is its crew when it has one, never "the trip's cup". The trip-only
+- **Rule #29 (a game's competition is `game.competition_id`)** generalises (D41): a
+  **trip owns its games**. Turning on competition mode gives the trip one competition; a
+  trip game is in it when it points at it, and **Just for fun** when it doesn't. With no
+  competition there is nothing to check, so "is there a competition" is derived, never a
+  stored flag. **A new trip game counts by default:** Add a game's Counts for choice
+  starts on the competition and the person can switch it to Just for fun. It never
+  depends on where the game was started from (Zach: that makes the logic depend on
+  keeping a UI path). Outside a trip a game belongs to its crew or its competition; a
+  no-crew game belongs to neither (D3). A game's home is its trip or crew, never "the
+  trip's cup". The trip-only
   hooks (`useTripId`, `useTripRole`) do not reach a crew page or a game outside a trip;
   the foundation spec names their crew-level counterparts.
 - **Rule #22's chat specifics** go with chat (D28 (3)). Its general rules (ref-count a
