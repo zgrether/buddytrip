@@ -101,7 +101,7 @@ export function useModalBackButton(onClose: () => void, enabled: boolean = true)
     // mistaken for churn, which SWALLOWS it: the branch below re-pushes the
     // phantom instead of closing, and since the caller only ever issues one
     // back-press, nothing closes the modal afterward (confirmed: the exact
-    // failure signature of e2e/chat-action.spec.ts's mobile back-close case,
+    // failure signature of the retired e2e/chat-action.spec.ts's mobile back-close case,
     // reproduced identically on `main` pre-dating this fix — a real bug, not
     // test flake). Two rAFs still comfortably outlasts synchronous churn
     // while cutting the collision window roughly 3x versus the fixed timer.

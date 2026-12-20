@@ -17,8 +17,14 @@ MODES = {   # PALETTE "Neutrals" (ruling 12): both modes keep a light page
   'dark':  dict(band=INK, band_text=PAPER, band_quiet='#A5AAC0', band_line='#32374E', band_card='#1A1D2E', band_raised='#272B40',
                 ground='#E8EAEF', card='#FFFFFF', raised='#DDE1E8', line='#CDD2DB', quiet='#4B4D5C', pen_text=PEN),
 }
+# The one look (Zach, 15 Dec, P0-116): Ink bands and the cool page. Parts read the page's values from PAGE; MODES['light']
+# (white bands, the warm page) is kept only as the record BRAND.md describes. 20 Dec: 27 reads of the warm line, raised and
+# ground moved here (BRAND_TOKENS.md, section 9; before and after shown to Zach).
+PAGE = MODES['dark']
 FAINT = '#A5AAC0'           # TYPOGRAPHY: placeholders and disabled text only, never information
-FLOAT, FLOAT_LINE = PAPER, '#D5D2C9'   # RULED (Zach, 1 Dec): sheets and dialogs are Paper in both modes; the dark float #30354D is retired with the all-dark page
+FLOAT, FLOAT_LINE = '#E8EAEF', '#CDD2DB'   # RULED (Zach, 18 Dec): sheets and dialogs are the cool page gray, not Paper. Revises 1 Dec
+# (Paper in both modes), which was set while light mode's page was warm; light mode went on 15 Dec (P0-116), so warm Paper
+# under a cool page was a holdover. Paper stays for text on Ink, the logo and marketing.
 TEAMS = [('Red', '#C8102E', '#FFFFFF', '#F1C1C9'), ('Orange', '#F56A0B', INK, '#FCD8C0'), ('Yellow', '#FFD21F', INK, '#FFF3C5'),
          ('Lime', '#84CC16', INK, '#DFF2C2'), ('Green', '#167F2F', '#FFFFFF', '#C2DEC9'), ('Blue', '#2A62F0', '#FFFFFF', '#C8D6FB'),
          ('Purple', '#8B3DFF', '#FFFFFF', '#E1CDFF'), ('Pink', '#F0509B', INK, '#FBD2E5')]   # name, fill, text on it, tint (26% over white)
@@ -44,9 +50,14 @@ SYS = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 100%"
 ARCH = "font-family: 'Archivo', system-ui, sans-serif; font-stretch: 62%; font-weight: 800"
 HAND = "font-family: 'Caveat Brush', cursive; font-weight: 400"
 FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Caveat+Brush&display=swap" rel="stylesheet">'
-A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'label': (12, 1.2, '.08em', True),
+# section (Zach, 17 Dec): a section label above a group, and the team letters over a cup's result columns, at 17;
+# label stays 12 for badges, captions in tiles and a game's points.
+# step (17 Dec): the setup-step band's title, condensed 30 caps ("How is it scored?"), as the header audit ruled it.
+A_ROLES = {'display': (34, 1.0, '.01em', True), 'day': (18, 1.1, '.04em', True), 'step': (30, 1.0, '0', True), 'section': (17, 1.2, '.08em', True), 'label': (12, 1.2, '.08em', True),
            'time': (15, 1.2, '0', False), 'score': (20, 1.0, '0', False), 'scoreLg': (48, 1.0, '0', False)}
-S_ROLES = {'title': (22, 700, 1.2), 'sheetTitle': (18, 700, 1.25), 'rowTitle': (16, 700, 1.3), 'button': (16, 700, 1.2),
+# title is the band's title (Zach, 17 Dec: 22 was too big on almost every header; 19). headline keeps 22 for a
+# screen's own headline in the page ("You won game 4"), which is not a band title.
+S_ROLES = {'title': (19, 700, 1.2), 'headline': (22, 700, 1.2), 'sheetTitle': (18, 700, 1.25), 'rowTitle': (16, 700, 1.3), 'button': (16, 700, 1.2),
            'body': (15, 400, 1.45), 'bodyStrong': (15, 700, 1.45), 'sub': (13, 400, 1.35), 'chip': (13, 700, 1.2),
            'meta': (12, 400, 1.3), 'input': (16, 400, 1.3),
            # subtitle (Zach, 11-14 Dec): the page name under a crew name in a crew page's header (Members, Settings). The one
@@ -77,7 +88,7 @@ I = {k: icon(v) for k, v in _I_NAMES.items()}
 
 # ---------------------------------------------------------------- actions (BRAND: actions and choices look different) --
 _BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer; border-radius: 999px"
-def btn(label, kind='settle', size='small', mode='light', on_band=False):
+def btn(label, kind='settle', size='small', mode='dark', on_band=False):
     """RULED. kind: settle (solid Pen, Ink text: the one action that settles something) | outline (every other action)
     | danger (outlined, red text: anything that deletes) | add (dashed: adds a row). size: small (34px, chip role, in cards)
     or full (52px, button role, the page's main action)."""
@@ -95,7 +106,7 @@ def btn(label, kind='settle', size='small', mode='light', on_band=False):
     radius = '' if kind != 'add' or size == 'small' else '; border-radius: 12px'
     return f'<span style="{_BTN}; height: {h}px; padding: {pad}; {look}; {t(role, col)}{radius}">{label}</span>'
 
-def link(label, mode='light', on_band=False):
+def link(label, mode='dark', on_band=False):
     """RULED (PALETTE rule 5): a text action. Pen on Paper on a light surface, Pen inside an Ink band."""
     m = MODES[mode]
     col = (PEN if mode == 'dark' else PENP) if on_band else PENP
@@ -113,13 +124,13 @@ def round_icon(icon, mode='dark'):
 # ---------------------------------------------------------------- choices ----------------------------------
 def choice(label, on=False):
     """RULED (BRAND): a chip. Outlined when not chosen; chosen = pale Pen fill, Pen-on-Paper outline and a check, never solid."""
-    look = f'border: 1.5px solid {PENP}; background: {CHOSEN_FILL}' if on else f'border: 1.5px solid {MODES["light"]["line"]}; background: #FFFFFF'
+    look = f'border: 1.5px solid {PENP}; background: {CHOSEN_FILL}' if on else f'border: 1.5px solid {PAGE["line"]}; background: #FFFFFF'
     ck = f'<span style="display: inline-flex">{lu(I["check"], 13, 3)}</span>' if on else ''
     return f'<span style="{_BTN}; height: 32px; padding: 0 12px; gap: 4px; {look}; {t("chip")}">{ck}{label}</span>'
 
 def choice_row(title, sub, on=False, lead=''):
     """DRAWN (Which crew?, D32): a radio row in a sheet. Chosen takes the choice look."""
-    look = f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}' if on else f'background: #FFFFFF; border: 1.5px solid {MODES["light"]["line"]}'
+    look = f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}' if on else f'background: #FFFFFF; border: 1.5px solid {PAGE["line"]}'
     ck = f'<span style="color: {PENP}">{lu(I["check"], 18, 3)}</span>' if on else ''
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 12px; {look}">{lead}'
             f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span>{ck}</div>')
@@ -136,9 +147,16 @@ CREW_MARKS = [('Play', ['cards', 'spade', 'heart', 'diamond', 'dice-5', 'golf', 
 # Drawing transition only: older boards still pass the emoji they were drawn with. Each maps to its mark.
 _EMOJI_MARK = {'🏠': 'home', '🃏': 'spade', '⛳': 'golf', '🏈': 'trophy', '🍂': 'leaf', '🎲': 'dice-5', '🍺': 'beer', '🏆': 'trophy',
                '🎯': 'flag-2', '🎳': 'ball-bowling', '♠️': 'spade', '🏖️': 'sun', '🏔️': 'mountain', '🎉': 'confetti', '🍕': 'pizza'}
+def has_mark(name, style):
+    return os.path.exists(f'{MARKS_DIR}{style}/{name}.svg')
+
 def mark_svg(name, style='crew', size=20):
     """The svg for a mark: style 'crew' is filled (currentColor fill), 'person' is line (2px currentColor stroke).
-    'pmdf' is the brand icon (the favicon's P and its blank, logo/svg/option-favicon-p.svg), a new crew's default."""
+    'pmdf' is the brand icon (the favicon's P and its blank, logo/svg/option-favicon-p.svg), a new crew's default.
+    RULED (Zach, 15 Dec): an icon that is no longer in the set never breaks a face. A crew falls back to the default
+    (the brand mark); a person falls back to their initial (avatar() checks has_mark first)."""
+    if style == 'crew' and name != 'pmdf' and not has_mark(name, 'crew'):
+        name = 'pmdf'
     if name == 'pmdf':
         return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="90 95 820 820"><g transform="translate(75.8 684.4) scale(0.5917)">'
                 '<path fill="currentColor" d="M45 0V-688H283Q350 -688 390 -660Q429 -632 446 -582Q464 -532 464 -465Q464 -396 444 -343Q425 -290 386 -260Q346 -230 283 -230H198V0ZM198 -357H251Q284 -357 297 -386Q310 -414 310 -459Q310 -493 304 -516Q299 -538 286 -549Q272 -560 248 -560H198Z"/>'
@@ -151,13 +169,16 @@ def mark_svg(name, style='crew', size=20):
     return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
             f'stroke-linecap="round" stroke-linejoin="round">{inner}</svg>')
 
-def dot(color, mark, size=30, ring=None):
+def dot(color, mark, size=30, chosen=False):
     """RULED (D32; mark ruled 11 Dec): a crew or team is a solid color. As a dot: the color with its crew mark (a
-    filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot; ring = the band it sits on."""
+    filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot. No ring, in a band or anywhere: every
+    crew color clears 3:1 against Ink on its own (D42, 20 Dec; the ring was the retired dark float's line #474D69,
+    never checked as a ring). chosen=True is the chosen swatch in a color or icon picker: the page's gap, then a 2px
+    Pen on Paper ring, because a chosen thing is the person's and chosen is drawn in Pen (D42)."""
     mark = _EMOJI_MARK.get(mark, mark)
     crew_hexes = {c[1].lower() for c in CREW_COLORS} | {CREW_DEFAULT[0].lower()}
     fg = '#FFFFFF' if color.lower() in crew_hexes else next((c[2] for c in TEAMS if c[1].lower() == color.lower()), INK)
-    rs = f'box-shadow: 0 0 0 2px {ring}, 0 0 0 3.5px #474D69; ' if ring else ''
+    rs = f'box-shadow: 0 0 0 2px {PAGE["ground"]}, 0 0 0 4px {PENP}; ' if chosen else ''
     return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
             f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
 
@@ -260,13 +281,20 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
                 f'{bk}{dot(color, emoji, 48 if desktop else 40)}{head}{right}</div>')
     lst = ''
     if open_list:
-        rows = ''.join(f'<div style="{"border-top: 1px solid " + MODES["light"]["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
-        drop = f'; position: absolute; z-index: 2; top: 100px; left: 108px; width: 320px; box-shadow: 0 0 0 1px {MODES["light"]["line"]}' if desktop else ''
+        rows = ''.join(f'<div style="{"border-top: 1px solid " + PAGE["line"] + "; " if i else ""}padding: 8px 12px">{person(n)}</div>' for i, n in enumerate(people))
+        drop = f'; position: absolute; z-index: 2; top: 100px; left: 108px; width: 320px; box-shadow: 0 0 0 1px {PAGE["line"]}' if desktop else ''
         lst = f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden{drop}">{lst}{rows}</div>'
     # the chosen tab takes the page's own ground (mode); the others are Quiet, as on any light band, since the tint is light
     ft = folder_tabs(tabs, chosen, mode).replace(MODES[mode]['band_quiet'], MODES['light']['quiet']) if tabs else ''
     # on desktop the tabs keep a phone's tab width (about 200px each) rather than stretching across the page
-    tb = (f'<div style="margin: 0 {-40 if desktop else -12}px{"; max-width: " + str(200 * len(tabs)) + "px" if desktop else ""}">{ft}</div>') if tabs else ''
+    # The page edge's shadow runs the band's full width either way (Zach, 17 Dec): on desktop the cap moves from the
+    # wrapper onto the tabs themselves, so the tabs stay narrow and the shadow doesn't stop where they do.
+    if tabs and desktop:
+        edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
+        ft = ft.replace(f'; box-shadow: {edge}">', f'; max-width: {200 * len(tabs)}px">', 1)
+        tb = f'<div style="margin: 0 -40px; box-shadow: {edge}">{ft}</div>'
+    else:
+        tb = (f'<div style="margin: 0 -12px">{ft}</div>') if tabs else ''
     if desktop:
         # Zach, 11 Dec (d-Crew): room to breathe, and the faces in one row with the dot, the name and the gear, at the right
         dfaces = faces.replace('align-self: flex-start; min-height: 44px; margin: -8px 0;', 'flex-shrink: 0; min-height: 44px;', 1)
@@ -306,15 +334,16 @@ def bottom_bar(mode='dark', chosen='Home'):
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
-    """RULED (Zach, 1 Dec: Paper in both modes). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
+    """RULED (Zach, 1 Dec; color 18 Dec: FLOAT, the cool page gray). A bottom sheet: handle, sheetTitle, rows, at most one full button."""
     return (f'<div style="border-radius: 18px 18px 0 0; background: {FLOAT}; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px">'
             f'<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {FLOAT_LINE}; margin-bottom: 6px"></span>'
             f'<span style="{t("sheetTitle")}; margin-bottom: 4px">{title}</span>{body}'
             + (f'<span style="display: flex; margin-top: 6px">{btn(done, "settle", "full").replace("display: inline-flex", "display: flex; flex: 1")}</span>' if done else '') + '</div>')
 
 def section_label(label, mode='light'):
-    """RULED (TYPOGRAPHY label role): a section label above a group. Typed in sentence case; the role sets caps."""
-    return f'<span style="{t("label", MODES[mode]["quiet"])}">{label}</span>'
+    """RULED (TYPOGRAPHY section role, 17 since Zach, 17 Dec): a section label above a group. Typed in sentence case;
+    the role sets caps."""
+    return f'<span style="{t("section", MODES[mode]["quiet"])}">{label}</span>'
 
 # RULED (Zach, 10 Dec, the teal review): the pale Pen fill is a highlight, never a background. It has two jobs, and
 # both pick one thing out of several: CHOSEN (the option you picked, CHOSEN_FILL) and YOU AMONG OTHERS (your game on
@@ -348,19 +377,19 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     mine: you among others only (MINE_FILL's rule). Home passes mine=False.
     strip: a crew's color, as a 5px strip along the card's top, for a row shown outside its crew (Home's Live now,
     Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none."""
-    line = MODES['light']['line']; quiet = MODES['light']['quiet']
+    line = PAGE['line']; quiet = MODES['light']['quiet']
     if stage == 'new':
         card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
     elif stage == 'setup':
-        card = f'box-shadow: {CARD_LIFT}; border: 1.5px solid #FFFFFF; background: #FFFFFF'; tl = f'background: {MODES["light"]["raised"]}; color: {quiet}'
+        card = f'box-shadow: {CARD_LIFT}; border: 1.5px solid #FFFFFF; background: #FFFFFF'; tl = f'background: {PAGE["raised"]}; color: {quiet}'
     elif stage == 'final':
         card = 'border: 1.5px solid transparent; background: transparent; opacity: 0.72'; tl = f'background: {tint}; color: {INK}'
     else:
         card = f'box-shadow: {CARD_LIFT}; ' + (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
-    sb = f'font-weight: 650; color: {PENP}' if action else f'color: {quiet}'
+    ln2 = t('chip', PENP) if action else t('sub', quiet)   # a next step is chip in Pen (17 Dec: was sub at 650)
     pill = live() + ' ' if stage == 'live' else ''
-    line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {t("sub")}; {sb}">{pill}{sub}</span>' if (sub or pill) else '')
+    line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {ln2}">{pill}{sub}</span>' if (sub or pill) else '')
     row = (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
@@ -373,7 +402,7 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
 
 def input_field(placeholder):
     """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
-    return f'<span style="display: flex; align-items: center; height: 50px; padding: 0 14px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1.5px solid {MODES["light"]["line"]}; {t("input", FAINT)}">{placeholder}</span>'
+    return f'<span style="display: flex; align-items: center; height: 50px; padding: 0 14px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1.5px solid {PAGE["line"]}; {t("input", FAINT)}">{placeholder}</span>'
 
 # ---------------------------------------------------------------- game glyphs (RULED, GAME_GLYPHS.md) -------
 import os, re as _re
@@ -415,7 +444,19 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
     box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
-    head = ''.join(f'<span style="display: flex; align-items: center; justify-content: center; {t("rowTitle")}' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(players))
+    # Names, never "You" (_me); one size for all, shrunk until the longest fits; a partner pair too long for one line
+    # wraps after its "&" first (Zach, 19 Dec: fit_names, as on Who's playing).
+    players = [_me(p) for p in players]
+    plain = [p.replace('&amp;', '&') for p in players]
+    two = any('&' in p for p in plain) and any(len(p) * 9.3 > 314 / max(n, 1) - 12 for p in plain)
+    if two:
+        parts = [p.split(' & ') for p in plain]
+        fs = max(10, min(16, int((314 / max(n, 1) - 12) / (max(max(len(a) + 2, len(b)) for a, b in parts) * 9.3) * 16)))
+        labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in parts]
+    else:
+        fs = fit_names(plain)
+        labels = players
+    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
@@ -441,7 +482,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         fade = f'<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(#FFFFFF, rgba(255,255,255,0))"></span>'
         body = f'<div style="position: relative; height: {vis}px; overflow: hidden"><div style="margin-top: -{off}px">{body}</div>{fade}</div>'
     return (f'<div style="display: flex; flex-direction: column; border: 1.5px solid {m["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">'
-            f'<div style="{grid}; height: 48px; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
+            f'<div style="{grid}; {"min-height: 60px; padding: 6px 0; box-sizing: border-box" if two else "height: 48px"}; border-bottom: 2px solid {INK}"><span></span>{head}</div>{body}{tot}</div>')
 
 def entry_line(left, right=''):
     """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
@@ -523,6 +564,12 @@ def who_went_out(players, chosen=None):
             + ''.join(choice_row(p, '', p == chosen) for p in players) + '</div>')
 
 # ---------------------------------------------------------------- people ---------------------------------
+ME = 'Zach'   # the signed-in person in every drawing
+def _me(name):
+    """RULED (Zach, 15 Dec): the signed-in person is drawn with their own avatar and name, never a "Y" beside "You".
+    A sentence may still say you ("You lead 3-2", "Assigned to you"); a face and the name beside it never do."""
+    return ME if name == 'You' else name
+
 def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
     """RULED (Zach, 1 Dec): a person is shown as their avatar with their name. No photo: their first initial, by
     default, Paper on an Ink circle. The face carries no state (playing, sitting out); a row's choice look does.
@@ -534,6 +581,7 @@ def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
                      (today's InvitedAvatar; amber is Waiting, "needs your attention"). ring: the surface it sits on.
       'placeholder'  no email: a muted face, Quiet initial on a Raised circle (today's PlaceholderAvatar).
     Never dashed: a dashed face means someone not on a team (team_avatar)."""
+    name = _me(name)
     if state == 'placeholder':
         role = 'chip' if size < 36 else 'rowTitle'
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {MODES["dark"]["raised"]}; '
@@ -544,6 +592,8 @@ def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
                 f'<span aria-label="Invited" style="position: absolute; right: -2px; bottom: -2px; width: {b}px; height: {b}px; box-sizing: border-box; border-radius: 50%; '
                 f'background: {STATUS["waiting"]["line"]}; color: #FFFFFF; border: 2px solid {ring}; display: inline-flex; align-items: center; justify-content: center">'
                 f'{lu(globals()['icon']('mail'), round(b * .55), 2.6)}</span></span>')
+    if icon and not has_mark(icon, 'person'):
+        icon = None   # an icon no longer in the set falls back to the initial (Zach, 15 Dec)
     if icon and not photo:
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {INK}; color: {PAPER}; '
                 f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(icon, "person", round(size * .55))}</span>')
@@ -557,6 +607,7 @@ def team_avatar(name, team, photo=None, size=28):
     competitions already do. No photo: the initial on the team's fill, in the team's own text color. A photo takes a
     3px ring in the team color. The name beside it stays Ink, as typed, so a name reads the same everywhere. Where
     nothing else on the row says the team and space is tight (a match row), the avatar shrinks to the team dot."""
+    name = _me(name)
     if photo:
         return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; '
                 f'border: 3px solid {team[1]}; background: center / cover url({photo})"></span>')
@@ -565,16 +616,384 @@ def team_avatar(name, team, photo=None, size=28):
             f'align-items: center; justify-content: center; {t(role, team[2])}">{name[:1].upper()}</span>')
 
 def person(name, photo=None, size=28):
-    """RULED: avatar + name (rowTitle), as typed."""
+    """RULED: avatar + name (rowTitle), as typed. The signed-in person shows as themselves (_me)."""
+    name = _me(name)
     return f'<span style="display: inline-flex; align-items: center; gap: 8px">{avatar(name, photo, size)}<span style="{t("rowTitle")}">{name}</span></span>'
 
 # ---------------------------------------------------------------- Count by kind (drawn 3 Dec, RULED 6 Dec) ----------
-def stepper(count, mode='dark'):
+def stepper(count, mode='dark', down='', up=''):
     """RULED (Zach, 6 Dec; drawn 3 Dec): − count +, for a count of one kind. The two keys are the keypad's side keys (Raised, narrow);
-    the count sits between them in the score role. A count never goes below 0."""
+    the count sits between them in the score role. A count never goes below 0. down / up: extra attributes for the keys
+    (a clickable board's handlers)."""
     m = MODES[mode]
-    key = lambda s: f'<span style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; {t("score")}">{s}</span>'
-    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212))}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+")}</span>'
+    key = lambda s, a: f'<span{(" " + a) if a else ""} style="width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid {m["line"]}; background: {m["raised"]}; box-sizing: border-box; cursor: pointer; {t("score")}">{s}</span>'
+    return f'<span style="display: inline-flex; align-items: center; gap: 4px">{key(chr(0x2212), down)}<span style="width: 30px; text-align: center; {t("score")}; font-variant-numeric: tabular-nums">{count}</span>{key("+", up)}</span>'
+
+# RULED (Zach, 18 Dec, P0-110): a series' length. Three choices, each a button with its own line; the chosen one opens
+# in place to show its numbers. Replaces Keep going / Play a set number / First to a number of wins (9 Dec).
+# Best of and First to are one setting (first to k wins is best of 2k − 1), so the third choice is "Best of / First to"
+# with both numbers side by side, each following the other: first to 2 is best of 3; first to 3 makes best of 5; best of
+# goes up and down by 2 (Zach, 18 Dec). Best of only holds for two sides: with three or more, first to 2 can take more
+# than 3 games, so the choice is plain First to (Zach, 18 Dec). A new series asks the length FIRST (Zach, 19 Dec: New
+# series -> Series length -> How to score -> Who's playing), before the sides are known, so it shows Best of / First to
+# (sides=2); three or more picked later drops Best of and leaves First to. Where the sides are known (the Make it a
+# series sheet, the series' settings) pass sides. Who's playing's Start button names the length.
+SERIES_LENGTHS = (('open', 'Open ended', 'We track who wins each game until someone finally says mercy.'),
+                  ('count', 'Game count', 'A set number of games, and we track who wins each one.'),
+                  ('first', 'Best of / First to', 'Whoever wins enough games first takes the series.'))
+def series_length(pick='open', n=None, taps=None, live=None, sides=None):
+    """The rows only (put section_label('Series length') above them where the page has labels). n: Game count's games
+    (default 10) or First to's wins (default 2, so best of 3). taps: {key: extra attributes for that row}. live: for a
+    clickable board, template values in place of the numbers and handlers for the keys:
+    {'games', 'firstTo', 'bestOf', 'gDown', 'gUp', 'fDown', 'fUp', 'bDown', 'bUp'}. sides: how many play (2 by default);
+    three or more makes the third choice plain First to."""
+    line = MODES['dark']['line']; q = MODES['dark']['quiet']; rows = ''
+    L = live or {}
+    def num(label, value, down, up):
+        return (f'<span style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px">'
+                f'<span style="{t("bodyStrong")}">{label}</span>{stepper(value, "dark", down, up)}</span>')
+    many = sides is not None and sides > 2
+    for key, title, sub in SERIES_LENGTHS:
+        if key == 'first' and many: title, sub = 'First to', 'Whoever wins that many games first takes the series.'
+        attr = (' ' + taps[key]) if taps and key in taps else ''
+        if key != pick:
+            rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
+                     f'background: #FFFFFF; border: 1.5px solid {line}; cursor: pointer"><span style="{t("rowTitle")}">{title}</span>'
+                     f'<span style="{t("sub", q)}">{sub}</span></div>')
+            continue
+        if key == 'count':
+            g = L.get('games', n if n is not None else 10)
+            nums = f'<div style="display: flex; margin-top: 6px">{num("Games", g, L.get("gDown", ""), L.get("gUp", ""))}</div>'
+        elif key == 'first':
+            k = n if n is not None else 2
+            if many:
+                nums = f'<div style="display: flex; margin-top: 6px">{num("Wins", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>'
+            else:
+                nums = (f'<div style="display: flex; gap: 12px; margin-top: 6px">'
+                        f'{num("Best of", L.get("bestOf", 2 * k - 1), L.get("bDown", ""), L.get("bUp", ""))}'
+                        f'{num("First to", L.get("firstTo", k), L.get("fDown", ""), L.get("fUp", ""))}</div>')
+        else:
+            nums = ''
+        rows += (f'<div{attr} style="display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 12px; '
+                 f'background: {CHOSEN_FILL}; border: 1.5px solid {PENP}; cursor: pointer">'
+                 f'<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; {t("rowTitle")}">{title}</span>'
+                 f'<span style="color: {PENP}; display: inline-flex">{lu(I["check"], 18, 3)}</span></span>'
+                 f'<span style="{t("sub", q)}">{sub}</span>{nums}</div>')
+    return f'<div style="display: flex; flex-direction: column; gap: 8px">{rows}</div>'
+
+def series_length_value(pick='open', n=None, sides=2):
+    """The one-line answer for a settings row: Open ended · 10 games · Best of 3, first to 2 · First to 2 wins (3+ sides)."""
+    if pick == 'open': return 'Open ended'
+    if pick == 'count': return f'{n if n is not None else 10} games'
+    k = n if n is not None else 2
+    return f'First to {k} wins' if sides and sides > 2 else f'Best of {2 * k - 1}, first to {k}'
+
+# RULED (Zach, 18 Dec, P0-125; brought up to date 20 Dec with the 18 and 19 Dec rulings below it): ONE WAY TO PICK
+# PEOPLE. Who's playing (games, series, golf, blank sheets), a competition's Who's in and Who helps decide all pick
+# people with this part, so they can't drift apart:
+#   1. the crew's people first, as faces (person_face) you tap to put in or leave out; nothing sits above them but a
+#      search box. Picking is opt in: only you start picked.
+#   2. adding someone. At game time it's the Add names section: add_tile, which opens name_dialog (a name only,
+#      19 Dec). Everywhere else the faces are the PLAYER POOL, with Manage right-justified on its header: someone new
+#      is added only on the crew's Members page (+ Add someone, the Add someone sheet), never straight to a trip, a
+#      competition or Who helps decide (Zach, 20 Dec; adding there directly is Later). A competition's Who's in and a
+#      trip (its Crew tab's sheet, pool_sheet) also keep Add names, as at game time: a name only, a placeholder in that
+#      event. Who helps decide doesn't: a name can't see the trip. Later: the crew's Members page lists placeholders
+#      from its events and asks, for each, one of these members, or invite as new.
+#   3. a face says three things, each with one mark (FACES): fill for who (member, pending, a name), the ring for
+#      picked, a badge for a role (captain). There is no Asked and no Helping word: picked on Who helps decide IS
+#      helping. A pending person can be picked anywhere and takes part once they join, so nobody has to come back
+#      and pick them later (Zach, 20 Dec); away from game time their invite line sits under the name (person_face
+#      sent: "pending invite", then "invited Dec 17").
+#   4. whatever the page adds (standings, teams, the sheet preview) goes below the picker, never inside it
+#   5. a big crew (20 or more) gets a search box above the faces; fewer get none
+# Not pickers, so they don't use the ring: a new crew's people ('listed'), a team board (team_avatar, a dashed face is
+# someone on no team), and a members list (avatar rows with invite_state).
+MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>'
+# FACES (Zach, 18 Dec): three things on a face, each carried by one thing and nothing else.
+#   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
+#        mail badge: an email with no account yet, waiting on them to sign up), name (white, grey letter, a thin line:
+#        a placeholder, nothing to wait on).
+#   RING says whether they're picked on this page, and only on the picker: a thick, bright Pen ring with a soft
+#        Pen halo is picked (playing; on other pickers,
+#        in the competition or helping); no ring is sitting out. Nothing else changes: the face keeps its fill, so
+#        who they are reads the same either way (Zach, 18 Dec). App or crew status is the fill.
+#   BADGE adds a role: the gold star is captain; the mail badge is pending. The check badge is retired: the ring
+#        says it.
+# There is no "asked" state: today nobody accepts anything (an organizer is made one at once; an account added by
+# email is in at once), so the only wait is pending, an email with no account (Zach, 18 Dec). 'invited' reads as
+# pending. state: 'in', 'out', 'pending', 'name', 'helping', 'captain'; add '-out' to take the ring off any of them.
+# Picking is opt in (Zach, 18 Dec): only you start picked; everyone else is tapped in, which teaches the two
+# states. People you just added come in picked.
+# 'listed' is a face where nothing is being picked (a new crew's people: there's no pool to pick them from, Zach
+# 18 Dec): no ring, and no sit-out.
+PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
+def person_face(name, state='in', letter=None, fill=None, attrs='', sent=None):
+    """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink.
+    sent (Zach, 20 Dec): a pending face away from game time carries its invite line under the name, the words
+    Members uses (invite_state): "pending invite" in Waiting until the invite goes, then "invited Dec 17" in Pen. Pass
+    the date, or '' for not sent yet. At game time leave it out: nothing there asks you to act on it."""
+    q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
+    off = state in ('out', 'listed') or state.endswith('-out'); base = state.replace('-out', '')
+    if base == 'invited': base = 'pending'
+    if base == 'name':
+        look = f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {FLOAT_LINE}; color: {q}'
+    else:
+        look = f'background: {fill or INK}; color: #F4F3EE'
+    ring = 'transparent' if off else PEN
+    style = 'solid'
+    badge = ''
+    if base == 'captain':
+        badge += (f'<span style="position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%; background: #E3B341; color: {INK}; '
+                  f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center; font-size: 11px">★</span>')
+    if base == 'pending':
+        badge += (f'<span style="position: absolute; right: -1px; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: {STATUS["waiting"]["line"]}; color: #FFFFFF; '
+                  f'border: 2px solid {ground}; display: flex; align-items: center; justify-content: center">{MAIL_SVG}</span>')
+    word = PICK_STATES.get(base) if not off else None
+    face = (f'<span style="position: relative; width: 66px; height: 66px; box-sizing: border-box; border-radius: 50%; border: 5px {style} {ring}; padding: 2px; display: flex{"" if off else "; box-shadow: 0 0 0 5px rgba(45,212,191,.28)"}">'
+            f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}">{letter}</span>{badge}</span>')
+    return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
+            f'{face}<span style="{t("chip")}">{name}</span>'
+            + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '')
+            + (f'<span style="{t("meta", PENP if sent else STATUS["waiting"]["text"])}; margin-top: -2px; white-space: nowrap">{("invited " + sent) if sent else "pending invite"}</span>' if sent is not None and base == 'pending' else '')
+            + '</button>')
+
+PICK_GRID = 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px'
+
+def pick_head(label, hint='', right=''):
+    """A picker section's header (Zach, 19 Dec): a short section label with one line right under it, never under the
+    faces. right: an action on the label's line, right-justified (Manage, 20 Dec)."""
+    q = MODES['dark']['quiet']
+    lab = section_label(label, 'dark') if label else ''
+    if right:
+        lab = f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px">{lab}{right}</div>'
+    return lab + (f'<span style="{t("sub", q)}; margin-top: -6px">{hint}</span>' if hint else '')
+
+def manage_btn(href='p-Members.dc.html'):
+    """Manage (Zach, 20 Dec): on a Player pool's header, right-justified; it goes to the crew's Members page, the one
+    place someone new is added."""
+    return f'<a href="{href}" style="text-decoration: none">{btn("Manage", "outline", "small")}</a>'
+
+def people_picker(people, label='Player pool', hint='Pick who is going to play.', more=None, search=False, manage='', names=(), add=None):
+    """The picker away from game time (a competition's Who's in, Who helps decide, adding to a trip). people:
+    [(name, state)], [(name, state, fill)] or [(name, state, fill, sent)], sent as person_face takes it.
+    manage: where the header's Manage goes (the crew's Members page; Zach, 20 Dec: someone new is added only there).
+    more: + Add someone under the faces, only where the crew itself is being made (a new crew). search: a big crew's
+    (20 or more) search box above the faces. At game time use game_picker.
+    add: where Add names' + goes; given (even ''), an Add names section follows the pool, as at game time (Zach, 20 Dec:
+    a competition's Who's in and a trip keep it). names: the names added there, [(name, 'name')]. A name added there
+    is a placeholder in that event only; turning event placeholders into crew is Later (the crew's Members page lists
+    them and asks: one of these members, or invite as new)."""
+    faces = ''.join(person_face(p[0], p[1], fill=p[2] if len(p) > 2 else None, sent=p[3] if len(p) > 3 else None) for p in people)
+    box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
+           f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
+    someone = (f'<a href="{more}" style="display: flex; text-decoration: none">' + btn('+ Add someone', 'add', 'full').replace('display: inline-flex', 'display: flex; flex: 1', 1) + '</a>') if more else ''
+    nm = ''
+    if add is not None:
+        nm = (f'<div style="height: 8px"></div>{pick_head("Add names", "If you need more names, add them here and invite them to sign up later.")}'
+              f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in names)}{add_tile("Add", add)}</div>')
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head(label, hint, manage_btn(manage) if manage else "")}{box}'
+            f'<div style="{PICK_GRID}">{faces}</div>' + nm + someone + '</section>')
+
+def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done='', names=(), add=''):
+    """Add someone to a trip (Zach, 20 Dec): the crew's people not on it yet, as a Player pool to tap in, with Manage
+    for anyone new, then Add names (a name only, a placeholder on this trip). Adding someone new to the crew straight
+    from a trip is Later."""
+    body = people_picker(list(people), label='Player pool', hint='Tap who’s coming.', manage=manage, names=names, add=add)
+    out = sheet(f'Add someone to the {where}', body, 'Done')
+    if done:
+        k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
+        out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
+    return out
+
+def game_picker(people, names=(), crew=True, add=''):
+    """Who's playing at game time (Zach, 19 Dec): Crew members (the crew's faces) then Add names (names for this game
+    only, ending in add_tile, which opens name_dialog). With no crew, Add names alone holds you, the names and the +.
+    people / names: [(name, state)]. add: where the + goes."""
+    tile = add_tile('Add', add)
+    nm = ''.join(person_face(*p) for p in names)
+    if not crew:
+        return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Add names", "Add everyone who’s playing.")}'
+                f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}{nm}{tile}</div></section>')
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Crew members", "Pick who is going to play.")}'
+            f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}</div>'
+            f'<div style="height: 8px"></div>{pick_head("Add names", "If you need more names for the scoresheet, add them here and invite them to sign up later.")}'
+            f'<div style="{PICK_GRID}">{nm}{tile}</div></section>')
+
+# The Add someone sheet (Zach, 18 Dec; D37). Name first: a name and one tap is the whole job. It reuses today's Crew tab
+# add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
+# whether the email has an account, never whose, in the same states (EMAIL_CHECK) and with the same border colors
+# (validationBorder). No one is found by name. Where it opens decides the rest:
+#   crew_game   - a name only (Zach, 19 Dec): game time is no time to sign anyone up, so no email, no account check,
+#                 and since 19 Dec no sheet either: Who's playing has an Add names section ending in add_tile,
+#                 which opens name_dialog (one field, Cancel / Add). The rows below stay for the record:
+#                 no invite. They play as a name on this game (a white face) and the game never carries over. Crew
+#                 people keep their own face (a pending one keeps the mail badge) but nothing asks you to act on it.
+#                 Inviting happens ahead of time, on the crew's Members page (invite_nudge), a trip or a competition.
+#   no_crew     - a name only, as in a crew game (Enter names retired, 18 Dec)
+#   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
+#                 also offer the crew's link to ask to join
+#   helpers     - an email, required: it's how they see the trip to help decide. Someone without an account is
+#                 invited and starts helping when they join (Zach, 20 Dec)
+# THE TITLE SAYS WHERE THEY'RE ADDED, AND NOTHING EXPLAINS THE EMAIL (Zach, 20 Dec): "Add someone to the crew". The
+# email field says (optional); the account check answers whether they have an account, and if not, that we'll invite
+# them (EMAIL_CHECK). No line about what an email lets them see: it confused more than it said. Since 20 Dec the sheet
+# opens only from the crew (Members, a new crew); a trip, a competition and Who helps decide have a Player pool with
+# Manage instead, so the competition / trip / helpers rows below are Later.
+# You've played with (people from your other crews and games) is Later.
+ADD_SOMEONE = {
+    'crew_game':   dict(email=False, link=False, hint='A name on this game. Invites happen on the crew’s page.'),
+    'no_crew':     dict(email=False, link=False, hint='A name on this game.'),
+    'new_crew':    dict(email=True, link=False, hint=''),
+    'members':     dict(email=True, link=True, hint=''),
+}
+# today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
+EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
+               'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
+
+def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
+    """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: None leaves '+ Add an
+    email' folded; '' or a value opens the field. check: an EMAIL_CHECK state under it. done: where Done goes."""
+    w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
+    tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
+    def field(val, ph, border=None):
+        f = input_field(val).replace(f'color: {FAINT}', f'color: {INK}') if val else input_field(ph)
+        return f.replace(f'border: 1.5px solid {PAGE["line"]}', f'border: 1.5px solid {border}') if border else f
+    body = field(name, 'Name')
+    if w['email']:
+        if email is None:
+            body += f'<span style="align-self: flex-start; {t("button")}; padding: 4px 2px; color: {INK}">+ Add an email</span>'
+        else:
+            border = tone[EMAIL_CHECK[check][1]][1] if check else None
+            body += field(email, 'Email (optional)', border)
+            if check:
+                words, tn = EMAIL_CHECK[check]
+                body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
+                         + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+    wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
+    body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
+    if w['link']:
+        body += (section_label('Or share a link to ask to join', 'dark')
+                 + f'<span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Copy link</span>'
+                 + f'<span style="flex: 1; {t("sub", q)}">You approve each one.</span></span>')
+    out = sheet('Add someone to the crew' if where in ('members', 'new_crew') else 'Add someone', body, 'Done')
+    if done:
+        k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
+        out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
+    return out
+
+# A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
+# too): a section label with a count, then one white card of rows. A trip's Crew tab is ONE list, ordered as today's
+# CrewTab, in D21's words (Organizers, whoever started it first, then members; within each, on the app, then pending, then placeholders, then by name):
+# the avatar, the email and the invite line already tell them apart (Zach, 20 Dec). A row is the avatar (40px, its state: pending keeps
+# the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
+# chevron: tap opens the person. Not a picker, so no ring.
+def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True):
+    """sub: a plain line, or markup (invite_state, an Add email link). arrow=False for a placeholder row, whose
+    line is the Add email link (the Members page, 11 Dec)."""
+    q = MODES['light']['quiet']
+    ch = (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}">{chip}</span>') if chip else ''
+    line = sub if sub.startswith('<') else (f'<span style="{t("sub", q)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{sub}</span>' if sub else '')
+    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px">{name}{ch}</span>') if chip else f'<span style="{t("rowTitle")}">{name}</span>'
+    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box">'
+           f'{avatar(name, size=40, state=state)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">{nm}{line}</span>'
+           + (f'<span style="color: {q}; display: inline-flex; flex-shrink: 0">{lu(icon("chevron-right"), 18)}</span>' if arrow else '') + '</div>')
+    return f'<a href="{href}" style="display: block; text-decoration: none; color: inherit">{row}</a>' if href else row
+
+def member_list(label, rows, right=''):
+    """rows: member_row()s, the first with first=True."""
+    return (f'<section style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">'
+            f'{section_label(label, "dark")}{right}</div><div style="border-radius: 14px; background: #FFFFFF; overflow: hidden">{"".join(rows)}</div></section>')
+
+def invite_nudge(n, follow=False):
+    """Today's Crew tab nudges (CrewTab.tsx; 18 Dec, Zach): someone added with an email waits as "pending invite" until
+    you send the invites, so a batch can be checked first; once sent, anyone who hasn't joined gets the second nudge.
+    On the crew's Members page and a trip's Crew tab (where today's CrewTab has them), never at game time (19 Dec). Each button opens today's Email the crew dialog with
+    those people ticked. follow=False: "N people are ready to invite" + Send invites; True: "hasn't joined yet" + Follow up."""
+    if follow:
+        what, act = ('1 person hasn’t joined yet' if n == 1 else f'{n} people haven’t joined yet'), 'Follow up'
+    else:
+        what, act = ('1 person is ready to invite' if n == 1 else f'{n} people are ready to invite'), 'Send invites'
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 12px; box-sizing: border-box; border-radius: 12px; '
+            f'background: {STATUS["waiting"]["wash"]}; box-shadow: inset 0 0 0 1px {STATUS["waiting"]["line"]}">'
+            f'<span style="flex: 1; {t("bodyStrong", STATUS["waiting"]["text"])}">{what}</span>'
+            f'<span style="display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {STATUS["waiting"]["line"]}; {t("chip")}">{act}</span></div>')
+
+def invite_state(email, sent=None):
+    """A person's line under their name while they have an email and no account (CrewRoster.tsx): the email, then
+    "· pending invite" in Waiting until the invite is sent (it needs you), "· invited Dec 17" in Pen once it has (it doesn't)."""
+    tail = (f'<span style="color: {PENP}">· invited {sent}</span>' if sent else f'<span style="color: {STATUS["waiting"]["text"]}">· pending invite</span>')
+    return f'<span style="{t("sub", MODES["light"]["quiet"])}">{email} {tail}</span>'
+
+def add_tile(label='Add', href=''):
+    # Two short headers, each with one line under it (Zach, 19 Dec): "Crew members / Pick who is going to play." and
+    # "Add names / If you need more names for the scoresheet, add them here and invite them to sign up later."
+    # With no crew there is only "Add names / Add everyone who's playing."
+    """The + at the end of a face grid (Zach, 19 Dec): adds a name to this game without leaving the page. A dashed
+    circle the size of a face, so it reads as one more seat. Opens name_dialog. Laid out exactly as person_face (20 Dec):
+    the circle 7px inside a 66px box, the label 3px under the box, so the + lines up with the faces beside it."""
+    tag = 'a' if href else 'span'
+    return (f'<{tag}{(" href=" + chr(34) + href + chr(34)) if href else ""} style="text-decoration: none; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
+            f'<span style="width: 52px; height: 52px; margin: 7px; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
+            f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}">{label}</span></{tag}>')
+
+def fit_names(labels, width=314):
+    """One size for every name in a sheet header (Zach, 19 Dec): rowTitle's 16px, shrunk together until the longest
+    fits its column, never below 10px. width: the table less its 44px round column; estimated here, measured in the
+    app."""
+    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1])
+    return max(10, min(16, int((width / n - 12) / (longest * 0.58))))
+
+def sheet_preview(names, partners=False):
+    """Who's playing shows the real score sheet header it is about to start (Zach, 19 Dec): score_table's names over
+    the Ink rule and two empty rounds, filled in the order people are picked. People go by their names, never "You"
+    (Zach, 19 Dec). Partners read "Zach & Mom", one column a side, as Canasta was ruled; seats 1 and 2 against 3 and 4.
+    Names shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
+    ("Alexandra &" over "Bartholomew") before anything shrinks. Tap and hold a name to drag it to another slot; one
+    line under the sheet says so. Not on golf."""
+    q = MODES['dark']['quiet']
+    two = False
+    if partners:
+        xs = (list(names) + ['—', '—', '—', '—'])[:4]
+        pairs = [(xs[0], xs[1]), (xs[2], xs[3])]
+        col = 314 / 2 - 12
+        two = any(len(f'{a} & {b}') * 9.3 > col for a, b in pairs)
+        if two:
+            longest = max(max(len(a) + 2, len(b)) for a, b in pairs)
+            fs = max(10, min(16, int(col / (longest * 9.3) * 16)))
+            labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in pairs]
+        else:
+            fs = fit_names([f'{a} & {b}' for a, b in pairs])
+            labels = [f'{a} &amp; {b}' for a, b in pairs]
+    else:
+        labels = list(names) or ['—']
+        fs = fit_names(labels)
+    n = len(labels)
+    cell = (f'display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; '
+            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px')
+    head = ''.join(f'<span style="{cell}">{x}</span>' for x in labels)
+    return (f'<div style="display: flex; flex-direction: column; gap: 8px">'
+            f'<div aria-label="Score sheet preview" style="border-radius: 12px; background: #FFFFFF; border: 1.5px solid {FLOAT_LINE}; overflow: hidden">'
+            f'<div style="display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr)); min-height: 48px; padding: {"6px 0" if two else "0"}; box-sizing: border-box; border-bottom: 2px solid {INK}"><span></span>{head}</div>'
+            f'<div style="height: 40px; border-bottom: 1px solid {MODES["dark"]["ground"]}; display: flex; align-items: center; {t("sub", q)}"><span style="width: 44px; text-align: center">1</span></div>'
+            f'<div style="height: 40px; display: flex; align-items: center; {t("sub", q)}; opacity: .45"><span style="width: 44px; text-align: center">2</span></div></div>'
+            f'<span style="{t("sub", q)}; text-align: center">Tap and hold a name to move it.</span></div>')
+
+def name_dialog(value='', add='', cancel=''):
+    """Asks for one name (Zach, 19 Dec): a small centered card, not a sheet, because it holds one field. Add puts
+    them in the game, picked; Cancel closes. Used by add_tile at game time; the crew's Members page keeps its full
+    add form (add_someone_sheet)."""
+    q = MODES['dark']['quiet']
+    field = input_field(value).replace(f'color: {FAINT}', f'color: {INK}') if value else input_field('Name')
+    b_cancel = btn('Cancel', 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    b_add = btn('Add', 'settle', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
+    if cancel: b_cancel = b_cancel.replace('<span ', f'<a href="{cancel}" ', 1)[:-7] + '</a>'
+    if add: b_add = b_add.replace('<span ', f'<a href="{add}" ', 1)[:-7] + '</a>'
+    return (f'<div role="dialog" aria-label="Add a name" style="width: 320px; box-sizing: border-box; padding: 20px; border-radius: 20px; background: {FLOAT}; '
+            f'box-shadow: 0 12px 40px rgba(16,18,31,.35); display: flex; flex-direction: column; gap: 14px">'
+            f'<span style="{t("rowTitle")}">Add a name</span>{field}'
+            f'<span style="display: flex; gap: 10px; text-decoration: none">{b_cancel}{b_add}</span></div>')
 
 def kind_panel(kinds, going_out, going_out_choices, card_points, mode='dark'):
     """RULED (Zach, 6 Dec; drawn 3 Dec): Count by kind's entry panel, in place of the keypad (Canasta, Hand and Foot).
@@ -633,9 +1052,11 @@ def clinch_bar(fill_a, fill_b, share_a=0, share_b=0, mode='dark', proj_a=None, p
             f'<span style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: {m["band_text"]}"></span></div>')
 
 def face(name, team=None, captain=False, size=52):
-    """DRAWN (4 Dec): the faces grid's face, the one way to pick people. A team member's face is filled with the
+    """DRAWN (4 Dec): a team board's face, NOT a picker (picking people is person_face, ruled 18 Dec; this one said
+    "the one way to pick people" until 20 Dec, two parts claiming one job). A team member's face is filled with the
     team's color (a solid fill means a team); someone not on a team is dashed; the captain wears a gold star."""
-    light = MODES['light']
+    name = _me(name)
+    light = PAGE
     if team:
         star = (f'<span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: {WON["fill"]}; '
                 f'border: 2px solid {light["ground"]}; display: flex; align-items: center; justify-content: center; font-size: 11px; color: {INK}">★</span>') if captain else ''
@@ -687,7 +1108,7 @@ def swing_bar(results, fill_a, fill_b, glorious=()):
     segs = ''
     for h in range(1, 19):
         r = results[h - 1] if h - 1 < len(results) else None
-        col = fill_a if r == 'a' else fill_b if r == 'b' else HALVED if r == 'h' else MODES['light']['line']
+        col = fill_a if r == 'a' else fill_b if r == 'b' else HALVED if r == 'h' else PAGE['line']
         segs += f'<span style="flex: {2 if h in glorious else 1}; height: 5px; border-radius: 3px; background: {col}"></span>'
     return f'<div style="display: flex; gap: 3px">{segs}</div>'
 
@@ -696,7 +1117,7 @@ def match_card(n, names_a, names_b, results, team_a, team_b, pts='4 pts', final=
     team's fill ("3 up / thru 15", "AS", "3&1 / Final", a tee time, or "— / Not started"); the leading side is tinted;
     each name carries its team's dot; names step down the ladder; the swing bar runs underneath. A margin's & is set in
     the system face, light and small, because Archivo's & reads as a digit."""
-    light = MODES['light']
+    light = PAGE
     lead = 0
     for h, r in enumerate(results, 1):
         w = 2 if h in glorious else 1
@@ -733,7 +1154,7 @@ def match_card(n, names_a, names_b, results, team_a, team_b, pts='4 pts', final=
 def outcome_row(names=None, team=None, chosen=False, dim=False):
     """DRAWN (after today's OutcomeChoiceRow, 4 Dec): hole outcome entry. A side (team avatars and names) or, with no
     names, Halved (the = glyph). Chosen: the team's tint and a ring in its color, a filled check; the others dim."""
-    light = MODES['light']
+    light = PAGE
     if names is None:
         lead = (f'<span style="width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; '
                 f'background: {light["raised"]}; {t("score")}">=</span>')
@@ -753,7 +1174,7 @@ def outcome_row(names=None, team=None, chosen=False, dim=False):
 
 
 def swing_legend(fill_a, fill_b):
-    light = MODES['light']
+    light = PAGE
     seg = lambda c: f'<span style="width: 18px; height: 5px; border-radius: 3px; background: {c}"></span>'
     return (f'<div style="display: flex; align-items: center; gap: 14px; {t("meta", light["quiet"])}">'
             f'<span style="display: inline-flex; align-items: center; gap: 6px">{seg(fill_a)}{seg(fill_b)}Won the hole</span>'
@@ -763,7 +1184,7 @@ def swing_legend(fill_a, fill_b):
 def side_score_row(names, team, score=None, chosen=False):
     """DRAWN (Zach, 4 Dec: 2v2 by strokes is one score per side): a side entered as ONE score for the hole, its best
     ball. Team avatars stacked, names by the ladder; the cell is blank, chosen (Pen) or filled."""
-    light = MODES['light']
+    light = PAGE
     if chosen: c = f'<span style="width: 48px; height: 44px; border-radius: 10px; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"></span>'
     elif score is None: c = f'<span style="width: 48px; height: 44px; border-radius: 10px; background: {light["ground"]}; box-shadow: inset 0 0 0 1.5px {light["line"]}"></span>'
     else: c = f'<span style="width: 48px; height: 44px; display: inline-flex; align-items: center; justify-content: center; {t("score")}">{score}</span>'
@@ -794,7 +1215,7 @@ def list_head(label, right=''):
 # Today's game settings page (src/components/games/GameSettingsPage.tsx) in look D, with the tee times and match
 # builder Zach ruled on 4-6 Dec. Boards: canvas page "Competition setup · 4 Dec", rows 3, 4 and 6. Values are as drawn:
 # rows edge in Line (light), separators in the page ground (dark mode), tiles on Raised (light).
-_SL, _SG, _SR = MODES['light']['line'], MODES['dark']['ground'], MODES['light']['raised']
+_SL, _SG, _SR = PAGE['line'], MODES['dark']['ground'], PAGE['raised']
 GRIPV = ('<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/>'
          '<circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>')
 SCROLL = ('<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>'
@@ -863,7 +1284,7 @@ def game_setup_card(stage='setting', rows=()):
     required row on the page is filled ('blocked'); ready, a check and a quiet Back to setting up.
     stage: 'setting' | 'blocked' | 'ready'."""
     q = MODES['light']['quiet']
-    sub = (f'<span style="display: inline-flex; align-items: center; gap: 4px; {t("sub", PENP)}; font-weight: 650">{lu(I["check"], 14, 3)}Ready for play</span>'
+    sub = (f'<span style="display: inline-flex; align-items: center; gap: 4px; {t("chip", PENP)}">{lu(I["check"], 14, 3)}Ready for play</span>'
            if stage == 'ready' else f'<span style="{t("sub", q)}">Setting up</span>')
     if stage == 'ready':
         foot = f'<div style="display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid {_SG}"><span style="{t("chip", q)}">Back to setting up</span></div>'
@@ -912,7 +1333,7 @@ def match_name(name, team, align='left', strokes=None):
     d = f'<span style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: {team[1]}"></span>'
     x = f'<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; {t("bodyStrong")}">{fit_name(name, 7.2)}</span>'
     sp = (f'<span style="flex-shrink: 0; height: 18px; padding: 0 5px; border-radius: 5px; background: {_SR}; display: inline-flex; align-items: center; '
-          f'{t("label", INK)}; font-size: 10px">+{strokes}</span>') if strokes else ''
+          f'{t("label", INK)}; font-size: 10px">+{strokes}</span>') if strokes else ''   # art exception (TYPOGRAPHY section 3, Zach 20 Dec): the strokes chip at 10px
     return (f'<span style="display: flex; align-items: center; gap: 6px; min-width: 0; justify-content: {"flex-end" if align == "right" else "flex-start"}">'
             f'{(sp + x + d) if align == "right" else (d + x + sp)}</span>')
 
@@ -929,7 +1350,7 @@ def tee_match_row(n, side_a, side_b, team_a, team_b, strokes=None, grip=True):
         return ('<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">'
                 + ''.join(match_name(x, team, al, strokes[1] if strokes and k == 0 and strokes[0] == key else None) for k, x in enumerate(names)) + '</span>')
     numcol = (f'<span style="width: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center"><span style="{t("label", INK)}">{n}</span>'
-              f'<span style="{t("label", q)}; font-size: 9px">{"2V2" if dbl else "1V1"}</span></span>')
+              f'<span style="{t("label", q)}; font-size: 9px">{"2V2" if dbl else "1V1"}</span></span>')   # art exception (TYPOGRAPHY section 3, Zach 20 Dec): the format tag at 9px
     g = f'<span style="width: 22px; flex-shrink: 0; color: {q}; display: inline-flex; justify-content: center">{lu(GRIPV, 16)}</span>' if grip else '<span style="width: 6px"></span>'
     return (f'<div style="display: flex; align-items: center; gap: 6px; min-height: {64 if dbl else 48}px; padding: 6px 6px 6px 4px; box-sizing: border-box; border-top: 1px solid {_SG}">'
             f'{g}{side(side_a, team_a, "right", "a")}<span style="flex-shrink: 0; padding: 0 4px; {t("meta", q)}">vs</span>{side(side_b, team_b, "left", "b")}{numcol}</div>')
@@ -971,7 +1392,7 @@ def game_bar(name, organizer=True, crew=None, strip=None):
     ic = lambda p: f'<span style="width: 36px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: {PAPER}">{lu(p, 20)}</span>'
     right = ic(SCROLL) + (ic(GEAR) if organizer else '')
     if crew and organizer:
-        right += f'<span style="padding: 0 4px 0 6px; display: inline-flex">{dot(crew[0], crew[1], 30, ring=INK)}</span>'
+        right += f'<span style="padding: 0 4px 0 6px; display: inline-flex">{dot(crew[0], crew[1], 30)}</span>'
     return header_band('dark', title=name, strip=strip, right=f'<span style="display: inline-flex; align-items: center">{right}</span>')
 
 def hole_strip(hole, par, yds, hdcp, glorious=False):
@@ -1065,7 +1486,7 @@ def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
     m = MODES['dark']
     def side(team, p, g, right):
         parts = [f'<span style="width: 10px; height: 10px; border-radius: 2px; background: {team[1]}"></span>',
-                 f'<span style="{ARCH}; font-size: 30px; line-height: 1; color: {m["band_text"]}">{p}</span>',
+                 f'<span style="{t("score", m["band_text"])}">{p}</span>',
                  (f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 10px; background: {team[1]}; {t("label", team[2])}">&#9650;{g}</span>' if g else ''),
                  (f'<span style="display: inline-flex; color: {m["band_text"]}" aria-label="Projected to win">{lu(TROPHY_I, 16)}</span>' if p >= target else '')]
         return f'<span style="display: flex; align-items: center; gap: 7px{"; flex-direction: row-reverse" if right else ""}">{"".join(parts)}</span>'
@@ -1073,11 +1494,13 @@ def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
             f'<div style="text-align: center; {t("label", m["band_quiet"])}; letter-spacing: .1em">Projected if today holds</div>'
             f'<div style="display: flex; justify-content: space-between; align-items: center">{side(team_a, proj_a, gain_a, False)}{side(team_b, proj_b, gain_b, True)}</div></div>')
 
+TEAM_TINT = {fill.upper(): tint for _, fill, _, tint in TEAMS}
 def projection_pill(color, value):
     """RULED (today's ProjectionPill, alwaysTriangle): a live head-to-head row's projected points per team, in the
-    finished games' team columns."""
-    return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, {color} 16%, transparent); '
-            f'color: {color}; font-size: 12px; font-weight: 700; line-height: 1.2"><span style="font-size: 8px">&#9650;</span>{value}</span>')
+    finished games' team columns. D42 (20 Dec): Ink on the team's tint, never text in the team color (yellow measured
+    1.45:1 on white). color: the team's fill."""
+    return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: {TEAM_TINT[color.upper()]}; '
+            f'{t("chip", INK)}"><span style="font-size: 8px">&#9650;</span>{value}</span>')
 
 def clinch_watch(label, segments, lead, leader_color, caption, field):
     """RULED (today's Clinch watch, PointsHeroTiers): a points cup's clinch bar. label is today's ("Clinch watch · 4
@@ -1133,10 +1556,10 @@ def standing_row(rank, name, badge, team, pts, top, locked=False):
     return (f'<div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px">'
             f'<span style="width: 26px; flex-shrink: 0; display: flex; justify-content: center">{rank_slot(rank, locked)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px"><span style="display: flex; align-items: center; gap: 8px">{team_avatar(badge, team, size=22)}<span style="{t("rowTitle")}">{name}</span></span>'
-            f'<span style="height: 6px; border-radius: 3px; background: {MODES["light"]["raised"]}; display: flex"><span style="width: {pts / top * 100}%; border-radius: 3px; background: {team[1]}"></span></span></span>'
-            f'<span style="{ARCH}; font-size: {26 if rank == 1 else 20}px; line-height: 1">{pts}</span></div>')
+            f'<span style="height: 6px; border-radius: 3px; background: {PAGE["raised"]}; display: flex"><span style="width: {pts / top * 100}%; border-radius: 3px; background: {team[1]}"></span></span></span>'
+            f'<span style="{t("score")}">{pts}</span></div>')
 
-def flip_tile(value, fill=None, fg=None, height=54, size=46):
+def flip_tile(value, fill=None, fg=None, height=54, size=48):
     """RULED (Zach, 9 Dec): the scoreboard tile. A score on a 6px-radius tile in Archivo 62/800 with tabular figures,
     and a 1px seam across the middle, like a flip board. It comes from the palette board's "In use" panel (Pmdf-Palette,
     the team scores there) and the Board logo route, and was missing from this file until now. Every scoreboard-style
@@ -1152,7 +1575,7 @@ def flip_tile(value, fill=None, fg=None, height=54, size=46):
             f'<div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: {seam}"></div></div>')
 
 RESULT_COLW, RESULT_GAP = 42, 4   # Zach, 10 Dec: as tight as a points cup's tiles (was 56 and 12)
-def team_score(value, team, height=60, size=50):
+def team_score(value, team, height=60, size=48):
     """RULED (Zach, 10 Dec): a team's score where a scoreboard shows it, the cup band's team tile, one part wherever it
     appears (the cup band, a cup game in Home's Live now) so a change here reaches all of them. A flip_tile on the
     team's fill, in the team's own text color. team: a TEAMS entry."""
@@ -1161,22 +1584,25 @@ def team_score(value, team, height=60, size=50):
 def result_head(teams, label='Final'):
     """RULED (today's GridColumnHeader): over a head-to-head cup's finished games only, the section label on the left
     and each team's short name over its column, underlined in its color. teams: (short_name, team) pairs."""
-    cols = ''.join(f'<span style="position: relative; width: {RESULT_COLW}px; padding-bottom: 5px; text-align: center; {t("label", INK)}; letter-spacing: .06em">{n}'
+    cols = ''.join(f'<span style="position: relative; width: {RESULT_COLW}px; padding-bottom: 5px; text-align: center; {t("section", INK)}; letter-spacing: .06em">{n}'
                    f'<span style="position: absolute; left: 50%; bottom: 0; width: 20px; height: 2px; border-radius: 1px; transform: translateX(-50%); background: {tm[1]}"></span></span>' for n, tm in teams)
-    return (f'<div style="display: flex; align-items: flex-end; gap: {RESULT_GAP}px; padding: 0 10px 2px; margin-top: 6px">'
-            f'<span style="flex: 1; {t("label", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
+    # The label sits flush left like every other section label (Zach, 17 Dec: it was indented to the rows' glyph);
+    # the columns keep the rows' right padding so they stay over the result cells.
+    return (f'<div style="display: flex; align-items: flex-end; gap: {RESULT_GAP}px; padding: 0 10px 2px 0; margin-top: 6px">'
+            f'<span style="flex: 1; {t("section", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
 
 def result_cells(teams, values):
-    """RULED (today's CompletedGridCells; Zach, 10 Dec): every team's points in its column. The number in the team's
-    color says it scored, a 0 in Quiet; the fill says it scored MORE, so only a single top gets the winner's fill (the
-    points tile's: the team color at 32%, a 55% ring) and a tie fills nobody. teams: (short_name, team) pairs."""
+    """RULED (today's CompletedGridCells; Zach, 10 Dec; D42, 20 Dec): every team's points in its column, in Ink, a 0 in
+    Quiet; the column's header carries the team. The fill says a team scored MORE, so only a single top gets the
+    winner's fill (the team's tint, a 55% ring) and a tie fills nobody. Never the number in the team color (D42: yellow
+    measured 1.28:1 on its own fill). teams: (short_name, team) pairs."""
     top = max(values); tie = values.count(top) > 1
     out = ''
     for (n, tm), v in zip(teams, values):
-        look = (f'background: color-mix(in srgb, {tm[1]} 32%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
-        col = tm[1] if v else MODES["light"]["quiet"]
+        look = (f'background: {tm[3]}; box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
+        col = INK if v else PAGE["quiet"]
         out += (f'<span style="width: {RESULT_COLW}px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; '
-                f'{ARCH}; font-size: 17px; line-height: 1; color: {col}; {look}">{v}</span>')
+                f'{t("score", col)}; {look}">{v}</span>')
     return f'<span style="display: flex; gap: {RESULT_GAP}px; flex-shrink: 0">{out}</span>'
 
 def result_tiles(teams, values):
@@ -1190,8 +1616,8 @@ def result_tiles(teams, values):
         ring = f'box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if win else ''
         out += (f'<span style="width: 42px; height: 42px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; '
                 f'background: color-mix(in srgb, {tm[1]} {32 if win else 12}%, transparent); {ring}">'
-                f'<span style="{ARCH}; font-size: 17px; line-height: 1; color: {INK}">{v}</span>'
-                f'<span style="display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 650; line-height: 1; color: {MODES["light"]["quiet"]}">'
+                f'<span style="{t("score")}">{v}</span>'
+                f'<span style="display: flex; align-items: center; gap: 3px; {t("label", MODES["light"]["quiet"])}">'
                 f'<span style="width: 7px; height: 7px; border-radius: 50%; background: {tm[1]}"></span>{n}</span></span>')
     return f'<span style="display: flex; gap: 4px; flex-shrink: 0">{out}</span>'
 
@@ -1201,7 +1627,7 @@ def done_row(name, glyph_name, result, last=False, note=''):
     result on the right (result_cells, result_tiles, side_result or in_review), a hairline between rows and none under
     the last. note: the one second line a finished game can have, under the name in Quiet: recredit_note (today's
     RecreditedNote, Zach 10 Dec)."""
-    line = 'border-bottom: 0' if last else f'border-bottom: 1px solid {MODES["light"]["line"]}'
+    line = 'border-bottom: 0' if last else f'border-bottom: 1px solid {PAGE["line"]}'
     nm = f'<span style="{t("body")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
     if note:
         nm = (f'<span style="display: flex; flex-direction: column; min-width: 0">{nm}'
@@ -1229,6 +1655,14 @@ def side_result(winner):
     right ("Mom won")."""
     return f'<span style="{t("sub", MODES["light"]["quiet"])}; white-space: nowrap; flex-shrink: 0">{winner} won</span>'
 
+def fun_badge():
+    """RULED (Zach, 17 Dec, P0-118): a side game in a cup's one game list carries this where a cup game shows its points.
+    Dimmer and lighter than the points' label on purpose: meta in Quiet, sentence case, on a Raised pill. Next to a
+    finished side game's winner: fun_badge() then side_result(). The words are the app's for a side game everywhere
+    on screen ("Just for fun", the Counts for choice too)."""
+    return (f'<span style="padding: 2px 8px; border-radius: 999px; background: {PAGE["raised"]}; '
+            f'{t("meta", MODES["light"]["quiet"])}; white-space: nowrap; flex-shrink: 0">Just for fun</span>')
+
 def series_strip(rows):
     """RULED (Zach, 10 Dec): a series card's standing, a strip of names and wins, leader first. The top three, or two
     when three won't fit; the name in Quiet, the wins in bodyStrong."""
@@ -1237,7 +1671,50 @@ def series_strip(rows):
                           f'<span style="{t("bodyStrong")}; font-variant-numeric: tabular-nums">{w}</span></span>')
     return f'<span style="display: inline-flex; align-items: baseline; gap: 14px">{"".join(place(n, w) for n, w in top)}</span>'
 
+def needs_badge(n, ring=None):
+    """RULED (Zach, 15 Dec): how many things in a crew or an event are waiting on you. Needs you no
+    longer lists every item on the Crews and Events tabs; each crew row or event card carries this count and the items
+    are answered inside (Members' Suggested, the vote, the picks). The bottom bar's tab dot is its one-line summary, so
+    it takes the same Pen. On a row it sits before the chevron; on a card, over its top-right corner (ring = the page
+    behind, so it cuts out of the card's edge). Inside an event no extra row is needed: the vote and the picks already
+    have their own places on the trip and cup pages (Zach, 15 Dec); a crew page gets a Needs you row to Members."""
+    rs = f'box-shadow: 0 0 0 2px {ring}; ' if ring else ''
+    return (f'<span aria-label="{n} waiting on you" style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; {rs}'
+            f'background: {PEN}; color: {INK}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; {t("chip")}; font-size: 13px">{n}</span>')
+
+def comment_line(n):
+    """RULED (Zach, 16 Dec; P0-58, D28 (5)): new comments on something you follow (you suggested it, commented on it, or
+    organize the trip), as a line at the foot of the trip's card wherever the card shows (Home, Events, the crew's
+    Coming Up). A comment is not something waiting on you, so it never takes needs_badge: Pen icon, the count and
+    "comments" in Quiet. Just the count: the trip's state says what they are about (Zach, 16 Dec). No push unless the person turns on Replies to you."""
+    q = MODES['light']['quiet']
+    return (f'<div style="display: flex; align-items: center; gap: 8px; padding: 7px 14px 8px; border-top: 1px solid {PAGE["ground"]}">'
+            f'<span style="display: inline-flex; color: {PENP}">{lu(icon("message-circle"), 16, 2.2)}</span>'
+            f'<span style="{t("sub", q)}"><span style="font-weight: 700; color: {INK}">{n} new</span> comments</span></div>')
+
+def series_mark(g, word='Series', mode='light', size=40):
+    """RULED (Zach, 8 Dec): a series wears its game's tile stacked three deep (a run of games, not one), with SERIES
+    under it (LEAGUE for a weekly league). Used on the series card (Home's Ongoing, Events, a crew's Current, How to
+    score) and in the header of a new series' Series length page. mode is the surface it sits on: 'light' for a white
+    card, 'dark' for an Ink header. Two rulings for the dark header (Zach, 19 Dec): the back tiles are the tint faded
+    over white as SOLID colors, never opacity (opacity let the Ink through), and the ring between the tiles is the
+    surface's own color, so it reads as a gap on either; the word takes the band's quiet. The back tiles are one SVG and
+    the front tile is placed exactly (Zach, 19 Dec: laid out with flex, the canvas drew the back tile a pixel off)."""
+    tint = dict((k, c) for k, _, c in GAME_GLYPHS)[g]
+    ring = INK if mode == 'dark' else '#FFFFFF'
+    word_color = MODES['dark']['band_quiet'] if mode == 'dark' else MODES['light']['quiet']
+    solid = lambda a: '#' + ''.join(f'{round(255 - a * (255 - int(tint[i:i + 2], 16))):02X}' for i in (1, 3, 5))
+    W, r = size + 8, size // 4
+    rects = ''.join(f'<rect x="{dx}" y="{8 - dx}" width="{size}" height="{size}" rx="{r}" fill="{solid(a)}" stroke="{ring}" stroke-width="3" paint-order="stroke"/>'
+                    for dx, a in ((8, .45), (4, .7)))
+    stack = (f'<span style="position: relative; display: block; width: {W}px; height: {W}px; flex-shrink: 0">'
+             f'<svg aria-hidden="true" width="{W}" height="{W}" viewBox="0 0 {W} {W}" style="position: absolute; left: 0; top: 0; overflow: visible">{rects}</svg>'
+             f'<span style="position: absolute; left: 0; top: 8px; box-shadow: 0 0 0 1.5px {ring}; border-radius: {r}px; display: flex">'
+             f'{tile(glyph(g, int(size * .58)), tint, size)}</span></span>')
+    return (f'<span style="width: {W + 4}px; display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0">{stack}'
+            f'<span style="{t("section", word_color)}">{word}</span></span>')
+
 def count_tile(n):
     """RULED (Zach, 10 Dec): how many games a series has played, in the card's right column where a trip counts
     down: a flip_tile on the raised neutral (a count, never someone's wins), with "games" in the date slot under it."""
-    return f'<span style="display: block; width: 40px">{flip_tile(n, fill=MODES["dark"]["raised"], fg=INK, height=34, size=24)}</span>'
+    return f'<span style="display: block; width: 40px">{flip_tile(n, fill=MODES["dark"]["raised"], fg=INK, height=34, size=20)}</span>'

@@ -63,7 +63,9 @@ All of these are width 62, weight 800.
 |---|---|---|---|---|---|---|
 | `display` | 34 | 1.0 | .01em | caps | band text | The logo lockup "PUT ME DOWN FOR" on + Start, and filled in with the crew's name on the crew link's joining screen. Nothing else |
 | `day` | 18 | 1.1 | .04em | caps | text | Day names on the itinerary and calendar ("FRI", "TODAY") |
-| `label` | 12 | 1.2 | .08em | caps | quiet | Section labels ("PLAYERS", "WAYS TO SCORE", "TOTAL"), badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi") |
+| `step` | 30 | 1.0 | 0 | caps | Ink or band text | The setup-step band's title ("How is it scored?", a game's kind while it is set up). Ruled with the header audit, 17 Dec |
+| `section` | 17 | 1.2 | .08em | caps | quiet | Section labels above a group ("PLAYERS", "WAYS TO SCORE", "FINAL"), flush left; the team letters over a cup's result columns. 17 since 17 Dec (Zach: 12 was too small on the board) |
+| `label` | 12 | 1.2 | .08em | caps | quiet | Badges (Live, Final, Won), small captions in tiles ("Door", "Wi-fi"), a game's points ("2 PTS"), "TOTAL" on a score sheet |
 | `time` | 15 | 1.2 | 0 | as typed | text | Clock times, the countdown, "Thru 9" |
 | `score` | 20 | 1.0 | 0 | as typed | text, or by tile | A score in a row tile, a match margin ("2 UP"), the trip-ring number |
 | `scoreLg` | 48 | 1.0 | 0 | as typed | text, or by tile | The one big score on a board or hero |
@@ -76,7 +78,8 @@ Two notes on these:
 
 | Role | Size | Weight | Line height | Default color | Use for |
 |---|---|---|---|---|---|
-| `title` | 22 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit |
+| `title` | 19 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit. 19 since 17 Dec (Zach: 22 was too big on almost every header) |
+| `headline` | 22 | 700 | 1.2 | text | A screen's own headline in the page, never in a band: the result on a finished game ("You won game 4") |
 | `sheetTitle` | 18 | 700 | 1.25 | text | The title of a bottom sheet or dialog ("Which crew?", "Players") |
 | `rowTitle` | 16 | 700 | 1.3 | text | The first line of a list row or card ("Golf · Kiva Dunes", a crew, a game), a person's name in a row |
 | `button` | 16 | 700 | 1.2 | by button | Every pill and full-width button, filled or outlined ("Start · 3 playing", "+ Add a player", "Done") |
@@ -98,7 +101,7 @@ that only makes the difference between them harder to read.
 
 ### Case
 - **Write strings in sentence case.** Uppercase comes only from `text-transform: uppercase` on the
-  Archivo roles that call for caps (`display`, `day`, `label`).
+  Archivo roles that call for caps (`display`, `day`, `section`, `label`).
 - **Never type a word in capitals in source.** A string typed as "PLAYING WITH" reads letter by
   letter on some screen readers and becomes a second spelling of the word for
   `vocabulary.guard.test.ts` to miss. Type "Playing with" and let the role set it in caps. (The
@@ -120,7 +123,7 @@ values in `claude/PALETTE.md`.
 | Text | On | Ratio | Use |
 |---|---|---|---|
 | Ink `#10121F` | page `#E8EAEF` / card `#FFFFFF` / float `#F4F3EE` | 15.5 / 18.6 / 16.8 | text |
-| Quiet `#4B4D5C` | page / card / float | 6.9 / 8.4 / 7.5 | `sub`, `meta`, `label` |
+| Quiet `#4B4D5C` | page / card / float | 6.9 / 8.4 / 7.5 | `sub`, `meta`, `section`, `label` |
 | Pen on light `#0F766E` | card / page / chosen fill `#D5F5F0` | 5.5 / 4.6 / 4.7 | Links and chosen text on a light surface |
 | Paper `#F4F3EE` | Ink band | 16.8 | Band text |
 | Band quiet `#A5AAC0` | Ink band | 8.1 | Band `sub`, `meta`, step label |
@@ -142,7 +145,10 @@ values in `claude/PALETTE.md`.
   under 16px gets focus.
 - **Exceptions are sized by the object, not the scale:** avatar initials (40% of the avatar's
   diameter, weight 700), the date tile on the Trip card ("MAR 12"), and glyphs and emoji inside a
-  tile or avatar. These count as art, not text. Each one says so in a comment where it is set.
+  tile or avatar; and two tags inside a match row (Zach, 20 Dec): the strokes spread chip beside a
+  player ("+2", `label` at 10px, `ds.match_name`) and the format tag in a tee-time row ("1V1" /
+  "2V2", `label` at 9px, `ds.tee_match_row`). These count as art, not text. Each one says so in a
+  comment where it is set.
 
 ### Numbers
 - **A value and its unit:** the number takes the text color and the unit the quiet one, at the same
@@ -150,6 +156,29 @@ values in `claude/PALETTE.md`.
 - **Numbers in a column line up.** Archivo's digits are tabular at every width, so scores and totals
   line up without extra work.
 - Never truncate or wrap a number. If a number doesn't fit its slot, the layout is wrong.
+
+### The bands, ruled 17 Dec (Zach; the header audit, style guide "Every header in use" and "Headers · before and after")
+- **One inside-page bar.** Ink, back, the `title`, padding 6 / 8 / 8, a 48px row; on a game screen the crew's 5px strip
+  on top (the game bar). The score sheet, the finished game and add or edit an itinerary item all use it.
+- **A setup step's band** (Who's playing, Round options, How to score, Pick a game, How is it scored?): the step name in
+  `chip`, then the big title in condensed Archivo at 30 beside a 56px tile when there is a game. One size for every step.
+- **The trip's band:** the trip name is the `title` with the row to itself, up to two lines; the role, place and dates
+  go on the line under it ("ADMIN · Gulf Shores, AL · Apr 15–19").
+- **Desktop:** the tabs (Home, Crews, Events, You) have no band, the rail carries the wordmark; every game screen uses
+  the one game bar.
+
+### The sweep, ruled 17 Dec (P0-114)
+
+Every look D screen was moved onto the roles, by the mapping on the style guide's "Type in use · before and after"
+board, with three calls Zach made that day:
+
+- An item's name in the itinerary is `rowTitle` (16), as in any row; the rows grow a little.
+- The desktop rail's labels, crews included, are `body` (15 / 400), chosen by color like the bottom bar.
+- A score below 40 is `score` (20); 40 and up is `scoreLg` (48). There is no size between.
+
+Left as they are, on purpose: avatar initials (the avatar part sizes them), glyphs typed as characters (they become
+icons), the logo, team names (section 7), and the 9.5px golf diagrams. The Competition setup and Score sheets pages
+of the canvas were not in the sweep.
 
 ### Long text
 - **Names stay on one line and end in an ellipsis.** Never shrink the text to fit, and never
@@ -214,7 +243,7 @@ pages move by half a pixel or one weight step. The mapping:
 
 | Today on the canvas | Becomes |
 |---|---|
-| Section labels in the system sans, 11.5 / 700, typed in caps ("PLAYING WITH", "WHAT ARE YOU PLAYING?", "TRIP NAME") | `label` |
+| Section labels in the system sans, 11.5 / 700, typed in caps ("PLAYING WITH", "WHAT ARE YOU PLAYING?", "TRIP NAME") | `section` |
 | Archivo caps at 11 and 11.5 ("Door", "Wi-fi", "Won", "Admin") | `label` |
 | Band titles in Archivo caps at 24, 26 and 30 | `title` (22 / 700, as typed) |
 | Team names on the cup header in Archivo caps at 16 ("Turkeys ›") | `rowTitle` (as typed) |

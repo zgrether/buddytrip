@@ -1,6 +1,15 @@
 # BuddyTrip Style Guide
 
-Canonical reference for all styling decisions. Read this before making
+> **This file describes v1** (`main` until the `v1` branch is cut, D19). **The rebuild
+> (Put Me Down For) does not use it.** Its look lives in the brand kit's Style guide
+> page, rendered from `docs/design/canvas/ds.py`; its type in `docs/design/TYPOGRAPHY.md`;
+> its tokens in `BRAND_TOKENS.md` (P0-23, not yet written). How to build a rebuild
+> screen from those parts is in `CLAUDE.md`, "The rebuild (Put Me Down For)". The two
+> differ on purpose in places: one bright look with no theme choice (P0-116, replacing
+> this file's `next-themes` dark default), the cool page gray `#E8EAEF` for sheets
+> (D34 (5)), Ink bands, and Archivo for scores and labels (D33).
+
+Canonical reference for all styling decisions in v1. Read this before making
 any styling change. Based on the token system in `src/app/globals.css`.
 
 **Theme system:** `next-themes` with `attribute="class"`, `.dark` class
