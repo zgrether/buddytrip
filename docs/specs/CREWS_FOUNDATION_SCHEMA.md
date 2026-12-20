@@ -1,8 +1,8 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 8** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
-after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applied Zach's rulings of 20 Dec; **draft 8** applies D45 as amended and the review of draft 7
-(B15, items 9 and 10).
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 9** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applied Zach's rulings of 20 Dec; **draft 8** applied D45 as amended and the review of draft 7; **draft 9** replaces
+transaction-setting signals with `private.signals` (B1; B15, items 9 to 11).
 **Draft 4** fixed the four findings of the
 review's second pass; **draft 5** closes the two doors it then found on the credited roster (B15, items 7 and 8). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
@@ -44,6 +44,40 @@ GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role;
+
+-- ── Signals: how one of our own functions tells a trigger "this statement is mine" ──
+-- Four triggers let through, for one statement, something they otherwise refuse: a competition's delete
+-- moving its games out, a detach taking games off the trip, leave_game handing a seat to a placeholder, and
+-- the database (or the re-credit function) setting a result's credited team. The signal is a ROW in this
+-- table, keyed by the transaction. Drafts 4 to 8 used a transaction setting (set_config); two things were
+-- wrong with that. A setting never set on a connection reads NULL, and one comparison written without that
+-- in mind switched a check off on every fresh connection (the review of draft 8). And every login may
+-- execute pg_catalog.set_config: only PostgREST not exposing it stood between a client and the signal.
+-- No client can read or write this table, a missing signal is simply no row, and a row can't outlive its
+-- transaction's meaning because a transaction id never comes round again.
+CREATE TABLE private.signals (
+  txid      bigint NOT NULL,
+  kind      text   NOT NULL CHECK (kind IN ('deleting_competition', 'detaching_competition', 'leaving_game', 'crediting_game')),
+  object_id uuid   NOT NULL,
+  PRIMARY KEY (txid, kind, object_id)
+);
+ALTER TABLE private.signals ENABLE ROW LEVEL SECURITY;      -- and no policy, and no grant to any client role
+REVOKE ALL ON TABLE private.signals FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION private.signal_on(p_kind text, p_object_id uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  INSERT INTO private.signals (txid, kind, object_id) VALUES (txid_current(), p_kind, p_object_id)
+  ON CONFLICT DO NOTHING;
+$$;
+CREATE FUNCTION private.signal_off(p_kind text, p_object_id uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  DELETE FROM private.signals WHERE txid = txid_current() AND kind = p_kind AND object_id = p_object_id;
+$$;
+CREATE FUNCTION private.signaled(p_kind text, p_object_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT p_object_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM private.signals WHERE txid = txid_current() AND kind = p_kind AND object_id = p_object_id);
+$$;
 ```
 
 ## B2. Accounts
@@ -1498,9 +1532,9 @@ CREATE TRIGGER home_guard BEFORE UPDATE OF crew_id, trip_id ON public.competitio
 CREATE FUNCTION private.competition_detach_games() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  PERFORM set_config('pmdf.detaching', NEW.id::text, true);
+  PERFORM private.signal_on('detaching_competition', NEW.id);
   UPDATE public.games SET trip_id = NULL WHERE competition_id = NEW.id AND trip_id IS NOT NULL;
-  PERFORM set_config('pmdf.detaching', '', true);
+  PERFORM private.signal_off('detaching_competition', NEW.id);
   RETURN NULL;
 END; $$;
 CREATE TRIGGER detach_games AFTER UPDATE OF trip_id ON public.competitions
@@ -1625,7 +1659,7 @@ BEGIN
       RAISE EXCEPTION 'a game does not change crew' USING ERRCODE = '55000';
     END IF;
     IF NEW.trip_id IS DISTINCT FROM OLD.trip_id
-       AND current_setting('pmdf.detaching', true) IS DISTINCT FROM NEW.competition_id::text THEN
+       AND NOT private.signaled('detaching_competition', NEW.competition_id) THEN
       RAISE EXCEPTION 'a game does not change trip' USING ERRCODE = '55000';
     END IF;
     IF (NEW.competition_id, NEW.stage_id) IS DISTINCT FROM (OLD.competition_id, OLD.stage_id) THEN
@@ -1636,8 +1670,7 @@ BEGIN
       -- competition's call, on the way out and on the way in. A game's own organizer is not enough.
       -- (delete_competition has already decided who may delete; it says so for its own statement.)
       IF (SELECT auth.uid()) IS NOT NULL
-         AND NOT (OLD.competition_id IS NOT NULL                    -- never true for a game with no competition
-                  AND current_setting('pmdf.deleting', true) = OLD.competition_id::text)
+         AND NOT private.signaled('deleting_competition', OLD.competition_id)
          AND ((OLD.competition_id IS NOT NULL AND NOT private.can_manage_competition(OLD.competition_id))
            OR (NEW.competition_id IS NOT NULL AND NOT private.can_manage_competition(NEW.competition_id))) THEN
         RAISE EXCEPTION 'not an organizer of this competition' USING ERRCODE = '42501';
@@ -1699,12 +1732,12 @@ BEGIN
         NEW.credited_at := now();
       END IF;
       -- Results written before this moment had no roster to read.
-      PERFORM set_config('pmdf.recredit', 'on', true);
+      PERFORM private.signal_on('crediting_game', NEW.id);
       UPDATE public.game_results r SET credited_team_id = cr.team_id
         FROM public.game_players gp
         JOIN public.game_credited_roster cr ON cr.game_id = gp.game_id AND cr.person_id = gp.person_id
        WHERE r.game_id = NEW.id AND r.credited_team_id IS NULL AND gp.id = r.player_id;
-      PERFORM set_config('pmdf.recredit', '', true);
+      PERFORM private.signal_off('crediting_game', NEW.id);
     END IF;
   ELSIF NEW.status <> 'complete' THEN
     NEW.finished_at := NULL;
@@ -1741,7 +1774,7 @@ BEGIN
   END IF;
   IF TG_OP = 'UPDATE' AND NEW.person_id IS NOT DISTINCT FROM OLD.person_id THEN RETURN NEW; END IF;
   -- leave_game hands a finished seat to a placeholder that was never on the trip or in the competition.
-  IF current_setting('pmdf.leaving', true) = NEW.game_id::text THEN RETURN NEW; END IF;
+  IF private.signaled('leaving_game', NEW.game_id) THEN RETURN NEW; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.people p
                   WHERE p.id = NEW.person_id AND p.crew_id = g.crew_id
                     AND p.state <> 'suggested' AND p.left_at IS NULL) THEN
@@ -1806,12 +1839,12 @@ CREATE TRIGGER set_submitter BEFORE INSERT OR UPDATE ON public.skins_hole_outcom
   FOR EACH ROW EXECUTE FUNCTION private.set_submitter();
 
 -- A result's credited team comes from the game's credited roster, never from the client. Afterwards only the
--- re-credit function changes it (it sets pmdf.recredit for its own statement). Writing a result stamps
+-- re-credit function changes it (it signals 'crediting_game' for its own statement, B1). Writing a result stamps
 -- nothing: before the game completes there is no roster and the team stays null until completion fills it.
 CREATE FUNCTION private.result_credit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  IF current_setting('pmdf.recredit', true) = 'on' OR (SELECT auth.uid()) IS NULL THEN RETURN NEW; END IF;
+  IF private.signaled('crediting_game', NEW.game_id) OR (SELECT auth.uid()) IS NULL THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' THEN NEW.credited_team_id := OLD.credited_team_id; RETURN NEW; END IF;
   NEW.credited_team_id := (SELECT r.team_id FROM public.game_players gp
                              JOIN public.game_credited_roster r ON r.game_id = gp.game_id AND r.person_id = gp.person_id
@@ -2376,10 +2409,10 @@ BEGIN
   END IF;
   -- An admin who is not in the competition may delete it (D45 (1)) and is not its organizer, so the guard on
   -- a game leaving a competition is told this statement is the delete.
-  PERFORM set_config('pmdf.deleting', p_competition_id::text, true);
+  PERFORM private.signal_on('deleting_competition', p_competition_id);
   UPDATE public.games SET competition_id = NULL, stage_id = NULL
    WHERE competition_id = p_competition_id AND trip_id IS NOT NULL;
-  PERFORM set_config('pmdf.deleting', '', true);
+  PERFORM private.signal_off('deleting_competition', p_competition_id);
   DELETE FROM public.competitions WHERE id = p_competition_id;
 END; $$;
 
@@ -2571,9 +2604,9 @@ BEGIN
     VALUES (g.crew_id, v_name, 'placeholder', me.person_id) RETURNING id INTO v_ph;
   END IF;
 
-  PERFORM set_config('pmdf.leaving', p_game_id::text, true);
+  PERFORM private.signal_on('leaving_game', p_game_id);
   UPDATE public.game_players SET person_id = v_ph WHERE id = v_seat;
-  PERFORM set_config('pmdf.leaving', '', true);
+  PERFORM private.signal_off('leaving_game', p_game_id);
   UPDATE public.game_credited_roster SET person_id = v_ph WHERE game_id = p_game_id AND person_id = me.person_id;
   UPDATE public.game_recredits       SET person_id = v_ph WHERE game_id = p_game_id AND person_id = me.person_id;
   DELETE FROM public.game_organizers WHERE game_id = p_game_id AND person_id = me.person_id;
@@ -2871,9 +2904,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **282 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **298 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **91 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **96 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2922,6 +2955,13 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
     tells `game_home_guard` so); `leave_game` reused its placeholder after someone else had claimed it (only
     while it is still a bare placeholder now); and leaving a game in a competition that is still on is
     refused. Each has a check and a mutant.
+11. **Draft 9**, the review of draft 8. **High:** draft 8's bypass for `delete_competition` compared a
+    transaction setting that is NULL on a connection that never set it, which switched `game_home_guard`'s
+    authority check off for every game already in a competition; the checks here passed only because their
+    one connection had set and cleared it earlier. All four such signals are now rows in `private.signals`
+    (B1), which no client can read or write. Checked on a fresh connection, before anything on it deletes a
+    competition; and for each signal, that a login setting the old setting, or trying to write the table,
+    changes nothing.
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.

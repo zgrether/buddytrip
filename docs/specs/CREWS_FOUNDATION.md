@@ -1,6 +1,6 @@
 # CREWS_FOUNDATION.md: Phase 1, the foundation
 
-_**Draft 8, 20 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
+_**Draft 9, 20 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
 attacked it on a scratch database and found it not ready to build from. Draft 3 fixed what that review found
 (Appendix B15 lists it), added a check and a mutant for each, and added rows 33 to 48 to section 16 and items 18
 to 27 to section 17. The review's second pass closed all twelve and found four more; draft 4 fixed those
@@ -10,7 +10,9 @@ the corrections flag; draft 6 closes it (row 40's door 3; items 28 and 29). Draf
 section 17's items 1, 2, 3, 9, 10, 14 and 27: the Teams model for admins, no link at sign-up, taking a game out of
 your own history, only admins invite, anyone on a trip starts a game there, your own name (rows 49 to 54). Draft 8
 applies D45 as amended (an invite is to the crew only; items 6, 8, 20 and 33 ruled) and fixes the four findings
-of the review of draft 7 (Appendix B15, item 10; items 36 and 37). Draft 1 (P1-05) was written by Opus 5.5 from the
+of the review of draft 7 (Appendix B15, item 10; items 36 and 37). Draft 9 fixes the review of draft 8: a
+signal between a function and a trigger is now a row no login can write, never a transaction setting
+(Appendix B1 and B15, item 11; rows 14 and 55). Draft 1 (P1-05) was written by Opus 5.5 from the
 decisions log (`docs/design/REDESIGN_PLAN.md`, D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild
 Board's Phase 1 items and the live v1 schema (read-only, 20 Dec: 51 tables). This pass turns sections 3 to 9
 into a design, answers section 15, and adds section 16 (the guard tests), section 17 (for Zach) and Appendices B
@@ -285,6 +287,13 @@ value. So each derived value has one writer, and it isn't the client:
 | A game's results and a match's status, result and margin | **whoever runs the game** (finish, corrections, a config change), as in v1's policies. A plain player's score writes neither: the live strip is computed on the phone from the scores (CLAUDE.md #8), and the stored result is written at finish. Unconfirmed: whether any v1 path recomputes stored match rows on a plain player's score (CLAUDE.md #9 and #27 read differently); Phase 0 checks, and if one does, it becomes a queued event for the worker, never a wider policy |
 | Standings | the worker (section 8) |
 | A crew's `deleted_at` time | a trigger |
+
+**How a function tells a trigger "this statement is mine".** Four triggers let through, for one statement,
+what they otherwise refuse (`delete_competition` moving its games out, a detach taking games off the trip,
+`leave_game` handing over a seat, the database setting a credited team). The signal is a row in
+`private.signals`, keyed by the transaction, which no client can read or write; the trigger asks
+`private.signaled(kind, id)`. Never a transaction setting: one that was never set reads NULL, which once
+switched a check off on every fresh connection, and any login can call `set_config`.
 
 **Two things a policy cannot say, so a trigger does** (CLAUDE.md #26):
 
@@ -637,7 +646,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 11 | Emails are the admins' (D16) | an admin reads a `person_contacts` row; a member reads none of it and can't add one | policy to `crew_id IN (my_crew_ids())` |
 | 12 | A login is attached only by the Join tap (D38) | `accept_invite` attaches; a direct `UPDATE people SET account_id` is refused for an admin; signing up with a pending person's email links nothing | add `account_id` to the UPDATE grant |
 | 13 | A used invite | first use joins; a second use by the same login and by another login are both refused | make the used check `false` (the second login is the arm that catches it; the first is also stopped by "already in this crew") |
-| 14 | Whether a game counts is the competition's call (#26) | a competition organizer moves a game in; a game's own organizer, who doesn't run the competition, is refused | remove the authority check from `game_home_guard` |
+| 14 | Whether a game counts is the competition's call (#26) | a competition organizer moves a game in, out, and between stages; a game's own organizer, who doesn't run the competition, is refused all three. **The refusal arm runs first on a fresh connection, before anything on that connection has called `delete_competition`, detached a competition or left a game; and again after a `delete_competition` on the same connection.** State that ordering in the test: draft 8's bypass was off only on connections that had used it, so a suite that shares one connection passed against it | remove the authority check from `game_home_guard`; **restore draft 8's form (`NOT (… AND current_setting('pmdf.deleting', true) = …)`): the fresh-connection arm must go red** |
 | 15 | A game's home holds | a trip game points at its trip's competition; pointing at another's is refused; a player outside the pool is refused, as an admin | return early from `game_home_guard`, then from `game_player_in_pool` |
 | 16 | Who may score | a player enters their own unit; another player's is refused; an organizer enters anyone's; with `entry_policy = 'open'` anyone in it does. One case each for a match, a 2v2 side, a scramble group, a rack cart, a skins grouping | make the locked branch `RETURN true` |
 | 17 | Scoring off | refused while `scoring_enabled` is false; accepted once on | drop the `scoring_enabled` test |
@@ -678,6 +687,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 52 | Anyone on the trip starts a game there | an invited trip person who isn't an organizer starts a Just for fun game on the trip and runs it; a crew member not on the trip, and one on it only as a draft, can't, and don't see it; an admin not on the trip can't | put `can_manage_trip` back in the trip arm of `games_insert`; replace the arm with `true` |
 | 53 | Your own name, and only that | a member renames herself; can't rename anyone else; can't make herself admin. An admin renames a placeholder and changes a role | make `people_update_self` refuse; make `people_role_guard` a no-op |
 | 54 | Taking a game out of your history | refused for a game being played, and for a seat that isn't yours. On a finished game: the seat's person is a name-only person with the name the member had, pointing back at them; the seat's scores, result and credited team are unchanged; the credited roster row follows the seat; the member no longer organizes the game; a standings compute is queued; the member is still in the crew and on their team. A second game left lands under the same person. **A competition's game is refused until the competition is completed or canceled. After the placeholder is claimed by another login (an invite), the next game left goes to a new name-only person, and nothing of it appears on that login's Home** | allow it on an active game; take any seat; leave the roster row behind; keep the organizer row; queue nothing; make a new person per game (the unique index on `split_from` must stop it); allow leaving a game in a live competition; reuse the placeholder whatever it has become, with nothing clearing the pointer (both, or the second guard hides the first) |
+| 55 | A login can't fake a signal | as a login, with raw SQL, on a fresh connection: reading or writing `private.signals`, and calling `signal_on` or `signaled`, are refused. With `pmdf.deleting`, `pmdf.detaching`, `pmdf.leaving` and `pmdf.recredit` set for the session by the client: a game still can't be taken out of a competition the caller doesn't run, a Suggested person still can't be seated, a game's trip and a result's credited team still can't be written. Arms: `delete_competition` and a stage move by the competition's organizer still work, and no signal row is left behind | read the deleting signal, then the leaving signal, from a setting (null-safe, so only the fake catches it); grant the table to logins; grant `signal_on`; never remove a signal |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -694,6 +704,7 @@ green on plain PostgreSQL and false on Supabase).
   one is a decision; every `SECURITY DEFINER` function sets `search_path = ''`. Run with Supabase's default
   function grants on;
 - no client has DELETE on `crews`, `trips`, `competitions` or `games`;
+- no function's source reads or writes a `pmdf.` setting, and `private.signals` has no grant to a client role;
 - **every function `authenticated` can execute answers about the caller (#28), tested by behaviour, not by its
   text:** for each one that takes an id, an outsider passes the ids of a crew, trip, competition and game they
   have no part in, and gets false, nothing, or a refusal; the same call by a member of that crew gets something
@@ -831,7 +842,9 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 37. **A competition's game can't be taken out of your history until the competition is completed or
     canceled.** In individual standings or a series the placeholder would become a separate entrant and the
     member's result would leave the table mid-competition. Games outside a competition are as before. Whether
-    it should be allowed during a competition, with the standings following, is Zach's call.
+    it should be allowed during a competition, with the standings following, is Zach's call. Known and left
+    (the review of draft 8): a competition's own organizer can set it completed, leave her game, and set it
+    back to active. She already runs the competition and its standings; nothing stops her here.
 
 **What draft 1 had wrong** (corrected above):
 
@@ -905,7 +918,7 @@ Not written out in Appendix B. Each is built from its v1 definition by these rul
 
 **The re-credit function** (v1's migration 204, `recredits.*`) is carried by the same rules, with four
 changes that are part of this design: it asks `can_manage_competition` of the game's own competition; it
-writes `recredited_by` from the caller; it sets `pmdf.recredit` for its own statement so `result_credit` lets
+writes `recredited_by` from the caller; it signals `crediting_game` for its own statement (Appendix B1) so `result_credit` lets
 its change to `credited_team_id` through; and it refuses with `55000`, never `40001` (CLAUDE.md Migration
 Workflow 6). No client has INSERT on `game_recredits`.
 
