@@ -681,14 +681,21 @@ def series_length_value(pick='open', n=None, sides=2):
     k = n if n is not None else 2
     return f'First to {k} wins' if sides and sides > 2 else f'Best of {2 * k - 1}, first to {k}'
 
-# RULED (Zach, 18 Dec, P0-125): ONE WAY TO PICK PEOPLE. Games, series, golf, competitions, teams, new crews, trips and
-# who helps decide all pick people with this part, so they can't drift apart:
-#   1. the crew's people first, as faces you tap to put in or leave out; nothing sits above them
-#   2. one "+ Someone else" under them, opening the same Add someone sheet everywhere (add_someone_sheet; what it
-#      offers depends on where it opens, ADD_SOMEONE)
-#   3. a person's state shows on their face: invited, asked, helping, captain
-#   4. whatever the page adds (standings, teams, helpers) goes below the picker, never inside it
-#   5. a big crew (20 or more) gets a search box above the faces
+# RULED (Zach, 18 Dec, P0-125; brought up to date 20 Dec with the 18 and 19 Dec rulings below it): ONE WAY TO PICK
+# PEOPLE. Who's playing (games, series, golf, blank sheets), a competition's Who's in and Who helps decide all pick
+# people with this part, so they can't drift apart:
+#   1. the crew's people first, as faces (person_face) you tap to put in or leave out; nothing sits above them but a
+#      search box. Picking is opt in: only you start picked.
+#   2. a way to add someone at the end. At game time it's the Add names section: add_tile, which opens name_dialog
+#      (a name only, 19 Dec). Everywhere else it's one "+ Someone else" under the faces, opening the one Add someone
+#      sheet (add_someone_sheet; what it offers depends on where it opens, ADD_SOMEONE).
+#   3. a face says three things, each with one mark (FACES): fill for who (member, pending, a name), the ring for
+#      picked, a badge for a role (captain). There is no Asked and no Helping word: picked on Who helps decide IS
+#      helping.
+#   4. whatever the page adds (standings, teams, the sheet preview) goes below the picker, never inside it
+#   5. a big crew (20 or more) gets a search box above the faces; fewer get none
+# Not pickers, so they don't use the ring: a new crew's people ('listed'), a team board (team_avatar, a dashed face is
+# someone on no team), and a members list (avatar rows with invite_state).
 MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>'
 # FACES (Zach, 18 Dec): three things on a face, each carried by one thing and nothing else.
 #   FILL says who they are, from today's Crew tab avatars: member (Ink, or a team color), pending (Ink with the amber
@@ -733,18 +740,39 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
             f'{face}<span style="{t("chip")}">{name}</span>'
             + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
 
-def people_picker(people, label='Crew members', hint='Pick who is going to play.', more='p-AddPerson.dc.html', search=False):
-    """The picker. people: [(name, state)] or [(name, state, fill)]. more: where + Someone else goes (the Add someone
-    sheet), or None where no one can be added. search: a big crew's search box above the faces."""
+PICK_GRID = 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px'
+
+def pick_head(label, hint=''):
+    """A picker section's header (Zach, 19 Dec): a short section label with one line right under it, never under the
+    faces."""
     q = MODES['dark']['quiet']
+    return (section_label(label, 'dark') if label else '') + (f'<span style="{t("sub", q)}; margin-top: -6px">{hint}</span>' if hint else '')
+
+def people_picker(people, label='Crew members', hint='Pick who is going to play.', more='p-AddPerson.dc.html', search=False):
+    """The picker away from game time (a competition's Who's in, Who helps decide). people: [(name, state)] or
+    [(name, state, fill)]. more: where + Someone else goes (the Add someone sheet), or None where no one can be added.
+    search: a big crew's (20 or more) search box above the faces. At game time use game_picker."""
     faces = ''.join(person_face(*p) if len(p) < 3 else person_face(p[0], p[1], fill=p[2]) for p in people)
     box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
            f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
     add = (f'<a href="{more}" style="{t("button")}; min-height: 50px; border-radius: 14px; border: 1.5px dashed #A5AAC0; display: flex; align-items: center; '
            f'justify-content: center; gap: 8px; text-decoration: none; color: {INK}">+ Someone else</a>') if more else ''
-    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{section_label(label, "dark") if label else ""}{box}'
-            f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px">{faces}</div>'
-            + (f'<span style="{t("sub", q)}">{hint}</span>' if hint else '') + add + '</section>')
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head(label, hint)}{box}'
+            f'<div style="{PICK_GRID}">{faces}</div>' + add + '</section>')
+
+def game_picker(people, names=(), crew=True, add=''):
+    """Who's playing at game time (Zach, 19 Dec): Crew members (the crew's faces) then Add names (names for this game
+    only, ending in add_tile, which opens name_dialog). With no crew, Add names alone holds you, the names and the +.
+    people / names: [(name, state)]. add: where the + goes."""
+    tile = add_tile('Add', add)
+    nm = ''.join(person_face(*p) for p in names)
+    if not crew:
+        return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Add names", "Add everyone who’s playing.")}'
+                f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}{nm}{tile}</div></section>')
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Crew members", "Pick who is going to play.")}'
+            f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}</div>'
+            f'<div style="height: 8px"></div>{pick_head("Add names", "If you need more names for the scoresheet, add them here and invite them to sign up later.")}'
+            f'<div style="{PICK_GRID}">{nm}{tile}</div></section>')
 
 # The Add someone sheet (Zach, 18 Dec; D37). Name first: a name and one tap is the whole job. It reuses today's Crew tab
 # add and its email check (tripMembers.checkEmail via useEmailValidation / ValidationFeedback): the check answers only
@@ -833,11 +861,12 @@ def add_tile(label='Add', href=''):
     # "Add names / If you need more names for the scoresheet, add them here and invite them to sign up later."
     # With no crew there is only "Add names / Add everyone who's playing."
     """The + at the end of a face grid (Zach, 19 Dec): adds a name to this game without leaving the page. A dashed
-    circle the size of a face, so it reads as one more seat. Opens name_dialog."""
+    circle the size of a face, so it reads as one more seat. Opens name_dialog. Laid out exactly as person_face (20 Dec):
+    the circle 7px inside a 66px box, the label 3px under the box, so the + lines up with the faces beside it."""
     tag = 'a' if href else 'span'
-    return (f'<{tag}{(" href=" + chr(34) + href + chr(34)) if href else ""} style="text-decoration: none; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 16px">'
-            f'<span style="width: 52px; height: 52px; margin: 7px 0 0; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
-            f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}; margin-top: -7px">{label}</span></{tag}>')
+    return (f'<{tag}{(" href=" + chr(34) + href + chr(34)) if href else ""} style="text-decoration: none; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
+            f'<span style="width: 52px; height: 52px; margin: 7px; box-sizing: border-box; border-radius: 50%; border: 2px dashed #A5AAC0; display: flex; align-items: center; justify-content: center; '
+            f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}">{label}</span></{tag}>')
 
 def fit_names(labels, width=314):
     """One size for every name in a sheet header (Zach, 19 Dec): rowTitle's 16px, shrunk together until the longest
