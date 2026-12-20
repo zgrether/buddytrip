@@ -1,10 +1,12 @@
 # CREWS_FOUNDATION.md: Phase 1, the foundation
 
-_Draft 1, 20 Dec 2026 (P1-05). Written by Opus 5.5 from the decisions log (`docs/design/REDESIGN_PLAN.md`,
-D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild Board's Phase 1 items and the live v1 schema
-(read-only, 20 Dec: 51 tables). **Not yet designed:** the schema and access rules in sections 3 to 9 are
-requirements with a proposed shape, which Fable designs (P1-06), a fresh Fable reviews, and Zach approves
-(P1-07). Nothing here is built until then._
+_**Draft 2 (Fable schema and RLS pass), 20 Dec 2026 (P1-06).** Draft 1 (P1-05) was written by Opus 5.5 from the
+decisions log (`docs/design/REDESIGN_PLAN.md`, D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild
+Board's Phase 1 items and the live v1 schema (read-only, 20 Dec: 51 tables). This pass turns sections 3 to 9
+into a design, answers section 15, and adds section 16 (the guard tests), section 17 (for Zach) and Appendices B
+and C. The SQL is `CREWS_FOUNDATION_SCHEMA.md` (Appendix B); it was run on a scratch PostgreSQL 16, not on
+Supabase (B15 says what that covers). **Next:** a fresh Fable reviews, and Zach approves (P1-07). Nothing here is
+built until then._
 
 **Model for the build:** Sonnet 5.5 carries out the tasks in section 14; Opus 5.5 does the report-and-STOP that
 opens it. A STOP that turns up a design question comes back to Opus (or Fable, for the schema) before work goes on.
@@ -64,91 +66,170 @@ Where this spec and a decision disagree, the decision wins and the spec is wrong
 **The rule:** a person is someone in a crew. Every game, team, score, expense and role points at a person,
 never at a login. A login is optional and attached to a person (D20 as corrected, D22, DATA_MOVE_AUDIT §2).
 
-Proposed shape:
-
 | Table | Holds | Key points |
 |---|---|---|
-| `accounts` | One row per login: display defaults, avatar, notification preferences, the app-admin flag | `id` = `auth.users.id` (uuid). Email lives only on `auth.users` and is never readable by another member (D16) |
-| `people` | One row per person per crew: `crew_id` (NOT NULL), `account_id` (nullable), `name` in this crew, `email` while pending (private to admins), state | An account in three crews is three people rows. A placeholder is a person with no account and no email; pending has an email and no account |
+| `accounts` | One row per login: display name and face | `id` = `auth.users.id`, `ON DELETE CASCADE`. Readable by people who share a crew with it. Email lives only on `auth.users` (D16) |
+| `account_settings` | Notification preferences | Its owner only |
+| `app_admins` | The app-admin flag (X9, P1-23) | A row, not a column, so no account can write its own. Set by hand; read by the admin page |
+| `people` | One row per person per crew: `crew_id` (NOT NULL), `account_id` (nullable), `name` in this crew, `state`, `role` | An account in three crews is three rows; at most one row per account per crew |
+| `person_contacts` | A pending person's email | Its crew's admins only (question 1, section 15) |
 
-- **States** (a stored name, D42): `member` (in the crew, with an account), `pending` (an email, no account yet;
-  "pending invite" until sent, then "invited Dec 17"), `placeholder` (a name only), `suggested` (a trip
-  organizer who is not an admin suggested them, D21; drops off if declined). A placeholder added on a
-  competition or trip with Add names is a person of the crew, shown with placeholders on the Members page;
-  converting placeholders into members is Later (D40).
-- **A name typed at game time is not a person** (D37). It lives on the game only, as a player row with a name
-  and no `person_id`, has no access, and never carries over.
-- **Deleting a login** removes the account and the link; the person stays, by name, with their scores (D20
-  corrected; today's mig 132 behaviour, re-expressed).
-- **Merging** (D22, P1-11): an admin can merge a placeholder into a person already in the crew, and two
-  placeholders into one. One database function moves every person reference; a guard test diffs it against the
-  schema, so a new person-referencing column can't be missed (the v1 lesson in CLAUDE.md's merge section).
-- **Joining by invite** (D38): the Join tap attaches the account to the pending person. Nothing moves to an
-  account without its owner's tap.
-- **App-admin flag** (X9, P1-23): a column on `accounts`, set for one account, read by the admin page only.
+SQL: Appendix B, B2 and B3.
 
-**For Fable:** whether `email` on a pending person sits on `people` with a column grant, or in a separate
-admins-only table; and the exact merge function.
+- **States** (a stored name, D42), held true by CHECKs:
+
+  | State | Login | Email | Means |
+  |---|---|---|---|
+  | `member` | yes | on `auth.users` | in the crew |
+  | `pending` | no | in `person_contacts` | has an email and hasn't joined: "pending invite" until `invited_at` is set, then "invited Dec 17" (D37) |
+  | `placeholder` | no | no | a name only |
+  | `suggested` | either | either | a member suggested them, or they asked to join from the crew link (D21, D28 (4)). Sees nothing until an admin approves; dropped if declined |
+
+  Putting an email on a placeholder makes them pending, and taking it away makes them a placeholder, by
+  trigger. Only `member` grants anything.
+- **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
+  No access, never carries over.
+- **Leaving, being removed, and deleting a login are one write** (D16, D20 corrected): the login comes off the
+  person's row (`account_id` NULL, `state` placeholder, `left_at` set). The person stays by name with their
+  scores; everything that login could see or do in the crew ends with that write, because every grant is found
+  through a person row (section 5). `left_at` keeps them out of the Members list and the Player pool.
+- **Merging** (D22, P1-11): `merge_people(from, into)`, admins only, same crew. `from` never has a login. It
+  refuses when both played in the same game or sat on teams in the same competition (two rows in one game are
+  two people). It names every column that references `people`; a guard test diffs that list against the schema
+  (section 16).
+- **Joining** (D38): `accept_invite(token)` is the only thing that puts a login on a person who already
+  exists. Signing up links nothing by email. The crew link (`request_to_join`) makes a new Suggested person an
+  admin approves.
+- **Nothing is found by email.** No policy or function in the baseline answers "does this address have an
+  account". D37 keeps `checkEmail`, which says only yes or no; how it reads `auth.users` in the rebuild is
+  unconfirmed and stays server-side.
 
 ---
 
 ## 4. Containers
 
-### Crews (`crews`, `crew_members` is folded into `people`)
+SQL: Appendix B, B3 to B8.
+
+### Crews (`crews`; membership is `people`)
 
 - The table is `crews` (the database speaks the code's word; this overrides D1's "code keeps circles").
-- Columns of note: `name`, `color` (a crew color name, D42), `mark` (a crew mark name), `archived_at`,
-  `deleted_at` (soft delete, 30-day restore by the admin tool, D16, D27), `join_policy` (stored, not shown; D14).
-- Membership is the `people` rows with state `member` and a role.
+- `name`, `color` (a crew color name, default `default`), `mark` (a crew mark name, default `pmdf`),
+  `join_policy` (`invite_only`; `open` is in the set and never written, D14), `archived_at`, `deleted_at`.
+- **Archived** (D16): readable; nothing new can be started in it (`my_active_crew_ids()`).
+- **Deleted** (D16, D27 (7)): invisible to everyone but its admins, who can bring it back by clearing
+  `deleted_at`. A `crew_purge` event, queued 30 days out, deletes the row; everything under it goes by cascade,
+  placeholders included (D22).
+- Made by `create_crew`, which makes the crew and its first admin together.
 
-### Trips (`trips`, `trip_people`)
+### Trips (`trips`, `trip_people`, `trip_organizers`)
 
-- `crew_id` NOT NULL (D4). A trip's people are rows in `trip_people` pointing at `people`; everyone on a trip is
-  a person of its crew (one write path adds both).
-- **Only the trip's people see the trip** (D44), its games and its competition included.
-- Trip mode is derived from the trip having a competition and its dates (D31, D15's window); nothing stored.
+- `crew_id` NOT NULL (D4). `trip_people` carries `crew_id` so two composite keys hold "everyone on a trip is a
+  person of its crew".
+- **Only the trip's people see the trip** (D44), its games and its competition included. A trip person with no
+  `invited_at` is a draft and can't see it yet (D27 (5)).
+- Made by `create_trip` (anyone in the crew, D21): the trip, its maker as its first person and first organizer.
+- `trip_organizers` hangs off `trip_people`'s key, so an organizer taken off the trip stops being one.
+- Trip mode is derived (D31); nothing stored. `trips.crew_id` doesn't change in Phase 1; switching a trip's
+  crew (D29 (3)) is a Phase 6 function.
+- Phase 1 holds the columns access and Home need (`name`, `destination`, the dates, `entry_policy`). Planning
+  columns arrive with Phase 6.
 
-### Competitions (`competitions`, `competition_stages`, `competition_people`, `teams`, `team_members`)
+### Competitions (`competitions`, `competition_stages`, `competition_people`, `competition_organizers`, `teams`, `team_members`, `competition_standings`)
 
-- `crew_id` NOT NULL (D29 (1): there is no crewless competition). `trip_id` nullable, unique where not null (at
-  most one per trip). Nulling `trip_id` detaches it with no other change (D41).
-- **Ordered stages from day one** (D25, P1-32): a competition has one or more stages in order. Launch offers one
-  stage at a time; the schema must not.
-- **Kinds** (stored names, D42): `cup_head_to_head`, `cup_standings`, `series`, and `bracket` (in the set, not
-  offered, Later-26).
-- **Who's in** (D36): `competition_people`. A trip's competition takes its player pool from the trip's people; a
-  crew competition from the crew (D41).
-- **In planning until an organizer opens it** (D36): `opened_at`. Before that, only its people with a job in it
-  (an organizer, a game organizer, a captain) can open it.
-- Teams belong to one competition (D23: new every year). `team_members` points at people; captains are a flag.
-- A competition with one game is legal; nothing checks for two or more (D41).
+- `crew_id` NOT NULL (D29 (1)). `trip_id` nullable, unique where not null (one per trip).
+- **Kind** is what was started: `cup`, `series`, `bracket` (in the set, not offered, Later-26). **How it is
+  scored is the stage's kind**: `head_to_head`, `standings`, `bracket`, `series`. A cup's head to head or
+  standings is its stage (D29 (6): changeable until a game in it has a score). No Game Series on a trip, by
+  CHECK (D34 (4)).
+- **Ordered stages from day one** (D25, P1-32): `create_competition` writes one; nothing stops a second. Every
+  competition game names its stage.
+- **Who's in** (D36): `competition_people`, for a competition outside a trip. A trip's competition takes the
+  trip's people, and a direct insert there is refused.
+- **The link to a trip is one nullable id** (D41). It is set when the competition is made and can only be
+  nulled. Nulling it copies the trip's people into Who's in and takes the competition's games off the trip, in
+  the same statement, so the same people see the same things and the app writes nothing else.
+- **In planning until opened** (D36 (2)): `opened_at`. Before that its people see the tile (the row) and
+  nothing inside; anyone with a job in it (an organizer, a captain, a game's organizer) and the crew's admins
+  see inside. One rule for every competition, a trip's included.
+- Teams belong to one competition (D23); one team per color (a team color name). Captains are a flag on
+  `team_members`.
+- A competition with one game is legal; nothing counts games (D41).
+- Deleted only by `delete_competition`, which refuses once any game in it has a result: that one is canceled
+  (D10).
 
-### Games (`games`, `game_players`, the score tables)
+### Games (`games`, `game_players`, `game_organizers`, `play_groups`, `game_matches`, the score tables)
 
-- A game's home is exactly one of: a trip, a crew, a competition, or nothing (D3, D41). A competition game also
-  carries its competition's crew. **Just for fun** is a trip or crew game with no `competition_id`: derived,
-  never a flag.
-- A new trip game counts toward the trip's competition by default; the choice is made by Add a game, never by
-  where it was started (D41, rule #29 as amended).
-- `game_players`: a `person_id`, or a game-only `name` (D37); exactly one of the two.
-- Score storage keeps today's two shapes (CLAUDE.md #27): per-hole entries and match hole outcomes, plus the
-  skins and pick'em tables the engine reads. Section 8 adds `started_at`.
-- Game organizers replace v1's `game_delegates` (D21).
+- **A game's home** (D3, D41): no crew (it belongs to one login, `owner_account_id`), a crew, a trip of that
+  crew, or a competition of that crew. Composite keys hold the trip and the competition to the game's crew; a
+  trigger holds a game and its competition to the same trip, or to none. **Just for fun** is a trip or crew
+  game with no `competition_id`: derived.
+- A new trip game counts by default; that is Add a game's choice, never where it was started (D41). Moving a
+  game in or out of a competition needs that competition's organizer, and stops once the game has a result.
+- **Players, not people, carry the scores.** `game_players` is a person of the game's crew or a name on this
+  game only (D37); every score, match side, skin and result points at the player row. A name-only player can
+  be scored, and a merge never touches a score.
+- **No person id inside JSON, and no typed id without a foreign key.** v1's `side_a` / `side_b` JSON,
+  `participant_id` + `participant_type`, `entity_id` + `entity_type` and the `credited_roster` map are
+  foreign-key columns here, with a CHECK that exactly one is set (v1's #595, #956).
+- Score storage keeps today's two shapes (CLAUDE.md #27): `score_entries` and `match_hole_outcomes`, plus
+  `skins_hole_outcomes`.
+- `game_organizers` replaces v1's `game_delegates` (D21). Whoever starts a game organizes it, by trigger.
+- `game_type_id` is one of the ten ids, or null for "Not sure yet" in a competition (D34 (1)).
+
+**The carried engine sees player ids where v1 passed user ids.** The pure modules take ids as opaque strings,
+so they are unchanged; the data access maps "me" to my player row. Phase 0 checks every screen that compares
+a participant id with the signed-in user.
 
 ---
 
 ## 5. Roles and authority
 
-- **Crew roles:** `admin`, `member` (D21). Several admins; the last admin can't leave (D16).
-- **Organizer** is a job on one thing, not a crew role (D21, D41): a trip's organizers (whoever started it plus
-  co-organizers), a competition's organizers, a game's organizers. Admins can do anything in their crew.
+SQL: Appendix B, B10 (helpers) and B11 (policies).
+
+- **Crew roles:** `admin`, `member` (D21). Several admins; a constraint trigger, checked at commit, refuses
+  any write that would leave a crew with members and no admin (D16). It binds the service role too.
+- **Organizer** is a job on one thing (D21, D41), one table per thing (question 3, section 15).
 - **Captains** are per team.
-- **Every grant checks current membership** (CLAUDE.md #30): a relationship row (organizer, captain, player)
-  grants nothing once the person has left the crew or trip.
-- **Helpers answer about the caller** (CLAUDE.md #28): every permission helper's answer depends on who is
-  asking; a container-fact helper is gated inside its body or kept out of the exposed schema.
-- **Crew-aware helpers** (P1-20, SCALE_AUDIT 6): `is_crew_member`, `crew_role`, `is_organizer_of(thing)`,
-  answered from indexed membership rows. No helper reaches membership through `games.trip_id`.
+
+| Act | Who |
+|---|---|
+| Anything in the crew | its admins (D21) |
+| Add name-only people, set emails, invite, approve Suggested, remove, merge, edit a name or role | admins |
+| Suggest a person | any member |
+| Start a crew game, a trip, a crew competition | any member of a crew that isn't archived |
+| Run a trip (its details, its people, its organizers), add a Just for fun game to it, make its competition | the trip's organizers |
+| Run a competition (settings, stages, Who's in, teams, organizers, opening it), add a game to it, re-credit | the competition's organizers |
+| Run a game (settings, players, groups, matches, results, its organizers) | the game's organizers, and its competition's |
+| Enter a score | section 6, "Who may score" |
+| A no-crew game | the login it belongs to |
+
+**Every grant is found through a person row, and checks that the person is still one of the thing's people**
+(CLAUDE.md #30):
+
+- A job row (organizer, captain, player) names a person. The helper resolves the person to the caller through
+  `my_people()`, which admits only `state = 'member'` rows carrying the caller's login. Leaving the crew takes
+  the login off the row, so every job row stops granting in that write, whether or not anything cleans it up.
+- A job inside a trip or competition also needs the caller to still be one of its people:
+  `can_manage_game_row` requires the game to still be visible to its organizer, `can_manage_competition` and
+  `is_team_captain` require the competition to still be the caller's, and `trip_organizers` cannot outlive its
+  `trip_people` row.
+
+**Helpers answer about the caller** (CLAUDE.md #28). All live in `private`, which the Data API does not
+expose. None takes a container id and answers a fact about the container: each answers "may the caller", and
+returns false or nothing for a container the caller has no part in. `invite_preview(token)` is the one
+function `anon` can call; its argument is a secret, not an id.
+
+**Two things a policy cannot say, so a trigger does** (CLAUDE.md #26):
+
+- A `WITH CHECK` sees one row. It cannot tell that `competition_id` changed, so `game_home_guard` asks the
+  organizers of the competition the game leaves and the one it joins.
+- A helper that looks a row up by id reads the row as it was before the UPDATE. `games_update` therefore
+  passes the row's own columns to `can_manage_game_row`.
+
+Columns that decide access (`crew_id` everywhere, a person's `account_id` and `state`, a game's `trip_id` and
+`owner_account_id`) are in no client UPDATE grant; they change only inside the functions of B14. The two that a
+client may change, a competition's `trip_id` (to null) and a game's `competition_id`, are held by the triggers
+above.
 
 ---
 
@@ -158,20 +239,32 @@ admins-only table; and the exact merge function.
 
 | Thing | Seen by |
 |---|---|
+| A crew, its people | its members |
 | A crew game (no trip, no competition) | the crew (D13) |
-| A competition, and its games | its people (D36) |
-| A trip, its games and its competition | the trip's people (D44) |
-| A game with no crew | its players with an account |
+| A trip, and its Just for fun games | the trip's people who have been invited (D44, D27 (5)); its organizers |
+| A competition's tile | its people: Who's in, or the trip's people (D36) |
+| Inside a competition (stages, teams, standings, games) | the same people once it is opened; before that, whoever has a job in it (D36 (2)) |
+| A game with no crew | the login it belongs to |
+| Any of the above | the crew's admins (D21; see section 17, item 1) |
 
-**How it is answered** (SCALE_AUDIT fix 1, the lead item):
-- **Once per game, never once per score row.** A read of scores, results, outcomes or players asks one question,
-  "which of these games may I see?", and gets a set of game ids, found from the caller's own membership rows by
-  index. Score rows are then filtered by `game_id` through the existing indexes. No plan may scan `games`.
-- **One answer for every game-scoped table**, so trips, competitions and crews don't each grow their own arm.
-- **Read rules and write rules are separate** (P1-15). No `FOR ALL` policy; "may I score this?" is asked on a
-  write, where it is one row.
-- The SELECT-is-also-an-UPDATE-check coupling (CLAUDE.md #26) is designed for, not relied on: every UPDATE policy
-  states its own `WITH CHECK`.
+**How it is answered** (SCALE_AUDIT fix 1):
+
+- **`private.visible_game_ids()` is the one answer.** `games` and every game-scoped table have the same SELECT
+  policy: `game_id IN (SELECT private.visible_game_ids())`. It runs once per statement and returns a set of
+  ids; score rows are filtered against the set. Nothing runs per score row.
+- **It starts from the caller's membership rows.** Four arms that cannot overlap (a competition's games, a
+  trip's other games, a crew's games, a login's own no-crew games), each reaching `games` through its own
+  partial index. No arm scans `games`.
+- **What it costs:** one enumeration per statement, as long as the list of games the caller can see. Measured
+  on a scratch database at 20,008 games: 0.5 to 0.6 ms for a 408-game crew (Appendix B, B15). It grows with a
+  crew's history; section 13 measures it at the seeded volume, and if it shows there, that is a discussion.
+- **Read rules and write rules are separate** (P1-15). No `FOR ALL` policy anywhere.
+- Every UPDATE policy states its own `WITH CHECK` (CLAUDE.md #26).
+
+**Who may score** (`private.can_score`, asked on a write, where it is one row): scoring is on and the game
+isn't canceled; the caller can see the game; and one of: they run the game; the competition's or trip's
+`entry_policy` is `open` (D28 (6)); or, locked, the unit is their own: their own row, their match, their group
+(v1's `can_score_unit`, re-expressed on players). A crew game outside both is always locked.
 
 **Done when** (from SCALE_AUDIT fix 1): `EXPLAIN ANALYZE` of the hot reads as a member shows no sub-plan looping
 per score row and no sequential scan of `games`; a member's read is within 2x of the same read without RLS plus
@@ -182,22 +275,38 @@ one membership lookup.
 ## 7. Stored choices are names (D42; CLAUDE.md rebuild rule 9)
 
 Every enumerated value is stored as a name, checked by a CHECK over its set, and listed once in a code library as
-a `const` array (the type, the CHECK and every `Record` keyed by it come from that one list). The sets Phase 1
-needs:
+a `const` array (the type, the CHECK and every `Record` keyed by it come from that one list). The sets the
+baseline holds:
 
-| Set | Names | Library |
-|---|---|---|
-| Crew role | admin, member | roles module |
-| Person state | member, pending, placeholder, suggested | people module |
-| Crew color | red, orange, ochre, lime, green, blue, purple, pink, default | `BRAND_TOKENS.md` section 4 |
-| Team color | red, orange, yellow, lime, green, blue, purple, pink | `BRAND_TOKENS.md` section 3 |
-| Crew mark | the `ds.CREW_MARKS` names | marks module |
-| Game type | the ten `gtt_*` ids (`gameTypes.ts`) | `gameTypes.ts` |
-| Competition kind | cup_head_to_head, cup_standings, series, bracket | competitions module |
-| Game status, stage | today's sets, renamed where the word changed (D10: canceled) | games module |
-| Join policy | the D14 set | crews module |
+| Set | Column | Names | Library |
+|---|---|---|---|
+| Crew role | `people.role` | admin, member | roles module |
+| Person state | `people.state` | member, pending, placeholder, suggested | people module |
+| Crew color | `crews.color` | red, orange, ochre, lime, green, blue, purple, pink, default | `BRAND_TOKENS.md` section 4 |
+| Crew mark | `crews.mark` | pmdf, and the 42 `ds.CREW_MARKS` names | marks module |
+| Person mark | `accounts.avatar_mark` | the 93 names in `docs/design/marks/person` | marks module |
+| Team color | `teams.color` | red, orange, yellow, lime, green, blue, purple, pink | `BRAND_TOKENS.md` section 3 |
+| Join policy | `crews.join_policy` | invite_only, open | crews module |
+| Entry policy | `trips.entry_policy`, `competitions.entry_policy` | locked, open | roles module |
+| Competition kind | `competitions.kind` | cup, series, bracket | competitions module |
+| Stage kind | `competition_stages.kind` | head_to_head, standings, bracket, series | competitions module |
+| Competition status | `competitions.status` | upcoming, active, completed, canceled | competitions module |
+| Starting point | `competitions.starting_point` | team_cup_weekend, golf_week, bar_night_bracket | `startingPoints.ts` |
+| Game type | `games.game_type_id` | the ten `gtt_*` ids | `gameTypes.ts` |
+| Game status | `games.status` | pending, active, complete, canceled | games module |
+| Entry mode | `games.entry_mode` | score, outcome | games module |
+| Game format | `games.competition_format` | head_to_head, matches, bracket_se, bracket_de | `configDraft.ts` |
+| Match status, result | `game_matches` | pending, active, complete; a_win, b_win, halve | `matchPlay.ts` |
+| Hole and skin results | the outcome tables | side_a, side_b, halved; won, tied | engine modules |
+| Result value | `game_results.value_kind` | rank, points | engine modules |
+| Invite kind | `invites.kind` | person, crew_link | invites module |
+| Home item kind | `home_items.kind` | game, competition, trip | home module |
+| Event kind, status | `events` | standings_compute, push_send, email_send, crew_purge; queued, claimed, done, dead | events module |
 
-A CHECK whose set must change gets a migration; a CHECK and its library disagreeing fails a guard test.
+The baseline generates each CHECK from its library, so the SQL in Appendix B is the result, not the source.
+v1's `competition_format` also allowed `bracket` and `best_of_n`; whether any code still writes either is
+unconfirmed, and Phase 0 checks before the set is fixed. A CHECK whose set must change gets a migration; a
+CHECK and its library disagreeing fails a guard test (section 16).
 
 ---
 
@@ -207,40 +316,69 @@ The rules every design here is judged by (scaling note, part 1): **idle costs ab
 surface is constant however much someone has; anything that grows with history is paged; know the fan-out term
 (writes x viewers).**
 
-| Item | Requirement | Board |
+SQL: Appendix B, B9 (tables) and B12 (triggers).
+
+| Item | Design | Board |
 |---|---|---|
-| Started | `games.started_at`, set by the first score of either shape, cleared by a reset. Read one column; never infer it from score rows | P1-16 |
-| One broadcast per game per statement | A statement touching 288 score rows of one game sends one message per topic. Statement-level triggers with a transition table, or a per-game debounce in the database | P1-17 |
-| Standings on write | Stored standings per competition, written when a result changes; the live projection computed once per event, not per viewer | P1-18 |
-| Home index | `home_items` keyed by account: one row per thing a person can see that belongs on Home, written when its state changes; read with one indexed query. Measure the write cost per change at a 200-person crew in the spec's Phase 0 | P1-19 |
-| Event queue | Pushes, email and follow-up work are recorded in the request and sent by a background worker in bounded batches. The request never waits on a send | P1-21 |
-| Paged lists | Every list that grows with history (a crew's games, Your games, past trips, members) is paged and filtered by state in the query | P1-22 |
-| Work after a commit | Best-effort by construction (CLAUDE.md); a failed follow-up never reports a committed save as failed | all |
+| Started | `games.started_at`. Set by statement-level triggers on the first row of `score_entries`, `match_hole_outcomes` or `skins_hole_outcomes`, by a match result entered by hand, and by finishing (v1's `game_started`, migration 215). Cleared when the last of those rows is deleted and the game isn't complete. No client can write it. The pick'em and bracket arms come with their tables (Appendix C) | P1-16 |
+| One broadcast per game per statement | Statement-level triggers with a transition table: one `realtime.send` per game per statement, per topic. A statement touching 288 rows sends one message | P1-17 |
+| Standings on write | `competition_standings`: one row per team or person per stage. A change to a competition game's scores or results queues **one** `standings_compute` event per stage (a unique index on the queued key makes the second a no-op). The worker computes with the carried engine and calls `write_standings`, which replaces the stage's rows and sends them once on the competition's topic. Standings are stale exactly while a compute is queued or claimed; the board shows the stored rows meanwhile. No SQL rollup exists | P1-18 |
+| Home index | `home_items`, keyed by account: one row per thing the account is **in** that belongs on Home. A game has a row only when it stands alone (D35 (5)); a competition outside a trip has one per person; a trip has one per invited person. It stores the thing's status and dates; the section (Current, Coming up, Recent) is worked out when read, so a trip starting today needs no write. Written by triggers (question 4). The fan-out is the thing's people, never the crew | P1-19 |
+| Event queue | `events`: recorded by the database in the transaction of the write that caused it (a trigger, or the function doing the write); never by app code with a user's token. The worker claims a bounded batch with `claim_events` (`FOR UPDATE SKIP LOCKED`; a claim older than five minutes is taken again; five attempts, then dead). Pushes and email are events; `push_send_log` is carried under it | P1-21 |
+| Paged lists | Keyset paging on an index that ends in `id`: Members `people (crew_id, state, name, id)`; a crew's games `games (crew_id, status, created_at DESC, id)`; a trip's games `games (trip_id, display_order, id)`; a crew's competitions and trips likewise; Home `home_items (account_id, state, sort_at DESC)`. State is a column in the index, so the filter is in the query | P1-22 |
+| Work after a commit | Best-effort by construction (CLAUDE.md). Every `realtime.send` in a trigger is inside a handler that swallows its failure; the queue is written inside the commit, so nothing that must happen is left to after it | all |
 | Failed reads | Read through the `rowOrThrow` family before any write (CLAUDE.md) | all |
 
-**For Fable:** the event queue's mechanism (Supabase Queues / pgmq with a scheduled worker, or a table and a
-cron); the standings row's shape; the Home index's columns and who writes it.
+**The worker.** The request that wrote an event pokes the worker route after it responds (best-effort), and a
+schedule runs it every minute as the backstop. The worker holds the service role, so it runs only where that key
+is set (question 5 decides whether previews have one). What runs the schedule (Vercel cron, or `pg_cron` with
+`pg_net` in the database) is unconfirmed: nothing was read from either project. Phase 0 reports which is
+available.
+
+**Still to measure** (P1-19): `home_sync` for one status change of a 200-person competition is 200 rows and 200
+messages in the writer's transaction. Section 13 times it.
 
 ---
 
 ## 9. Live updates (D26; P1-33)
 
-- **Private, members-only, listen-only channels carry the change itself**, once, and every phone applies it with
-  no follow-up request. Authorization through Supabase Realtime's RLS on `realtime.messages`, using the same
-  visibility answer as section 6.
-- **Topics:** one per live game, one per competition, one per crew, one per person (for Home). A screen joins one
-  shared, ref-counted channel per scope (CLAUDE.md #22); Home never joins a topic per crew.
-- **A payload carries only what every listener may already read.**
-- **The person entering scores still wins** over an incoming update (CLAUDE.md #15).
-- **Catching up** is one fetch of the current state on wake or reconnect. A slow backstop poll runs only while the
-  screen is open, measured in minutes (CLAUDE.md #19, #20); it goes only if a test shows a dead connection is
-  always detected.
-- Public topics, if any remain, keep rule #20 (signal only).
+SQL: Appendix B, B13.
+
+- **Four private topics**, named by scope and id. The database is the only sender. `realtime.messages` has one
+  SELECT policy, `private.can_listen(realtime.topic())`, and no INSERT policy, so no client can send.
+
+  | Topic | Listeners (the same answers as section 6) | Carries |
+  |---|---|---|
+  | `game:{gameId}` | `visible_game_ids()` | the cells a statement changed (`scores`); match results (`matches`); `refetch` in place of more than 40 cells; `outcomes`, `results` and `config` as signals; the game's lifecycle (`game`) |
+  | `competition:{competitionId}` | `my_open_competition_ids()` | the stage's standings when the worker writes them; a game added, removed, or changing status |
+  | `crew:{crewId}` | the crew's members | a crew game added, removed or changing status; `people` as a signal |
+  | `account:{accountId}` | that login | `home` as a signal; Home refetches its one indexed read |
+
+- **A payload carries only what every listener may already read.** The crew topic is the widest audience, so it
+  never carries anything from a trip or a competition. Score cells go only to the game's topic. A competition's
+  topic carries standings, never cells.
+- **A score sends nothing to the competition's topic.** The board changes when the worker writes standings: once
+  per event, not once per viewer or per score (P1-18).
+- **Recomputing a match on every score is data, not config.** A `game_matches` UPDATE that changes only status,
+  result or margin sends `matches` with the rows; anything else sends `config`. Watchers check `configHash` only
+  when the config moved (CLAUDE.md #16).
+- A screen joins one shared, ref-counted channel per scope (CLAUDE.md #22); Home joins `account:` only.
+- **The person entering scores still wins** over an incoming update (CLAUDE.md #15): `scores` cells go through
+  the one reconcile path with its protected keys.
+- **Catching up** is one fetch of the current state on wake or reconnect. A slow backstop poll runs only while
+  the screen is open (CLAUDE.md #19, #20); it goes only if a test shows a dead connection is always detected.
+- The topic strings are a two-sided contract with the hooks; a test subscribes with a real client (section 16).
+- No public topic remains in Phase 1. If one is added it keeps rule #20 (signal only).
+
+**Unconfirmed, for P1-33:** how long Realtime keeps a join decision before asking the policy again. Until that
+is measured, assume someone removed from a game keeps a channel they had already joined until their token
+refreshes; the reads behind it are refused at once either way.
 
 ---
 
 ## 10. The baseline migration (P1-08)
 
+- **The schema is Appendix B, plus the tables Appendix C marks "in the baseline"**, in Appendix B's order.
 - One migration builds the whole schema on an empty database. UUID keys everywhere (D20); every table states its
   grants (CLAUDE.md, "ADD a table → state its grants"); every table enables RLS in the same migration that
   creates it; every view `security_invoker`.
@@ -303,6 +441,9 @@ On the seeded volume (`scripts/load/seed-bulk.sql`, rebuilt for the new schema) 
 - the 408-game crew's board loads;
 - 4 scorers and 20 watchers pass, with one message per game per statement on every topic;
 - Home is one indexed read per open.
+- `visible_game_ids()` for a member of the 408-game crew, and of a crew with 5,000 games: its time, and no
+  sequential scan of `games` in its plan (section 6);
+- one status change of a 200-person competition: the time `home_sync` adds to the write (section 8).
 
 Any bottleneck found is a discussion with Zach, not a reflex (plan principles): the report gives the design change
 and what more capacity would buy.
@@ -316,7 +457,8 @@ the code and the decisions, reports what it got wrong, and STOPs.
 
 1. **Phase 0 report-and-STOP** (Opus 5.5).
 2. **CI on `v1`** (P1-34).
-3. **Baseline migration and its guards** (P1-08), from Fable's approved schema.
+3. **Baseline migration and its guards** (P1-08), from Appendix B and Appendix C once approved; the guard
+   tests of section 16 land with it.
 4. **Crews, people, roles, organizers** (P1-09, P1-10, P1-20, P1-23).
 5. **Merge and account deletion** (P1-11, P1-12).
 6. **Visibility and separate read and write rules** (P1-14, P1-15).
@@ -344,32 +486,183 @@ invites that target a crew, competition or trip, paged member lists, or private 
 
 ---
 
-## 15. Open, for Fable and Zach
+## 15. The five questions, answered
 
-1. **Pending email** on `people` with a column grant, or a separate admins-only table (section 3).
-2. **The event queue's mechanism** (section 8).
-3. **Organizer tables:** one per container (trip, competition, game) or one table with a typed target. A typed
-   target loses the foreign key, so one per container is the starting point.
-4. **Who writes the Home index:** triggers, or the event queue's worker.
-5. **Which database previews use.** D43's agent testing runs on a preview with seeded accounts and never on
-   production, but the new Vercel project's previews point at the PMDF database, which will hold the crews' real
-   data once the move script runs. Options: a second small Supabase project for previews (about $10 a month),
-   Supabase branching (billed per branch while it runs), or sharing the PMDF database until the move. Until this
-   is decided, `SUPABASE_SERVICE_ROLE_KEY` is set for Production only, as in v1. Settle before Phase 2's testing
-   (P2-14).
+1. **Pending email: a separate table, `person_contacts`.** A column grant is by role, not by row: every member
+   and every admin is the same database role, so a grant that hides `email` from members hides it from admins
+   too, and breaks every `select *` on `people`. A table with its own policy (the crew's admins, all four
+   commands) says the rule directly. A person's state follows the row by trigger.
+2. **The event queue: a table (`events`) and a scheduled worker, not Supabase Queues.** Three reasons. An event
+   is written in the same transaction as the write that caused it, by a trigger, so it can't be lost after a
+   commit or sent for a write that rolled back. A unique index on the queued key gives "one compute per stage"
+   and later "14 people joined" as one event, which pgmq has no way to say. And the baseline replays on CI's
+   empty database with no extension to enable. What runs the schedule is unconfirmed (section 8).
+3. **Organizer tables: one per container** (`trip_organizers`, `competition_organizers`, `game_organizers`).
+   Each keeps its foreign key, and `trip_organizers` uses it: keyed to `trip_people`, it cannot outlive the
+   person's place on the trip. A typed target would lose that.
+4. **Who writes the Home index: triggers.** Home lists what you are in, so a change fans out to that thing's
+   people (a game's players, a competition's or trip's people), never to the crew: a handful of rows on a state
+   change, none on a score. A trigger makes them in the writer's transaction, so Home is never behind and a
+   worker being down can't stale it. The one large case, a 200-person competition changing status, is 200 rows
+   and is measured in section 13; if it is too slow there, moving that one writer to the queue is the fallback.
+5. **Which database previews use: Zach's call** (it is a cost and a data question). The options:
+   - **A second small Supabase project for previews** (about $10 a month, draft 1's figure; not checked here).
+     Seeded accounts live there for good, D43's agents never touch real data, and it can hold a service role
+     key, which the worker now needs (section 8). **Recommended.**
+   - **Supabase branching:** a database per preview, billed while it runs; each branch needs seeding, and the
+     baseline plus seed must replay cleanly on every one.
+   - **Share the PMDF database until the move:** free, and safe only until part 1 of the move script runs;
+     previews would then read the crews' real data, which D43 rules out.
+
+   This pass adds one fact: without a service role key a preview queues events and never sends them, and its
+   standings never compute. So "Production only" for that key means previews show stored standings from the
+   seed and nothing live on a board.
+
+---
+
+## 16. Guard tests the access rules need (for P1-08 and P1-14)
+
+Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
+
+- **Two arms.** Every refusal sits beside the same act succeeding for someone who should be able to, in the
+  same test, on the same rows. A refusal with no passing arm is not evidence.
+- **The mutant is part of the file.** Each row below names a mutation that must turn the test red. The mutant
+  runs as a standing case against a mutated copy of the function or policy, so the day the test can no longer
+  fail, something says so.
+- **Membership is removed by a path that leaves the relationship row** (#30). Removing someone with
+  `remove_person` cleans up their job rows and tests nothing.
+- **Count rows that exist.** Before asserting "sees 0", assert as an admin that there is one to see. (Found
+  here: a "members can't read emails" check passed against a table that was empty.)
+- **Nothing is asserted inside a transaction that is then rolled back.** (Found here too.)
+- Each test builds its own crew and logins (`ctx.createAccount`); the shared users are not edited (#6).
+
+| # | Rule | The two arms | Mutation that must go red |
+|---|---|---|---|
+| 1 | Only a current member is anyone (`my_people`) | a member reads the crew; a Suggested login (asked to join) reads only its own row | drop `p.state = 'member'` |
+| 2 | Leaving ends every grant (#30) | an organizer edits the game; the same login, with `account_id` nulled on the person row and the `game_organizers` row still there, is refused and sees nothing | in `remove_person`, don't null `account_id` |
+| 3 | A game organizer off the trip (#30) | a game organizer on the trip manages the game; with their `trip_people` row deleted and the `game_organizers` row still there, refused | drop `p_game_id IN (visible_game_ids())` from `can_manage_game_row` |
+| 4 | A trip organizer off the trip (#30) | an organizer manages the trip; after their `trip_people` row is deleted the organizer row is gone and they are refused | change `trip_organizers`' key to plain `trips` and `people` keys |
+| 5 | A captain or competition organizer out of the competition (#30) | in Who's in: manages; with the `competition_people` row deleted and the job row still there: refused | drop the `my_competition_ids()` condition from `can_manage_competition`, then from `is_team_captain` |
+| 6 | A trip is its people's (D44) | a trip person sees the trip, its games and scores; a crew member not on it sees none of the three | drop `g.trip_id IS NULL` from the crew arm of `visible_game_ids` |
+| 7 | A draft trip person waits (D27 (5)) | `invited_at` set: sees; null: doesn't | drop `tp.invited_at IS NOT NULL` |
+| 8 | A competition is its people's (D36) | in Who's in: sees the tile; a crew member not in it: nothing | add a crew arm to `my_competition_ids` |
+| 9 | In planning (D36 (2)) | opened: its people read stages, teams, games, scores, and may listen; unopened: the tile only; an organizer reads inside either way | replace `c.opened_at IS NOT NULL` with `true` |
+| 10 | The outsider | reads nothing from any table of Appendix B, as a count per table, beside a member's non-zero count | make any one SELECT policy `USING (true)`; the test loops the catalogue, so a new table is covered when it is added |
+| 11 | Emails are the admins' (D16) | an admin reads a `person_contacts` row; a member reads none of it and can't add one | policy to `crew_id IN (my_crew_ids())` |
+| 12 | A login is attached only by the Join tap (D38) | `accept_invite` attaches; a direct `UPDATE people SET account_id` is refused for an admin; signing up with a pending person's email links nothing | add `account_id` to the UPDATE grant |
+| 13 | A used invite | first use joins; a second use by the same login and by another login are both refused | make the used check `false` (the second login is the arm that catches it; the first is also stopped by "already in this crew") |
+| 14 | Whether a game counts is the competition's call (#26) | a competition organizer moves a game in; a game's own organizer, who doesn't run the competition, is refused | remove the authority check from `game_home_guard` |
+| 15 | A game's home holds | a trip game points at its trip's competition; pointing at another's is refused; a player outside the pool is refused, as an admin | return early from `game_home_guard`, then from `game_player_in_pool` |
+| 16 | Who may score | a player enters their own unit; another player's is refused; an organizer enters anyone's; with `entry_policy = 'open'` anyone in it does. One case each for a match, a 2v2 side, a scramble group, a rack cart, a skins grouping | make the locked branch `RETURN true` |
+| 17 | Scoring off | refused while `scoring_enabled` is false; accepted once on | drop the `scoring_enabled` test |
+| 18 | No-crew games | the owner sees and edits; no other login sees; nobody makes one for another login | drop `owner_account_id = auth.uid()` from `games_insert` |
+| 19 | The last admin (D16) | promote someone, then leave: fine; leave, or be demoted, as the only admin: refused at commit | make `keep_one_admin` a no-op |
+| 20 | Merge (D22) | an admin merges a placeholder into a person and its games move; a member can't; a person with a login is never merged away; two people in one game are refused | drop the admin check; drop the same-game check |
+| 21 | Merge covers every column | the list of columns in the catalogue that reference `people (id)` equals the list `merge_people` names | add a column that references `people` and leave the function alone: the diff must name it |
+| 22 | Deleting a login (D20) | the person stays, by name, a placeholder; their scores stay; the login's Home rows go | drop the `detach_people` trigger: the delete must then fail on the CHECK, never succeed with a `member` row and no login |
+| 23 | Started | the first score sets `started_at`; deleting the last clears it; finishing sets it; no client UPDATE can | make `clear_started` a no-op |
+| 24 | One message per game per statement (P1-17) | a 3-row insert writes one row to `realtime.messages` for the game's topic, carrying 3 cells; a 288-row delete writes one, `refetch` | swap in a row-level trigger |
+| 25 | One compute per stage (P1-18) | two score statements leave one queued `standings_compute`; nothing goes to the competition's topic until `write_standings` | drop the `ON CONFLICT` |
+| 26 | The worker's doors | a client is refused `write_standings`, `claim_events` and any read of `events`; the service role is not | grant `write_standings` to `authenticated` |
+| 27 | Listening | a member may join `game:`, `crew:` and their own `account:`; an outsider none; nobody another login's `account:`; a malformed topic is refused. Then with a real client on the local stack: the join is refused, not merely silent | make the `game` arm of `can_listen` `true` |
+| 28 | A payload goes no wider than its readers | a trip game's status change writes nothing to `crew:`; a score writes nothing to `competition:` | send every game change to `crew:` |
+| 29 | A deleted crew | its admin deletes it, still reaches it, can start nothing in it, and brings it back; a purge is queued 30 days out | put `deleted_at IS NOT NULL` back in the admin arm of `crews_select` (the restore is then refused, #26) |
+| 30 | A competition with a result isn't deleted | an unplayed one deletes; one with a started game is refused; a client's direct DELETE is refused | make the started check `false` |
+| 31 | Detaching a competition (D41) | null `trip_id`: its games leave the trip, the trip's people become Who's in, the same people still see it; setting `trip_id` later is refused | remove the games UPDATE from `competition_detach_games` |
+| 32 | No scan of `games` | at the seeded volume, the plan of `visible_game_ids()` and of a member's score read has no `Seq Scan on games` and no sub-plan with loops above 1 | write an arm as `IN (SELECT …)` in place of `= ANY (ARRAY(…))` (this scanned 20,008 games here) |
+
+**Catalogue guards** (each a loop over `pg_catalog`, so a new table can't be missed):
+
+- every table in `public` has RLS on, and a stated grant (`migrationGrants.guard.test.ts`, carried);
+- no policy is `FOR ALL`; every UPDATE policy has a `WITH CHECK`;
+- no function in `public` or `private` is executable by `anon` or `PUBLIC`, except `invite_preview`; every
+  `SECURITY DEFINER` function sets `search_path = ''`;
+- every function in `private` that takes an id mentions `auth.uid()` or calls a helper that does (#28);
+- every CHECK over a stored-name set equals its library's array (section 7);
+- no `uuid` column named `*_id` lacks a foreign key, outside an allowlist that says why (`events.payload` holds
+  ids on purpose: an event may outlive its subject).
+
+**A guard that would be decorative, so isn't written:** "every helper is `STABLE`", "every id is a `uuid`".
+The baseline is one file; a reviewer reads it. Ask of each new guard what would have to be true for it to fail.
+
+---
+
+## 17. For Zach
+
+**Where two decisions pull apart, and what this design does meanwhile.**
+
+1. **D44 against D21: does a crew's admin see a trip they aren't on?** D44: only the people on a trip see it.
+   D21: admins can do anything in the crew, any trip included. Designed: **admins see and can run every trip
+   and competition in their crew.** It is one arm in each of `my_trip_ids()` and `my_competition_ids()`;
+   removing it makes trips private from admins too, and then an admin can't approve or remove someone on a trip
+   they can't see.
+2. **D22 against D38: is anything linked by email at sign-up?** D22: signing up with the placeholder's email
+   still links automatically. D38 (later): the Join tap is the accept for everyone, so no placeholder's games
+   move to an account without its owner. Designed: **D38. Nothing links at sign-up.**
+3. **D22 and D38's principle: an admin's merge.** D22 lets an admin merge a placeholder into a member, which
+   moves that placeholder's games onto a login with no tap by its owner. Designed as D22 says. If D38's
+   principle should hold here too, the merge into a member becomes a request the member accepts.
+
+**Decisions this pass made that no D-number settles.** Each is one place in the SQL; say if any is wrong.
+
+4. **Competition kind and stage kind are two sets** (cup, series, bracket; head_to_head, standings, bracket,
+   series), replacing draft 1's one set (`cup_head_to_head`, `cup_standings`, …). With stages in the schema,
+   "head to head" stored on the competition and again on its stage would be one fact in two places.
+5. **Someone who left is a placeholder with `left_at` set**, not a fifth state. They are off the Members list
+   and the Player pool, and stay in old games by name.
+6. **Detaching a competition from a trip takes its games with it** and copies the trip's people into Who's in.
+   D41 says "no other change"; without those two, nobody could see the detached competition, and its games
+   would point at a trip that no longer holds their competition. The trip loses those games from its archive.
+7. **In planning applies to a trip's competition too.** D36 (2) doesn't say; D41 says no trip-specific
+   competition code.
+8. **A person added to a trip is a draft until invited** (`invited_at`), per D27 (5), which D40's redraw of the
+   Crew tab did not revisit.
+9. **Who may add a game.** A crew game: any member. A trip's Just for fun game: the trip's organizers. A
+   competition's game: its organizers. D21 moved games out of trip roles but didn't say who adds one to a trip.
+10. **Who may start a crew competition:** any member (as with trips, D21). Not ruled.
+11. **v1's Owner-only acts** (re-credit) go to the competition's organizers and the crew's admins. D21 has no
+    Owner.
+12. **A competition with a result can't be deleted**, only canceled (D10's word). Deleting an unplayed trip
+    competition leaves its games on the trip as Just for fun; deleting an unplayed crew competition deletes
+    its games, because left behind they would show to the whole crew.
+13. **The last admin can't delete their login** while the crew has other members (D16 covers leaving only).
+    If they are the only member, the login goes and the crew is left with placeholders and no one who can see
+    it. Whether that crew should be deleted then is not ruled.
+14. **Only admins edit a person's name in the crew** (J2-c). A member can't rename themselves.
+15. **A crew game is always Locked** for score entry; D28 (6)'s Open setting exists on trips and competitions.
+16. **What is in the Phase 1 baseline.** Appendix B's 32 tables, plus pick'em and brackets by Appendix C's
+    rule. Trip planning, receipts and News are **not**: their tables arrive with Phase 6's migration, by the
+    same rule, when the itinerary's new shape (D29 (8)) is known. Draft 1's section 10 ("one migration builds
+    the whole schema") and Appendix A ("carried in shape") left this open.
+17. **Accounts are readable by crew-mates** (display name and face only), so a face can be drawn. Notification
+    settings and the app-admin flag are in their own tables.
+
+**What draft 1 had wrong** (corrected above):
+
+- "A game with no crew is seen by its players with an account." Under D37 a no-crew game takes names only, so
+  the only login on it is the one that made it. It belongs to that login.
+- "`member`: in the crew, with an account" as the only state with a login. Someone who asked to join from the
+  crew link has a login and is Suggested.
+- One `is_organizer_of(thing)` helper. That is the typed target question 3 rejects; there are three helpers.
+- "Stored standings, written when a result changes" read as a database job. The engine that computes standings
+  is TypeScript and must not be written twice, so the database queues one compute and the worker writes.
+- "One topic per person". Home's topic is per login; a person is per crew.
+- The table in section 6 gave a competition's games to "its people" with no mention of In planning.
+
+---
 
 ## Appendix A. v1 tables, and where each goes
 
 | v1 table | New home |
 |---|---|
-| `users` | `accounts` (logins) and `people` (one per crew); placeholders become `people` |
+| `users` | `accounts` and `account_settings` (logins), `people` (one per crew), `person_contacts` (a pending email); placeholders become `people` |
 | `circles`, `circle_members` | `crews`; membership folds into `people` |
 | `circle_events`, `circle_courses` | not carried (stubs) |
 | `trips`, `trip_members`, `trip_departures` | `trips`, `trip_people` (travel details on the trip person) |
-| `competitions`, `teams`, `team_assignments` | `competitions`, `competition_stages`, `competition_people`, `teams`, `team_members` |
-| `games`, `game_participants`, `game_delegates`, `play_groups`, `game_matches` | `games`, `game_players`, game organizers, play groups and matches |
-| `score_entries`, `match_hole_outcomes`, `skins_hole_outcomes`, `game_results`, `game_recredits` | carried in shape (#27) |
-| `pickem_*`, `bracket_*` | carried in shape; brackets dormant (Later-26) |
+| `competitions`, `teams`, `team_assignments` | `competitions`, `competition_stages`, `competition_people`, `competition_organizers`, `teams`, `team_members`, `competition_standings`. `scoring_model` becomes the stage's kind; `color` a name, `color_dim` dropped; `team_visible_from` dropped (team chat) |
+| `games`, `game_participants`, `game_delegates`, `play_groups`, `game_matches` | `games`, `game_players`, `game_organizers`, `play_groups`, `game_matches` (sides as columns), `game_credited_roster` (was `games.credited_roster`) |
+| `score_entries`, `match_hole_outcomes`, `skins_hole_outcomes`, `game_results`, `game_recredits` | carried in shape (#27), pointing at players; typed ids become foreign keys |
+| `pickem_*`, `bracket_*` | carried by Appendix C's rule; brackets dormant (Later-26) |
 | `courses`, `golf_courses` | global course data, as today |
 | `game_type_templates` | not carried; game types live in code (#440) |
 | `expenses`, `expense_splits` | carried, pointing at people (Phase 6 builds on them) |
@@ -378,5 +671,43 @@ invites that target a crew, competition or trip, paged member lists, or private 
 | `news_posts`, `news_reads` | carried; News's place is decided in Phase 6 (D36 (3)) |
 | `messages`, `chat_reads` | not carried (chat retired, D28 (3), D23) |
 | `invites` | re-designed: targets a crew, competition or trip; `max_uses`, `expires_at` (guardrails) |
-| `push_subscriptions`, `push_send_log` | carried; the log moves under the event queue |
+| `push_subscriptions`, `push_send_log` | `push_subscriptions` keyed by account; the log carried under the event queue (`events`) |
+| (new) | `home_items`, `events`, `app_admins` |
 | `api_usage_daily` | carried |
+
+## Appendix B. The baseline's SQL
+
+`docs/specs/CREWS_FOUNDATION_SCHEMA.md`: B1 schemas, B2 accounts, B3 crews and people, B4 trips, B5
+competitions, B6 courses, B7 games, B8 scores and results, B9 invites, Home, the queue and push, B10 helpers,
+B11 policies, B12 triggers, B13 live updates, B14 the functions the app calls, B15 what was checked.
+
+## Appendix C. Tables carried by rule
+
+Not written out in Appendix B. Each is built from its v1 definition by these rules, and nothing else changes:
+
+1. Every `text` id becomes `uuid`; every `REFERENCES` is kept and every id column without one gets one.
+2. A column that named a user and is about **who played** becomes `player_id`, referencing
+   `game_players (id, game_id)`. One that is about **who is on a roster or did the act** becomes `person_id`
+   (or keeps its name: `entered_by`, `created_by`), referencing `people (id)`. Nothing references `accounts`.
+3. A typed id (`x_id` + `x_type`) becomes one nullable foreign-key column per type and a CHECK that exactly one
+   is set. A person, team or group id inside JSON becomes a column or a child table.
+4. A stored choice gets a CHECK generated from its library (D42); `cancelled` is stored as `canceled`.
+5. `GRANT ALL … TO service_role`, the client grants it needs, RLS on, and the policy class below. No `FOR ALL`.
+6. Every column that references `people` is added to `merge_people` in the same migration (section 16, row 21).
+7. A table whose rows mean "this game has a result" adds its arm to `mark_started` and `clear_started`.
+
+| Table | In the baseline | Key | Read | Write |
+|---|---|---|---|---|
+| `pickem_games`, `pickem_slate_games` | yes | `game_id` | `visible_game_ids()` | `can_manage_game(game_id)`; a slate result is a "started" arm |
+| `pickem_picks` (`user_id` → `player_id`; `entered_by` → person) | yes | `game_id` | `visible_game_ids()` **and** v1's reveal rule: your own, or everyone's once picks are revealed. `pickem_picks_open` / `pickem_picks_revealed` keep migration 147's membership gate, re-expressed as "the game is in `visible_game_ids()`" | your own while picks are open; a proxy as v1's `_pickem_can_proxy_for`, with "captain" answered by `is_team_captain` |
+| `bracket_entrants`, `bracket_entrant_members` (`user_id` → `player_id`), `bracket_matches` | yes, dormant | `game_id` | `visible_game_ids()` | `can_manage_game(game_id)`; a winner is a "started" arm; `game_results.entrant_id` gets its foreign key here |
+| `push_send_log` | yes | none | service role only | service role only |
+| `api_usage_daily` | yes | none | as v1 | as v1 |
+| `expenses`, `expense_splits` | Phase 6 | `trip_id` | `my_trip_ids()` | D28 (6)'s `entry_policy`, as scores |
+| `date_polls`, `date_windows`, `date_poll_votes`, `ideas`, `idea_votes`, `idea_lodging_options`, `archived_ideas`, `schedule_items`, `logistics_items`, `quick_info_tiles`, `news_posts`, `news_reads` | Phase 6 | `trip_id` | `my_trip_ids()` | `can_manage_trip(trip_id)`, and the member acts PERMISSIONS.md lists (suggest, vote), each as its own INSERT policy on the caller's own person |
+| `catalog_ideas`, `golf_courses` | Phase 6 | none | global reference data, as v1 | none from a client |
+
+The pick'em reveal rule and proxy rule are carried, not redesigned here: their v1 bodies (migrations 146, 147,
+166, 167) are the spec, and `PICKEM-SPEC.md` is their document. Unconfirmed: that nothing in them depends on
+the trip role names D21 retired; Phase 0 reads them.
+

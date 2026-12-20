@@ -3,7 +3,7 @@
 _Appendix B of `CREWS_FOUNDATION.md`, draft 2 (Fable schema and RLS pass, P1-06, 20 Dec 2026). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
 this order. Every block here was run, in order, on an empty PostgreSQL 16 with stand-ins for Supabase's `auth`
-and `realtime` schemas, and the smoke checks in B15 passed against it. **Not run against Supabase itself**: the
+and `realtime` schemas, and the checks in B15 passed against it. **Not run against Supabase itself**: the
 `realtime.messages` policy (B13) and `realtime.send`'s behaviour are unconfirmed until P1-33 runs them on the
 local stack._
 
@@ -227,7 +227,7 @@ CREATE TABLE public.competitions (
 CREATE UNIQUE INDEX competitions_one_per_trip ON public.competitions (trip_id) WHERE trip_id IS NOT NULL;
 CREATE INDEX competitions_by_crew ON public.competitions (crew_id, status, starts_on DESC, id);
 ALTER TABLE public.competitions ENABLE ROW LEVEL SECURITY;
-GRANT SELECT, DELETE ON TABLE public.competitions TO authenticated;
+GRANT SELECT ON TABLE public.competitions TO authenticated;      -- made and deleted by functions (B14)
 GRANT UPDATE (trip_id, name, short_name, tagline, status, opened_at, starts_on, ends_on, entry_policy,
               tiebreak_order, defending_team_id) ON TABLE public.competitions TO authenticated;
 GRANT ALL ON TABLE public.competitions TO service_role;
@@ -1007,8 +1007,10 @@ CREATE POLICY app_admins_select ON public.app_admins FOR SELECT TO authenticated
   USING (account_id = (SELECT auth.uid()));
 
 -- crews: members; a deleted crew only to its admins. Made by create_crew (B14); never deleted by a client.
+-- The admin arm has no "deleted_at IS NOT NULL" in it on purpose: an UPDATE's new row must pass this policy
+-- too (#26), and with that condition the row that brings a crew back was refused (found by a check, B15).
 CREATE POLICY crews_select ON public.crews FOR SELECT TO authenticated USING (
-  id IN (SELECT private.my_crew_ids()) OR (deleted_at IS NOT NULL AND private.is_crew_admin(id)));
+  id IN (SELECT private.my_crew_ids()) OR private.is_crew_admin(id));
 CREATE POLICY crews_update ON public.crews FOR UPDATE TO authenticated
   USING (private.is_crew_admin(id)) WITH CHECK (private.is_crew_admin(id));
 
@@ -1062,8 +1064,6 @@ CREATE POLICY competitions_select ON public.competitions FOR SELECT TO authentic
   USING (id IN (SELECT private.my_competition_ids()));
 CREATE POLICY competitions_update ON public.competitions FOR UPDATE TO authenticated
   USING (private.can_manage_competition(id)) WITH CHECK (private.can_manage_competition(id));
-CREATE POLICY competitions_delete ON public.competitions FOR DELETE TO authenticated
-  USING (private.can_manage_competition(id));
 
 CREATE POLICY competition_stages_select ON public.competition_stages FOR SELECT TO authenticated
   USING (competition_id IN (SELECT private.my_open_competition_ids()));
@@ -1540,6 +1540,19 @@ LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.claim_events(integer) TO service_role;
 
+-- A deleted crew is purged 30 days later (D16, D27 (7)). The worker deletes it only if it is still deleted
+-- and has been for 30 days, so bringing it back needs nothing undone.
+CREATE FUNCTION private.queue_crew_purge() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM private.enqueue('crew_purge', jsonb_build_object('crewId', NEW.id), NEW.id::text,
+                          NEW.deleted_at + interval '30 days');
+  RETURN NULL;
+END; $$;
+CREATE TRIGGER queue_purge AFTER UPDATE OF deleted_at ON public.crews
+  FOR EACH ROW WHEN (NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL)
+  EXECUTE FUNCTION private.queue_crew_purge();
+
 -- ── standings (P1-18) ──────────────────────────────────────────────────────
 -- A change to a competition game's scores or results queues ONE compute per stage, however many rows and
 -- however many scorers. The worker computes with the carried engine (never a second rollup in SQL) and
@@ -1944,16 +1957,21 @@ BEGIN
   RETURN v_comp;
 END; $$;
 
--- Deleting a trip's competition leaves the trip its games, as Just for fun (D41). The foreign key's CASCADE
--- is what happens to a crew competition's games, whose audience would otherwise widen to the whole crew.
+-- Deleting a competition. One with a result in it is canceled (status), never deleted, so no score goes with
+-- it. A trip's competition leaves the trip its games, as Just for fun (D41); a crew competition's games go
+-- with it through the foreign key, because left behind their audience would widen to the whole crew.
 CREATE FUNCTION public.delete_competition(p_competition_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF NOT private.can_manage_competition(p_competition_id) THEN
     RAISE EXCEPTION 'not an organizer of this competition' USING ERRCODE = '42501';
   END IF;
-  UPDATE public.games SET competition_id = NULL, stage_id = NULL, started_at = NULL
-   WHERE competition_id = p_competition_id AND trip_id IS NOT NULL AND started_at IS NULL;
+  IF EXISTS (SELECT 1 FROM public.games g WHERE g.competition_id = p_competition_id AND g.started_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'a competition with a result is canceled, not deleted'
+      USING ERRCODE = '55000', HINT = 'competition_started';
+  END IF;
+  UPDATE public.games SET competition_id = NULL, stage_id = NULL
+   WHERE competition_id = p_competition_id AND trip_id IS NOT NULL;
   DELETE FROM public.competitions WHERE id = p_competition_id;
 END; $$;
 
@@ -2199,17 +2217,22 @@ GRANT EXECUTE ON FUNCTION public.write_standings(uuid, jsonb) TO service_role;
 **Checked, 20 Dec, on an empty PostgreSQL 16.15** with stand-ins for `auth.users`, `auth.uid()`,
 `realtime.messages`, `realtime.topic()` and `realtime.send()`, and v1's `roles.sql` revoke applied:
 
-1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on; 98 policies; `anon` can
+1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on; 97 policies; `anon` can
    execute `invite_preview` and nothing else in `public` or `private`.
-2. **102 two-arm checks pass**, run as four seeded logins (a crew's admin, two members, a login outside the crew).
-   Each refusal sits beside the same act succeeding. They cover every row of section 16's table.
-3. **22 mutants, each breaking one guard, each turn at least one check red.** Three survived the first run and
+2. **110 two-arm checks pass**, run as four seeded logins (a crew's admin, two members, a login outside the crew).
+   Each refusal sits beside the same act succeeding. They cover at least one arm of every row of section 16's
+   table except rows 5 (a captain or competition organizer out of the competition) and 21 (the merge column
+   diff); the arms that need a real client or the seeded volume are listed below.
+3. **24 mutants, each breaking one guard, each turn at least one check red.** Three survived the first run and
    were all the checks' fault, not the design's: one assertion counted rows in a table that was empty by then, one
    wrote its result inside a transaction that was then rolled back, and one refusal was reached through a second
    guard. All three were rewritten until their mutant failed. Section 16 carries the mutant list.
 4. **One real hole, found by a check and closed:** a game's organizer could move their own game into a competition
    they don't run, because an UPDATE's `WITH CHECK` could not tell that `competition_id` had changed.
    `game_home_guard` now asks both competitions' organizers (B12).
+   **And one refusal that was wrong:** an admin could delete a crew and not bring it back, because the
+   restored row had to pass a SELECT arm that only admitted deleted crews (#26's coupling). The arm was
+   widened to "its admins", whatever its state.
 5. **The plan, at 20,008 games** (50 crews of 400, one member's crew of 408, 17,280 score rows): the visibility
    answer runs once per statement as a hashed set of 408 ids, reached through `games_crew_arm` (no scan of
    `games`); warm, it costs 0.5 to 0.6 ms. A member's read of 11 games' scores (3,168 rows): 2.7 to 2.8 ms,
@@ -2223,5 +2246,5 @@ GRANT EXECUTE ON FUNCTION public.write_standings(uuid, jsonb) TO service_role;
 - the numbers above on the seeded load volume and the real machine (they are one scratch run, not a benchmark);
 - `home_sync` at a 200-person competition (P1-19's measurement);
 - `can_score`'s group, match and rack arms, `can_score_match`, `can_score_grouping`, `add_names`,
-  `delete_competition`, the `open` entry policy, archived and deleted crews: written and compiled, not exercised
+  the `open` entry policy, archived crews: written and compiled, not exercised
   by a check here.
