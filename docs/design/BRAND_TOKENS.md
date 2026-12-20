@@ -125,8 +125,9 @@ went.
   looked only for one way of writing it. Two ruled parts do, both ported from today's app: `result_cells` (a cup's
   finished-game points in the team color) and `projection_pill` (the projected ▲ in the team color), and the tee
   sheet's team headers do too. On white, yellow measures 1.45:1, lime 1.98, orange 3.0 and pink 3.3, so #1703 is
-  already in the drawings for half the colors; they only ever show blue against red. Moving those parts onto Ink
-  text on the tint waits on Zach's look at the before and after.
+  already in the drawings for half the colors; they only ever show blue against red. **Moved 20 Dec** (Zach, after
+  the before and after): `result_cells` and `projection_pill` set Ink on the team's tint (`TEAM_TINT`), and the tee
+  sheet's headers are an Ink name beside the team's dot, on 15 boards.
 - **Text on a team fill is the team's `on-team` token.** v1 computed it per color (`teamTextColor`); in the
   rebuild the eight are fixed, so it is a lookup.
 
@@ -260,20 +261,17 @@ rebuild's answers to them.
 
 ## 9. Open, for Zach
 
-Settled 20 Dec: the warm holdovers moved to the page's cool values (ds.py's parts read `PAGE`, and 150 boards on the
-Workflow Wireframes canvas were swept; the six dated itinerary look studies keep theirs as records); color names are
-stored (D42); the two small tags are art exceptions in TYPOGRAPHY; new colors come with their checks.
+Settled 20 Dec: the warm holdovers moved to the page's cool values (ds.py's parts read `PAGE`, 150 boards swept, the
+six dated itinerary look studies kept as records); team-colored text moved to Ink on the tint (section 3); the crew
+dot has no ring in a band, and a chosen swatch rings in `pen-text` with the page's gap (`ds.dot(chosen=True)`, 71
+rings on 70 boards); color names are stored (D42); the two small tags are art exceptions in TYPOGRAPHY; new colors
+come with their checks.
 
-1. **Team-colored text** (section 3): move `result_cells`, `projection_pill` and the tee sheet's team headers to
-   Ink text on the team's tint, as drawn in the before and after.
-2. **The ring around a crew dot** (`ds.dot`, `#474D69`). Why it was retired: `#474D69` was the dark float's line,
-   retired on 1 Dec with the dark float, because sheets turned light when the all-dark page went. It was never
-   checked or ruled as a ring; the dot was drawn before ds.py existed and the value came along when ds.py collected
-   the parts the same day. Nothing in the brand docs, the plan or past chats records a ring design. It does two jobs,
-   measured:
-   - **A crew dot in a band** (the game bar, competition setup): every crew color already clears 3:1 against Ink
-     (3.16 to 3.78) on its own, and the ring is 2.25:1 against Ink, so it does no job there. Proposed: no ring.
-   - **The chosen swatch** in the crew color and icon pickers: the ring is the only thing saying which one is
-     chosen, so it needs 3:1 against the page; `#474D69` has 6.9. But a chosen thing is the person's, and chosen is
-     drawn in Pen everywhere else (the chip's `pen-text` outline). Proposed: the chosen swatch rings in `pen-text`
-     (4.55:1 on the page), with the page's own gap inside it.
+**Why the ring's value was wrong, for the record:** `#474D69` was the dark float's line, retired on 1 Dec with the
+dark float because sheets turned light when the all-dark page went. It was never checked or ruled as a ring; the dot
+was drawn before ds.py existed and the value came along when ds.py collected the parts the same day. In a band the
+ring measured 2.25:1 and did no job (every crew color clears 3:1 against Ink on its own).
+
+1. **The same retired value, outside the ring:** `#474D69` is still drawn as an outline or a switch inside a band in
+   about 30 places on six boards (p-TripGames, p-MainFirst, d-AltTrip, p-ItinScrolled, p-HowScrabbleCrew). No ds.py
+   part writes it; a band's outline is `band-line` (`btn(..., on_band=True)`). Proposed: move them to `band-line`.

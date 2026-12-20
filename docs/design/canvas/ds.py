@@ -169,13 +169,16 @@ def mark_svg(name, style='crew', size=20):
     return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
             f'stroke-linecap="round" stroke-linejoin="round">{inner}</svg>')
 
-def dot(color, mark, size=30, ring=None):
+def dot(color, mark, size=30, chosen=False):
     """RULED (D32; mark ruled 11 Dec): a crew or team is a solid color. As a dot: the color with its crew mark (a
-    filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot; ring = the band it sits on."""
+    filled icon, CREW_MARKS) in the color's own text color, about 55% of the dot. No ring, in a band or anywhere: every
+    crew color clears 3:1 against Ink on its own (D42, 20 Dec; the ring was the retired dark float's line #474D69,
+    never checked as a ring). chosen=True is the chosen swatch in a color or icon picker: the page's gap, then a 2px
+    Pen on Paper ring, because a chosen thing is the person's and chosen is drawn in Pen (D42)."""
     mark = _EMOJI_MARK.get(mark, mark)
     crew_hexes = {c[1].lower() for c in CREW_COLORS} | {CREW_DEFAULT[0].lower()}
     fg = '#FFFFFF' if color.lower() in crew_hexes else next((c[2] for c in TEAMS if c[1].lower() == color.lower()), INK)
-    rs = f'box-shadow: 0 0 0 2px {ring}, 0 0 0 3.5px #474D69; ' if ring else ''
+    rs = f'box-shadow: 0 0 0 2px {PAGE["ground"]}, 0 0 0 4px {PENP}; ' if chosen else ''
     return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
             f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
 
@@ -1389,7 +1392,7 @@ def game_bar(name, organizer=True, crew=None, strip=None):
     ic = lambda p: f'<span style="width: 36px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: {PAPER}">{lu(p, 20)}</span>'
     right = ic(SCROLL) + (ic(GEAR) if organizer else '')
     if crew and organizer:
-        right += f'<span style="padding: 0 4px 0 6px; display: inline-flex">{dot(crew[0], crew[1], 30, ring=INK)}</span>'
+        right += f'<span style="padding: 0 4px 0 6px; display: inline-flex">{dot(crew[0], crew[1], 30)}</span>'
     return header_band('dark', title=name, strip=strip, right=f'<span style="display: inline-flex; align-items: center">{right}</span>')
 
 def hole_strip(hole, par, yds, hdcp, glorious=False):
@@ -1491,11 +1494,13 @@ def projection_tier(team_a, proj_a, gain_a, team_b, proj_b, gain_b, target):
             f'<div style="text-align: center; {t("label", m["band_quiet"])}; letter-spacing: .1em">Projected if today holds</div>'
             f'<div style="display: flex; justify-content: space-between; align-items: center">{side(team_a, proj_a, gain_a, False)}{side(team_b, proj_b, gain_b, True)}</div></div>')
 
+TEAM_TINT = {fill.upper(): tint for _, fill, _, tint in TEAMS}
 def projection_pill(color, value):
     """RULED (today's ProjectionPill, alwaysTriangle): a live head-to-head row's projected points per team, in the
-    finished games' team columns."""
-    return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, {color} 16%, transparent); '
-            f'{t("chip", color)}"><span style="font-size: 8px">&#9650;</span>{value}</span>')
+    finished games' team columns. D42 (20 Dec): Ink on the team's tint, never text in the team color (yellow measured
+    1.45:1 on white). color: the team's fill."""
+    return (f'<span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: {TEAM_TINT[color.upper()]}; '
+            f'{t("chip", INK)}"><span style="font-size: 8px">&#9650;</span>{value}</span>')
 
 def clinch_watch(label, segments, lead, leader_color, caption, field):
     """RULED (today's Clinch watch, PointsHeroTiers): a points cup's clinch bar. label is today's ("Clinch watch · 4
@@ -1587,14 +1592,15 @@ def result_head(teams, label='Final'):
             f'<span style="flex: 1; {t("section", MODES["light"]["quiet"])}">{label}</span>{cols}</div>')
 
 def result_cells(teams, values):
-    """RULED (today's CompletedGridCells; Zach, 10 Dec): every team's points in its column. The number in the team's
-    color says it scored, a 0 in Quiet; the fill says it scored MORE, so only a single top gets the winner's fill (the
-    points tile's: the team color at 32%, a 55% ring) and a tie fills nobody. teams: (short_name, team) pairs."""
+    """RULED (today's CompletedGridCells; Zach, 10 Dec; D42, 20 Dec): every team's points in its column, in Ink, a 0 in
+    Quiet; the column's header carries the team. The fill says a team scored MORE, so only a single top gets the
+    winner's fill (the team's tint, a 55% ring) and a tie fills nobody. Never the number in the team color (D42: yellow
+    measured 1.28:1 on its own fill). teams: (short_name, team) pairs."""
     top = max(values); tie = values.count(top) > 1
     out = ''
     for (n, tm), v in zip(teams, values):
-        look = (f'background: color-mix(in srgb, {tm[1]} 32%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
-        col = tm[1] if v else MODES["light"]["quiet"]
+        look = (f'background: {tm[3]}; box-shadow: inset 0 0 0 1px color-mix(in srgb, {tm[1]} 55%, transparent)' if (v == top and not tie) else '')
+        col = INK if v else PAGE["quiet"]
         out += (f'<span style="width: {RESULT_COLW}px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; '
                 f'{t("score", col)}; {look}">{v}</span>')
     return f'<span style="display: flex; gap: {RESULT_GAP}px; flex-shrink: 0">{out}</span>'

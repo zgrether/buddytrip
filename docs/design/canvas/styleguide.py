@@ -109,15 +109,16 @@ acts = (
            'Outlined when not chosen. Chosen: pale Pen fill, Pen-on-Paper outline and a check, never the solid fill. Chosen by color, never by weight.'),
       item('Choice row', DRAWN, 'Which crew? (D32)', '<div style="width: 360px; display: flex; flex-direction: column; gap: 6px">' + choice_row('Poker night', 'Gina, Jo, Lu', True, dot('#8B3DFF', 'spade')) + choice_row('BBMI', '14 people', False, dot('#167F2F', 'golf')) + '</div>',
            'A radio row in a sheet: rowTitle and sub, the chosen one takes the choice look.'),
-      item('Crew dot', RULED, 'D32 (1 Dec)', dot('#8B3DFF', 'spade', ring=INK).join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>']),
-           'In a band: the crew’s color and its mark, on the right; dashed with no crew. Tap to change the crew.')))
+      item('Crew dot', RULED, 'D32 (1 Dec); D42 (20 Dec)', dot('#8B3DFF', 'spade').join(['<span style="background: #10121F; padding: 8px; border-radius: 8px; display: inline-flex; gap: 10px">', no_crew_dot() + '</span>'])
+           + '<span style="display: inline-flex; gap: 10px; padding: 8px; margin-left: 10px">' + ''.join(dot(h, '', 30, chosen=h == '#8B3DFF') for _, h in CREW_COLORS[4:]) + '</span>',
+           'In a band: the crew’s color and its mark, on the right, with no ring; dashed with no crew. Tap to change the crew. In a color or icon picker, the chosen one rings in Pen.')))
 )
 f2 = board('Sg-2-Actions.dc.html', 'Style guide · Actions and choices', LEGEND, acts, 1090)
 
 # ---------------------------------------------------------------- 3. Bands and navigation ---------------------------------------
 def phone_top(mode, strip, tabs, title='BBMI 2027'):
     m = M[mode]
-    right = f'<span style="padding-right: 6px">{dot(strip, "⛳", ring=m["band"]) if strip else no_crew_dot()}</span>'
+    right = f'<span style="padding-right: 6px">{dot(strip, "⛳") if strip else no_crew_dot()}</span>'
     return f'<div style="width: 390px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px {M["dark"]["line"]}; background: {m["ground"]}">{header_band(mode, title, strip, right, True, tabs)}<div style="height: 90px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">{section_label("Today", mode)}<span style="{t("rowTitle")}">Golf · Kiva Dunes</span></div></div>'
 def phone_bottom(mode):
     m = M[mode]
