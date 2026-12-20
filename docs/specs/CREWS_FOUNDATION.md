@@ -556,14 +556,15 @@ invites that target a crew, competition or trip, paged member lists, or private 
    change, none on a score. A trigger makes them in the writer's transaction, so Home is never behind and a
    worker being down can't stale it. The one large case, a 200-person competition changing status, is 200 rows
    and is measured in section 13; if it is too slow there, moving that one writer to the queue is the fallback.
-5. **Which database previews use: Zach's call** (it is a cost and a data question). The options:
-   - **A second small Supabase project for previews** (about $10 a month, draft 1's figure; not checked here).
-     Seeded accounts live there for good, D43's agents never touch real data, and it can hold a service role
-     key, which the worker now needs (section 8). **Recommended.**
-   - **Supabase branching:** a database per preview, billed while it runs; each branch needs seeding, and the
-     baseline plus seed must replay cleanly on every one.
-   - **Share the PMDF database until the move:** free, and safe only until part 1 of the move script runs;
-     previews would then read the crews' real data, which D43 rules out.
+5. **Which database previews use: shared until the cutover** (Zach, 20 Dec). Until launch the PMDF database
+   holds no real use, so previews and production share it, and D43's agents test there. Conditions:
+   - **Move rehearsals** (P1-26, P7-09) run on the local stack, or on PMDF and are wiped straight after, so the
+     crews' real data is never where previews and agents read.
+   - **The service role key** goes on Preview when the worker first runs on one (P2-14's agent testing at the
+     latest).
+   - **At the cutover** (P7-11), in this order: reset PMDF to the baseline, take the service role key back to
+     Production only, run the move. From then on previews need their own database (a second small project or
+     Supabase branching), decided before P7-11.
 
    This pass adds one fact: without a service role key a preview queues events and never sends them, and its
    standings never compute. So "Production only" for that key means previews show stored standings from the
