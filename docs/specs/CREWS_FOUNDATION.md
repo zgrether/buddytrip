@@ -269,6 +269,11 @@ cron); the standings row's shape; the Home index's columns and who writes it.
 - Folded issues: #913, #952, #1207, #1287, #1310, #1317, #1688 (P1-24), #1524 (P1-25).
 - **Settings fields** (`config`, `modifiers`, `bracket_config`, News blocks) are checked for buried person, team
   or group ids before the move (P1-27).
+- **One origin helper.** v1 reads `NEXT_PUBLIC_SITE_URL` in four places with two different fallbacks: the tRPC
+  helpers fall back to `VERCEL_URL`, while `email.ts` and `layout.tsx` fall back to localhost. The rebuild has one
+  function (`NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`, then localhost) and every reader calls it.
+  The new Vercel project sets `NEXT_PUBLIC_SITE_URL` for Production only, so a preview's links and API calls
+  point at the preview itself, never at production.
 
 ---
 
