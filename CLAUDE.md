@@ -129,8 +129,8 @@ from it stops and asks.
   the foundation spec names their crew-level counterparts.
 - **Rule #22's chat specifics** go with chat (D28 (3)). Its general rules (ref-count a
   shared topic, one invalidator per query set, a dead subscription says so, omit an
-  optional key) stand for every realtime surface. The merge-blocking
-  `e2e/chat-action.spec.ts` leaves CI in the PR that removes chat, not before.
+  optional key) stand for every realtime surface. Its merge-blocking E2E spec,
+  `e2e/chat-action.spec.ts`, was removed on 20 Dec (Zach: v1 has no active users).
 - **Code Conventions' `--color-bt-*` and surface-hierarchy rules** are v1's; the
   rebuild's are `BRAND_TOKENS.md` and the bands, sheets and page grays in `ds.py`.
 - **Code Conventions' `useTripRole(tripId)` guard** is v1's: the rebuild's roles are
@@ -292,16 +292,13 @@ seam, never on a calendar.
 
 - Every new tRPC router gets a Vitest unit test before the task is considered done
 - Every new database query gets tested against the test DB the suite uses
-- **Critical-path E2E must stay green in CI (merge-blocking).** Four Playwright
+- **Critical-path E2E must stay green in CI (merge-blocking).** Three Playwright
   specs run merge-blocking — `e2e/critical-path.spec.ts` (auth → stroke game →
   scores → scorecard), `e2e/match-play.spec.ts`, `e2e/side-game.spec.ts` (a game
   with NO competition: create → set up → live → score → finalize → winner shown
   in Completed — PR 6's definition of done, added after side games read as
-  stuck because every "tell the board" call was `if (competitionId)`), and
-  `e2e/chat-action.spec.ts` *(retired with chat in the rebuild, in the PR that removes it)*
-  (chat opens as an overlay without changing the selected tab, and closing —
-  including via back — returns to it, on both the desktop and mobile chrome
-  variants) — guarding the assembled spine is reachable, the class of break
+  stuck because every "tell the board" call was `if (competitionId)`) —
+  guarding the assembled spine is reachable, the class of break
   unit tests miss. New screens get E2E coverage **when they touch the critical
   path**; broader per-screen coverage is added as specific regressions warrant
   — not up front. (The old "every screen gets an E2E test" rule was
@@ -311,7 +308,7 @@ seam, never on a calendar.
   yet (the count is of those deferred files, and the side-game spec is not one).
 - Tests live next to what they test (`trips.test.ts` alongside `trips.ts`)
 - No task is considered complete until its tests pass
-- CI runs Vitest (full) + the four merge-blocking Playwright specs on every
+- CI runs Vitest (full) + the three merge-blocking Playwright specs on every
   push via GitHub Actions
 - **Local-stack test conventions (learned the hard way, ~6× this refactor).**
   CI and local dev both run the server-router suites against an EPHEMERAL LOCAL
@@ -2121,7 +2118,7 @@ remount failed every CI attempt and almost never locally — until a fresh scrat
 stack + a prod build + `CI=1` reproduced it 9 times in 12. The script does exactly
 that on its own project id and ports (the shared dev stack is never touched), reads
 CI's CLI pin and container list from `ci.yml`, and takes Playwright args
-(`--project=chat-action --retries=0 --repeat-each=4`); `test` re-runs on the same
+(`--project=critical-path --retries=0 --repeat-each=4`); `test` re-runs on the same
 build, `reset` gives a fresh database, `stop` tears it down. Stop the dev server
 first and `rm -rf .next` after: the build replaces `.next` with the scratch URL
 baked in. The `[retries]` line (`e2e/retryReporter.ts`) names every test that only
