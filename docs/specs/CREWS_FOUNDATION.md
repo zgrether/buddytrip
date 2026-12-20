@@ -242,7 +242,12 @@ cron); the standings row's shape; the Home index's columns and who writes it.
 ## 10. The baseline migration (P1-08)
 
 - One migration builds the whole schema on an empty database. UUID keys everywhere (D20); every table states its
-  grants (CLAUDE.md, "ADD a table → state its grants"); every view `security_invoker`.
+  grants (CLAUDE.md, "ADD a table → state its grants"); every table enables RLS in the same migration that
+  creates it; every view `security_invoker`.
+- The production project was created with automatic Data API grants OFF (so it matches the fresh local database CI
+  replays) and automatic RLS on new `public` tables ON. The automatic RLS is a backstop that fails closed; the
+  migrations never rely on it, because CI's database doesn't have it. A guard test fails any `public` table without
+  RLS enabled, so the backstop never has to fire.
 - The 228 v1 migrations move to an archive folder and are not replayed. CI replays the baseline from zero on every
   run, as today (#636).
 - Carry the guards that still apply: `migrationGrants.guard.test.ts`, `publicViews.catalogue.test.ts`, the local
