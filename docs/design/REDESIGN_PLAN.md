@@ -296,7 +296,7 @@ decisions D19–D26. Left:
 - **The look pass:** once the grey boards are approved, redraw the key screens in the PMDF look
   (Home, the score sheet, the finished game, a crew page, the competition board, desktop Home) so
   every spec has a visual reference.
-- **`BRAND_TOKENS.md`** for Claude Code: the token split, the neutrals, the eight team colors and
+- **`BRAND_TOKENS.md`** (drafted 20 Dec, P0-23: `docs/design/BRAND_TOKENS.md`, with `canvas/check_tokens.py`; five questions open in its section 9) for Claude Code: the token split, the neutrals, the eight team colors and
   the cyan mapping, Archivo with its fallback, the score tile, the game glyph map (an exhaustive
   `Record` by game type id, dice as the fallback), the tinted tile and the stage table (grey until
   scoring is on; teal is not a status). Lands before Phase 2, the first phase that builds screens.

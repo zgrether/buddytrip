@@ -79,8 +79,9 @@ from it stops and asks.
    condensed at 800 for logo lettering, section labels, scores, times and day names;
    the system sans at 400 and 700 for everything people read or tap; Caveat Brush only
    in the logo. Nothing under 12px; text fields 16px.
-4. **Colors come from `BRAND_TOKENS.md`** (P0-23) once it lands; until then the values
-   in `ds.py` are the reference for that file, never hex in a component.
+4. **Colors come from `docs/design/BRAND_TOKENS.md`** (P0-23): one `@theme` block of
+   tokens, written from `ds.py` and held equal to it by `docs/design/canvas/check_tokens.py`.
+   Never hex in a component.
 5. **A game's icon is its drawn glyph** (`docs/design/glyphs`, `ds.GAME_GLYPHS`),
    mapped by an exhaustive `Record` keyed by game type id with dice as the fallback.
    Never a stand-in lucide icon for a game; utility icons are the app's own lucide set
@@ -1019,6 +1020,7 @@ seam, never on a calendar.
 | Who can do what? | `PERMISSIONS.md` |
 | How should it look? | `STYLE_GUIDE.md` (v1). For the rebuild, the next row |
 | How does the redesign look (colors, buttons, chips, bands, sheets, tiles)? | The brand kit canvas, page **PMDF · Style guide**, rendered from `docs/design/canvas/ds.py`. A part not in `ds.py` is not defined: ask before drawing it |
+| What are the redesign's color tokens, tiles and game glyph map? | `docs/design/BRAND_TOKENS.md`, checked against `ds.py` by `docs/design/canvas/check_tokens.py` |
 | How is text set in the redesign (faces, roles, sizes, weights, case)? | `docs/design/TYPOGRAPHY.md`: any look D drawing or surface uses its roles, never a bare size |
 | What shape is the data? | `supabase/migrations/` (migrations are authoritative) |
 | How does Realtime work? | Hooks in `src/hooks/useRealtime*.ts` (code is authoritative) |
