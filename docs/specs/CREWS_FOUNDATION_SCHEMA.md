@@ -1682,7 +1682,10 @@ BEGIN
     END IF;
   ELSIF NEW.status <> 'complete' THEN
     NEW.finished_at := NULL;
-    IF OLD.status = 'complete' AND NOT NEW.corrections_open AND private.game_is_blank(NEW.id) THEN
+    -- Judged on the NEW row whatever the old status was, and on corrections_open changes too: taking a game
+    -- out of complete with corrections open, then closing them, must not leave an empty game credited.
+    IF NOT NEW.corrections_open AND (NEW.credited_at IS NOT NULL OR NEW.started_at IS NOT NULL)
+       AND private.game_is_blank(NEW.id) THEN
       DELETE FROM public.game_credited_roster WHERE game_id = NEW.id;
       NEW.credited_at := NULL;
       NEW.started_at  := NULL;
@@ -1690,7 +1693,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END; $$;
-CREATE TRIGGER finish_stamps BEFORE UPDATE OF status ON public.games
+CREATE TRIGGER finish_stamps BEFORE UPDATE OF status, corrections_open ON public.games
   FOR EACH ROW EXECUTE FUNCTION private.game_finish_stamps();
 
 -- A player is a current person of the game's crew, and of its trip or competition when it has one. A
