@@ -255,6 +255,9 @@ cron); the standings row's shape; the Home index's columns and who writes it.
 - A seed for local work and the four shared test users, rebuilt for the new model. Folded issues: #1377, #1540,
   #1552, #549 (test isolation and retries).
 - Every FK stated; the v1 dangling references don't recur (#595, #956).
+- **One Node version everywhere.** `.nvmrc` and CI say 20, v1's Vercel project runs 24, and the new project
+  started on 26. Node 20 is past end of life; the rebuild moves `.nvmrc`, `engines` and CI to 24, the version
+  v1 has run in production, and the new Vercel project is set to match.
 
 ---
 
