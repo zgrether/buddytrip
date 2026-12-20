@@ -1,10 +1,11 @@
 # CREWS_FOUNDATION.md: Phase 1, the foundation
 
-_**Draft 4, 20 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
+_**Draft 5, 20 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
 attacked it on a scratch database and found it not ready to build from. Draft 3 fixed what that review found
 (Appendix B15 lists it), added a check and a mutant for each, and added rows 33 to 48 to section 16 and items 18
-to 27 to section 17. The review's second pass closed all twelve and found four more; draft 4 fixes those
-(B15, item 7; rows 29, 31, 37 and 40; item 25). Draft 1 (P1-05) was written by Opus 5.5 from the
+to 27 to section 17. The review's second pass closed all twelve and found four more; draft 4 fixed those
+(B15, item 7; rows 29, 31, 37 and 40; item 25). Its third pass found the credited roster could still be frozen
+early; draft 5 closes that (B15, item 8; row 40; section 5's table; item 28). Draft 1 (P1-05) was written by Opus 5.5 from the
 decisions log (`docs/design/REDESIGN_PLAN.md`, D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild
 Board's Phase 1 items and the live v1 schema (read-only, 20 Dec: 51 tables). This pass turns sections 3 to 9
 into a design, answers section 15, and adds section 16 (the guard tests), section 17 (for Zach) and Appendices B
@@ -245,7 +246,7 @@ value. So each derived value has one writer, and it isn't the client:
 |---|---|
 | Who entered a score (`submitted_by`, `submitted_at`) | a trigger, from the caller |
 | `started_at`, and the first score taking a pending game live | triggers (v1 flipped the status from the server with the service role, which a preview doesn't have) |
-| The credited roster and `credited_at` (ruling 15) | triggers: the competition's teams are copied when a game's first result is written or the game is completed, whichever comes first. No client calls a stamp or writes `credited_at`, so a roster can't be frozen early and a game can't be marked credited with nobody |
+| The credited roster and `credited_at` (rulings 15 to 17) | a trigger, **only when the game's status becomes `complete`**: the competition's teams are copied then, and results written earlier get their team then. Writing a result row stamps nothing. **The stamp is undone only for a game that was never really finished:** not complete, corrections not open, and blank (no score, outcome, match result or result row). A correction is none of those (v1's lifecycle keeps a correcting game `complete` with `corrections_open` true, and it has scores), so a trade followed by a correction still credits through the original roster. No client calls a stamp or writes `credited_at` |
 | A result's `credited_team_id` | a trigger, from the credited roster; afterwards only the re-credit function (Appendix C) |
 | A re-credit row | the re-credit function; no client INSERT; its key ties the game to that competition |
 | A game's results and a match's status, result and margin | **whoever runs the game** (finish, corrections, a config change), as in v1's policies. A plain player's score writes neither: the live strip is computed on the phone from the scores (CLAUDE.md #8), and the stored result is written at finish. Unconfirmed: whether any v1 path recomputes stored match rows on a plain player's score (CLAUDE.md #9 and #27 read differently); Phase 0 checks, and if one does, it becomes a queued event for the worker, never a wider policy |
@@ -627,7 +628,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 37 | A crew with played games can be purged | a crew deleted 31 days ago, with scored games, is purged and nothing of it remains; one deleted a moment ago is not; a plain `DELETE` of such a crew as the service role works too. **The fixture INSERTs the crew with an old `deleted_at`**: `crew_delete_stamp` is an UPDATE trigger and binds the service role, so an UPDATE can't backdate it (which is row 45's point) | make the keys to `people` not deferrable |
 | 38 | A result isn't deleted with its container | a trip with a played game: `delete_trip` refused; an unplayed trip: deleted; a client `DELETE` on `trips` or `games`: refused. A game's organizer can't `delete_game` a played competition game; the competition's organizer can | make each started check `false`; grant DELETE on `games` |
 | 39 | A re-credit is the competition's, and about its own game | no client INSERT on `game_recredits`; as the service role, a row naming a game outside the competition is refused by its key; the re-credit function (Appendix C) records the caller | replace the composite key with a plain one; grant INSERT |
-| 40 | The credited team and the credited roster aren't typed | no client can set `games.credited_at`, call a stamp, or write `game_credited_roster`; a game is not credited before its first result; the first result stamps the roster and carries the roster's team; completing a game with no result row credits it too; a game's organizer can neither supply nor change `credited_team_id`, and can change the result's own values | put `credited_at` back in the UPDATE grant; make the first-result stamp and the completion stamp each a no-op; return early from `result_credit` |
+| 40 | The credited roster is stamped by finishing, undone only if never finished, and kept through a correction | **Typed by nobody:** no client can set `games.credited_at`, call a stamp, or write `game_credited_roster`; a game's organizer can neither supply nor change `credited_team_id`, and can change the result's own values. **Door 1** (a game's organizer who doesn't run the competition, before teams exist): insert one `game_results` row on a pending game, then delete it: `credited_at` is null after the insert and after the delete, no roster rows. **Door 2:** set `status = 'complete'` then `'pending'` on an empty game in one transaction: `credited_at`, `started_at` and the roster are all clear, and the game can still change competition. **Door 2b:** complete with one score in it, back to active (the stamp stays: control), delete the score: the credit goes. **After each door, a real finalize** (teams made, score, results, complete) credits the player's team. **Correction:** finalize, trade the player to another team (control: `team_members` shows the trade), open corrections, delete and re-insert the results, close: the result's team and the roster are the ORIGINAL | put `credited_at` back in the UPDATE grant; stamp on a result insert; keep the stamps when a blank game leaves `complete`; keep the credit when a game goes blank; stamp no roster on completing; don't fill results written before completion; give re-inserted results no team; **make the undo fire whenever a game's results are gone, corrections or not: the correction arm must go red** |
 | 41 | A draft stays a draft (D27 (5)) | someone added to a trip before they joined the crew joins by a crew invite and can't see the trip; by an invite that names the trip, sees that trip and no other; approving a Suggested person invites to none; detaching copies invited people only | stamp every trip row in `accept_invite`; drop the invited filter in `competition_home_guard` |
 | 42 | A closed game is closed | complete with corrections closed: a player can't edit or add a score; corrections open: she edits her own and nobody else's | drop the complete test from `score_access` |
 | 43 | Who entered a score is the caller | the stored `submitted_by` is the caller's person; a client naming one is refused; a score's `game_id` can't be changed; an upsert of the same cell works | make `set_submitter` and `keep_keys` no-ops |
@@ -743,6 +744,12 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
     member) until approved. D21 puts them on the trip only.
 27. **Only admins create invites** (the `invites` policies). D21's member-organizer suggests; whether a trip
     organizer who isn't an admin can send that trip's invites is not ruled.
+
+28. **A game emptied back to nothing is un-credited.** If every score and result is deleted from a game that
+    is not complete and not being corrected (a full reset), its credited roster is cleared, and finishing it
+    later credits through the teams as they stand then. A correction never does this. So a trade, then a full
+    reset and replay of a game, credits the new teams; whether a reset should instead keep the first roster is
+    not ruled (v1's behaviour on reset is unconfirmed).
 
 **What draft 1 had wrong** (corrected above):
 

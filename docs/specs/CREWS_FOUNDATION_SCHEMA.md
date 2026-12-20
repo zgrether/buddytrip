@@ -1,8 +1,8 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 4** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
-after an independent Fable review; B15 lists what the review found). **Draft 4** fixes the four findings of the
-review's second pass (B15, item 7). The spec's sections
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 5** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+after an independent Fable review; B15 lists what the review found). **Draft 4** fixed the four findings of the
+review's second pass; **draft 5** closes the two doors it then found on the credited roster (B15, items 7 and 8). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
 this order. Every block here was run, in order, on an empty PostgreSQL 16 with stand-ins for Supabase's `auth`
 and `realtime` schemas, and the checks in B15 passed against it. **Not run against Supabase itself**: the
@@ -1633,31 +1633,60 @@ END; $$;
 CREATE TRIGGER home_guard BEFORE INSERT OR UPDATE OF crew_id, trip_id, competition_id, stage_id ON public.games
   FOR EACH ROW EXECUTE FUNCTION private.game_home_guard();
 
--- The credited roster (ruling 15): the competition's teams as they stand at a game's FIRST finalize, copied by
--- the database. Nobody calls this and nobody types credited_at: it runs when the first result is written or
--- the game is completed, whichever comes first, and does nothing after that. So a roster can't be frozen
--- early, and a game can't be marked credited with nobody.
-CREATE FUNCTION private.stamp_credited_roster(p_game_id uuid, p_competition_id uuid) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
-  INSERT INTO public.game_credited_roster (game_id, person_id, team_id)
-  SELECT p_game_id, tm.person_id, tm.team_id FROM public.team_members tm
-   WHERE tm.competition_id = p_competition_id
-  ON CONFLICT DO NOTHING;
+-- ── the credited roster (rulings 15 to 17; v1's migration 203) ─────────────
+-- The competition's teams as they stand at a game's FIRST finalize. Two rules, and both matter:
+--
+--   STAMPED ONLY BY FINISHING. The roster is copied when status becomes 'complete', by this trigger, and by
+--   nothing else. Writing a result row does not stamp (draft 4 did, and one throwaway row on a pending game
+--   froze an empty roster). Results written before the game completes get their credited team at completion;
+--   results written after it (a correction) get it when they are inserted.
+--
+--   UNDONE ONLY IF THE GAME WAS NEVER REALLY FINISHED. The stamp is cleared when, and only when, all three
+--   hold: the game is not complete, corrections are not open, and it holds no score, outcome, match result
+--   or result row at all (private.game_is_blank). A correction is none of those: v1's lifecycle keeps a
+--   correcting game at status 'complete' with corrections_open true (gameLifecycle.ts), and it has scores. So
+--   a trade followed by a correction re-finalizes through the ORIGINAL roster, which is what the roster is
+--   for, while "complete, then straight back to pending" on an empty game leaves nothing behind.
+CREATE FUNCTION private.game_is_blank(p_game_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT NOT EXISTS (SELECT 1 FROM public.score_entries s       WHERE s.game_id = p_game_id)
+     AND NOT EXISTS (SELECT 1 FROM public.match_hole_outcomes m WHERE m.game_id = p_game_id)
+     AND NOT EXISTS (SELECT 1 FROM public.skins_hole_outcomes k WHERE k.game_id = p_game_id)
+     AND NOT EXISTS (SELECT 1 FROM public.game_matches gm       WHERE gm.game_id = p_game_id AND gm.result IS NOT NULL)
+     AND NOT EXISTS (SELECT 1 FROM public.game_results r        WHERE r.game_id = p_game_id);
 $$;
 
 -- Finishing a game starts it, if nothing else had (v1's game_started, migration 215), and credits it.
+-- Un-finishing a blank game undoes all three stamps.
 CREATE FUNCTION private.game_finish_stamps() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF NEW.status = 'complete' AND OLD.status IS DISTINCT FROM 'complete' THEN
     NEW.started_at  := COALESCE(NEW.started_at, now());
     NEW.finished_at := COALESCE(NEW.finished_at, now());
-    IF NEW.credited_at IS NULL AND NEW.competition_id IS NOT NULL THEN
-      PERFORM private.stamp_credited_roster(NEW.id, NEW.competition_id);
-      NEW.credited_at := now();
+    IF NEW.competition_id IS NOT NULL THEN
+      IF NEW.credited_at IS NULL THEN
+        INSERT INTO public.game_credited_roster (game_id, person_id, team_id)
+        SELECT NEW.id, tm.person_id, tm.team_id FROM public.team_members tm
+         WHERE tm.competition_id = NEW.competition_id
+        ON CONFLICT DO NOTHING;
+        NEW.credited_at := now();
+      END IF;
+      -- Results written before this moment had no roster to read.
+      PERFORM set_config('pmdf.recredit', 'on', true);
+      UPDATE public.game_results r SET credited_team_id = cr.team_id
+        FROM public.game_players gp
+        JOIN public.game_credited_roster cr ON cr.game_id = gp.game_id AND cr.person_id = gp.person_id
+       WHERE r.game_id = NEW.id AND r.credited_team_id IS NULL AND gp.id = r.player_id;
+      PERFORM set_config('pmdf.recredit', '', true);
     END IF;
   ELSIF NEW.status <> 'complete' THEN
     NEW.finished_at := NULL;
+    IF OLD.status = 'complete' AND NOT NEW.corrections_open AND private.game_is_blank(NEW.id) THEN
+      DELETE FROM public.game_credited_roster WHERE game_id = NEW.id;
+      NEW.credited_at := NULL;
+      NEW.started_at  := NULL;
+    END IF;
   END IF;
   RETURN NEW;
 END; $$;
@@ -1746,19 +1775,11 @@ CREATE TRIGGER set_submitter BEFORE INSERT OR UPDATE ON public.skins_hole_outcom
   FOR EACH ROW EXECUTE FUNCTION private.set_submitter();
 
 -- A result's credited team comes from the game's credited roster, never from the client. Afterwards only the
--- re-credit function changes it (it sets pmdf.recredit for its own statement). A result is written at
--- finalize (section 5), so the first one is also what stamps the roster.
+-- re-credit function changes it (it sets pmdf.recredit for its own statement). Writing a result stamps
+-- nothing: before the game completes there is no roster and the team stays null until completion fills it.
 CREATE FUNCTION private.result_credit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE g record;
 BEGIN
-  IF TG_OP = 'INSERT' THEN          -- the first result written credits the game, if completing it hasn't yet
-    SELECT x.competition_id, x.credited_at INTO g FROM public.games x WHERE x.id = NEW.game_id FOR UPDATE;
-    IF g.credited_at IS NULL AND g.competition_id IS NOT NULL THEN
-      PERFORM private.stamp_credited_roster(NEW.game_id, g.competition_id);
-      UPDATE public.games SET credited_at = now() WHERE id = NEW.game_id;
-    END IF;
-  END IF;
   IF current_setting('pmdf.recredit', true) = 'on' OR (SELECT auth.uid()) IS NULL THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' THEN NEW.credited_team_id := OLD.credited_team_id; RETURN NEW; END IF;
   NEW.credited_team_id := (SELECT r.team_id FROM public.game_players gp
@@ -1782,16 +1803,20 @@ BEGIN
   RETURN NULL;
 END; $$;
 
+-- When the last row that started a game is deleted and the game isn't complete, it is un-started. If it is
+-- also not being corrected, its credit goes too: the same "never really finished" test as game_finish_stamps.
 CREATE FUNCTION private.clear_started() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  UPDATE public.games g SET started_at = NULL
-   WHERE g.started_at IS NOT NULL AND g.status <> 'complete'
+  DELETE FROM public.game_credited_roster cr USING public.games g
+   WHERE cr.game_id = g.id AND g.id IN (SELECT DISTINCT c.game_id FROM changed c)
+     AND g.status <> 'complete' AND NOT g.corrections_open AND private.game_is_blank(g.id);
+  UPDATE public.games g
+     SET started_at = NULL,
+         credited_at = CASE WHEN g.corrections_open THEN g.credited_at END
+   WHERE (g.started_at IS NOT NULL OR g.credited_at IS NOT NULL) AND g.status <> 'complete'
      AND g.id IN (SELECT DISTINCT c.game_id FROM changed c)
-     AND NOT EXISTS (SELECT 1 FROM public.score_entries s       WHERE s.game_id = g.id)
-     AND NOT EXISTS (SELECT 1 FROM public.match_hole_outcomes m WHERE m.game_id = g.id)
-     AND NOT EXISTS (SELECT 1 FROM public.skins_hole_outcomes k WHERE k.game_id = g.id)
-     AND NOT EXISTS (SELECT 1 FROM public.game_matches gm       WHERE gm.game_id = g.id AND gm.result IS NOT NULL);
+     AND private.game_is_blank(g.id);
   RETURN NULL;
 END; $$;
 
@@ -1806,6 +1831,8 @@ CREATE TRIGGER unstarted AFTER DELETE ON public.score_entries
 CREATE TRIGGER unstarted AFTER DELETE ON public.match_hole_outcomes
   REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION private.clear_started();
 CREATE TRIGGER unstarted AFTER DELETE ON public.skins_hole_outcomes
+  REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION private.clear_started();
+CREATE TRIGGER unstarted AFTER DELETE ON public.game_results
   REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION private.clear_started();
 
 -- A match result entered by hand starts the game too.
@@ -2710,9 +2737,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **207 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **218 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **61 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **66 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2738,9 +2765,15 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
    - detaching a competition failed when an invited trip person was Suggested or had left the crew (the copy
      into Who's in now skips them);
    - a game's organizer could set `credited_at` and so credit nobody, or stamp the roster early (no client
-     writes `credited_at` or calls a stamp now: the first result or completing the game does it);
+     writes `credited_at` or calls a stamp; draft 4 stamped on the first result or on completing, and item 8
+     narrows that to completing);
    - `register_push` moved a subscription to whoever named its endpoint (it now needs the subscription's keys);
    - `delete_crew_now` had no check (it has one now).
+8. **What the review's third pass found in draft 4**: the roster could still be frozen early by a game's
+   organizer, through a throwaway result row on a pending game, or by completing an empty game and reverting
+   it. Draft 5: only finishing stamps, and the stamp is undone only for a game that is not complete, not
+   being corrected, and blank. Checked with both attacks, each followed by a real finalize that credits the
+   teams, and with a trade followed by a correction, which keeps the original roster.
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.
