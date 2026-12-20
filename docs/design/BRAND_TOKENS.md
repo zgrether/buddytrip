@@ -272,6 +272,8 @@ dark float because sheets turned light when the all-dark page went. It was never
 was drawn before ds.py existed and the value came along when ds.py collected the parts the same day. In a band the
 ring measured 2.25:1 and did no job (every crew color clears 3:1 against Ink on its own).
 
-1. **The same retired value, outside the ring:** `#474D69` is still drawn as an outline or a switch inside a band in
-   about 30 places on six boards (p-TripGames, p-MainFirst, d-AltTrip, p-ItinScrolled, p-HowScrabbleCrew). No ds.py
-   part writes it; a band's outline is `band-line` (`btn(..., on_band=True)`). Proposed: move them to `band-line`.
+Also settled 20 Dec: the same retired value outside the ring, outlines and one switch inside a band on 21 boards,
+moved to `band-line` (the outline `btn(..., on_band=True)` draws) and the switch's off state to `line` (as
+`ds.switch`). The dated itinerary look studies keep theirs as records. No board draws `#474D69` now.
+
+Nothing is open in this file.
