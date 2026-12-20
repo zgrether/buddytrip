@@ -20,6 +20,8 @@ record.) Any rename must declare which layer it touches —
 **DB-value** (an enum/string RLS branches on — `tsc` CANNOT catch a missed RLS
 string; highest risk, needs an atomic migration + auth verification).
 
+**For the rebuild, the words below change: see "The rebuild (Put Me Down For)" after this table.**
+
 **The on-screen words themselves live in `src/lib/vocabulary.ts`** (#1619):
 competition types, match states, result words, roles, and the names of the
 app's own actions (Re-credit, Side game, Withdrew). Read a term from there,
@@ -49,6 +51,90 @@ scorecard (hole-by-hole). "hub" is retired. "face" stays a *navigation* term onl
 | Moving a finished game's credit to another team | **re-credit** (`game_recredits`, `recredits.*`, UI "Re-credit" / "Re-credited by") | NEVER "correction": that already means reopening a finished game to edit scores (`corrections_open`, the In review badge), and both can show on the same board row. Owner-only, game by game, team-independent formats only (ruling 18, PR 8c). Named at every layer at once (DB table, code, copy) in migration 204, so no rename debt. |
 | A slate game that awarded nobody | **Canceled** on screen, `cancelled` in the DB | ONE DB value (`pickem_slate_games.result = 'cancelled'`) and ONE display word: **Canceled** on the results-entry segment, that screen's settled status line, the head-to-head swing cell and its result chip. `push` still needs no such treatment: nothing cancelled, the game happened and nobody covered. **THIS IS THE THIRD ANSWER HERE, and the history is the useful part — each step was right on its own terms and each was overtaken from OUTSIDE the argument it was having.** (1) **Cancelled / Void** split by SUBJECT — `Cancelled` where the GAME was the subject, `Void` where the STAKE was. Correct while a runner pressing the button was the only producer of the value, since they were asserting the contest did not happen. (2) **Void / Voided**, when finalizing with contests outstanding became a SECOND producer: those games were probably PLAYED with nobody entering a result, so the game-subject fact stopped being knowable and only the stake-subject one survived — one surviving fact not needing two names. The `Void`/`Voided` pair that replaced it was a WIDTH split, not a meaning one (`Void` where 52px would not hold more). (3) **Cancelled**, everywhere — on a ground neither of the first two weighed: **who is reading it**. Both earlier rounds argued about what the label is ABOUT; this one is about the crew, who are not database users and to whom `Voided` reads as form-processing jargon. The small loss of precision (it hints the game did not happen, which is only sometimes true) costs less than a word half the readers must translate. The width constraint that forced the abbreviation is gone too — the results segment is full-width since the four outcomes stopped sharing a row. Display-string tier every time; no DB value has ever moved. **Deliberately reverses R3 #1132 and R4 #1133** (Zach's call, PR for the pick'em five-surface redesign). The standing lesson is not the word but the shape: a naming rule can be applied correctly and still be answering the wrong question, so record which question a rename was settling — `what is this about` twice, then `who reads it`. (4) **Canceled**, 2026-10-08 — SPELLING only, not a fourth answer to the meaning: Zach prefers US usage, so the display word lost its second l. Display-string tier; the DB value stays `cancelled`, so screen and column no longer match letter for letter, which is deliberate — a stored value is an identifier, not copy (as `co_admin` was while the screen said Organizer), and renaming an enum RLS and four writers read is the highest-risk tier for a cosmetic gain. **The screen word has ONE home, `SLATE_RESULT_WORD` in `src/lib/vocabulary.ts`**, so the one-letter split stays one split; `vocabulary.guard.test.ts` fails if any surface spells the word itself. Grep for both spellings. |
 | Points going to a team or a player | **award** (UI "Points", "Not awarded", "This game awards no points."; code `finalizeAward`, `AWARD_WORD`) | NEVER **pay**, **payout** or **unpaid** — those are MONEY words, and this app has real money in it (expenses), so points borrowing them blurs the one place money is meant (Zach, 2026-10-19, the #1668 look). **Layers:** display-string everywhere a game's points were described (the finalize summary, the finish confirm, the refusals in `games.ts`/`teams.ts`/`splitSides.ts`/`headToHeadResult.ts`, the pick'em help); code-identifier for the #1639 finalize code only, which was born as `finalizePayout` and renamed before it merged. **Not renamed, deliberately:** older code that still says payout (about 70 mentions across 28 files on 2026-10-19, mostly comments, plus identifiers such as `pickem-board-payout`) — code-identifier tier, invisible to a reader, left for when those files are next touched rather than churned now; no DB value holds the word (no migration quotes one, checked 2026-10-19; `expenses.paid_by_user_id` is a money column). Expenses keep "Paid by": that IS money. **Skins follow the same rule** (Zach, 2026-10-19): a skin is **won** or **carried over**, and a pot left by a tie on the last hole is "Nobody won the last skins." (`SKINS_DEAD_POT`), never "went unpaid". The words have ONE home, `AWARD_WORD` in `src/lib/vocabulary.ts`, and `vocabulary.guard.test.ts` fails on a pay word in copy outside the money files — including a bare one-word literal (`one ? "pays" : "pay"`), which the copy scanner skips as identifier-shaped and which is how one hid from the first sweep. |
+
+## The rebuild (Put Me Down For): what changes, and how to build from the drawings
+
+**Scope.** This section governs code written for the rebuild: `main` once the frozen
+`v1` branch is cut (D19). Until then `main` IS v1, and the rest of this file describes
+it. Where a rule elsewhere in this file changes for the rebuild, that rule carries a
+pointer here. The decisions are the D-numbers in `docs/design/REDESIGN_PLAN.md`: cite
+the number in the PR that builds one. For v1 code, code is ground truth; for rebuild
+code that does not exist yet, the D-number is the spec, and a PR that has to depart
+from it stops and asks.
+
+### Building a screen from the drawings
+
+1. **Every surface is built from the parts in `docs/design/canvas/ds.py`**, the ones
+   the brand kit's Style guide page renders. A part becomes ONE component, named for
+   the part (`person_face` → `PersonFace`, `member_list` → `MemberList`), and every
+   screen that shows that thing uses it. A screen that draws its own version of a part
+   is drift even when it looks identical today. Lived 20 Dec, in the drawings
+   themselves: three implementations of a picker face, two dashed add buttons and two
+   placements of the pending badge, all passing for the same thing by eye. Each was
+   found by measuring, none by looking (D40).
+2. **A part not in `ds.py` is not defined.** Stop and ask Zach before inventing one,
+   and do not stretch a near-miss part to cover a new case in place: a new case is a
+   ruling first, then a part, then a screen.
+3. **Type uses `docs/design/TYPOGRAPHY.md`'s roles, never a bare size** (D33). Archivo
+   condensed at 800 for logo lettering, section labels, scores, times and day names;
+   the system sans at 400 and 700 for everything people read or tap; Caveat Brush only
+   in the logo. Nothing under 12px; text fields 16px.
+4. **Colors come from `BRAND_TOKENS.md`** (P0-23) once it lands; until then the values
+   in `ds.py` are the reference for that file, never hex in a component.
+5. **A game's icon is its drawn glyph** (`docs/design/glyphs`, `ds.GAME_GLYPHS`),
+   mapped by an exhaustive `Record` keyed by game type id with dice as the fallback.
+   Never a stand-in lucide icon for a game; utility icons are the app's own lucide set
+   (`ds.icon`).
+6. **Words.** On-screen words still come from `src/lib/vocabulary.ts`; the rebuild's
+   words are in the table below. People are named, never "You": the signed-in person
+   sees their own name and avatar (`ds._me`). Copy follows "a confirmation says what is
+   being confirmed": nothing explains what the system does.
+7. **Drawings start from today's app.** A drawn screen names what it ports
+   (`CrewTab.tsx`, `trips.changeDestination`); read both before building. Where they
+   differ on purpose the D-number says so; where they differ and no D-number does, ask.
+8. **Verification Cadence stands:** at first render, ask Zach to look, side by side with
+   the drawing it was built from.
+
+### Nomenclature in the rebuild (amends the Glossary above)
+
+| Concept | Rebuild word | Was in v1 | Decision |
+|---------|--------------|-----------|----------|
+| People who play together | **Crew** on screen | `circles` in code | D1 (the new schema's table names are the foundation spec's call) |
+| Crew roles | **Admin**, **Member** | no crew roles; a drawn Helper role, retired | D12, D21 |
+| Running one thing | **Organizer** at every level, scoped to a trip (whoever started it plus co-organizers), a competition or a game; no Owner word | trip Owner and Organizer; game `delegate` | D21: `delegate` becomes organizer in the new schema |
+| One play vs. many | **game** is one play; anything with more than one play is a **competition** | competition was code-only | D29 (4), D34 (3) |
+| The competition as copy | **"competition"** is a screen word: a collection of games with an end result in mind, series included | "competition" was never copy | D34 (3), reverses the 2026-10-12 ruling |
+| Kinds of competition | **Head to head, Standings, Bracket, Series** (how it's scored); a series' kind is **Game Series** | Cup / Tournament as type words | D25, D29 (6), D34 (4) |
+| The trip's competition | **Cup**: the many-games, one-trophy competition, one per trip; 1st place wins the cup | Cup = head to head | D29 (6); **Tournament** is retired |
+| A game outside any competition's points | **Just for fun** on screen | "side game" on screen | D34 (2); code and database keep side game |
+| A person's state | on the app; **pending** (an email, no account: "pending invite" until the invite is sent, then "invited Dec 17"); **placeholder** (a name only) | guest / ghost | D21, D40 |
+| Picking people | **Player pool** (with **Manage**), **Add names** at game time and on a competition or trip, **+ Add someone** on the crew | + Someone else; the Add someone sheet everywhere | D40 |
+| Ending a game early | **Cancel game**, **Cancel series**; never "abandon" | | D10 |
+| The tab bar | Home · Crews · + · Events · You | Activity | D5 |
+| Chat | **retired**; comments stay on ideas and plans | trip chat | D28 (3) |
+
+### Rules elsewhere in this file that change
+
+- **Rule #20 (broadcasts carry a signal, never data)** is relaxed on private channels
+  (D26): on a private, members-only, listen-only channel the database may send the
+  change itself, once, and every phone applies it with no follow-up request. A payload
+  carries only what every listener may already read; the active enterer still wins
+  (#15); catching up is one fetch of the current state on wake or reconnect; a slow
+  backstop poll runs only while the screen is open. Public topics keep #20 as written.
+- **Rule #29 (a game's competition is `game.competition_id`)** generalises: in the
+  rebuild a game belongs to a crew, a competition, or neither (a no-crew game, D3;
+  `REDESIGN_PLAN.md` Phase 1); how a trip holds its games is the foundation spec's call
+  (unconfirmed). A game's home is its crew when it has one, never "the trip's cup". The trip-only
+  hooks (`useTripId`, `useTripRole`) do not reach a crew page or a game outside a trip;
+  the foundation spec names their crew-level counterparts.
+- **Rule #22's chat specifics** go with chat (D28 (3)). Its general rules (ref-count a
+  shared topic, one invalidator per query set, a dead subscription says so, omit an
+  optional key) stand for every realtime surface. The merge-blocking
+  `e2e/chat-action.spec.ts` leaves CI in the PR that removes chat, not before.
+- **Code Conventions' `--color-bt-*` and surface-hierarchy rules** are v1's; the
+  rebuild's are `BRAND_TOKENS.md` and the bands, sheets and page grays in `ds.py`.
+- **Code Conventions' `useTripRole(tripId)` guard** is v1's: the rebuild's roles are
+  crew and organizer roles (D21), and the foundation spec names the guard.
 
 ## Commit Rules
 
@@ -212,7 +298,7 @@ seam, never on a calendar.
   with NO competition: create → set up → live → score → finalize → winner shown
   in Completed — PR 6's definition of done, added after side games read as
   stuck because every "tell the board" call was `if (competitionId)`), and
-  `e2e/chat-action.spec.ts`
+  `e2e/chat-action.spec.ts` *(retired with chat in the rebuild, in the PR that removes it)*
   (chat opens as an overlay without changing the selected tab, and closing —
   including via back — returns to it, on both the desktop and mobile chrome
   variants) — guarding the assembled spine is reachable, the class of break
@@ -926,7 +1012,7 @@ seam, never on a calendar.
 | What's done vs. what's next? | `TRACKER.md` |
 | What's deferred and why? | `DEFERRED.md` |
 | Who can do what? | `PERMISSIONS.md` |
-| How should it look? | `STYLE_GUIDE.md` |
+| How should it look? | `STYLE_GUIDE.md` (v1). For the rebuild, the next row |
 | How does the redesign look (colors, buttons, chips, bands, sheets, tiles)? | The brand kit canvas, page **PMDF · Style guide**, rendered from `docs/design/canvas/ds.py`. A part not in `ds.py` is not defined: ask before drawing it |
 | How is text set in the redesign (faces, roles, sizes, weights, case)? | `docs/design/TYPOGRAPHY.md`: any look D drawing or surface uses its roles, never a bare size |
 | What shape is the data? | `supabase/migrations/` (migrations are authoritative) |
@@ -934,6 +1020,7 @@ seam, never on a calendar.
 | How does pick'em work? | `PICKEM-SPEC.md` — RECONSTRUCTED FROM THE CODE, and it says so at the top. It lived outside the repo for weeks and was wrong about scoring defaults the whole time, which nobody could see because only one of the two was here. Keep it in step in the same PR that changes the code. |
 | How are the domain + email configured (and how to migrate domains)? | `DOMAIN_AND_EMAIL.md` |
 | What are the composable-competitions rulings, and what does each PR (0–9) build? | `docs/BUILD-PLAN-composable-competitions.md`: the ONE copy, revised in place in the PR that makes a ruling true or false. It lived outside the repo as two drifting copies until 2026-09-27. |
+| What did Zach decide for the rebuild, and why? | `docs/design/REDESIGN_PLAN.md`, by D-number; the build rules are "The rebuild" section of this file |
 | What patterns must CC follow? | This file (`CLAUDE.md`) |
 
 If documents conflict with each other → stop and flag, do not silently resolve.
@@ -948,7 +1035,7 @@ the code, the code wins and the contradiction gets flagged, not silently followe
 - Error handling: tRPC procedures throw `TRPCError` with appropriate codes
 - No hardcoded user IDs, roles, or trip IDs in application code
 - Before making any styling change, read `STYLE_GUIDE.md`
-- Never use hardcoded hex color values — use tokens from the `--color-bt-*` system
+- Never use hardcoded hex color values — use tokens from the `--color-bt-*` system (v1; the rebuild's tokens are `BRAND_TOKENS.md`)
 - Never set background colors outside the surface hierarchy defined in `STYLE_GUIDE.md` Section 1
 
 ## Enforced Patterns
@@ -1228,7 +1315,7 @@ These patterns have been established through prior work. Follow them exactly —
     edge case on a golf course). **Do not remove the poll as "redundant" with Realtime —
     the redundancy is the point.** (Source: `DATA_FRESHNESS_AUDIT.md` §8-F5.)
 20. **Score/lifecycle changes reach the board by DB BROADCAST — and the payload is a
-    SIGNAL, never data.** A trigger (migration 096, `broadcast_score_event`) fires on
+    SIGNAL, never data.** *(Rebuild: relaxed on private channels, D26; see "The rebuild".)* A trigger (migration 096, `broadcast_score_event`) fires on
     `score_entries` / `match_hole_outcomes` / `game_results` (I/U/D) and on `games`
     UPDATEs **guarded by a `WHEN` clause on the three columns that move the board**
     (`status`, `corrections_open`, `scoring_enabled` — without that guard every settings
@@ -1308,7 +1395,7 @@ These patterns have been established through prior work. Follow them exactly —
     complete; nothing in the stack writes or reads a second identifier form.
 
 22. **A shared realtime topic is REF-COUNTED, and a shared query set has ONE
-    invalidator.** Both halves generalise #20's score-event rules to every
+    invalidator.** *(Rebuild: chat is retired, the general rules stand; see "The rebuild".)* Both halves generalise #20's score-event rules to every
     subscription, because chat broke on both and neither was enforced by anything
     but a comment.
     - **Ref-count the topic.** More than one mounted component may watch the same
@@ -1617,7 +1704,7 @@ These patterns have been established through prior work. Follow them exactly —
     it out of the exposed schema.
 
 29. **A game's competition is `game.competition_id`, never the trip's cup. And
-    a game's HOME is the Games page, whatever it belongs to.** Both became rules
+    a game's HOME is the Games page, whatever it belongs to.** *(Rebuild: a game's home is its crew when it has one; see "The rebuild".)* Both became rules
     in PR 6b, when side games (`competition_id` NULL) arrived, and both break the
     same way: code written while every game had a cup and a game's cup and its
     trip's cup were one thing.

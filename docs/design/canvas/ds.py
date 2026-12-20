@@ -878,7 +878,7 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 
 # A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
 # too): a section label with a count, then one white card of rows. A trip's Crew tab is ONE list, ordered as today's
-# CrewTab (Owner, Organizers, then members; within each, on the app, then pending, then placeholders, then by name):
+# CrewTab, in D21's words (Organizers, whoever started it first, then members; within each, on the app, then pending, then placeholders, then by name):
 # the avatar, the email and the invite line already tell them apart (Zach, 20 Dec). A row is the avatar (40px, its state: pending keeps
 # the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
 # chevron: tap opens the person. Not a picker, so no ring.
@@ -1045,7 +1045,8 @@ def clinch_bar(fill_a, fill_b, share_a=0, share_b=0, mode='dark', proj_a=None, p
             f'<span style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: {m["band_text"]}"></span></div>')
 
 def face(name, team=None, captain=False, size=52):
-    """DRAWN (4 Dec): the faces grid's face, the one way to pick people. A team member's face is filled with the
+    """DRAWN (4 Dec): a team board's face, NOT a picker (picking people is person_face, ruled 18 Dec; this one said
+    "the one way to pick people" until 20 Dec, two parts claiming one job). A team member's face is filled with the
     team's color (a solid fill means a team); someone not on a team is dashed; the captain wears a gold star."""
     name = _me(name)
     light = MODES['light']
