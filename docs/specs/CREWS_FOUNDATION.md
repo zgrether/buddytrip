@@ -348,6 +348,12 @@ invites that target a crew, competition or trip, paged member lists, or private 
 3. **Organizer tables:** one per container (trip, competition, game) or one table with a typed target. A typed
    target loses the foreign key, so one per container is the starting point.
 4. **Who writes the Home index:** triggers, or the event queue's worker.
+5. **Which database previews use.** D43's agent testing runs on a preview with seeded accounts and never on
+   production, but the new Vercel project's previews point at the PMDF database, which will hold the crews' real
+   data once the move script runs. Options: a second small Supabase project for previews (about $10 a month),
+   Supabase branching (billed per branch while it runs), or sharing the PMDF database until the move. Until this
+   is decided, `SUPABASE_SERVICE_ROLE_KEY` is set for Production only, as in v1. Settle before Phase 2's testing
+   (P2-14).
 
 ## Appendix A. v1 tables, and where each goes
 
