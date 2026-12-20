@@ -691,7 +691,9 @@ def series_length_value(pick='open', n=None, sides=2):
 #      sheet (add_someone_sheet; what it offers depends on where it opens, ADD_SOMEONE).
 #   3. a face says three things, each with one mark (FACES): fill for who (member, pending, a name), the ring for
 #      picked, a badge for a role (captain). There is no Asked and no Helping word: picked on Who helps decide IS
-#      helping.
+#      helping. A pending person can be picked anywhere and takes part once they join, so nobody has to come back
+#      and pick them later (Zach, 20 Dec); away from game time their invite line sits under the name (person_face
+#      sent: "pending invite", then "invited Dec 17").
 #   4. whatever the page adds (standings, teams, the sheet preview) goes below the picker, never inside it
 #   5. a big crew (20 or more) gets a search box above the faces; fewer get none
 # Not pickers, so they don't use the ring: a new crew's people ('listed'), a team board (team_avatar, a dashed face is
@@ -715,8 +717,11 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 # 'listed' is a face where nothing is being picked (a new crew's people: there's no pool to pick them from, Zach
 # 18 Dec): no ring, and no sit-out.
 PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
-def person_face(name, state='in', letter=None, fill=None, attrs=''):
-    """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink."""
+def person_face(name, state='in', letter=None, fill=None, attrs='', sent=None):
+    """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink.
+    sent (Zach, 20 Dec): a pending face away from game time carries its invite line under the name, the words
+    Members uses (invite_state): "pending invite" in Waiting until the invite goes, then "invited Dec 17" in Pen. Pass
+    the date, or '' for not sent yet. At game time leave it out: nothing there asks you to act on it."""
     q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
     off = state in ('out', 'listed') or state.endswith('-out'); base = state.replace('-out', '')
     if base == 'invited': base = 'pending'
@@ -738,7 +743,9 @@ def person_face(name, state='in', letter=None, fill=None, attrs=''):
             f'<span style="{t("rowTitle")}; width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; {look}">{letter}</span>{badge}</span>')
     return (f'<button{(" " + attrs) if attrs else ""} style="border: 0; background: none; padding: 0; font: inherit; color: {INK}; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer">'
             f'{face}<span style="{t("chip")}">{name}</span>'
-            + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '') + '</button>')
+            + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '')
+            + (f'<span style="{t("meta", PENP if sent else STATUS["waiting"]["text"])}; margin-top: -2px; white-space: nowrap">{("invited " + sent) if sent else "pending invite"}</span>' if sent is not None and base == 'pending' else '')
+            + '</button>')
 
 PICK_GRID = 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px'
 
@@ -749,10 +756,10 @@ def pick_head(label, hint=''):
     return (section_label(label, 'dark') if label else '') + (f'<span style="{t("sub", q)}; margin-top: -6px">{hint}</span>' if hint else '')
 
 def people_picker(people, label='Crew members', hint='Pick who is going to play.', more='p-AddPerson.dc.html', search=False):
-    """The picker away from game time (a competition's Who's in, Who helps decide). people: [(name, state)] or
-    [(name, state, fill)]. more: where + Someone else goes (the Add someone sheet), or None where no one can be added.
+    """The picker away from game time (a competition's Who's in, Who helps decide). people: [(name, state)],
+    [(name, state, fill)] or [(name, state, fill, sent)], sent as person_face takes it. more: where + Someone else goes (the Add someone sheet), or None where no one can be added.
     search: a big crew's (20 or more) search box above the faces. At game time use game_picker."""
-    faces = ''.join(person_face(*p) if len(p) < 3 else person_face(p[0], p[1], fill=p[2]) for p in people)
+    faces = ''.join(person_face(p[0], p[1], fill=p[2] if len(p) > 2 else None, sent=p[3] if len(p) > 3 else None) for p in people)
     box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
            f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
     add = (f'<a href="{more}" style="{t("button")}; min-height: 50px; border-radius: 14px; border: 1.5px dashed #A5AAC0; display: flex; align-items: center; '
@@ -787,35 +794,47 @@ def game_picker(people, names=(), crew=True, add=''):
 #   no_crew     - a name only, as in a crew game (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
 #                 also offer the crew's link to ask to join
-#   helpers     - an email, required: helping needs an account
+#   helpers     - an email, required: it's how they see the trip to help decide. Someone without an account is
+#                 invited and starts helping when they join (Zach, 20 Dec)
+# THE EMAIL SAYS WHAT IT'S FOR (Zach, 20 Dec: "make it clear the email is optional unless they want access, and we'll
+# invite them if they don't have an account yet"). One line under the email (or under + Add an email while it's
+# folded): "Optional. Add one so they can see <see>. If they don't have an account yet, we'll invite them." Helpers:
+# "Add their email so they can see the trip and help decide. ..." Once the account check answers, its line takes over.
+# A trip also shows the rest of its crew first, as faces to tap in (pool), above Someone new.
 # You've played with (people from your other crews and games) is Later.
 ADD_SOMEONE = {
-    'crew_game':   dict(email=False, link=False, hint='A name on this game. Invites happen on the crew’s page.'),
-    'no_crew':     dict(email=False, link=False, hint='A name on this game.'),
-    'competition': dict(email=True, link=False, hint='They join the crew too.'),
-    'trip':        dict(email=True, link=True, hint='They join the trip and the crew.'),
-    'new_crew':    dict(email=True, link=False, hint=''),
-    'members':     dict(email=True, link=True, hint=''),
-    'helpers':     dict(email=True, link=False, hint='Helping needs an account.'),
+    'crew_game':   dict(email=False, link=False, see='', hint='A name on this game. Invites happen on the crew’s page.'),
+    'no_crew':     dict(email=False, link=False, see='', hint='A name on this game.'),
+    'competition': dict(email=True, link=False, see='the games', hint='They join the crew too.'),
+    'trip':        dict(email=True, link=True, see='the trip', hint='They join the crew too.'),
+    'new_crew':    dict(email=True, link=False, see='the crew', hint=''),
+    'members':     dict(email=True, link=True, see='the crew', hint=''),
+    'helpers':     dict(email=True, link=False, see='the trip and help decide', hint=''),
 }
 # today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
 EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
                'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
-def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
+def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done='', pool=None):
     """The one sheet behind every + Someone else (ADD_SOMEONE says what each place offers). name: the typed name.
     email: None leaves '+ Add an email' folded; '' or a value opens the field (helpers always). check: an
-    EMAIL_CHECK state under it. member: in a crew game, a member's add to the crew waits for an admin. done: where Done goes."""
+    EMAIL_CHECK state under it. member: in a crew game, a member's add to the crew waits for an admin. done: where Done goes.
+    pool: a trip's crew people not on it yet, as people_picker faces to tap in, above Someone new; crew names it."""
     w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
     tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
     def field(val, ph, border=None):
         f = input_field(val).replace(f'color: {FAINT}', f'color: {INK}') if val else input_field(ph)
         return f.replace(f'border: 1.5px solid {MODES["light"]["line"]}', f'border: 1.5px solid {border}') if border else f
     body = ''
+    if pool:
+        body += people_picker(pool, label=crew, hint='Tap who’s coming.', more=None) + '<div style="height: 6px"></div>' + pick_head('Someone new', w['hint'])
     if where != 'helpers': body += field(name, 'Name')
     if w['email']:
+        why = ((f'Add their email so they can see {w["see"]}.' if where == 'helpers' else f'Optional. Add one so they can see {w["see"]}.')
+               + ' If they don’t have an account yet, we’ll invite them.')
         if email is None and where != 'helpers':
             body += f'<span style="align-self: flex-start; {t("button")}; padding: 4px 2px; color: {INK}">+ Add an email</span>'
+            body += f'<span style="{t("sub", q)}; margin-top: -4px">{why}</span>'
         else:
             border = tone[EMAIL_CHECK[check][1]][1] if check else None
             body += field(email or '', 'Email' if where == 'helpers' else 'Email (optional)', border)
@@ -823,8 +842,10 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
                 words, tn = EMAIL_CHECK[check]
                 body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
                          + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+            else:
+                body += f'<span style="{t("sub", q)}; margin-top: -2px">{why}</span>'
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
-    if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
+    if w['hint'] and not pool: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
     body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     if w['link']:
         body += (section_label('Or share a link to ask to join', 'dark')
@@ -836,10 +857,31 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
         out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
     return out
 
+# A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
+# too): a section label with a count, then one white card of rows. A row is the avatar (40px, its state: pending keeps
+# the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
+# chevron: tap opens the person. Not a picker, so no ring.
+def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True):
+    """sub: a plain line, or markup (invite_state, an Add email link). arrow=False for a placeholder row, whose
+    line is the Add email link (the Members page, 11 Dec)."""
+    q = MODES['light']['quiet']
+    ch = (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}">{chip}</span>') if chip else ''
+    line = sub if sub.startswith('<') else (f'<span style="{t("sub", q)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{sub}</span>' if sub else '')
+    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px">{name}{ch}</span>') if chip else f'<span style="{t("rowTitle")}">{name}</span>'
+    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box">'
+           f'{avatar(name, size=40, state=state)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">{nm}{line}</span>'
+           + (f'<span style="color: {q}; display: inline-flex; flex-shrink: 0">{lu(icon("chevron-right"), 18)}</span>' if arrow else '') + '</div>')
+    return f'<a href="{href}" style="display: block; text-decoration: none; color: inherit">{row}</a>' if href else row
+
+def member_list(label, rows, right=''):
+    """rows: member_row()s, the first with first=True."""
+    return (f'<section style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">'
+            f'{section_label(label, "dark")}{right}</div><div style="border-radius: 14px; background: #FFFFFF; overflow: hidden">{"".join(rows)}</div></section>')
+
 def invite_nudge(n, follow=False):
     """Today's Crew tab nudges (CrewTab.tsx; 18 Dec, Zach): someone added with an email waits as "pending invite" until
     you send the invites, so a batch can be checked first; once sent, anyone who hasn't joined gets the second nudge.
-    On the crew's Members page only, never at game time (19 Dec). Each button opens today's Email the crew dialog with
+    On the crew's Members page and a trip's Crew tab (where today's CrewTab has them), never at game time (19 Dec). Each button opens today's Email the crew dialog with
     those people ticked. follow=False: "N people are ready to invite" + Send invites; True: "hasn't joined yet" + Follow up."""
     if follow:
         what, act = ('1 person hasn’t joined yet' if n == 1 else f'{n} people haven’t joined yet'), 'Follow up'
