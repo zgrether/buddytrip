@@ -688,9 +688,11 @@ def series_length_value(pick='open', n=None, sides=2):
 #      search box. Picking is opt in: only you start picked.
 #   2. adding someone. At game time it's the Add names section: add_tile, which opens name_dialog (a name only,
 #      19 Dec). Everywhere else the faces are the PLAYER POOL, with Manage right-justified on its header: someone new
-#      is added only on the crew's Members page (+ Someone else, the Add someone sheet), never straight to a trip, a
-#      competition or Who helps decide (Zach, 20 Dec; adding there directly is Later). A trip's Crew tab adds from the
-#      pool in a sheet (pool_sheet).
+#      is added only on the crew's Members page (+ Add someone, the Add someone sheet), never straight to a trip, a
+#      competition or Who helps decide (Zach, 20 Dec; adding there directly is Later). A competition's Who's in and a
+#      trip (its Crew tab's sheet, pool_sheet) also keep Add names, as at game time: a name only, a placeholder in that
+#      event. Who helps decide doesn't: a name can't see the trip. Later: the crew's Members page lists placeholders
+#      from its events and asks, for each, one of these members, or invite as new.
 #   3. a face says three things, each with one mark (FACES): fill for who (member, pending, a name), the ring for
 #      picked, a badge for a role (captain). There is no Asked and no Helping word: picked on Who helps decide IS
 #      helping. A pending person can be picked anywhere and takes part once they join, so nobody has to come back
@@ -765,24 +767,32 @@ def manage_btn(href='p-Members.dc.html'):
     place someone new is added."""
     return f'<a href="{href}" style="text-decoration: none">{btn("Manage", "outline", "small")}</a>'
 
-def people_picker(people, label='Player pool', hint='Pick who is going to play.', more=None, search=False, manage=''):
+def people_picker(people, label='Player pool', hint='Pick who is going to play.', more=None, search=False, manage='', names=(), add=None):
     """The picker away from game time (a competition's Who's in, Who helps decide, adding to a trip). people:
     [(name, state)], [(name, state, fill)] or [(name, state, fill, sent)], sent as person_face takes it.
     manage: where the header's Manage goes (the crew's Members page; Zach, 20 Dec: someone new is added only there).
-    more: + Someone else under the faces, only where the crew itself is being made (a new crew). search: a big crew's
-    (20 or more) search box above the faces. At game time use game_picker."""
+    more: + Add someone under the faces, only where the crew itself is being made (a new crew). search: a big crew's
+    (20 or more) search box above the faces. At game time use game_picker.
+    add: where Add names' + goes; given (even ''), an Add names section follows the pool, as at game time (Zach, 20 Dec:
+    a competition's Who's in and a trip keep it). names: the names added there, [(name, 'name')]. A name added there
+    is a placeholder in that event only; turning event placeholders into crew is Later (the crew's Members page lists
+    them and asks: one of these members, or invite as new)."""
     faces = ''.join(person_face(p[0], p[1], fill=p[2] if len(p) > 2 else None, sent=p[3] if len(p) > 3 else None) for p in people)
     box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
            f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
-    add = (f'<a href="{more}" style="{t("button")}; min-height: 50px; border-radius: 14px; border: 1.5px dashed #A5AAC0; display: flex; align-items: center; '
-           f'justify-content: center; gap: 8px; text-decoration: none; color: {INK}">+ Someone else</a>') if more else ''
+    someone = (f'<a href="{more}" style="display: flex; text-decoration: none">' + btn('+ Add someone', 'add', 'full').replace('display: inline-flex', 'display: flex; flex: 1', 1) + '</a>') if more else ''
+    nm = ''
+    if add is not None:
+        nm = (f'<div style="height: 8px"></div>{pick_head("Add names", "If you need more names, add them here and invite them to sign up later.")}'
+              f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in names)}{add_tile("Add", add)}</div>')
     return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head(label, hint, manage_btn(manage) if manage else "")}{box}'
-            f'<div style="{PICK_GRID}">{faces}</div>' + add + '</section>')
+            f'<div style="{PICK_GRID}">{faces}</div>' + nm + someone + '</section>')
 
-def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done=''):
+def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done='', names=(), add=''):
     """Add someone to a trip (Zach, 20 Dec): the crew's people not on it yet, as a Player pool to tap in, with Manage
-    for anyone new. Adding someone new straight to a trip or a competition is Later."""
-    body = people_picker(list(people), label='Player pool', hint='Tap who’s coming.', manage=manage)
+    for anyone new, then Add names (a name only, a placeholder on this trip). Adding someone new to the crew straight
+    from a trip is Later."""
+    body = people_picker(list(people), label='Player pool', hint='Tap who’s coming.', manage=manage, names=names, add=add)
     out = sheet(f'Add someone to the {where}', body, 'Done')
     if done:
         k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
