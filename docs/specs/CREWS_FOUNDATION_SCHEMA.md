@@ -1,7 +1,8 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 7** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
-after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applies Zach's rulings of 20 Dec (B15, item 9).
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 8** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applied Zach's rulings of 20 Dec; **draft 8** applies D45 as amended and the review of draft 7
+(B15, items 9 and 10).
 **Draft 4** fixed the four findings of the
 review's second pass; **draft 5** closes the two doors it then found on the credited roster (B15, items 7 and 8). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
@@ -673,16 +674,15 @@ GRANT ALL ON TABLE public.game_recredits TO service_role;
 ## B9. Invites, the Home index, the event queue, push
 
 ```sql
--- Targets a crew, and through it a trip or a competition (D14 guardrail). A person invite is addressed to its
--- person (D28 (8)); a crew link asks to join (D28 (4), 14 Dec) and never expires.
+-- An invite is to the crew, and to nothing inside it (D45 (4), revising D38's trip invite): you join the crew
+-- first, then a trip's organizer adds and invites you inside the app. So no trip_id or competition_id here.
+-- A person invite is addressed to its person (D28 (8)); a crew link asks to join (D28 (4), 14 Dec).
 CREATE TABLE public.invites (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   token          uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   kind           text NOT NULL CHECK (kind IN ('person','crew_link')),
   crew_id        uuid NOT NULL REFERENCES public.crews (id) ON DELETE CASCADE,
   person_id      uuid,
-  trip_id        uuid,
-  competition_id uuid,
   max_uses       integer CHECK (max_uses IS NULL OR max_uses >= 1),
   uses           integer NOT NULL DEFAULT 0,
   expires_at     timestamptz,
@@ -690,8 +690,6 @@ CREATE TABLE public.invites (
   created_by     uuid REFERENCES public.people (id) ON DELETE SET NULL,
   created_at     timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (person_id, crew_id)      REFERENCES public.people (id, crew_id)       ON DELETE CASCADE,
-  FOREIGN KEY (trip_id, crew_id)        REFERENCES public.trips (id, crew_id)        ON DELETE CASCADE,
-  FOREIGN KEY (competition_id, crew_id) REFERENCES public.competitions (id, crew_id) ON DELETE CASCADE,
   CONSTRAINT invites_person_iff_kind CHECK ((kind = 'person') = (person_id IS NOT NULL))
 );
 CREATE UNIQUE INDEX invites_one_live_crew_link ON public.invites (crew_id) WHERE kind = 'crew_link' AND revoked_at IS NULL;
@@ -1370,11 +1368,8 @@ CREATE POLICY skins_hole_outcomes_delete ON public.skins_hole_outcomes FOR DELET
 
 -- invites: admins of the crew. The invite page reads one through invite_preview (B14), by token.
 CREATE POLICY invites_select ON public.invites FOR SELECT TO authenticated USING (private.is_crew_admin(crew_id));
--- Only admins invite (ruled 20 Dec). An invite that names a trip or a competition needs an admin who is in it.
-CREATE POLICY invites_insert ON public.invites FOR INSERT TO authenticated WITH CHECK (
-  private.is_crew_admin(crew_id)
-  AND (trip_id IS NULL OR private.can_manage_trip(trip_id))
-  AND (competition_id IS NULL OR private.can_manage_competition(competition_id)));
+-- Only admins invite, and only to the crew (D45 (4)).
+CREATE POLICY invites_insert ON public.invites FOR INSERT TO authenticated WITH CHECK (private.is_crew_admin(crew_id));
 CREATE POLICY invites_update ON public.invites FOR UPDATE TO authenticated
   USING (private.is_crew_admin(crew_id)) WITH CHECK (private.is_crew_admin(crew_id));
 CREATE POLICY invites_delete ON public.invites FOR DELETE TO authenticated USING (private.is_crew_admin(crew_id));
@@ -1465,7 +1460,7 @@ CREATE FUNCTION private.contact_sets_state() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    UPDATE public.people SET state = 'pending' WHERE id = NEW.person_id AND state = 'placeholder';
+    UPDATE public.people SET state = 'pending', split_from = NULL WHERE id = NEW.person_id AND state = 'placeholder';
   ELSE
     UPDATE public.people SET state = 'placeholder', invited_at = NULL WHERE id = OLD.person_id AND state = 'pending';
   END IF;
@@ -1639,7 +1634,10 @@ BEGIN
       END IF;
       -- What a policy cannot say, because it sees one row at a time: whether and where a game counts is the
       -- competition's call, on the way out and on the way in. A game's own organizer is not enough.
+      -- (delete_competition has already decided who may delete; it says so for its own statement.)
       IF (SELECT auth.uid()) IS NOT NULL
+         AND NOT (OLD.competition_id IS NOT NULL                    -- never true for a game with no competition
+                  AND current_setting('pmdf.deleting', true) = OLD.competition_id::text)
          AND ((OLD.competition_id IS NOT NULL AND NOT private.can_manage_competition(OLD.competition_id))
            OR (NEW.competition_id IS NOT NULL AND NOT private.can_manage_competition(NEW.competition_id))) THEN
         RAISE EXCEPTION 'not an organizer of this competition' USING ERRCODE = '42501';
@@ -2376,8 +2374,12 @@ BEGIN
     RAISE EXCEPTION 'a competition with a result is canceled, not deleted'
       USING ERRCODE = '55000', HINT = 'competition_started';
   END IF;
+  -- An admin who is not in the competition may delete it (D45 (1)) and is not its organizer, so the guard on
+  -- a game leaving a competition is told this statement is the delete.
+  PERFORM set_config('pmdf.deleting', p_competition_id::text, true);
   UPDATE public.games SET competition_id = NULL, stage_id = NULL
    WHERE competition_id = p_competition_id AND trip_id IS NOT NULL;
+  PERFORM set_config('pmdf.deleting', '', true);
   DELETE FROM public.competitions WHERE id = p_competition_id;
 END; $$;
 
@@ -2549,9 +2551,21 @@ BEGIN
   IF NOT (g.status = 'canceled' OR (g.status = 'complete' AND NOT g.corrections_open)) THEN
     RAISE EXCEPTION 'a game leaves your history once it is finished' USING ERRCODE = '55000', HINT = 'game_not_finished';
   END IF;
+  -- In a competition that is still on, the seat's result would move to a new entrant and change the
+  -- standings or the series. It waits until the competition is over.
+  IF g.competition_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.competitions c
+        WHERE c.id = g.competition_id AND c.status IN ('completed', 'canceled')) THEN
+    RAISE EXCEPTION 'a competition game leaves your history once the competition is over'
+      USING ERRCODE = '55000', HINT = 'competition_not_over';
+  END IF;
 
-  SELECT p.id INTO v_ph FROM public.people p WHERE p.split_from = me.person_id;
+  -- The person my earlier games went to, only while it is still a name and nothing else. If it has since
+  -- been given an email, joined by an invite, or left, it is somebody: my games stop going there.
+  SELECT p.id INTO v_ph FROM public.people p
+   WHERE p.split_from = me.person_id AND p.state = 'placeholder' AND p.account_id IS NULL AND p.left_at IS NULL;
   IF v_ph IS NULL THEN
+    UPDATE public.people SET split_from = NULL WHERE split_from = me.person_id;
     SELECT p.name INTO v_name FROM public.people p WHERE p.id = me.person_id;
     INSERT INTO public.people (crew_id, name, state, split_from)
     VALUES (g.crew_id, v_name, 'placeholder', me.person_id) RETURNING id INTO v_ph;
@@ -2572,7 +2586,7 @@ END; $$;
 
 -- What the invite page shows before anyone signs in. The token is the secret; it answers nothing else.
 CREATE FUNCTION public.invite_preview(p_token uuid)
-RETURNS TABLE (status text, kind text, crew_name text, crew_color text, crew_mark text, person_name text, trip_name text)
+RETURNS TABLE (status text, kind text, crew_name text, crew_color text, crew_mark text, person_name text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT CASE WHEN i.revoked_at IS NOT NULL OR c.deleted_at IS NOT NULL THEN 'not_valid'
               WHEN i.expires_at IS NOT NULL AND i.expires_at < now() THEN 'not_valid'
@@ -2580,11 +2594,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
               WHEN i.kind = 'person' AND p.account_id IS NOT NULL THEN 'used'
               WHEN i.kind = 'person' AND p.left_at IS NOT NULL THEN 'removed'
               ELSE 'ok' END,
-         i.kind, c.name, c.color, c.mark, p.name, t.name
+         i.kind, c.name, c.color, c.mark, p.name
     FROM public.invites i
     JOIN public.crews c ON c.id = i.crew_id
     LEFT JOIN public.people p ON p.id = i.person_id
-    LEFT JOIN public.trips t ON t.id = i.trip_id
    WHERE i.token = p_token;
 $$;
 
@@ -2610,11 +2623,9 @@ BEGIN
     RAISE EXCEPTION 'already in this crew' USING ERRCODE = '55000', HINT = 'already_in_crew';   -- D38 (4)
   END IF;
   DELETE FROM public.person_contacts WHERE person_id = p.id;
-  UPDATE public.people SET account_id = v_me, state = 'member' WHERE id = p.id;
-  -- Joining the crew invites them to no trip: a draft trip row stays a draft until an organizer invites (D27 (5)).
-  -- The one exception is the trip this invite names (D38: a trip invite is the same flow): it is the invitation.
-  UPDATE public.trip_people SET invited_at = COALESCE(invited_at, now())
-   WHERE person_id = p.id AND trip_id = i.trip_id;
+  UPDATE public.people SET account_id = v_me, state = 'member', split_from = NULL WHERE id = p.id;
+  -- Joining the crew invites them to no trip (D45 (4)): a draft trip row stays a draft until that trip's
+  -- organizer invites them. Nothing here writes trip_people.
   UPDATE public.invites SET uses = uses + 1 WHERE id = i.id;
   RETURN p.crew_id;
 END; $$;
@@ -2699,6 +2710,19 @@ BEGIN
   END IF;
   IF f.account_id IS NOT NULL THEN
     RAISE EXCEPTION 'only a person with no login can be merged away' USING ERRCODE = '55000', HINT = 'merge_has_login';
+  END IF;
+  -- An admin can't merge their own way into a trip or competition they aren't in (D45 (1)): crew_events
+  -- shows who is on each one, placeholders included, and the merge would hand over that person's place.
+  -- Merging the same placeholder into anyone else is the merge doing its job.
+  IF t.account_id = (SELECT auth.uid())
+     AND (EXISTS (SELECT 1 FROM public.trip_people a WHERE a.person_id = p_from
+                   AND NOT EXISTS (SELECT 1 FROM public.trip_people b
+                                    WHERE b.trip_id = a.trip_id AND b.person_id = p_into))
+       OR EXISTS (SELECT 1 FROM public.competition_people a WHERE a.person_id = p_from
+                   AND NOT EXISTS (SELECT 1 FROM public.competition_people b
+                                    WHERE b.competition_id = a.competition_id AND b.person_id = p_into))) THEN
+    RAISE EXCEPTION 'that would put you on a trip or in a competition you are not in'
+      USING ERRCODE = '55000', HINT = 'merge_into_self';
   END IF;
   -- Two rows in one game, or on teams in one competition, are two people.
   IF EXISTS (SELECT 1 FROM public.game_players a JOIN public.game_players b ON b.game_id = a.game_id
@@ -2847,9 +2871,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **264 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **282 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **87 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **91 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2889,9 +2913,15 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
    point checks (an admin runs only what she is one of the people of); `crew_events` and the admin arm of
    `delete_trip` / `delete_competition`; `leave_game` and `people.split_from`; `invites_insert` tied to what
    the admin is in; the trip arm of `games_insert` opened to anyone on the trip; `people_update_self` and
-   `people_role_guard`. One of the 87 mutants (a new placeholder for every game left) is stopped by the unique
-   index on `split_from` before any assertion runs. What the rulings broke elsewhere: 14 existing checks had an
+   `people_role_guard`. What the rulings broke elsewhere: 14 existing checks had an
    admin acting inside a trip or competition she was not in; each now runs as that thing's organizer.
+10. **Draft 8**: D45 (4) as amended (an invite is to the crew only: `invites` has no `trip_id` or
+    `competition_id`, and `accept_invite` writes no trip row), and the review of draft 7: an admin could
+    merge a trip's placeholder into himself and be on the trip (refused now when the target is the caller);
+    an admin outside a trip's competition could not delete it while it held an unplayed game (the delete now
+    tells `game_home_guard` so); `leave_game` reused its placeholder after someone else had claimed it (only
+    while it is still a bare placeholder now); and leaving a game in a competition that is still on is
+    refused. Each has a check and a mutant.
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.
