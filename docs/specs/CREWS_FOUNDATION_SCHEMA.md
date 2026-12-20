@@ -1,7 +1,8 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 3** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
-after an independent Fable review; B15 lists what the review found). The spec's sections
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 4** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+after an independent Fable review; B15 lists what the review found). **Draft 4** fixes the four findings of the
+review's second pass (B15, item 7). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
 this order. Every block here was run, in order, on an empty PostgreSQL 16 with stand-ins for Supabase's `auth`
 and `realtime` schemas, and the checks in B15 passed against it. **Not run against Supabase itself**: the
@@ -429,13 +430,13 @@ CREATE INDEX games_trip_list ON public.games (trip_id, display_order, id) WHERE 
 ALTER TABLE public.games ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON TABLE public.games TO authenticated;        -- deleted by delete_game (B14)
 -- Not writable by a client: id, crew_id and owner_account_id after the insert (a no-crew game gets its crew
--- through Phase 2's function, D32), created_by, started_at, finished_at, created_at, updated_at.
+-- through Phase 2's function, D32), created_by, started_at, finished_at, credited_at, created_at, updated_at.
 GRANT INSERT (id, crew_id, trip_id, competition_id, stage_id, owner_account_id, game_type_id, name, entry_mode,
               competition_format, config, modifiers, bracket_config, scorecard_schema, points_distribution,
               points_total, rules_for_today, scheduled_at, tee_time, display_order, course_id, back_course_id)
   ON TABLE public.games TO authenticated;
 GRANT UPDATE (competition_id, stage_id, game_type_id, name, status, scoring_enabled, corrections_open,
-              pairings_published_at, credited_at, entry_mode, competition_format, config, modifiers,
+              pairings_published_at, entry_mode, competition_format, config, modifiers,
               bracket_config, scorecard_schema, points_distribution, points_total, rules_for_today,
               scheduled_at, tee_time, display_order, course_id, back_course_id)
   ON TABLE public.games TO authenticated;
@@ -531,7 +532,7 @@ CREATE TABLE public.game_credited_roster (
   PRIMARY KEY (game_id, person_id)
 );
 ALTER TABLE public.game_credited_roster ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON TABLE public.game_credited_roster TO authenticated;      -- written by stamp_credited_roster (B14)
+GRANT SELECT ON TABLE public.game_credited_roster TO authenticated;      -- written by the database at finalize (B12)
 GRANT ALL ON TABLE public.game_credited_roster TO service_role;
 ```
 
@@ -1460,9 +1461,11 @@ BEGIN
       RAISE EXCEPTION 'a competition is linked to a trip only when it is made' USING ERRCODE = '55000';
     END IF;
     INSERT INTO public.competition_people (competition_id, person_id, crew_id)
-    SELECT OLD.id, tp.person_id, tp.crew_id FROM public.trip_people tp
+    SELECT OLD.id, tp.person_id, tp.crew_id
+      FROM public.trip_people tp JOIN public.people p ON p.id = tp.person_id
      WHERE tp.trip_id = OLD.trip_id AND tp.invited_at IS NOT NULL       -- a draft stays out (D27 (5))
-    ON CONFLICT DO NOTHING;
+       AND p.left_at IS NULL AND p.state <> 'suggested'                 -- whoever person_fits would refuse: a past
+    ON CONFLICT DO NOTHING;                                             -- trip has people who have since left
   END IF;
   RETURN NEW;
 END; $$;
@@ -1630,12 +1633,29 @@ END; $$;
 CREATE TRIGGER home_guard BEFORE INSERT OR UPDATE OF crew_id, trip_id, competition_id, stage_id ON public.games
   FOR EACH ROW EXECUTE FUNCTION private.game_home_guard();
 
--- Finishing a game starts it, if nothing else had (v1's game_started, migration 215).
-CREATE FUNCTION private.game_finish_stamps() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+-- The credited roster (ruling 15): the competition's teams as they stand at a game's FIRST finalize, copied by
+-- the database. Nobody calls this and nobody types credited_at: it runs when the first result is written or
+-- the game is completed, whichever comes first, and does nothing after that. So a roster can't be frozen
+-- early, and a game can't be marked credited with nobody.
+CREATE FUNCTION private.stamp_credited_roster(p_game_id uuid, p_competition_id uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  INSERT INTO public.game_credited_roster (game_id, person_id, team_id)
+  SELECT p_game_id, tm.person_id, tm.team_id FROM public.team_members tm
+   WHERE tm.competition_id = p_competition_id
+  ON CONFLICT DO NOTHING;
+$$;
+
+-- Finishing a game starts it, if nothing else had (v1's game_started, migration 215), and credits it.
+CREATE FUNCTION private.game_finish_stamps() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF NEW.status = 'complete' AND OLD.status IS DISTINCT FROM 'complete' THEN
     NEW.started_at  := COALESCE(NEW.started_at, now());
     NEW.finished_at := COALESCE(NEW.finished_at, now());
+    IF NEW.credited_at IS NULL AND NEW.competition_id IS NOT NULL THEN
+      PERFORM private.stamp_credited_roster(NEW.id, NEW.competition_id);
+      NEW.credited_at := now();
+    END IF;
   ELSIF NEW.status <> 'complete' THEN
     NEW.finished_at := NULL;
   END IF;
@@ -1726,10 +1746,19 @@ CREATE TRIGGER set_submitter BEFORE INSERT OR UPDATE ON public.skins_hole_outcom
   FOR EACH ROW EXECUTE FUNCTION private.set_submitter();
 
 -- A result's credited team comes from the game's credited roster, never from the client. Afterwards only the
--- re-credit function changes it (it sets pmdf.recredit for its own statement).
+-- re-credit function changes it (it sets pmdf.recredit for its own statement). A result is written at
+-- finalize (section 5), so the first one is also what stamps the roster.
 CREATE FUNCTION private.result_credit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE g record;
 BEGIN
+  IF TG_OP = 'INSERT' THEN          -- the first result written credits the game, if completing it hasn't yet
+    SELECT x.competition_id, x.credited_at INTO g FROM public.games x WHERE x.id = NEW.game_id FOR UPDATE;
+    IF g.credited_at IS NULL AND g.competition_id IS NOT NULL THEN
+      PERFORM private.stamp_credited_roster(NEW.game_id, g.competition_id);
+      UPDATE public.games SET credited_at = now() WHERE id = NEW.game_id;
+    END IF;
+  END IF;
   IF current_setting('pmdf.recredit', true) = 'on' OR (SELECT auth.uid()) IS NULL THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' THEN NEW.credited_team_id := OLD.credited_team_id; RETURN NEW; END IF;
   NEW.credited_team_id := (SELECT r.team_id FROM public.game_players gp
@@ -2385,33 +2414,25 @@ BEGIN
   END LOOP;
 END; $$;
 
--- The credited roster (ruling 15): the competition's teams as they stand at a game's FIRST finalize, copied
--- by the database so nobody types it. Does nothing the second time.
-CREATE FUNCTION public.stamp_credited_roster(p_game_id uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE g record;
-BEGIN
-  SELECT x.competition_id, x.credited_at INTO g FROM public.games x WHERE x.id = p_game_id FOR UPDATE;
-  IF NOT FOUND OR NOT private.can_manage_game(p_game_id) THEN
-    RAISE EXCEPTION 'not an organizer of this game' USING ERRCODE = '42501';
-  END IF;
-  IF g.credited_at IS NOT NULL OR g.competition_id IS NULL THEN RETURN; END IF;
-  INSERT INTO public.game_credited_roster (game_id, person_id, team_id)
-  SELECT p_game_id, tm.person_id, tm.team_id FROM public.team_members tm WHERE tm.competition_id = g.competition_id;
-  UPDATE public.games SET credited_at = now() WHERE id = p_game_id;
-END; $$;
-
--- This browser's push endpoint belongs to whoever is signed in on it now.
+-- This browser's push endpoint belongs to whoever is signed in on it now. Moving an endpoint that another
+-- login holds takes proof that the request comes from the browser that subscribed: its two keys, which that
+-- browser has and which no policy lets anyone read. Naming the endpoint alone moves nothing.
 CREATE FUNCTION public.register_push(p_endpoint text, p_p256dh text, p_auth text, p_user_agent text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE v_me uuid := (SELECT auth.uid());
+DECLARE v_me uuid := (SELECT auth.uid()); cur public.push_subscriptions;
 BEGIN
   IF v_me IS NULL THEN RAISE EXCEPTION 'sign in first' USING ERRCODE = '42501'; END IF;
-  INSERT INTO public.push_subscriptions (account_id, endpoint, p256dh, auth, user_agent)
-  VALUES (v_me, p_endpoint, p_p256dh, p_auth, p_user_agent)
-  ON CONFLICT (endpoint) DO UPDATE
-    SET account_id = v_me, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
-        user_agent = EXCLUDED.user_agent, last_seen_at = now();
+  SELECT * INTO cur FROM public.push_subscriptions WHERE endpoint = p_endpoint FOR UPDATE;
+  IF NOT FOUND THEN
+    INSERT INTO public.push_subscriptions (account_id, endpoint, p256dh, auth, user_agent)
+    VALUES (v_me, p_endpoint, p_p256dh, p_auth, p_user_agent);
+  ELSIF cur.account_id = v_me OR (cur.p256dh = p_p256dh AND cur.auth = p_auth) THEN
+    UPDATE public.push_subscriptions
+       SET account_id = v_me, p256dh = p_p256dh, auth = p_auth, user_agent = p_user_agent, last_seen_at = now()
+     WHERE id = cur.id;
+  ELSE
+    RAISE EXCEPTION 'that subscription belongs to another browser' USING ERRCODE = '42501';
+  END IF;
 END; $$;
 
 -- What the invite page shows before anyone signs in. The token is the secret; it answers nothing else.
@@ -2663,7 +2684,7 @@ GRANT EXECUTE ON FUNCTION
   public.create_crew(text, text, text), public.create_trip(uuid, text),
   public.create_competition(uuid, text, text, text, uuid), public.delete_competition(uuid),
   public.delete_trip(uuid), public.delete_game(uuid), public.delete_crew_now(uuid),
-  public.add_names(uuid, text[], uuid, uuid), public.stamp_credited_roster(uuid),
+  public.add_names(uuid, text[], uuid, uuid),
   public.register_push(text, text, text, text), public.accept_invite(uuid), public.request_to_join(uuid),
   public.review_suggested(uuid, boolean), public.remove_person(uuid), public.merge_people(uuid, uuid)
   TO authenticated, service_role;
@@ -2689,9 +2710,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **191 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **207 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **55 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **61 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2713,6 +2734,13 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
      lost to its dedupe key, one browser's push endpoint unable to change login;
    - stage kinds unpaired with competition kinds and changeable after scores; `stage_id` unguarded; the pool
      unchecked when a game moved in; people from other crews, Suggested or gone, given jobs and seats.
+7. **What the review's second pass found in draft 3**, each fixed:
+   - detaching a competition failed when an invited trip person was Suggested or had left the crew (the copy
+     into Who's in now skips them);
+   - a game's organizer could set `credited_at` and so credit nobody, or stamp the roster early (no client
+     writes `credited_at` or calls a stamp now: the first result or completing the game does it);
+   - `register_push` moved a subscription to whoever named its endpoint (it now needs the subscription's keys);
+   - `delete_crew_now` had no check (it has one now).
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.
@@ -2736,4 +2764,4 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 - `home_sync` at a 200-person competition (P1-19's measurement);
 - written and compiled, not exercised by a check here: `can_score`'s group, match and rack arms,
   `can_score_match`, `can_score_grouping` and the `open` entry policy, archived crews, `is_team_captain`,
-  `delete_crew_now`, the merge's handling of trip and competition rows.
+  the merge's handling of trip and competition rows.
