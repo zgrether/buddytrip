@@ -117,11 +117,16 @@ text-on-fill pair is 4.5:1 or better (PALETTE). Hues from about 150° to 205° b
 went.
 
 - **A solid color is a team or a crew.** Chrome is Ink and Paper; a status is never a fill.
-- **A team shows as a fill, a dot or a short underline, never as colored text.** No part in ds.py sets text in a
-  team color: a player in a match row is a name in Ink beside the team's dot, a cup's result column is the team's
-  short name in Ink over a 2px underline in its color, and a score sits on the team's fill in the team's own text
-  color. This answers v1's #1703 (team-colored text reading poorly on a card) by not doing it, and it retires
-  `teamInk` and `teamInkOverArt` with the screens that call them. _Proposed: Zach to confirm as a rule._
+- **A team shows as a fill, a tint, a dot or a short underline, never as colored text** (Zach, 20 Dec). Text sits
+  in Ink beside or on the team's mark: a player in a match row is a name beside the team's dot, a result column is
+  the team's short name over a 2px underline, a score on a team fill takes the team's `on-team` color. This answers
+  v1's #1703 by not doing it, and retires `teamInk` and `teamInkOverArt` with the screens that call them.
+  **Correction (20 Dec):** this line first said no part sets text in a team color. That was wrong: the search
+  looked only for one way of writing it. Two ruled parts do, both ported from today's app: `result_cells` (a cup's
+  finished-game points in the team color) and `projection_pill` (the projected ▲ in the team color), and the tee
+  sheet's team headers do too. On white, yellow measures 1.45:1, lime 1.98, orange 3.0 and pink 3.3, so #1703 is
+  already in the drawings for half the colors; they only ever show blue against red. Moving those parts onto Ink
+  text on the tint waits on Zach's look at the before and after.
 - **Text on a team fill is the team's `on-team` token.** v1 computed it per color (`teamTextColor`); in the
   rebuild the eight are fixed, so it is a lookup.
 
@@ -141,10 +146,10 @@ so the one-team-per-color rule cannot collide:
 | Pink | `#ec4899` | pink `#F0509B` |
 | Orange | `#f97316` | orange `#F56A0B` |
 
-**Proposed for the foundation spec:** store the color's **name** (`blue`), not a hex value, and look the token up
-when drawing. A palette change then needs no data move, and the database can hold a CHECK over eight names. This is
-a DB-value decision (CLAUDE.md's highest-risk rename tier), so it belongs in the new schema from the start rather
-than as a later rename. The data move (`DATA_MOVE_AUDIT.md`) applies the table above. The default order for seeded teams
+**Store the color's name** (`blue`), not a hex value, and look the token up when drawing (Zach, 20 Dec, D42). A
+palette change then needs no data move, and the database holds a CHECK over the eight names. The general rule is in
+section 8: every stored choice is a name from one library. It is a DB-value decision (CLAUDE.md's highest-risk
+rename tier), so it is in the new schema from the start. The data move (`DATA_MOVE_AUDIT.md`) applies the table above. The default order for seeded teams
 (`SEED_TEAM_COLORS`: blue, red, green, purple, then the rest) carries over, with cyan's slot taken by lime.
 
 ## 4. Crews
@@ -227,10 +232,22 @@ sizes and the source guard: `TYPOGRAPHY.md` sections 2 and 4.
 
 ## 8. Keeping them honest
 
+**Stored choices are names from one library** (Zach, 20 Dec, D42: "enumerations stored in a library as much as we
+can; not just for colors"). A team or crew color, a crew mark, a game type, a role, a person's state, a game's
+stage: the database stores the name, a CHECK holds it to the library's set, and code looks up what to draw or say.
+The library is the one TypeScript module per set (this file's tokens, `ds.CREW_MARKS`, `gameTypes.ts`,
+`vocabulary.ts`), exported as a `const` array so the type, the CHECK and any `Record` keyed by it come from one list.
+
+**A new color comes with its checks** (Zach, 20 Dec). Before a color enters ds.py it gets its job and the surfaces
+it sits on, as rows in `check_tokens.py`'s `PAIRS`: text 4.5:1, large text and any mark a person must see to use
+the part (a dot, a ring, an outline) 3:1. The 70 pairs there now all pass; a value that fails, or a pair that names a
+token that doesn't exist, fails the check.
+
 Three checks, each proved able to fail before it is trusted (CLAUDE.md, "prove the instrument can produce a red"):
 
-1. **This file against ds.py:** `python3 docs/design/canvas/check_tokens.py` reads the `@theme` block above and
-   compares every value with the ds.py constant it names. Run it after any change to either file.
+1. **This file against ds.py, and every pair against its minimum:** `python3 docs/design/canvas/check_tokens.py`
+   reads the `@theme` block above, compares every value with the ds.py constant it names, and measures every row of
+   `PAIRS`. Run it after any change to either file. Both halves were proved to fail on a bad value.
 2. **The app against this file (to build):** a test that reads `globals.css`'s `@theme` block and asserts it
    equals the block above, so the drawings and the app can't drift apart unnoticed.
 3. **No hex outside the token file (to build):** a source guard, modeled on `vocabulary.guard.test.ts`, failing on
@@ -243,15 +260,20 @@ rebuild's answers to them.
 
 ## 9. Open, for Zach
 
-1. **The warm holdovers.** 27 references in ds.py's parts (plus `btn` and `link`, whose default mode is the light one) still read the retired light mode's warm `line`
-   `#D5D2C9`, `raised` `#E3E1DA` and `ground` `#EDECE6` on the cool page: the setting-up game tile, the dashed new
-   card, outline buttons and chips, the standings bar's track, the match card's border and swing bar, and the ring
-   around a captain's star on a team board (`ds.face`). The same holdover the sheets had until 18 Dec. This file gives the page's own cool
-   values; moving the parts and the boards onto them waits on Zach's look at the before and after.
-2. **Team-colored text** (section 3): confirm "a team is a fill, a dot or an underline, never text" as a rule.
-3. **Store color names, not hex** (sections 3 and 4): for the foundation spec.
-4. **Text under 12px in two drawn parts**, against TYPOGRAPHY's floor: the strokes spread in a match row
-   (`match_name`, "+2" at 10px) and the 1V1 / 2V2 tag in a tee-time row (`tee_match_row`, 9px). Neither is on
-   TYPOGRAPHY's list of art exceptions.
-5. **A retired value still drawn:** the ring around a crew dot (`ds.dot`) uses `#474D69`, the dark float's line
-   that retired on 1 Dec. It needs a token or a different value.
+Settled 20 Dec: the warm holdovers moved to the page's cool values (ds.py's parts read `PAGE`, and 150 boards on the
+Workflow Wireframes canvas were swept; the six dated itinerary look studies keep theirs as records); color names are
+stored (D42); the two small tags are art exceptions in TYPOGRAPHY; new colors come with their checks.
+
+1. **Team-colored text** (section 3): move `result_cells`, `projection_pill` and the tee sheet's team headers to
+   Ink text on the team's tint, as drawn in the before and after.
+2. **The ring around a crew dot** (`ds.dot`, `#474D69`). Why it was retired: `#474D69` was the dark float's line,
+   retired on 1 Dec with the dark float, because sheets turned light when the all-dark page went. It was never
+   checked or ruled as a ring; the dot was drawn before ds.py existed and the value came along when ds.py collected
+   the parts the same day. Nothing in the brand docs, the plan or past chats records a ring design. It does two jobs,
+   measured:
+   - **A crew dot in a band** (the game bar, competition setup): every crew color already clears 3:1 against Ink
+     (3.16 to 3.78) on its own, and the ring is 2.25:1 against Ink, so it does no job there. Proposed: no ring.
+   - **The chosen swatch** in the crew color and icon pickers: the ring is the only thing saying which one is
+     chosen, so it needs 3:1 against the page; `#474D69` has 6.9. But a chosen thing is the person's, and chosen is
+     drawn in Pen everywhere else (the chip's `pen-text` outline). Proposed: the chosen swatch rings in `pen-text`
+     (4.55:1 on the page), with the page's own gap inside it.

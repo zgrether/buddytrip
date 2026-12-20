@@ -1,4 +1,5 @@
-"""Compare docs/design/BRAND_TOKENS.md's @theme block with ds.py, the source it is written from.
+"""Compare docs/design/BRAND_TOKENS.md's @theme block with ds.py, the source it is written from, and check every
+color pair the parts draw against its contrast minimum (PAIRS).
 
 Run: python3 docs/design/canvas/check_tokens.py   (exit 1 and a list on any difference)
 
@@ -39,6 +40,52 @@ for n, v in CREW.items():
 for place, (light, mid, deep) in ds.MEDALS.items():
     EXPECTED[f'medal-{place}-light'], EXPECTED[f'medal-{place}'], EXPECTED[f'medal-{place}-deep'] = light, mid, deep
 
+# Every color is checked for the job it does (Zach, 20 Dec: a new color comes with its checks). WCAG 2.2: text 4.5:1,
+# large text (18.66px bold or 24px) and a mark a person must see to use the part (a dot, a ring, an outline) 3:1.
+# (fg, bg, minimum, job). A new color is not added to ds.py until its rows are here and pass.
+TEAMS8 = [n.lower() for n, _, _, _ in ds.TEAMS]
+CREWS8 = [n.lower() for n, _ in ds.CREW_COLORS]
+PAIRS = [
+    *[('ink', bg, 4.5, 'text') for bg in ('page', 'card', 'raised', 'float', 'chosen', 'mine')],
+    *[('quiet', bg, 4.5, 'second-line text') for bg in ('page', 'card', 'raised', 'float')],
+    ('pen-text', 'card', 4.5, 'Pen as text on white'), ('pen-text', 'page', 4.5, 'Pen as text on the page'),
+    ('pen-text', 'chosen', 4.5, "a chosen chip's outline and check"),
+    ('on-pen', 'pen', 4.5, 'text on a settle button'),
+    *[(fg, 'band', 4.5, 'text in a band') for fg in ('band-text', 'band-quiet', 'band-pen', 'band-won-text')],
+    ('band-text', 'band-card', 4.5, 'text on a card inside a band'), ('band-quiet', 'band-card', 4.5, 'quiet text on a band card'),
+    ('on-live', 'live', 4.5, 'the Live badge'), ('on-band-live', 'band-live', 4.5, 'the Live badge in a band'),
+    ('on-won', 'won', 4.5, 'text on gold'), ('won-text', 'card', 4.5, 'gold as text on white'),
+    *[(f'{k}-text', bg, 4.5, f'{k} text') for k in ('waiting', 'danger') for bg in ('card', 'page', f'{k}-wash')],
+    *[(f'band-{k}-text', bg, 4.5, f'{k} text in a band') for k in ('waiting', 'danger') for bg in ('band', f'band-{k}-wash')],
+    *[(f'{k}-line', 'card', 3.0, f'a {k} outline') for k in ('waiting', 'danger')],
+    *[(f'on-team-{n}', f'team-{n}', 4.5, 'a score on its team fill') for n in TEAMS8],
+    *[('ink', f'team-{n}-tint', 4.5, 'an Ink glyph or number on a tint') for n in TEAMS8],
+    *[('#FFFFFF', f'crew-{n}', 3.0, 'the white crew icon') for n in CREWS8 + ['default']],
+    *[(f'crew-{n}', 'band', 3.0, 'a crew dot in a band') for n in CREWS8 + ['default']],
+]
+
+
+def lum(h):
+    h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(a, b):
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + .05) / (min(la, lb) + .05)
+
+
+def check_pairs(tokens):
+    errors = []
+    for fg, bg, need, job in PAIRS:
+        a = fg if fg.startswith('#') else tokens.get(fg); b = tokens.get(bg)
+        if not a or not b: errors.append(f'pair names a missing token: {fg} on {bg}'); continue
+        r = contrast(a, b)
+        if r < need: errors.append(f'{fg} on {bg}: {r:.2f}:1, needs {need} ({job})')
+    return errors
+
+
 # shadow-dialog has no ds constant: it is written inline in ds.name_dialog. Check it is still there.
 SRC = open(os.path.join(HERE, 'ds.py')).read()
 
@@ -60,10 +107,11 @@ def main(path=os.path.join(HERE, '..', 'BRAND_TOKENS.md')):
         if k not in got: errors.append(f'missing from BRAND_TOKENS.md: {k} (ds.py has {EXPECTED[k]})')
         elif k not in EXPECTED: errors.append(f'not in ds.py: {k} = {got[k]}')
         elif norm(got[k]) != norm(EXPECTED[k]): errors.append(f'{k}: BRAND_TOKENS.md {got[k]} != ds.py {EXPECTED[k]}')
+    errors += check_pairs({k: v for k, v in got.items() if v.startswith('#')})
     if norm(EXPECTED['shadow-dialog']) not in norm(SRC):
         errors.append('shadow-dialog: no longer written in ds.py; update EXPECTED')
     for e in errors: print(e)
-    print(f'{len(got)} tokens read, {len(errors)} differences')
+    print(f'{len(got)} tokens read, {len(PAIRS)} color pairs checked, {len(errors)} problems')
     return 1 if errors else 0
 
 

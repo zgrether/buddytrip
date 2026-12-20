@@ -95,6 +95,10 @@ from it stops and asks.
    differ on purpose the D-number says so; where they differ and no D-number does, ask.
 8. **Verification Cadence stands:** at first render, ask Zach to look, side by side with
    the drawing it was built from.
+9. **A stored choice is a name from one library** (D42): a color, a crew mark, a game type,
+   a role, a state. The database stores the name with a CHECK over the set; the library is
+   one `const` array per set, so the type, the CHECK and every `Record` keyed by it come
+   from one list; code looks up what to draw or say. Never a hex value or a label in a row.
 
 ### Nomenclature in the rebuild (amends the Glossary above)
 

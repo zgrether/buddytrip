@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ds import *
 OUTDIR = sys.argv[1]
 M = MODES
-RULED, DRAWN, OPEN = ('Ruled', '#0F766E', '#D5F5F0'), ('Drawn', '#4B4D5C', '#E3E1DA'), ('Open', STATUS['waiting']['text'], STATUS['waiting']['wash'])
+RULED, DRAWN, OPEN = ('Ruled', '#0F766E', '#D5F5F0'), ('Drawn', '#4B4D5C', '#DDE1E8'), ('Open', STATUS['waiting']['text'], STATUS['waiting']['wash'])
 
 def badge(st):
     n, fg, bg = st
@@ -426,7 +426,7 @@ parts = (
 f8 = board('Sg-8-GolfComp.dc.html', 'Style guide · Golf and competition parts', 'Parts this week’s drawings carried on their own, moved into ds.py so every board draws the same thing (Zach, thread 3146b688). Two are ruled; the rest are drawn and wait on a ruling. ' + LEGEND, parts, 1560)
 # ---------------------------------------------------------------- 9. Game settings parts (P0-101, 4-6 Dec) ----------------------
 _ph = lambda inner, w=358: f'<div style="width: {w}px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: {D["ground"]}; display: flex; flex-direction: column; gap: 8px">{inner}</div>'
-_card = lambda inner: f'<div style="border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {M["light"]["line"]}; overflow: hidden">{inner}</div>'
+_card = lambda inner: f'<div style="border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {M["dark"]["line"]}; overflow: hidden">{inner}</div>'
 USERS_I = '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
 SWORDS_I = '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>'
 ROT_I = '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'

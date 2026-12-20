@@ -145,7 +145,10 @@ values in `claude/PALETTE.md`.
   under 16px gets focus.
 - **Exceptions are sized by the object, not the scale:** avatar initials (40% of the avatar's
   diameter, weight 700), the date tile on the Trip card ("MAR 12"), and glyphs and emoji inside a
-  tile or avatar. These count as art, not text. Each one says so in a comment where it is set.
+  tile or avatar; and two tags inside a match row (Zach, 20 Dec): the strokes spread chip beside a
+  player ("+2", `label` at 10px, `ds.match_name`) and the format tag in a tee-time row ("1V1" /
+  "2V2", `label` at 9px, `ds.tee_match_row`). These count as art, not text. Each one says so in a
+  comment where it is set.
 
 ### Numbers
 - **A value and its unit:** the number takes the text color and the unit the quiet one, at the same
