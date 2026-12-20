@@ -102,10 +102,10 @@ from it stops and asks.
 | People who play together | **Crew** on screen | `circles` in code | D1 (the new schema's table names are the foundation spec's call) |
 | Crew roles | **Admin**, **Member** | no crew roles; a drawn Helper role, retired | D12, D21 |
 | Running one thing | **Organizer** at every level, scoped to a trip (whoever started it plus co-organizers), a competition or a game; no Owner word. Not a crew role: a job on one thing, so a member can plan a trip without being an admin | trip Owner and Organizer; game `delegate` | D21, confirmed 20 Dec (D41); `delegate` becomes organizer in the new schema |
-| One play vs. many | **game** is one play and never a competition; anything with more than one game is a **competition** | competition was code-only | D29 (4), D34 (3), D41 |
+| One play vs. many | **game** is one play; a **competition** is a container of games with an end result. A game on its own is never a competition, but a competition holding ONE game is legal: an edge case that must not break anything, so nothing checks for two or more | competition was code-only | D29 (4), D34 (3), D41 |
 | The competition as copy | **"competition"** is a screen word: a collection of games with an end result in mind, series included | "competition" was never copy | D34 (3), reverses the 2026-10-12 ruling |
 | Kinds of competition | **Cup** (Head to head, with teams; or Standings, teams optional) and **Game Series**. **Bracket** is a competition too, but off the build list for now (Later-26) | Cup / Tournament as type words | D25, D29 (6), D34 (4), D41 |
-| A competition on a trip | the **same competition**, linked to a trip; it differs only in its player pool (the trip's people rather than the crew). A cup needs no trip: the link exists for trip mode (the bar) and the trip's archive. At most one per trip; 1st place wins the cup | a competition had to belong to a trip | D11, D29 (6), D41; **Tournament** is retired |
+| A competition on a trip | the **same competition**, linked to a trip by one nullable id; nulling it detaches the competition and it shows like any other, with no other change. The link decides only the player pool (the trip's people rather than the crew), trip mode (the bar) and the trip's archive. No trip-specific competition code: competitions are reusable blocks, later composed into a season, postseason and championship cup (D25, Later-14). At most one per trip; 1st place wins the cup | a competition had to belong to a trip | D11, D25, D29 (6), D41; **Tournament** is retired |
 | A game outside any competition's points | **Just for fun** on screen | "side game" on screen | D34 (2); code and database keep side game |
 | A person's state | on the app; **pending** (an email, no account: "pending invite" until the invite is sent, then "invited Dec 17"); **placeholder** (a name only) | guest / ghost | D21, D40 |
 | Picking people | **Player pool** (with **Manage**), **Add names** at game time and on a competition or trip, **+ Add someone** on the crew | + Someone else; the Add someone sheet everywhere | D40 |
@@ -130,7 +130,9 @@ from it stops and asks.
   depends on where the game was started from (Zach: that makes the logic depend on
   keeping a UI path). Outside a trip a game belongs to its crew or its competition; a
   no-crew game belongs to neither (D3). A game's home is its trip or crew, never "the
-  trip's cup". The trip-only
+  trip's cup". A trip's competition is an ordinary competition with its trip id set, so
+  no code branches on the competition being a trip's beyond the player pool, trip mode
+  and the archive. The trip-only
   hooks (`useTripId`, `useTripRole`) do not reach a crew page or a game outside a trip;
   the foundation spec names their crew-level counterparts.
 - **Rule #22's chat specifics** go with chat (D28 (3)). Its general rules (ref-count a
