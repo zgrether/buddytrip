@@ -1,7 +1,8 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 5** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
-after an independent Fable review; B15 lists what the review found). **Draft 4** fixed the four findings of the
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 7** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applies Zach's rulings of 20 Dec (B15, item 9).
+**Draft 4** fixed the four findings of the
 review's second pass; **draft 5** closes the two doors it then found on the credited roster (B15, items 7 and 8). The spec's sections
 3 to 9 say what each part is for; this file is the SQL. P1-08 builds the baseline migration from these blocks, in
 this order. Every block here was run, in order, on an empty PostgreSQL 16 with stand-ins for Supabase's `auth`
@@ -116,6 +117,7 @@ CREATE TABLE public.people (
                CHECK (state IN ('member','pending','placeholder','suggested')),
   role         text NOT NULL DEFAULT 'member' CHECK (role IN ('admin','member')),
   suggested_by uuid REFERENCES public.people (id) ON DELETE SET NULL,
+  split_from   uuid REFERENCES public.people (id) ON DELETE SET NULL,   -- the member whose games leave_game moved here (B14)
   invited_at   timestamptz,          -- null: "pending invite"; set: "invited Dec 17" (D37)
   invite_count integer NOT NULL DEFAULT 0,
   left_at      timestamptz,          -- left or was removed; kept for the crew's history (D16)
@@ -130,6 +132,7 @@ CREATE TABLE public.people (
 CREATE UNIQUE INDEX people_one_per_account ON public.people (crew_id, account_id) WHERE account_id IS NOT NULL;
 CREATE INDEX people_by_account ON public.people (account_id) WHERE account_id IS NOT NULL;
 CREATE INDEX people_by_crew ON public.people (crew_id, state, name, id);     -- the paged Members list
+CREATE UNIQUE INDEX people_one_split ON public.people (split_from) WHERE split_from IS NOT NULL;
 ALTER TABLE public.people ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON TABLE public.people TO authenticated;
 GRANT INSERT (crew_id, name, state, suggested_by) ON TABLE public.people TO authenticated;
@@ -820,7 +823,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
                    AND p.state = 'member' AND p.role = 'admin');
 $$;
 
--- Trips I can see (D44): on it and invited, organizing it, or an admin of its crew (D21).
+-- Trips I can see (D44): on it and invited, or organizing it. Being an admin of the crew is NOT a way in
+-- (the Teams model, ruled 20 Dec: a crew is a team, a trip or competition a private channel). An admin who
+-- isn't on a trip sees it only in crew_events (B14), and can delete it there.
 CREATE FUNCTION private.my_trip_ids() RETURNS SETOF uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' ROWS 10 AS $$
 BEGIN RETURN QUERY
@@ -828,12 +833,10 @@ BEGIN RETURN QUERY
    WHERE tp.person_id IN (SELECT private.my_person_ids()) AND tp.invited_at IS NOT NULL
   UNION
   SELECT o.trip_id FROM public.trip_organizers o
-   WHERE o.person_id IN (SELECT private.my_person_ids())
-  UNION
-  SELECT t.id FROM public.trips t WHERE t.crew_id IN (SELECT private.my_admin_crew_ids());
+   WHERE o.person_id IN (SELECT private.my_person_ids());
 END; $$;
 
--- Competitions whose tile I can see (D36): in its people, on its trip, or an admin of its crew.
+-- Competitions whose tile I can see (D36): in its people, or on its trip. Not by being an admin.
 CREATE FUNCTION private.my_competition_ids() RETURNS SETOF uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' ROWS 10 AS $$
 BEGIN RETURN QUERY
@@ -841,13 +844,12 @@ BEGIN RETURN QUERY
     JOIN public.competitions c ON c.id = cp.competition_id
    WHERE cp.person_id IN (SELECT private.my_person_ids()) AND c.trip_id IS NULL
   UNION
-  SELECT c.id FROM public.competitions c WHERE c.trip_id IN (SELECT private.my_trip_ids())
-  UNION
-  SELECT c.id FROM public.competitions c WHERE c.crew_id IN (SELECT private.my_admin_crew_ids());
+  SELECT c.id FROM public.competitions c WHERE c.trip_id IN (SELECT private.my_trip_ids());
 END; $$;
 
 -- Competitions I can open: opened ones I can see, and unopened ones I have a job in (D36 (2)).
--- A job counts only while I am still one of its people (#30).
+-- A job counts only while I am still one of its people (#30). An admin's say counts the same way: only in a
+-- competition they are one of the people of.
 CREATE FUNCTION private.my_open_competition_ids() RETURNS SETOF uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' ROWS 10 AS $$
 BEGIN RETURN QUERY
@@ -918,8 +920,11 @@ BEGIN
   IF v_crew IS NULL THEN RETURN false; END IF;
   SELECT * INTO me FROM private.me_in(v_crew);
   IF me.person_id IS NULL THEN RETURN false; END IF;
-  RETURN me.is_admin
-      OR EXISTS (SELECT 1 FROM public.trip_organizers o WHERE o.trip_id = p_trip_id AND o.person_id = me.person_id);
+  -- An organizer; or an admin who is on the trip (D21). An admin who is not on it runs nothing in it.
+  RETURN EXISTS (SELECT 1 FROM public.trip_organizers o WHERE o.trip_id = p_trip_id AND o.person_id = me.person_id)
+      OR (me.is_admin AND EXISTS (SELECT 1 FROM public.trip_people tp
+                                   WHERE tp.trip_id = p_trip_id AND tp.person_id = me.person_id
+                                     AND tp.invited_at IS NOT NULL));
 END; $$;
 
 CREATE FUNCTION private.can_manage_competition(p_competition_id uuid) RETURNS boolean
@@ -930,10 +935,11 @@ BEGIN
   IF NOT FOUND THEN RETURN false; END IF;
   SELECT * INTO me FROM private.me_in(c.crew_id);
   IF me.person_id IS NULL THEN RETURN false; END IF;
-  RETURN me.is_admin
-      OR (EXISTS (SELECT 1 FROM public.competition_organizers o
-                   WHERE o.competition_id = p_competition_id AND o.person_id = me.person_id)
-          AND private.in_competition_pool(p_competition_id, c.trip_id, me.person_id));
+  -- One of its people, and either its organizer or an admin of the crew.
+  RETURN private.in_competition_pool(p_competition_id, c.trip_id, me.person_id)
+     AND (me.is_admin
+       OR EXISTS (SELECT 1 FROM public.competition_organizers o
+                   WHERE o.competition_id = p_competition_id AND o.person_id = me.person_id));
 END; $$;
 
 -- May I see inside this competition: one of its people once it is open, or with a job in it before (D36 (2)).
@@ -945,9 +951,9 @@ BEGIN
   IF NOT FOUND THEN RETURN false; END IF;
   SELECT * INTO me FROM private.me_in(c.crew_id);
   IF me.person_id IS NULL THEN RETURN false; END IF;
-  IF me.is_admin THEN RETURN true; END IF;
   IF NOT private.in_competition_pool(p_competition_id, c.trip_id, me.person_id) THEN RETURN false; END IF;
   RETURN c.opened_at IS NOT NULL
+      OR me.is_admin
       OR EXISTS (SELECT 1 FROM public.competition_organizers o
                   WHERE o.competition_id = p_competition_id AND o.person_id = me.person_id)
       OR EXISTS (SELECT 1 FROM public.team_members tm
@@ -965,7 +971,6 @@ BEGIN
   IF p_crew_id IS NULL THEN RETURN p_owner IS NOT NULL AND p_owner = (SELECT auth.uid()); END IF;
   SELECT * INTO me FROM private.me_in(p_crew_id);
   IF me.person_id IS NULL THEN RETURN false; END IF;
-  IF me.is_admin THEN RETURN true; END IF;
   IF p_competition_id IS NOT NULL THEN RETURN private.can_open_competition(p_competition_id); END IF;
   IF p_trip_id IS NOT NULL THEN
     RETURN EXISTS (SELECT 1 FROM public.trip_people tp
@@ -992,7 +997,7 @@ BEGIN
   IF p_crew_id IS NULL THEN RETURN p_owner IS NOT NULL AND p_owner = (SELECT auth.uid()); END IF;
   SELECT * INTO me FROM private.me_in(p_crew_id);
   IF me.person_id IS NULL THEN RETURN false; END IF;
-  IF me.is_admin THEN RETURN true; END IF;
+  IF me.is_admin AND private.can_see_game_row(p_crew_id, p_trip_id, p_competition_id, p_owner) THEN RETURN true; END IF;
   IF p_competition_id IS NOT NULL AND private.can_manage_competition(p_competition_id) THEN RETURN true; END IF;
   -- The game's own organizer, while they can still see it (#30).
   RETURN EXISTS (SELECT 1 FROM public.game_organizers o
@@ -1170,6 +1175,11 @@ CREATE POLICY people_insert ON public.people FOR INSERT TO authenticated WITH CH
       AND suggested_by IN (SELECT private.my_person_ids())));
 CREATE POLICY people_update ON public.people FOR UPDATE TO authenticated
   USING (private.is_crew_admin(crew_id)) WITH CHECK (private.is_crew_admin(crew_id));
+-- Your own name in the crew (ruled 20 Dec). The grant is (name, role); people_role_guard (B12) keeps role
+-- to admins, so on your own row this policy lets you change the name and nothing else.
+CREATE POLICY people_update_self ON public.people FOR UPDATE TO authenticated
+  USING (account_id = (SELECT auth.uid()) AND state = 'member')
+  WITH CHECK (account_id = (SELECT auth.uid()) AND state = 'member');
 
 CREATE POLICY person_contacts_select ON public.person_contacts FOR SELECT TO authenticated
   USING (private.is_crew_admin(crew_id));
@@ -1268,7 +1278,7 @@ CREATE POLICY games_insert ON public.games FOR INSERT TO authenticated WITH CHEC
   (crew_id IS NULL AND owner_account_id = (SELECT auth.uid()))
   OR (crew_id IN (SELECT private.my_active_crew_ids()) AND (
         (competition_id IS NOT NULL AND private.can_manage_competition(competition_id))
-     OR (competition_id IS NULL AND trip_id IS NOT NULL AND private.can_manage_trip(trip_id))
+     OR (competition_id IS NULL AND trip_id IS NOT NULL AND trip_id IN (SELECT private.my_trip_ids()))  -- anyone on the trip (ruled 20 Dec)
      OR (competition_id IS NULL AND trip_id IS NULL))));
 CREATE POLICY games_update ON public.games FOR UPDATE TO authenticated
   USING (private.can_manage_game_row(id, crew_id, trip_id, competition_id, owner_account_id))
@@ -1360,7 +1370,11 @@ CREATE POLICY skins_hole_outcomes_delete ON public.skins_hole_outcomes FOR DELET
 
 -- invites: admins of the crew. The invite page reads one through invite_preview (B14), by token.
 CREATE POLICY invites_select ON public.invites FOR SELECT TO authenticated USING (private.is_crew_admin(crew_id));
-CREATE POLICY invites_insert ON public.invites FOR INSERT TO authenticated WITH CHECK (private.is_crew_admin(crew_id));
+-- Only admins invite (ruled 20 Dec). An invite that names a trip or a competition needs an admin who is in it.
+CREATE POLICY invites_insert ON public.invites FOR INSERT TO authenticated WITH CHECK (
+  private.is_crew_admin(crew_id)
+  AND (trip_id IS NULL OR private.can_manage_trip(trip_id))
+  AND (competition_id IS NULL OR private.can_manage_competition(competition_id)));
 CREATE POLICY invites_update ON public.invites FOR UPDATE TO authenticated
   USING (private.is_crew_admin(crew_id)) WITH CHECK (private.is_crew_admin(crew_id));
 CREATE POLICY invites_delete ON public.invites FOR DELETE TO authenticated USING (private.is_crew_admin(crew_id));
@@ -1431,6 +1445,20 @@ BEGIN
 END; $$;
 CREATE CONSTRAINT TRIGGER keep_one_admin AFTER UPDATE OF role, state, account_id OR DELETE ON public.people
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.keep_one_admin();
+
+-- Only an admin changes a role. (A policy can't tell which column changed; with people_update_self beside
+-- the admins' policy, a member could otherwise make themselves admin.)
+CREATE FUNCTION private.people_role_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role AND (SELECT auth.uid()) IS NOT NULL
+     AND NOT private.is_crew_admin(OLD.crew_id) THEN
+    RAISE EXCEPTION 'only an admin changes a role' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END; $$;
+CREATE TRIGGER role_guard BEFORE UPDATE OF role ON public.people
+  FOR EACH ROW EXECUTE FUNCTION private.people_role_guard();
 
 -- An email makes a placeholder pending; taking it away makes them a placeholder again.
 CREATE FUNCTION private.contact_sets_state() RETURNS trigger
@@ -1714,6 +1742,8 @@ BEGIN
     RETURN NEW;
   END IF;
   IF TG_OP = 'UPDATE' AND NEW.person_id IS NOT DISTINCT FROM OLD.person_id THEN RETURN NEW; END IF;
+  -- leave_game hands a finished seat to a placeholder that was never on the trip or in the competition.
+  IF current_setting('pmdf.leaving', true) = NEW.game_id::text THEN RETURN NEW; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.people p
                   WHERE p.id = NEW.person_id AND p.crew_id = g.crew_id
                     AND p.state <> 'suggested' AND p.left_at IS NULL) THEN
@@ -2338,7 +2368,8 @@ END; $$;
 CREATE FUNCTION public.delete_competition(p_competition_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  IF NOT private.can_manage_competition(p_competition_id) THEN
+  IF NOT (private.can_manage_competition(p_competition_id)
+          OR private.is_crew_admin((SELECT c.crew_id FROM public.competitions c WHERE c.id = p_competition_id))) THEN
     RAISE EXCEPTION 'not an organizer of this competition' USING ERRCODE = '42501';
   END IF;
   IF EXISTS (SELECT 1 FROM public.games g WHERE g.competition_id = p_competition_id AND g.started_at IS NOT NULL) THEN
@@ -2355,7 +2386,8 @@ END; $$;
 CREATE FUNCTION public.delete_trip(p_trip_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  IF NOT private.can_manage_trip(p_trip_id) THEN
+  IF NOT (private.can_manage_trip(p_trip_id)        -- its organizers, or any admin of its crew (the Teams model)
+          OR private.is_crew_admin((SELECT t.crew_id FROM public.trips t WHERE t.id = p_trip_id))) THEN
     RAISE EXCEPTION 'not an organizer of this trip' USING ERRCODE = '42501';
   END IF;
   IF EXISTS (SELECT 1 FROM public.games g WHERE g.trip_id = p_trip_id AND g.started_at IS NOT NULL) THEN
@@ -2463,6 +2495,79 @@ BEGIN
   ELSE
     RAISE EXCEPTION 'that subscription belongs to another browser' USING ERRCODE = '42501';
   END IF;
+END; $$;
+
+-- What an admin sees of the trips and competitions in their crew, whether or not they are in them: as a
+-- Teams owner sees private channels under Manage team. A name, its kind, its dates and status, who organizes
+-- it and who is in it, by name; nothing inside it. has_results says whether delete_trip /
+-- delete_competition would refuse.
+CREATE FUNCTION public.crew_events(p_crew_id uuid)
+RETURNS TABLE (kind text, id uuid, name text, competition_kind text, status text, starts_on date, ends_on date,
+               trip_id uuid, organizers text[], people text[], has_results boolean)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT private.is_crew_admin(p_crew_id) THEN
+    RAISE EXCEPTION 'not an admin of this crew' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+  SELECT 'trip', t.id, t.name, NULL::text, NULL::text, t.start_date, t.end_date, NULL::uuid,
+         ARRAY(SELECT p.name FROM public.trip_organizers o JOIN public.people p ON p.id = o.person_id
+                WHERE o.trip_id = t.id ORDER BY p.name),
+         ARRAY(SELECT p.name FROM public.trip_people tp JOIN public.people p ON p.id = tp.person_id
+                WHERE tp.trip_id = t.id ORDER BY p.name),
+         EXISTS (SELECT 1 FROM public.games g WHERE g.trip_id = t.id AND g.started_at IS NOT NULL)
+    FROM public.trips t WHERE t.crew_id = p_crew_id
+  UNION ALL
+  SELECT 'competition', c.id, c.name, c.kind, c.status, c.starts_on, c.ends_on, c.trip_id,
+         ARRAY(SELECT p.name FROM public.competition_organizers o JOIN public.people p ON p.id = o.person_id
+                WHERE o.competition_id = c.id ORDER BY p.name),
+         ARRAY(SELECT p.name FROM public.competition_people cp JOIN public.people p ON p.id = cp.person_id
+                WHERE cp.competition_id = c.id ORDER BY p.name),      -- empty on a trip: the trip's row lists them
+         EXISTS (SELECT 1 FROM public.games g WHERE g.competition_id = c.id AND g.started_at IS NOT NULL)
+    FROM public.competitions c WHERE c.crew_id = p_crew_id;
+END; $$;
+
+-- Take a game out of my own history (ruled 20 Dec): my seat in it goes to a name-only person of the same
+-- crew, under the name I have there. It is how a member undoes a wrong merge. The seat keeps everything it
+-- earned: its scores, its results, its credited team. Only who the seat is changes.
+--   Only a finished game (complete with corrections closed) or a canceled one: a game being played or
+--   corrected has a player in it, not a history.
+--   One placeholder per member, not one per game: every game I leave gathers under the same person
+--   (people.split_from = me), so an admin can merge all of them into whoever they really were.
+CREATE FUNCTION public.leave_game(p_game_id uuid) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE g record; me record; v_name text; v_seat uuid; v_ph uuid;
+BEGIN
+  SELECT x.crew_id, x.status, x.corrections_open, x.stage_id, x.competition_id
+    INTO g FROM public.games x WHERE x.id = p_game_id FOR UPDATE;
+  IF NOT FOUND OR g.crew_id IS NULL THEN RAISE EXCEPTION 'not a player in this game' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO me FROM private.me_in(g.crew_id);
+  SELECT gp.id INTO v_seat FROM public.game_players gp WHERE gp.game_id = p_game_id AND gp.person_id = me.person_id;
+  IF me.person_id IS NULL OR v_seat IS NULL THEN
+    RAISE EXCEPTION 'not a player in this game' USING ERRCODE = '42501';
+  END IF;
+  IF NOT (g.status = 'canceled' OR (g.status = 'complete' AND NOT g.corrections_open)) THEN
+    RAISE EXCEPTION 'a game leaves your history once it is finished' USING ERRCODE = '55000', HINT = 'game_not_finished';
+  END IF;
+
+  SELECT p.id INTO v_ph FROM public.people p WHERE p.split_from = me.person_id;
+  IF v_ph IS NULL THEN
+    SELECT p.name INTO v_name FROM public.people p WHERE p.id = me.person_id;
+    INSERT INTO public.people (crew_id, name, state, split_from)
+    VALUES (g.crew_id, v_name, 'placeholder', me.person_id) RETURNING id INTO v_ph;
+  END IF;
+
+  PERFORM set_config('pmdf.leaving', p_game_id::text, true);
+  UPDATE public.game_players SET person_id = v_ph WHERE id = v_seat;
+  PERFORM set_config('pmdf.leaving', '', true);
+  UPDATE public.game_credited_roster SET person_id = v_ph WHERE game_id = p_game_id AND person_id = me.person_id;
+  UPDATE public.game_recredits       SET person_id = v_ph WHERE game_id = p_game_id AND person_id = me.person_id;
+  DELETE FROM public.game_organizers WHERE game_id = p_game_id AND person_id = me.person_id;
+  IF g.stage_id IS NOT NULL THEN          -- an individual's standings now belong to the name
+    PERFORM private.enqueue('standings_compute',
+              jsonb_build_object('stageId', g.stage_id, 'competitionId', g.competition_id), g.stage_id::text);
+  END IF;
+  RETURN v_ph;
 END; $$;
 
 -- What the invite page shows before anyone signs in. The token is the secret; it answers nothing else.
@@ -2645,6 +2750,7 @@ BEGIN
   UPDATE public.skins_hole_outcomes    SET submitted_by = p_into WHERE submitted_by = p_from;
   UPDATE public.invites                SET created_by = p_into WHERE created_by = p_from;
   UPDATE public.people                 SET suggested_by = p_into WHERE suggested_by = p_from;
+  UPDATE public.people                 SET split_from = NULL WHERE split_from = p_from;   -- p_from never had a login
 
   DELETE FROM public.people WHERE id = p_from;
 
@@ -2716,6 +2822,7 @@ GRANT EXECUTE ON FUNCTION
   public.delete_trip(uuid), public.delete_game(uuid), public.delete_crew_now(uuid),
   public.add_names(uuid, text[], uuid, uuid),
   public.register_push(text, text, text, text), public.accept_invite(uuid), public.request_to_join(uuid),
+  public.crew_events(uuid), public.leave_game(uuid),
   public.review_suggested(uuid, boolean), public.remove_person(uuid), public.merge_people(uuid, uuid)
   TO authenticated, service_role;
 
@@ -2740,9 +2847,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 32 tables, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **218 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **264 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **66 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **87 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2777,6 +2884,14 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
    it. Draft 5: only finishing stamps, and the stamp is undone only for a game that is not complete, not
    being corrected, and blank. Checked with both attacks, each followed by a real finalize that credits the
    teams, and with a trade followed by a correction, which keeps the original roster.
+9. **Zach's rulings of 20 Dec** (section 17, items 1, 2, 3, 9, 10, 14, 27), applied in draft 7, each access
+   change with a check and a mutant: the admin arm is gone from `my_trip_ids`, `my_competition_ids` and the
+   point checks (an admin runs only what she is one of the people of); `crew_events` and the admin arm of
+   `delete_trip` / `delete_competition`; `leave_game` and `people.split_from`; `invites_insert` tied to what
+   the admin is in; the trip arm of `games_insert` opened to anyone on the trip; `people_update_self` and
+   `people_role_guard`. One of the 87 mutants (a new placeholder for every game left) is stopped by the unique
+   index on `split_from` before any assertion runs. What the rulings broke elsewhere: 14 existing checks had an
+   admin acting inside a trip or competition she was not in; each now runs as that thing's organizer.
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.
