@@ -780,10 +780,10 @@ def people_picker(people, label='Player pool', hint='Pick who is going to play.'
     manage: where the header's Manage goes (the crew's Members page; Zach, 20 Dec: someone new is added only there).
     more: + Add someone under the faces, only where the crew itself is being made (a new crew). search: a big crew's
     (20 or more) search box above the faces. At game time use game_picker.
-    add: where Add names' + goes; given (even ''), an Add names section follows the pool, as at game time (Zach, 20 Dec:
-    a competition's Who's in and a trip keep it). names: the names added there, [(name, 'name')]. A name added there
-    is a placeholder in that event only; turning event placeholders into crew is Later (the crew's Members page lists
-    them and asks: one of these members, or invite as new)."""
+    add: where Add names' + goes; given (even ''), an Add names section follows the pool. Only a competition's Who's in
+    has one (D46, 21 Dec): its organizers add a name there, any time, play included, and the name lives in that
+    competition only, usable in any of its games and on a team. A trip takes crew people only. names: the names added
+    there, [(name, 'name')]. Moving a name's results to a crew member is Later."""
     faces = ''.join(person_face(p[0], p[1], fill=p[2] if len(p) > 2 else None, sent=p[3] if len(p) > 3 else None) for p in people)
     box = (f'<span style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; '
            f'box-shadow: inset 0 0 0 1.5px {MODES["dark"]["line"]}; {t("input", "#A5AAC0")}">{lu(I["search"] if "search" in I else icon("search"), 18)}Find someone</span>') if search else ''
@@ -795,10 +795,10 @@ def people_picker(people, label='Player pool', hint='Pick who is going to play.'
     return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head(label, hint, manage_btn(manage) if manage else "")}{box}'
             f'<div style="{PICK_GRID}">{faces}</div>' + nm + someone + '</section>')
 
-def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done='', names=(), add=''):
+def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done='', names=(), add=None):
     """Add someone to a trip (Zach, 20 Dec): the crew's people not on it yet, as a Player pool to tap in, with Manage
-    for anyone new, then Add names (a name only, a placeholder on this trip). Adding someone new to the crew straight
-    from a trip is Later."""
+    for anyone new. No Add names (D46, 21 Dec): a trip is crew people only, everyone on it has an email. Adding someone
+    new to the crew straight from a trip is Later."""
     body = people_picker(list(people), label='Player pool', hint='Tap who’s coming.', manage=manage, names=names, add=add)
     out = sheet(f'Add someone to the {where}', body, 'Done')
     if done:
@@ -809,7 +809,8 @@ def pool_sheet(where='trip', people=(), manage='p-Members.dc.html', done='', nam
 def game_picker(people, names=(), crew=True, add=''):
     """Who's playing at game time (Zach, 19 Dec): Crew members (the crew's faces) then Add names (names for this game
     only, ending in add_tile, which opens name_dialog). With no crew, Add names alone holds you, the names and the +.
-    people / names: [(name, state)]. add: where the + goes."""
+    people / names: [(name, state)]. add: where the + goes. Only for a game outside a competition (D46, 21 Dec): a
+    competition's games seat people from its Who's in, never a typed-in name."""
     tile = add_tile('Add', add)
     nm = ''.join(person_face(*p) for p in names)
     if not crew:
@@ -835,9 +836,10 @@ def game_picker(people, names=(), crew=True, add=''):
 #                 also offer the crew's link to ask to join
 #   helpers     - an email, required: it's how they see the trip to help decide. Someone without an account is
 #                 invited and starts helping when they join (Zach, 20 Dec)
-# THE TITLE SAYS WHERE THEY'RE ADDED, AND NOTHING EXPLAINS THE EMAIL (Zach, 20 Dec): "Add someone to the crew". The
-# email field says (optional); the account check answers whether they have an account, and if not, that we'll invite
-# them (EMAIL_CHECK). No line about what an email lets them see: it confused more than it said. Since 20 Dec the sheet
+# THE TITLE SAYS WHERE THEY'RE ADDED, AND NOTHING EXPLAINS THE EMAIL (Zach, 20 Dec): "Add someone to the crew". Since
+# D46 (21 Dec) THE EMAIL IS REQUIRED: the crew is people with an email (members, and invited people who haven't
+# signed up), so the field is always open and Add needs both. The account check answers whether they have an
+# account, and if not, that we'll invite them (EMAIL_CHECK). No line about what an email lets them see: it confused more than it said. Since 20 Dec the sheet
 # opens only from the crew (Members, a new crew); a trip, a competition and Who helps decide have a Player pool with
 # Manage instead, so the competition / trip / helpers rows below are Later.
 # You've played with (people from your other crews and games) is Later.
@@ -852,8 +854,8 @@ EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put
                'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
 def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
-    """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: None leaves '+ Add an
-    email' folded; '' or a value opens the field. check: an EMAIL_CHECK state under it. done: where Done goes."""
+    """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: the typed email; the
+    field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Done goes."""
     w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
     tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
     def field(val, ph, border=None):
@@ -861,15 +863,12 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
         return f.replace(f'border: 1.5px solid {PAGE["line"]}', f'border: 1.5px solid {border}') if border else f
     body = field(name, 'Name')
     if w['email']:
-        if email is None:
-            body += f'<span style="align-self: flex-start; {t("button")}; padding: 4px 2px; color: {INK}">+ Add an email</span>'
-        else:
-            border = tone[EMAIL_CHECK[check][1]][1] if check else None
-            body += field(email, 'Email (optional)', border)
-            if check:
-                words, tn = EMAIL_CHECK[check]
-                body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
-                         + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+        border = tone[EMAIL_CHECK[check][1]][1] if check else None
+        body += field(email or '', 'Email', border)
+        if check:
+            words, tn = EMAIL_CHECK[check]
+            body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
+                     + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
     body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
@@ -885,13 +884,13 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 
 # A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
 # too): a section label with a count, then one white card of rows. A trip's Crew tab is ONE list, ordered as today's
-# CrewTab, in D21's words (Organizers, whoever started it first, then members; within each, on the app, then pending, then placeholders, then by name):
+# CrewTab, in D21's words (Organizers, whoever started it first, then members; within each, on the app, then pending, then by name; no placeholders since D46):
 # the avatar, the email and the invite line already tell them apart (Zach, 20 Dec). A row is the avatar (40px, its state: pending keeps
 # the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
 # chevron: tap opens the person. Not a picker, so no ring.
 def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True):
-    """sub: a plain line, or markup (invite_state, an Add email link). arrow=False for a placeholder row, whose
-    line is the Add email link (the Members page, 11 Dec)."""
+    """sub: a plain line, or markup (invite_state). Every row in a crew or on a trip has an email (D46, 21 Dec): the
+    placeholder row with its Add email link is retired. arrow=False is kept for any row with nothing to open."""
     q = MODES['light']['quiet']
     ch = (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}">{chip}</span>') if chip else ''
     line = sub if sub.startswith('<') else (f'<span style="{t("sub", q)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{sub}</span>' if sub else '')
