@@ -796,6 +796,16 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
     open crews later; that is now a column to add then, not one to carry now.
 13. **A crew that loses its last member is deleted** (D46): the same soft delete, purged 30 days later. The
     last admin still can't leave, or delete their login, while the crew has other members (D16).
+5. **Someone who left has the state `former`** (Zach, 21 Dec): with `left_at`, off the Members list and the Player
+   pool, added to nothing new, and on their old results by name.
+47. **A crew made from a finished no-crew game asks for the names' emails** (Zach, 21 Dec, D46 (10)). Everyone but
+   its maker was a name on that game. The new-crew page lists them under Emails; each name given an email joins
+   the crew as an invited person (or a member, if the address has an account) and takes over that name's seat in
+   the game; a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
+   color, mark, emails)`, run only by the game's maker, does it in one transaction. It is the one place a name
+   becomes a person, because it happens as the crew is made, before the game has any other audience. Whether
+   adding a finished game to an existing crew (Who's who, p-AddToCrew) works the same way is open. Designed in
+   the phase that builds no-crew games (Phase 2), not in this baseline.
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
 in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are ruled above.
@@ -805,9 +815,6 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 4. **Competition kind and stage kind are two sets** (cup, series, bracket; head_to_head, standings, bracket,
    series), replacing draft 1's one set (`cup_head_to_head`, `cup_standings`, …). With stages in the schema,
    "head to head" stored on the competition and again on its stage would be one fact in two places.
-5. **Someone who left has the state `former`** (with `left_at`), a stored name D46 did not choose: D46 says
-   they stay on their old results by name and are "history, not a placeholder". `former` people are off the
-   Members list and the Player pool and can be added to nothing new.
 7. **In planning applies to a trip's competition too.** D36 (2) doesn't say; D41 says no trip-specific
    competition code.
 11. **v1's Owner-only acts** (re-credit) go to the competition's organizers and the crew's admins. D21 has no
