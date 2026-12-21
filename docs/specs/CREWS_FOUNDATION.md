@@ -1,6 +1,6 @@
 # CREWS_FOUNDATION.md: Phase 1, the foundation
 
-_**Draft 9, 20 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
+_**Draft 10, 21 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
 attacked it on a scratch database and found it not ready to build from. Draft 3 fixed what that review found
 (Appendix B15 lists it), added a check and a mutant for each, and added rows 33 to 48 to section 16 and items 18
 to 27 to section 17. The review's second pass closed all twelve and found four more; draft 4 fixed those
@@ -12,7 +12,10 @@ your own history, only admins invite, anyone on a trip starts a game there, your
 applies D45 as amended (an invite is to the crew only; items 6, 8, 20 and 33 ruled) and fixes the four findings
 of the review of draft 7 (Appendix B15, item 10; items 36 and 37). Draft 9 fixes the review of draft 8: a
 signal between a function and a trigger is now a row no login can write, never a transaction setting
-(Appendix B1 and B15, item 11; rows 14 and 55). Draft 1 (P1-05) was written by Opus 5.5 from the
+(Appendix B1 and B15, item 11; rows 14 and 55). **Draft 10 applies D46 (Zach, 21 Dec): there is no name-only
+person in a crew.** A crew's people have an email (members and invited people); a name belongs to one game, or
+to one competition's Who's in (`competition_names`). The admin merge, taking a game out of your history and the
+placeholder state are retired (rows 20, 21, 54; items 2, 3, 31, 32, 36, 37). Draft 1 (P1-05) was written by Opus 5.5 from the
 decisions log (`docs/design/REDESIGN_PLAN.md`, D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild
 Board's Phase 1 items and the live v1 schema (read-only, 20 Dec: 51 tables). This pass turns sections 3 to 9
 into a design, answers section 15, and adds section 16 (the guard tests), section 17 (for Zach) and Appendices B
@@ -47,7 +50,7 @@ script's part 1 passes its checks on a copy of v1; Fable's review has no open fi
 |---|---|
 | The freeze and the new project | D19, D20 |
 | Crews, roles, organizers | D12 (as revised), D16, D21, D41 |
-| People and placeholders | D20 (corrected), D22, D23, D37, D38, D40, D45 (2) to (4) |
+| People, and names | D20 (corrected), D23, D37, D38, D40, D45 (4), **D46** (which retires D22 and D45 (2), (3)) |
 | Containers | D3, D4, D11, D25, D29 (1), D31, D34, D36, D41 |
 | Who sees what | D13, D36, D44, D45 (1), (5) to (8) |
 | Stored choices | D42 |
@@ -84,48 +87,47 @@ never at a login. A login is optional and attached to a person (D20 as corrected
 | `account_settings` | Notification preferences | Its owner only |
 | `app_admins` | The app-admin flag (X9, P1-23) | A row, not a column, so no account can write its own. Set by hand; read by the admin page |
 | `people` | One row per person per crew: `crew_id` (NOT NULL), `account_id` (nullable), `name` in this crew, `state`, `role` | An account in three crews is three rows; at most one row per account per crew |
-| `person_contacts` | A pending person's email | Its crew's admins only (question 1, section 15) |
+| `person_contacts` | An invited person's email | Its crew's admins only (question 1, section 15) |
 
 SQL: Appendix B, B2 and B3.
 
-- **States** (a stored name, D42), held true by CHECKs:
+- **The crew is people with an email** (D46): members, who have signed up, and invited people, who have a
+  name and an email and haven't. Invited and not signing up are the same thing: Dad is invited, never signs
+  up, and is still in the crew, on every trip and in every cup, with his results building up on his person.
+  The day he taps Join the login goes onto that same person, so they are already his. **There is no
+  name-only person in a crew.** Someone with no email plays as a name, in one competition or one game
+  (section 4).
+- **States** (a stored name, D42), held true by CHECKs and one commit-time trigger:
 
   | State | Login | Email | Means |
   |---|---|---|---|
-  | `member` | yes | on `auth.users` | in the crew |
-  | `pending` | no | in `person_contacts` | has an email and hasn't joined: "pending invite" until `invited_at` is set, then "invited Dec 17" (D37) |
-  | `placeholder` | no | no | a name only |
-  | `suggested` | either | either | a member suggested them, or they asked to join from the crew link (D21, D28 (4)). Sees nothing until an admin approves; dropped if declined |
+  | `member` | yes | on `auth.users` | in the crew, signed up |
+  | `pending` | no | in `person_contacts`, always | invited, not signed up: "pending invite" until `invited_at` is set, then "invited Dec 17" (D37). In the crew: on trips, in competitions, in games |
+  | `suggested` | either | in `person_contacts` unless they have a login | a member suggested them (with an email), or they asked to join from the crew link (D21, D28 (4)). Sees nothing, and plays in nothing but a trip's list, until an admin approves; dropped if declined |
+  | `former` | no | no | left, was removed, or deleted their login: kept by name on their old results (`left_at`). History; nobody creates one, and they can be added to nothing new |
 
-  Putting an email on a placeholder makes them pending, and taking it away makes them a placeholder, by
-  trigger. Only `member` grants anything.
+  Only `member` grants anything.
+- **How a person arrives:** `add_person(crew, name, email)` by an admin (invited); `suggest_person(crew,
+  name, email)` by any member (Suggested, then `review_suggested`); the crew link; `create_crew`. No client
+  can insert a `people` row, and an invited person's email can be corrected by an admin (D46 (6)) but not
+  removed: `keep_email` refuses, at commit, an invited or login-less Suggested person with no email, for
+  every role.
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
-- **Leaving, being removed, and deleting a login are one write** (D16, D20 corrected): the login comes off the
-  person's row (`account_id` NULL, `state` placeholder, `left_at` set). The person stays by name with their
-  scores; everything that login could see or do in the crew ends with that write, because every grant is found
-  through a person row (section 5). `left_at` keeps them out of the Members list and the Player pool.
-- **Merging** (D22, P1-11): `merge_people(from, into)`, admins only, same crew. `from` never has a login. It
-  refuses when both played in the same game or sat on teams in the same competition (two rows in one game are
-  two people), and when `into` is the admin's own person and the merge would put them on a trip or in a
-  competition they aren't in (D45 (1)). It names every column that references `people`; a guard test diffs that list against the schema
-  (section 16).
-- **Taking a game out of your own history** (ruled 20 Dec): `leave_game(game)`. Your seat in that game goes
-  to a name-only person of the same crew under the name you have there; the seat keeps its scores, its results
-  and its credited team. Only a finished game (complete with corrections closed) or a canceled one, and a
-  competition's game only once the competition is completed or canceled. Every game you leave gathers under
-  one such person (`people.split_from` points back at you) for as long as that person is still only a name;
-  once they are given an email, join, or leave, your next game starts a new one. An admin can merge them into
-  whoever they really were. This is how a member undoes a wrong merge, which is why an admin's
-  merge needs no tap from the member.
+- **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's
+  login comes off their row and they become `former`, by name on their results; everything that login could
+  see or do in the crew ends with that write, because every grant is found through a person row (section 5).
+  An invited person with results becomes `former` the same way, their email gone. An invited or Suggested
+  person with no results is deleted: that is how an admin removes a wrong or duplicate entry (D46 (6)).
+- **Retired by D46:** the admin merge (`merge_people`, D22), taking a game out of your own history
+  (`leave_game`, `people.split_from`, D45 (3)), and the `placeholder` state with its email trigger. Moving
+  results from a name, or from a wrong entry, onto a crew member is Later (D46 (9)).
 - **Your own name:** a member edits their own `name` in a crew, and nothing else on their row; admins edit
-  anyone's name and role, placeholders included.
+  anyone's name and role.
 - **Joining** (D38): `accept_invite(token)` is the only thing that puts a login on a person who already
   exists. Signing up links nothing by email. The crew link (`request_to_join`) makes a new Suggested person an
   admin approves. **An invite is to the crew and nothing inside it** (D45 (4)): joining invites to no trip,
   and a draft trip row stays a draft until that trip's organizer invites them in the app. A deleted crew can't be joined; a crew link honours its expiry and limit.
-- **A placeholder is a name and nothing else** (ruled 20 Dec): it can be linked to a login only by an admin's
-  merge. A pending person (a placeholder given an email) links only by tapping Join in their invite.
 - **Nothing is found by email.** No policy or function in the baseline answers "does this address have an
   account". D37 keeps `checkEmail`, which says only yes or no; how it reads `auth.users` in the rebuild is
   unconfirmed and stays server-side.
@@ -146,7 +148,9 @@ SQL: Appendix B, B3 to B8.
   `deleted_at`. The time is the database's: a client sets or clears the column and never chooses its value.
   A `crew_purge` event is queued 30 days out, keyed by the crew and the moment, so delete, restore, delete
   queues two and the first does nothing. The worker's `purge_crew` deletes only a crew that is deleted now and
-  has been for 30 days: its games first, then the crew and everything under it, placeholders included (D22).
+  has been for 30 days: its games first, then the crew and everything under it.
+- **A crew that loses its last member is deleted** (ruled, D46): the same soft delete, by trigger, purged
+  30 days later.
   **Delete everything now** is `delete_crew_now`, an admin's explicit call.
 - Made by `create_crew`, which makes the crew and its first admin together.
 
@@ -164,9 +168,10 @@ SQL: Appendix B, B3 to B8.
   a result. No client has DELETE on `trips`.
 - **Anyone on the trip** (invited) **can start a Just for fun game on it** and runs that game (ruled 20 Dec).
   A game in the trip's competition is added by the competition's organizers.
-- **Someone outside the crew gets onto a trip in one of two ways** (ruled 20 Dec; only admins invite): an
-  organizer adds them as a name on the trip (`add_names`) and scores for them; or a member suggests them to
-  the crew, an admin approves, and the organizer adds them to the trip.
+- **A trip is crew people only** (D46 (3)): no email, no crew, no trip. To bring someone in, a member
+  suggests them to the crew with their email, an admin approves, and the organizer adds them to the trip.
+  Someone with no email can still play in the trip's competition, as a name in its Who's in, or in a Just for
+  fun game as a typed name. Trip names (so votes and receipt splits count them) are Later (D46 (9)).
 - A Suggested person can wait on a trip (D21). Someone who left the crew can't be added to one.
 - `trip_organizers` hangs off `trip_people`'s key, so an organizer taken off the trip stops being one.
 - Trip mode is derived (D31); nothing stored. `trips.crew_id` doesn't change in Phase 1; switching a trip's
@@ -174,7 +179,7 @@ SQL: Appendix B, B3 to B8.
 - Phase 1 holds the columns access and Home need (`name`, `destination`, the dates, `entry_policy`). Planning
   columns arrive with Phase 6.
 
-### Competitions (`competitions`, `competition_stages`, `competition_people`, `competition_organizers`, `teams`, `team_members`, `competition_standings`)
+### Competitions (`competitions`, `competition_stages`, `competition_people`, `competition_names`, `competition_organizers`, `teams`, `team_members`, `competition_standings`)
 
 - `crew_id` NOT NULL (D29 (1)). `trip_id` nullable, unique where not null (one per trip).
 - **Kind** is what was started: `cup`, `series`, `bracket` (in the set, not offered, Later-26). **How it is
@@ -184,8 +189,18 @@ SQL: Appendix B, B3 to B8.
   `create_competition` refuses `bracket` (not offered). No Game Series on a trip, by CHECK (D34 (4)).
 - **Ordered stages from day one** (D25, P1-32): `create_competition` writes one; nothing stops a second. Every
   competition game names its stage.
-- **Who's in** (D36): `competition_people`, for a competition outside a trip. A trip's competition takes the
-  trip's people, and a direct insert there is refused.
+- **Who's in** (D36, D46 (4)) is crew people and names.
+  - **People:** `competition_people`, for a competition outside a trip. A trip's competition takes the
+    trip's people, and a direct insert there is refused.
+  - **Names:** `competition_names`, one row per name per competition, a trip's competition included. A name
+    is someone with no email ("Guy in Green Shirt", someone's 12-year-old). It is not a person: it has no
+    login, no crew and no trip, and exists nowhere outside this competition. **Only the competition's
+    organizers add one, at any time, play included.** Once there, any game's organizer can seat it in any of
+    that competition's games, and it can be put on a team. It can be an entrant in individual standings.
+  - **Renamed** by the organizers; unique in the competition, whatever the case. **Removed** by the
+    organizers while it has no seat in any game (its team row goes with it); a name with a seat stays.
+  - The bar substitute: added to Who's in, put on the team of the player who left, seated in the one game he
+    played. The player who left is never credited with it.
 - **The link to a trip is one nullable id** (D41). It is set when the competition is made and can only be
   nulled. Nulling it copies the trip's invited people into Who's in (skipping anyone Suggested or since gone
   from the crew, who can't be in a competition) and takes the competition's games off the trip, in
@@ -194,8 +209,9 @@ SQL: Appendix B, B3 to B8.
   nothing inside; anyone with a job in it (an organizer, a captain, a game's organizer), and an admin who is
   one of its people, see inside. An admin who is not one of its people sees it only in `crew_events`. One rule for every competition, a trip's included.
 - Teams belong to one competition (D23); one team per color (a team color name). Captains are a flag on
-  `team_members`. A team member, an organizer and a person in Who's in are current people of the
-  competition's crew (not Suggested, not gone); a team is picked from the competition's people.
+  `team_members`, and a captain is a person. A team member is a person or one of the competition's names;
+  an organizer and a person in Who's in are current people of the competition's crew (a member or an
+  invited person; not Suggested, not gone); a team is picked from Who's in.
 - A competition with one game is legal; nothing counts games (D41).
 - Any member of the crew can start one and becomes its organizer (ruled 20 Dec).
 - Deleted only by `delete_competition` (its organizers, or any admin of the crew), which refuses once any
@@ -213,10 +229,15 @@ SQL: Appendix B, B3 to B8.
 - **Deleted by `delete_game`.** With no result: whoever runs it. With a result: whoever runs it outside a
   competition (the finished game's Delete this game); inside one, the competition's organizers. No client has
   DELETE on `games`.
-- **Players, not people, carry the scores.** `game_players` is a person of the game's crew or a name on this
-  game only (D37); every score, match side, skin and result points at the player row. A name-only player can
-  be scored, and a merge never touches a score. A player is a current person of the crew, on the game's trip
-  or in its competition; a player's team is one of that competition's teams.
+- **Seats, not people, carry the scores.** Every score, match side, skin and result points at a
+  `game_players` row. A seat is exactly one of three things (D37, D46 (4), (5)):
+  - a person of the game's crew (a member or an invited person), on the game's trip or in its competition;
+  - one of the game's competition's names, **in a competition game only**;
+  - a name typed on this game, **outside a competition only**. A competition's games take no typed-in
+    names, so every format sees the same kind of seat.
+  A seat's team is one of its game's competition's teams. A game with a typed name can't move into a
+  competition, and a game with a competition's name seated can't move out. When an unplayed competition on a
+  trip is deleted, a name seated in one of the trip's games stays with that game as its own typed name.
 - **No person id inside JSON, and no typed id without a foreign key.** v1's `side_a` / `side_b` JSON,
   `participant_id` + `participant_type`, `entity_id` + `entity_type` and the `credited_roster` map are
   foreign-key columns here, with a CHECK that exactly one is set (v1's #595, #956).
@@ -242,19 +263,21 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
 
 | Act | Who |
 |---|---|
-| Run the crew: add name-only people, set emails, invite, approve Suggested, remove, merge, edit anyone's name or role, archive, delete | its admins |
+| Run the crew: add people (a name and an email), correct an invited person's email, invite, approve Suggested, remove, edit anyone's name or role, archive, delete | its admins |
 | Run a crew game | its organizers, and the admins |
 | In a trip or competition they are one of the people of: everything its organizers can | the admins (D21) |
 | In a trip or competition they are **not** in: see it in the admin's list (name, kind, dates, status, organizers, who is in it), and delete it if nothing in it has a result. Nothing else (the Teams model, ruled 20 Dec) | the admins |
 | Edit your own name in the crew | any member |
-| Take a finished game out of your own history | the member whose seat it is |
 | Suggest a person | any member |
 | Start a crew game, a trip, a crew competition | any member of a crew that isn't archived |
 | Start a Just for fun game on a trip | anyone on the trip (invited) |
 | Run a trip (its details, its people, its organizers), make its competition, delete it while nothing on it has a result | the trip's organizers |
 | Run a competition (settings, stages, Who's in, teams, organizers, opening it), add a game to it, move a game in, out or between stages, re-credit, delete a played game in it | the competition's organizers |
 | Run a game (settings, players, groups, matches, results, its organizers), delete it while it has no result or isn't in a competition | the game's organizers, and its competition's |
-| Add names | to a trip: its organizers. To a competition outside a trip: its organizers. To the crew alone: admins. One target per call |
+| Add a name to a competition's Who's in, rename it, remove it | the competition's organizers only (D46 (4)), at any time |
+| Seat a name from Who's in in a game of that competition | that game's organizers, and the competition's |
+| Put a name on a team | the competition's organizers |
+| Suggest a person to the crew, with their email | any member |
 | Enter a score | section 6, "Who may score" |
 | A no-crew game | the login it belongs to |
 
@@ -288,9 +311,9 @@ value. So each derived value has one writer, and it isn't the client:
 | Standings | the worker (section 8) |
 | A crew's `deleted_at` time | a trigger |
 
-**How a function tells a trigger "this statement is mine".** Four triggers let through, for one statement,
-what they otherwise refuse (`delete_competition` moving its games out, a detach taking games off the trip,
-`leave_game` handing over a seat, the database setting a credited team). The signal is a row in
+**How a function tells a trigger "this statement is mine".** Three triggers let through, for one statement,
+what they otherwise refuse (`delete_competition` moving its games out and handing them its names, a detach
+taking games off the trip, the database setting a credited team). The signal is a row in
 `private.signals`, keyed by the transaction, which no client can read or write; the trigger asks
 `private.signaled(kind, id)`. Never a transaction setting: one that was never set reads NULL, which once
 switched a check off on every fresh connection, and any login can call `set_config`.
@@ -365,7 +388,7 @@ baseline holds:
 | Set | Column | Names | Library |
 |---|---|---|---|
 | Crew role | `people.role` | admin, member | roles module |
-| Person state | `people.state` | member, pending, placeholder, suggested | people module |
+| Person state | `people.state` | member, pending, suggested, former | people module |
 | Crew color | `crews.color` | red, orange, ochre, lime, green, blue, purple, pink, default | `BRAND_TOKENS.md` section 4 |
 | Crew mark | `crews.mark` | pmdf, and the 42 `ds.CREW_MARKS` names | marks module |
 | Person mark | `accounts.avatar_mark` | the 93 names in `docs/design/marks/person` | marks module |
@@ -510,12 +533,16 @@ refreshes; the reads behind it are refused at once either way.
 
 - **Carried:** BBMI 2023 to 2026 becomes one crew (Zach and Brad admins); the Clemson Fall Golf Trip becomes its
   own crew (JD admin). Everything else is test data and stays in v1 only, Test Apparatus included.
-- **People:** each account on a carried trip becomes a person of that crew; each placeholder becomes a placeholder
-  person. The three BBMI "Frank" placeholders become one. No placeholder is linked to an account. The 65 guests on
-  no trip and the one never-confirmed signup are dropped.
+- **People** (D46 (8)): every v1 person **with an email** on a carried trip is real and becomes a person of
+  that crew: a member if they have an account, invited (`pending`, with that email) if not. **v1 names with
+  no email are Zach's test placeholders and are not moved**, and neither are his test accounts (the list is
+  kept outside the repo). So nothing arrives as a name-only person, and no game arrives with a seat the
+  script has to invent a person for: a carried game that has a no-email seat is a finding for part 2
+  (Phase 7), where it becomes a typed name or a competition's name. The 65 guests on no trip and the one
+  never-confirmed signup are dropped.
 - **Logins** move between the two Supabase projects; everyone signs in again (D19).
-- **The possible-matches list** (names that may be the same person) is written locally and never committed (no
-  personal data in reports).
+- **The possible-matches list** is no longer needed for part 1 (nothing is merged, D46 (7)). The list of
+  excluded test accounts and names is written locally and never committed (no personal data in reports).
 - **Checks the script must pass:** counts per crew against v1; every person reference resolves; a rerun is a
   no-op. Part 2 (games, scores, results, checked by recomputing every result against v1) is Phase 7.
 
@@ -584,7 +611,8 @@ contact details.
 1. **Pending email: a separate table, `person_contacts`.** A column grant is by role, not by row: every member
    and every admin is the same database role, so a grant that hides `email` from members hides it from admins
    too, and breaks every `select *` on `people`. A table with its own policy (the crew's admins, all four
-   commands) says the rule directly. A person's state follows the row by trigger.
+   commands) says the rule directly. Since D46 every invited person has a row here: `keep_email` holds that at
+   commit, and no client can insert or delete one (admins correct the address).
 2. **The event queue: a table (`events`) and a scheduled worker, not Supabase Queues.** Three reasons. An event
    is written in the same transaction as the write that caused it, by a trigger, so it can't be lost after a
    commit or sent for a write that rolled back. A unique index on the queued key gives "one compute per stage"
@@ -652,9 +680,9 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 17 | Scoring off | refused while `scoring_enabled` is false; accepted once on | drop the `scoring_enabled` test |
 | 18 | No-crew games | the owner sees and edits; no other login sees; nobody makes one for another login | drop `owner_account_id = auth.uid()` from `games_insert` |
 | 19 | The last admin (D16) | promote someone, then leave: fine; leave, or be demoted, as the only admin: refused at commit | make `keep_one_admin` a no-op |
-| 20 | Merge (D22) | an admin merges a placeholder into a person and its games move; a member can't; a person with a login is never merged away; two people in one game are refused. **An admin can't merge a trip's (or a competition's) placeholder into herself when she isn't in it; merging one with no trip into herself works, and merging the trip's placeholder into another member works and puts that member on the trip** | drop the admin check; drop the same-game check; drop the merge-into-self refusal |
-| 21 | Merge covers every column | the catalogue's list of columns whose foreign key leads to `people (id)`, **directly or through another table's key** (`trip_organizers.person_id` reaches it through `trip_people`; follow the chain until it ends), equals the list `merge_people` names. Then a behaviour arm per column: seed a row, merge, assert it now names `into` | add a column that references `people`, and one that references `trip_people (trip_id, person_id)`, and leave the function alone: the diff must name both |
-| 22 | Deleting a login (D20) | the person stays, by name, a placeholder; their scores stay; the login's Home rows go | drop the `detach_people` trigger: the delete must then fail on the CHECK, never succeed with a `member` row and no login |
+| 20 | *(Retired by D46: the admin merge is gone.)* | | |
+| 21 | *(Retired by D46: there is no merge to cover every column. Scores and results point at seats, never at `people`, so removing a person rewrites none.)* | | |
+| 22 | Deleting a login (D20) | the person stays, by name, `former`; their scores stay; the login's Home rows go | drop the `detach_people` trigger: the delete must then fail on the CHECK, never succeed with a `member` row and no login |
 | 23 | Started | the first score sets `started_at`; deleting the last clears it; finishing sets it; no client UPDATE can | make `clear_started` a no-op |
 | 24 | One message per game per statement (P1-17) | a 3-row insert writes one row to `realtime.messages` for the game's topic, carrying 3 cells; a 288-row delete writes one, `refetch` | swap in a row-level trigger |
 | 25 | One compute per stage (P1-18) | two score statements leave one queued `standings_compute`; nothing goes to the competition's topic until `write_standings` | drop the `ON CONFLICT` |
@@ -668,7 +696,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 33 | The two forms of the visibility rule agree (section 6) | for each seeded login (an admin, an organizer, a member on a trip, a draft trip person, someone in an unopened competition, an outsider) and every game: `can_see_game(id)` equals `id IN visible_game_ids()`. A control asserts some login sees some games and not others, so "all false" can't pass | on the point side: drop `invited_at` from `can_see_game_row`; make `can_open_competition` ignore `opened_at`; skip the trip branch. On the set side: rows 6, 7 and 9's mutants must turn this row red too |
 | 34 | A write policy doesn't enumerate | at the seeded volume, an organizer's delete of one game's 288 scores has no `visible_game_ids` in its plan or its nested statements, and its time doesn't change between a 400-game and a 5,000-game crew | call `visible_game_ids()` from `score_access` |
 | 35 | Nobody but the worker runs the worker's functions | with Supabase's default function grants **on** in the test database: `anon` and a login are refused `claim_events`, `write_standings`, `purge_crew`; the service role is not; `anon` can execute `invite_preview` and nothing else | remove both the `ALTER DEFAULT PRIVILEGES … IN SCHEMA public` line and the final revoke loop. (Removing either alone must stay green: they are two lines of defence, and the test says so by name) |
-| 36 | Add names writes where it checked | a competition's organizer adds a name to her competition; the same call naming someone else's trip is refused, with and without her competition beside it, and the trip's people don't change | restore "admin or trip or competition" and drop the one-target refusal |
+| 36 | A name goes into Who's in only by the competition's organizers (D46 (4)) | the competition's organizer inserts a name, before play and during it; a game's organizer who doesn't run the competition, and someone outside it, are refused; `add_names` no longer exists, so nothing puts a name on a trip or in the crew | let anyone who sees the competition insert a name |
 | 37 | A crew with played games can be purged | a crew deleted 31 days ago, with scored games, is purged and nothing of it remains; one deleted a moment ago is not; a plain `DELETE` of such a crew as the service role works too. **The fixture INSERTs the crew with an old `deleted_at`**: `crew_delete_stamp` is an UPDATE trigger and binds the service role, so an UPDATE can't backdate it (which is row 45's point) | make the keys to `people` not deferrable |
 | 38 | A result isn't deleted with its container | a trip with a played game: `delete_trip` refused; an unplayed trip: deleted; a client `DELETE` on `trips` or `games`: refused. A game's organizer can't `delete_game` a played competition game; the competition's organizer can | make each started check `false`; grant DELETE on `games` |
 | 39 | A re-credit is the competition's, and about its own game | no client INSERT on `game_recredits`; as the service role, a row naming a game outside the competition is refused by its key; the re-credit function (Appendix C) records the caller | replace the composite key with a plain one; grant INSERT |
@@ -679,15 +707,21 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 44 | Invites and links | a deleted crew isn't joinable (from a login that isn't in it); an expired crew link and one at its limit are refused, a live one takes a request | drop each test |
 | 45 | The time of deletion is the database's | a client writing `deleted_at = 2020` gets now; delete, restore, delete queues two purges | make `crew_delete_stamp` a no-op; key the purge by crew alone |
 | 46 | Stages fit, and hold | a series with a bracket stage, and a bracket competition, are refused; a series with a series stage isn't; a stage's kind can't change once a game in it has a score; a game's organizer can't move it to another stage, the competition's can; a game with a player outside the competition doesn't move in | make each guard `false` |
-| 47 | People fit their container | a Suggested person can wait on a trip and can't be a player, an organizer or on a team; a person of another crew can't be given a job; a team member comes from the competition's people | return early from `person_fits`; drop the state test from `game_player_in_pool` |
+| 47 | People fit their container | a Suggested person can wait on a trip and can't be a player, an organizer or on a team; a person of another crew can't be given a job; a team member comes from Who's in: a person in the pool, or one of this competition's names (a name from another competition is refused by its key); an invited person fits wherever a member does; someone who left fits nowhere new | return early from `person_fits`; drop the state test from `game_player_in_pool` |
 | 48 | Boards hear a move; a cleared result un-starts | a game moved into a competition is `game_removed` on the crew's topic and `game_added` on the competition's; clearing a hand-entered match result clears `started_at`; the first score takes a pending game live | skip the move branch; drop the `unstarted_upd` trigger; leave the status alone |
 | 49 | The Teams model: an admin is not in everything | an admin who isn't on a trip sees no trip row, none of its games, people or scores, can't listen to its game, can't change it or add a game to it; the trip's organizer does all of those. The same for a competition she isn't in (no tile, teams or games; can't move a game into it), beside its organizer. The point check and the set agree for the admin (row 33) | add the admin arm back to `my_trip_ids`, then to `my_competition_ids`; make `can_see_game_row` return true for an admin (row 33 must go red); let `can_manage_trip` and `can_manage_competition` admit an admin who isn't in it |
 | 50 | The admin's list, and the admin's delete | `crew_events` gives an admin the trip's name, its organizers and who is on it, by name, and each competition with whether it has results; a member is refused. An admin deletes an unplayed trip she isn't on and an unplayed competition she isn't in; a played one of either is refused. **A trip's competition holding an unplayed game: an admin who isn't in it deletes it, and the game stays on the trip as Just for fun** | drop the admin check from `crew_events`; drop the admin arm from `delete_trip`, then from `delete_competition`; stop `delete_competition` telling `game_home_guard`; and the reverse: make the guard skip its authority check whenever the game has no competition (row 14 must go red) |
-| 51 | Only admins invite | a member can't insert an invite; an admin can; a member can suggest a person to the crew; a trip's organizer adds a name to his trip. **An admin not on a trip can't put herself on it or make herself its organizer** (a visibility check alone hides this: an UPDATE she can't see returns 0 rows whatever `can_manage_trip` says) | let `can_manage_trip` admit an admin who isn't on the trip |
+| 51 | Only admins invite | a member can't insert an invite; an admin can; a member can suggest a person to the crew, with an email. **An admin not on a trip can't put herself on it or make herself its organizer** (a visibility check alone hides this: an UPDATE she can't see returns 0 rows whatever `can_manage_trip` says) | let `can_manage_trip` admit an admin who isn't on the trip |
 | 52 | Anyone on the trip starts a game there | an invited trip person who isn't an organizer starts a Just for fun game on the trip and runs it; a crew member not on the trip, and one on it only as a draft, can't, and don't see it; an admin not on the trip can't | put `can_manage_trip` back in the trip arm of `games_insert`; replace the arm with `true` |
-| 53 | Your own name, and only that | a member renames herself; can't rename anyone else; can't make herself admin. An admin renames a placeholder and changes a role | make `people_update_self` refuse; make `people_role_guard` a no-op |
-| 54 | Taking a game out of your history | refused for a game being played, and for a seat that isn't yours. On a finished game: the seat's person is a name-only person with the name the member had, pointing back at them; the seat's scores, result and credited team are unchanged; the credited roster row follows the seat; the member no longer organizes the game; a standings compute is queued; the member is still in the crew and on their team. A second game left lands under the same person. **A competition's game is refused until the competition is completed or canceled. After the placeholder is claimed by another login (an invite), the next game left goes to a new name-only person, and nothing of it appears on that login's Home** | allow it on an active game; take any seat; leave the roster row behind; keep the organizer row; queue nothing; make a new person per game (the unique index on `split_from` must stop it); allow leaving a game in a live competition; reuse the placeholder whatever it has become, with nothing clearing the pointer (both, or the second guard hides the first) |
+| 53 | Your own name, and only that | a member renames herself; can't rename anyone else; can't make herself admin. An admin renames an invited person and changes a role | make `people_update_self` refuse; make `people_role_guard` a no-op |
+| 54 | *(Retired by D46: taking a game out of your history is gone, with `people.split_from`.)* | | |
 | 55 | A login can't fake a signal | as a login, with raw SQL, on a fresh connection: reading or writing `private.signals`, and calling `signal_on` or `signaled`, are refused. With `pmdf.deleting`, `pmdf.detaching`, `pmdf.leaving` and `pmdf.recredit` set for the session by the client: a game still can't be taken out of a competition the caller doesn't run, a Suggested person still can't be seated, a game's trip and a result's credited team still can't be written. Arms: `delete_competition` and a stage move by the competition's organizer still work, and no signal row is left behind | read the deleting signal, then the leaving signal, from a setting (null-safe, so only the fake catches it); grant the table to logins; grant `signal_on`; never remove a signal |
+| 56 | The crew is people with an email (D46) | `add_person` makes an invited person with an email; the same email twice in a crew is refused; no client can insert a `people` row (assert with constraints made immediate, so the refusal is the grant's and not `keep_email`'s); an admin corrects an invited person's email; nobody deletes one; as the service role, deleting an invited person's email fails at commit. A member can't add a person; a member suggests one with an email | open `add_person` to members; grant INSERT on `people`; make `keep_email` a no-op |
+| 57 | Removing a person (D46 (2), (6)) | a member removes nobody else, **including a person with no login** (the comparison with `account_id` is NULL there: without `COALESCE` it let any member remove any invited person); an admin removes an invited person with no results and the row is gone; one with results stays by name as `former`, with no email, keeping the seat; someone `former` is added to nothing new | drop the `COALESCE`; delete a person who has results (must fail on the seat's key, checked with constraints immediate); don't take the login off |
+| 58 | A crew that loses its last member is deleted | the only member leaves a crew that still holds an invited person: `deleted_at` is set and one purge is queued; a crew with a member is untouched | make `crew_last_member` a no-op |
+| 59 | A competition's names (D46 (4)) | a competition game refuses a typed name; a name is seated by a game's organizer in a game of its competition, and refused in a game of another competition and in a game outside any; it goes on a team, and a name from another competition is refused on one; the organizer scores for it; its result is credited to the team it played for and the person beside it to their own; the credited roster holds it; it can stand in individual standings; it is not in `people` and not on Home. Unique in the competition whatever the case | let a competition game take a typed name; drop the competition match on a seated name; let a name be seated outside a competition; leave names out of the credit join |
+| 60 | Renaming and removing a name | a game's organizer can't rename it, the competition's organizer can; a name with a seat in a game is not removed (assert with constraints immediate) and one with no seat is; the admin's list shows a competition's names with its people | let anyone who sees the competition rename; drop the seat test from the delete policy |
+| 61 | Names and moving games | a game with a typed name doesn't move into a competition; a game with a competition's name seated doesn't move out; deleting an unplayed competition on a trip leaves the trip's game holding that name as its own typed name | drop each test in `game_home_guard`; stop `delete_competition` handing over the names |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -705,6 +739,7 @@ green on plain PostgreSQL and false on Supabase).
   function grants on;
 - no client has DELETE on `crews`, `trips`, `competitions` or `games`;
 - no function's source reads or writes a `pmdf.` setting, and `private.signals` has no grant to a client role;
+- no client has INSERT on `people`, or INSERT or DELETE on `person_contacts` (D46);
 - **every function `authenticated` can execute answers about the caller (#28), tested by behaviour, not by its
   text:** for each one that takes an id, an outsider passes the ids of a crew, trip, competition and game they
   have no part in, and gets false, nothing, or a refusal; the same call by a member of that crew gets something
@@ -730,19 +765,17 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
    the delete, under the same rule as its organizers' (a played one can't be; Delete crew still removes
    everything, and its confirm can count them from that list). An admin who needs someone off a trip she isn't
    on acts through the crew: removing them from the crew takes them off its upcoming trips (D16).
-2. **Nothing is linked by email at sign-up** (D38 over D22). A placeholder is a name only and can be linked
-   only by an admin's merge; a pending person links only by tapping Join in their invite.
-3. **An admin's merge needs no tap from the member** (D22 stands). The member's remedy is `leave_game`: take
-   any game out of your own history, and your seat in it becomes a name-only person of the same crew again
-   (section 3).
+2. *(Retired by D46.)* Nothing is linked by email at sign-up still holds (D38); the rest of this item was
+   about placeholders, which no longer exist in a crew.
+3. *(Retired by D46: the admin merge and `leave_game` are gone.)*
 9. **Who may add a game.** A crew game: any member. A trip's Just for fun game: **anyone on the trip**, and
    only the trip's people see it. A competition's game: its organizers.
 10. **Any crew member can start a crew competition** and becomes its organizer.
-14. **A person edits their own name in a crew; admins edit anyone's**, placeholders included. Nothing else on
-    your own row.
-27. **Only admins create invites.** A member can't invite someone outside the crew to a trip. A trip's
-    organizer adds them as a name on the trip and scores for them; or a member suggests them to the crew, an
-    admin approves, and the organizer adds them to the trip.
+14. **A person edits their own name in a crew; admins edit anyone's.** Nothing else on your own row.
+27. **Only admins create invites.** A member can't invite someone outside the crew to a trip. A member
+    suggests them to the crew with their email, an admin approves, and the organizer adds them to the trip.
+    (D46 (3) retired the other way in: nobody is a name on a trip. Someone with no email plays as a name in
+    the trip's competition or in one game.)
 6. **Detaching a competition from its trip takes its games with it and copies the trip's invited people into
    Who's in** (D45 (8)). After a trip, its cup can stand on its own in Events as the crew's record, while the
    trip keeps its lodging, agenda and receipts.
@@ -753,6 +786,8 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
 33. **No invite names a trip or a competition** (D45 (4)): the columns are gone, and with them draft 7's rule
     about which admin could write one. D14's guardrail asked that invites be able to target a competition for
     open crews later; that is now a column to add then, not one to carry now.
+13. **A crew that loses its last member is deleted** (D46): the same soft delete, purged 30 days later. The
+    last admin still can't leave, or delete their login, while the crew has other members (D16).
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
 in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are ruled above.
@@ -762,8 +797,9 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 4. **Competition kind and stage kind are two sets** (cup, series, bracket; head_to_head, standings, bracket,
    series), replacing draft 1's one set (`cup_head_to_head`, `cup_standings`, …). With stages in the schema,
    "head to head" stored on the competition and again on its stage would be one fact in two places.
-5. **Someone who left is a placeholder with `left_at` set**, not a fifth state. They are off the Members list
-   and the Player pool, and stay in old games by name.
+5. **Someone who left has the state `former`** (with `left_at`), a stored name D46 did not choose: D46 says
+   they stay on their old results by name and are "history, not a placeholder". `former` people are off the
+   Members list and the Player pool and can be added to nothing new.
 7. **In planning applies to a trip's competition too.** D36 (2) doesn't say; D41 says no trip-specific
    competition code.
 11. **v1's Owner-only acts** (re-credit) go to the competition's organizers and the crew's admins. D21 has no
@@ -771,11 +807,8 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 12. **A competition with a result can't be deleted**, only canceled (D10's word). Deleting an unplayed trip
     competition leaves its games on the trip as Just for fun; deleting an unplayed crew competition deletes
     its games, because left behind they would show to the whole crew.
-13. **The last admin can't delete their login** while the crew has other members (D16 covers leaving only).
-    If they are the only member, the login goes and the crew is left with placeholders and no one who can see
-    it. Whether that crew should be deleted then is not ruled.
 15. **A crew game is always Locked** for score entry; D28 (6)'s Open setting exists on trips and competitions.
-16. **What is in the Phase 1 baseline.** Appendix B's 32 tables, plus pick'em and brackets by Appendix C's
+16. **What is in the Phase 1 baseline.** Appendix B's 33 tables, plus pick'em and brackets by Appendix C's
     rule. Trip planning, receipts and News are **not**: their tables arrive with Phase 6's migration, by the
     same rule, when the itinerary's new shape (D29 (8)) is known. Draft 1's section 10 ("one migration builds
     the whole schema") and Appendix A ("carried in shape") left this open.
@@ -824,11 +857,8 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 30. **An admin who is one of a trip's or competition's people runs it as its organizers do** (D21). The
     ruling covers an admin who is not in it. If an admin on a trip should be a plain trip person unless made
     an organizer, that is one condition in `can_manage_trip` and `can_manage_competition`.
-31. **`leave_game` works only on a finished or canceled game**, and also ends the member's organizing of that
-    game. They stay in the crew, on the trip, in the competition and on their team; only the seat changes.
-32. **"One placeholder per name" is built as one per member** (`people.split_from`). Matching by name alone
-    would put a leaving Frank's games under an unrelated placeholder who happens to be called Frank. The
-    placeholder takes the name the member had the first time they left a game, and keeps it.
+31. *(Retired by D46.)*
+32. *(Retired by D46.)*
 34. **Re-credit** (item 11) is the competition's organizers', and an admin's only when she is one of its
     people: the Teams model takes the rest of "and the crew's admins" away.
 35. **An admin not on a trip can't take one person off that trip**; she removes them from the crew, or
@@ -836,15 +866,28 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 
 **Added in draft 8** (safe defaults taken while fixing the review of draft 7).
 
-36. **An admin can't merge a placeholder into herself when that would put her on a trip or in a competition
-    she isn't in** (D45 (1)). Merging it into any other member still works, and puts that member there: that
-    is the merge doing its job. If an admin really is that placeholder, another admin does the merge.
-37. **A competition's game can't be taken out of your history until the competition is completed or
-    canceled.** In individual standings or a series the placeholder would become a separate entrant and the
-    member's result would leave the table mid-competition. Games outside a competition are as before. Whether
-    it should be allowed during a competition, with the standings following, is Zach's call. Known and left
-    (the review of draft 8): a competition's own organizer can set it completed, leave her game, and set it
-    back to active. She already runs the competition and its standings; nothing stops her here.
+36. *(Retired by D46.)*
+37. *(Retired by D46.)*
+
+**Added in draft 10** (choices made applying D46).
+
+38. **A competition's name is a row in `competition_names`**, not a person and not a kind of Who's-in
+    person row. Seats, team rows, the credited roster and individual standings each take "a person or a
+    name". A name is unique in its competition whatever the case.
+39. **A name is removed only while it has no seat in any game.** Once it has played it stays, as its seat's
+    name; it can be renamed. Removing a name with results (and what happens to them) is not ruled.
+40. **A captain is a person.** A name can be on a team but can't be its captain: a captain's job needs a login.
+41. **A re-credit moves a person's credit, not a name's** (`game_recredits.person_id`). A name is put on the
+    right team before it plays.
+42. **A Suggested person needs an email** (or a login, from the crew link), since approving them makes them
+    invited and an invited person has one.
+43. **An invited person with results who is removed becomes `former`** with their email deleted, so that
+    address can be added again as a new person. Their old results stay on the old row; moving them is D46
+    (9), Later.
+44. **Deleting an unplayed competition on a trip turns its seated names into the games' own typed names**,
+    since the trip keeps those games and the names go with the competition.
+45. **Later, recorded and not built (D46 (9)):** moving results from a name, or from a wrong entry, onto a
+    crew member; trip names for people with no email.
 
 **What draft 1 had wrong** (corrected above):
 
@@ -864,7 +907,7 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 
 | v1 table | New home |
 |---|---|
-| `users` | `accounts` and `account_settings` (logins), `people` (one per crew), `person_contacts` (a pending email); placeholders become `people` |
+| `users` | `accounts` and `account_settings` (logins), `people` (one per crew, those with an email only, D46 (8)), `person_contacts` (an invited person's email). v1 placeholders (no email) are not moved |
 | `circles`, `circle_members` | `crews`; membership folds into `people` |
 | `circle_events`, `circle_courses` | not carried (stubs) |
 | `trips`, `trip_members`, `trip_departures` | `trips`, `trip_people` (travel details on the trip person) |
@@ -902,7 +945,8 @@ Not written out in Appendix B. Each is built from its v1 definition by these rul
    is set. A person, team or group id inside JSON becomes a column or a child table.
 4. A stored choice gets a CHECK generated from its library (D42); `cancelled` is stored as `canceled`.
 5. `GRANT ALL … TO service_role`, the client grants it needs, RLS on, and the policy class below. No `FOR ALL`.
-6. Every column that references `people` is added to `merge_people` in the same migration (section 16, row 21).
+6. A column that says who played is a seat (`player_id`); it never references `people` directly, so removing a
+   person or a name never has to rewrite a score.
 7. A table whose rows mean "this game has a result" adds its arm to `mark_started` and `clear_started`.
 
 | Table | In the baseline | Key | Read | Write |
