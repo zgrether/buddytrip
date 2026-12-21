@@ -1,6 +1,6 @@
 # CREWS_FOUNDATION.md: Phase 1, the foundation
 
-_**Draft 10, 21 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
+_**Draft 11, 21 Dec 2026 (P1-06).** Draft 2 was the Fable schema and RLS pass; an independent Fable review then
 attacked it on a scratch database and found it not ready to build from. Draft 3 fixed what that review found
 (Appendix B15 lists it), added a check and a mutant for each, and added rows 33 to 48 to section 16 and items 18
 to 27 to section 17. The review's second pass closed all twelve and found four more; draft 4 fixed those
@@ -15,7 +15,8 @@ signal between a function and a trigger is now a row no login can write, never a
 (Appendix B1 and B15, item 11; rows 14 and 55). **Draft 10 applies D46 (Zach, 21 Dec): there is no name-only
 person in a crew.** A crew's people have an email (members and invited people); a name belongs to one game, or
 to one competition's Who's in (`competition_names`). The admin merge, taking a game out of your history and the
-placeholder state are retired (rows 20, 21, 54; items 2, 3, 31, 32, 36, 37). Draft 1 (P1-05) was written by Opus 5.5 from the
+placeholder state are retired (rows 20, 21, 54; items 2, 3, 31, 32, 36, 37). Draft 11 closes the four low
+findings of the review of draft 10 (row 62; items 41 and 46; Appendix B15, item 13). Draft 1 (P1-05) was written by Opus 5.5 from the
 decisions log (`docs/design/REDESIGN_PLAN.md`, D1 to D44), `SCALE_AUDIT.md`, `DATA_MOVE_AUDIT.md`, the Rebuild
 Board's Phase 1 items and the live v1 schema (read-only, 20 Dec: 51 tables). This pass turns sections 3 to 9
 into a design, answers section 15, and adds section 16 (the guard tests), section 17 (for Zach) and Appendices B
@@ -112,6 +113,11 @@ SQL: Appendix B, B2 and B3.
   can insert a `people` row, and an invited person's email can be corrected by an admin (D46 (6)) but not
   removed: `keep_email` refuses, at commit, an invited or login-less Suggested person with no email, for
   every role.
+- **One person per address in a crew, and members never learn whose address is here** (D16). An admin's add,
+  an admin's correction and an approval are refused, in words, when the address is already someone in the
+  crew: an invited person's, or a member's sign-in address (read from `auth.users`; it doesn't say whose). A
+  member's suggestion is **never** refused for that: it goes through, and the admin is told on approving.
+  A bad address is refused in words too.
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
 - **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's
@@ -198,7 +204,8 @@ SQL: Appendix B, B3 to B8.
     organizers add one, at any time, play included.** Once there, any game's organizer can seat it in any of
     that competition's games, and it can be put on a team. It can be an entrant in individual standings.
   - **Renamed** by the organizers; unique in the competition, whatever the case. **Removed** by the
-    organizers while it has no seat in any game (its team row goes with it); a name with a seat stays.
+    organizers while it has no seat in any game and was on no team when a game finished (its team row goes
+    with it). Otherwise it stays, and the refusal says so and says to rename it or take it out of the game.
   - The bar substitute: added to Who's in, put on the team of the player who left, seated in the one game he
     played. The player who left is never credited with it.
 - **The link to a trip is one nullable id** (D41). It is set when the competition is made and can only be
@@ -720,8 +727,9 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 57 | Removing a person (D46 (2), (6)) | a member removes nobody else, **including a person with no login** (the comparison with `account_id` is NULL there: without `COALESCE` it let any member remove any invited person); an admin removes an invited person with no results and the row is gone; one with results stays by name as `former`, with no email, keeping the seat; someone `former` is added to nothing new | drop the `COALESCE`; delete a person who has results (must fail on the seat's key, checked with constraints immediate); don't take the login off |
 | 58 | A crew that loses its last member is deleted | the only member leaves a crew that still holds an invited person: `deleted_at` is set and one purge is queued; a crew with a member is untouched | make `crew_last_member` a no-op |
 | 59 | A competition's names (D46 (4)) | a competition game refuses a typed name; a name is seated by a game's organizer in a game of its competition, and refused in a game of another competition and in a game outside any; it goes on a team, and a name from another competition is refused on one; the organizer scores for it; its result is credited to the team it played for and the person beside it to their own; the credited roster holds it; it can stand in individual standings; it is not in `people` and not on Home. Unique in the competition whatever the case | let a competition game take a typed name; drop the competition match on a seated name; let a name be seated outside a competition; leave names out of the credit join |
-| 60 | Renaming and removing a name | a game's organizer can't rename it, the competition's organizer can; a name with a seat in a game is not removed (assert with constraints immediate) and one with no seat is; the admin's list shows a competition's names with its people | let anyone who sees the competition rename; drop the seat test from the delete policy |
+| 60 | Renaming and removing a name | a game's organizer can't rename it, the competition's organizer can; a name with no seat and no finished game is removed. Refused, with a message that says what to do (assert the code, with constraints immediate so a raw key error can't pass for it): a name seated in a game **and on no team** (so only the seat stops it), and a name with no seat that was on a team when a game finished (control: 0 seats, 1 roster row). The admin's list shows a competition's names with its people | let anyone who sees the competition rename; drop the seat test, then the roster test, from `name_in_use` (each needs its own name: one that is both seated and on a roster hides either) |
 | 61 | Names and moving games | a game with a typed name doesn't move into a competition; a game with a competition's name seated doesn't move out; deleting an unplayed competition on a trip leaves the trip's game holding that name as its own typed name | drop each test in `game_home_guard`; stop `delete_competition` handing over the names |
+| 62 | An address is one person, and members can't probe for it (D16) | a member suggests an address that is already invited, and one that is a member's sign-in: neither is refused. The admin approving either is refused and told; declining works. An admin can't add a second entry for a member's sign-in address, or correct an invited person's email onto one. A bad email is refused with the plain code, on add and on correction; a good correction is stored trimmed and lower-cased | make the address index cover suggestions (the member's suggestion is refused); check suggestions against the crew's addresses; ignore members' sign-in addresses; let a bad email reach the CHECK |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -877,8 +885,8 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 39. **A name is removed only while it has no seat in any game.** Once it has played it stays, as its seat's
     name; it can be renamed. Removing a name with results (and what happens to them) is not ruled.
 40. **A captain is a person.** A name can be on a team but can't be its captain: a captain's job needs a login.
-41. **A re-credit moves a person's credit, not a name's** (`game_recredits.person_id`). A name is put on the
-    right team before it plays.
+41. **A re-credit can move a name's credit as well as a person's** (`game_recredits` takes a person or a
+    name, as seats, teams and the roster do).
 42. **A Suggested person needs an email** (or a login, from the crew link), since approving them makes them
     invited and an invited person has one.
 43. **An invited person with results who is removed becomes `former`** with their email deleted, so that
@@ -888,6 +896,14 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
     since the trip keeps those games and the names go with the competition.
 45. **Later, recorded and not built (D46 (9)):** moving results from a name, or from a wrong entry, onto a
     crew member; trip names for people with no email.
+
+**Added in draft 11.**
+
+46. **An admin can't add a second entry for an address that is already a member's sign-in.** The reviewer
+    offered catching it or accepting it under D46 (6); it is caught, because the check was needed anyway for
+    approvals. It reads `auth.users` from a definer function and says only "someone in this crew already has
+    that email", never who. Unconfirmed until P1-08 runs it on a Supabase stack: that the function's owner
+    may read `auth.users` there.
 
 **What draft 1 had wrong** (corrected above):
 
@@ -960,8 +976,9 @@ Not written out in Appendix B. Each is built from its v1 definition by these rul
 | `date_polls`, `date_windows`, `date_poll_votes`, `ideas`, `idea_votes`, `idea_lodging_options`, `archived_ideas`, `schedule_items`, `logistics_items`, `quick_info_tiles`, `news_posts`, `news_reads` | Phase 6 | `trip_id` | `my_trip_ids()` | `can_manage_trip(trip_id)`, and the member acts PERMISSIONS.md lists (suggest, vote), each as its own INSERT policy on the caller's own person |
 | `catalog_ideas`, `golf_courses` | Phase 6 | none | global reference data, as v1 | none from a client |
 
-**The re-credit function** (v1's migration 204, `recredits.*`) is carried by the same rules, with four
-changes that are part of this design: it asks `can_manage_competition` of the game's own competition; it
+**The re-credit function** (v1's migration 204, `recredits.*`) is carried by the same rules, with five
+changes that are part of this design: it moves the credit of a person **or of one of the competition's names**
+(`game_recredits.person_id` or `competition_name_id`, exactly one), finding the result through the seat; it asks `can_manage_competition` of the game's own competition; it
 writes `recredited_by` from the caller; it signals `crediting_game` for its own statement (Appendix B1) so `result_credit` lets
 its change to `credited_team_id` through; and it refuses with `55000`, never `40001` (CLAUDE.md Migration
 Workflow 6). No client has INSERT on `game_recredits`.

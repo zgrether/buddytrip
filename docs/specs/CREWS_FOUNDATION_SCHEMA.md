@@ -1,6 +1,6 @@
 # CREWS_FOUNDATION_SCHEMA.md: the baseline's SQL
 
-_Appendix B of `CREWS_FOUNDATION.md`, **draft 10** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
+_Appendix B of `CREWS_FOUNDATION.md`, **draft 11** (20 Dec 2026: draft 2's schema and RLS pass, P1-06, corrected
 after an independent Fable review; B15 lists what the review found). Drafts 4 to 6 fixed what its later passes found; **draft 7** applied Zach's rulings of 20 Dec; **draft 8** applied D45 as amended and the review of draft 7; **draft 9** replaces
 transaction-setting signals with `private.signals` (B1; B15, items 9 to 11).
 **Draft 4** fixed the four findings of the
@@ -184,10 +184,14 @@ CREATE TABLE public.person_contacts (
   person_id  uuid PRIMARY KEY,
   crew_id    uuid NOT NULL,
   email      text NOT NULL CHECK (email = lower(btrim(email)) AND email LIKE '%_@_%'),
+  is_suggestion boolean NOT NULL DEFAULT false,     -- a member's suggestion, until an admin approves it
   created_at timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (person_id, crew_id) REFERENCES public.people (id, crew_id) ON DELETE CASCADE,
-  UNIQUE (crew_id, email)
+  FOREIGN KEY (person_id, crew_id) REFERENCES public.people (id, crew_id) ON DELETE CASCADE
 );
+-- One invited person per address in a crew. A SUGGESTION is outside this rule on purpose: if suggesting an
+-- address that is already here were refused, any member could test whether an address belongs to someone
+-- (D16: members never see emails). The duplicate is found when an admin approves, and the admin is told.
+CREATE UNIQUE INDEX person_contacts_one_per_email ON public.person_contacts (crew_id, email) WHERE NOT is_suggestion;
 ALTER TABLE public.person_contacts ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE (email) ON TABLE public.person_contacts TO authenticated;
 GRANT ALL ON TABLE public.person_contacts TO service_role;
@@ -730,7 +734,8 @@ CREATE TABLE public.game_recredits (
   batch_id       uuid NOT NULL,
   game_id        uuid NOT NULL,
   competition_id uuid NOT NULL REFERENCES public.competitions (id) ON DELETE CASCADE,
-  person_id      uuid NOT NULL REFERENCES public.people (id) DEFERRABLE INITIALLY DEFERRED,
+  person_id      uuid REFERENCES public.people (id) DEFERRABLE INITIALLY DEFERRED,
+  competition_name_id uuid REFERENCES public.competition_names (id) DEFERRABLE INITIALLY DEFERRED,
   from_team_id   uuid REFERENCES public.teams (id) ON DELETE SET NULL,
   from_team_name text,
   to_team_id     uuid REFERENCES public.teams (id) ON DELETE SET NULL,
@@ -739,6 +744,8 @@ CREATE TABLE public.game_recredits (
   recredited_at  timestamptz NOT NULL DEFAULT now(),
   before         jsonb NOT NULL,
   after          jsonb NOT NULL,
+  -- Whose credit moved: a person's, or a name's (as seats, teams and the roster all take either).
+  CONSTRAINT game_recredits_person_or_name CHECK (num_nonnulls(person_id, competition_name_id) = 1),
   -- The game is in THAT competition: a re-credit can't name one competition and a game from another.
   FOREIGN KEY (game_id, competition_id) REFERENCES public.games (id, competition_id) ON DELETE CASCADE
 );
@@ -1303,8 +1310,9 @@ CREATE POLICY competition_people_insert ON public.competition_people FOR INSERT 
 CREATE POLICY competition_people_delete ON public.competition_people FOR DELETE TO authenticated
   USING (private.can_manage_competition(competition_id));
 
--- Names in Who's in: seen with the inside of the competition; written by its organizers only. A name with a
--- seat in a game can't be removed (take it out of the games first).
+-- Names in Who's in: seen with the inside of the competition; written by its organizers only. A name that is
+-- seated in a game, or was on a team when a game finished, can't be removed: name_in_use (B12) says so, and
+-- says what to do, where a policy could only return nothing.
 CREATE POLICY competition_names_select ON public.competition_names FOR SELECT TO authenticated
   USING (competition_id IN (SELECT private.my_open_competition_ids()));
 CREATE POLICY competition_names_insert ON public.competition_names FOR INSERT TO authenticated
@@ -1312,8 +1320,7 @@ CREATE POLICY competition_names_insert ON public.competition_names FOR INSERT TO
 CREATE POLICY competition_names_update ON public.competition_names FOR UPDATE TO authenticated
   USING (private.can_manage_competition(competition_id)) WITH CHECK (private.can_manage_competition(competition_id));
 CREATE POLICY competition_names_delete ON public.competition_names FOR DELETE TO authenticated
-  USING (private.can_manage_competition(competition_id)
-         AND NOT EXISTS (SELECT 1 FROM public.game_players gp WHERE gp.competition_name_id = competition_names.id));
+  USING (private.can_manage_competition(competition_id));
 
 CREATE POLICY competition_organizers_select ON public.competition_organizers FOR SELECT TO authenticated
   USING (competition_id IN (SELECT private.my_open_competition_ids()));
@@ -1556,6 +1563,61 @@ CREATE CONSTRAINT TRIGGER keep_email AFTER INSERT OR UPDATE OF state, account_id
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.keep_email();
 CREATE CONSTRAINT TRIGGER keep_email AFTER DELETE ON public.person_contacts
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.keep_email();
+
+-- An email is stored trimmed and lower-cased, and a bad one is refused in words, not as a CHECK violation
+-- that prints the row (the CHECK stays as the backstop).
+-- Is this address already someone in the crew: an invited person's, or a member's sign-in address? Members
+-- have no person_contacts row (their email is on auth.users), so both places are read. Called only by the
+-- admin's functions below; granted to nobody, because it answers about an address, not about the caller.
+CREATE FUNCTION private.email_in_crew(p_crew_id uuid, p_email text, p_except_person uuid DEFAULT NULL) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.person_contacts c
+                  WHERE c.crew_id = p_crew_id AND c.email = lower(btrim(p_email)) AND NOT c.is_suggestion
+                    AND c.person_id IS DISTINCT FROM p_except_person)
+      OR EXISTS (SELECT 1 FROM public.people p JOIN auth.users u ON u.id = p.account_id
+                  WHERE p.crew_id = p_crew_id AND lower(u.email) = lower(btrim(p_email))
+                    AND p.id IS DISTINCT FROM p_except_person);
+$$;
+
+-- An email is stored trimmed and lower-cased. A bad one, and one that is already someone in the crew, are
+-- refused in words that say what to do, not as a CHECK or key violation that prints the row (those stay as
+-- the backstop). This is the one place an admin's add, an admin's correction and an approval all pass.
+-- A suggestion is not checked for "already here" (see person_contacts).
+CREATE FUNCTION private.contact_email() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  NEW.email := lower(btrim(NEW.email));
+  IF NEW.email IS NULL OR NEW.email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' THEN
+    RAISE EXCEPTION 'that is not an email address; check it and enter it again'
+      USING ERRCODE = '55000', HINT = 'email_invalid';
+  END IF;
+  IF NOT NEW.is_suggestion AND private.email_in_crew(NEW.crew_id, NEW.email, NEW.person_id) THEN
+    RAISE EXCEPTION 'someone in this crew already has that email; use a different one, or remove (or decline) one of the two'
+      USING ERRCODE = '55000', HINT = 'email_in_crew';
+  END IF;
+  RETURN NEW;
+END; $$;
+CREATE TRIGGER contact_email BEFORE INSERT OR UPDATE OF email, is_suggestion ON public.person_contacts
+  FOR EACH ROW EXECUTE FUNCTION private.contact_email();
+
+-- A name that has played stays (D46 (4)). The organizer is told why, and what to do instead.
+CREATE FUNCTION private.name_in_use() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN RETURN OLD; END IF;       -- a purge takes everything
+  IF EXISTS (SELECT 1 FROM public.game_players gp WHERE gp.competition_name_id = OLD.id) THEN
+    RAISE EXCEPTION 'this name is seated in a game; take it out of the game first, or rename it'
+      USING ERRCODE = '55000', HINT = 'name_seated';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.game_credited_roster r WHERE r.competition_name_id = OLD.id)
+     OR EXISTS (SELECT 1 FROM public.game_recredits r WHERE r.competition_name_id = OLD.id) THEN
+    RAISE EXCEPTION 'this name was on a team when a game finished; it stays for that result. Rename it instead'
+      USING ERRCODE = '55000', HINT = 'name_has_results';
+  END IF;
+  RETURN OLD;
+END; $$;
+CREATE TRIGGER name_in_use BEFORE DELETE ON public.competition_names
+  FOR EACH ROW EXECUTE FUNCTION private.name_in_use();
 
 -- A crew that loses its last member is deleted: the same soft delete, purged 30 days later (ruled, D46).
 CREATE FUNCTION private.crew_last_member() RETURNS trigger
@@ -2588,13 +2650,15 @@ BEGIN
   IF NOT private.is_crew_admin(p_crew_id) OR p_crew_id NOT IN (SELECT private.my_active_crew_ids()) THEN
     RAISE EXCEPTION 'not an admin of this crew' USING ERRCODE = '42501';
   END IF;
+  -- contact_email (B12) refuses a bad address, and one that is already someone here: an invited person, or a
+  -- member (whose address is their sign-in and has no row to collide with). It does not say who.
   INSERT INTO public.people (crew_id, name, state) VALUES (p_crew_id, btrim(p_name), 'pending') RETURNING id INTO v_person;
-  INSERT INTO public.person_contacts (person_id, crew_id, email) VALUES (v_person, p_crew_id, lower(btrim(p_email)));
+  INSERT INTO public.person_contacts (person_id, crew_id, email) VALUES (v_person, p_crew_id, p_email);
   RETURN v_person;
-EXCEPTION WHEN unique_violation THEN
-  RAISE EXCEPTION 'that email is already in this crew' USING ERRCODE = '55000', HINT = 'email_in_crew';
 END; $$;
 
+-- A member's suggestion always goes through, whatever the address: a refusal for "already here" would let a
+-- member find out whose address is in the crew. The admin sees the duplicate on approving (review_suggested).
 CREATE FUNCTION public.suggest_person(p_crew_id uuid, p_name text, p_email text) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_me uuid; v_person uuid;
@@ -2605,10 +2669,8 @@ BEGIN
   END IF;
   INSERT INTO public.people (crew_id, name, state, suggested_by)
   VALUES (p_crew_id, btrim(p_name), 'suggested', v_me) RETURNING id INTO v_person;
-  INSERT INTO public.person_contacts (person_id, crew_id, email) VALUES (v_person, p_crew_id, lower(btrim(p_email)));
+  INSERT INTO public.person_contacts (person_id, crew_id, email, is_suggestion) VALUES (v_person, p_crew_id, p_email, true);
   RETURN v_person;
-EXCEPTION WHEN unique_violation THEN
-  RAISE EXCEPTION 'that email is already in this crew' USING ERRCODE = '55000', HINT = 'email_in_crew';
 END; $$;
 
 -- This browser's push endpoint belongs to whoever is signed in on it now. Moving an endpoint that another
@@ -2747,6 +2809,9 @@ BEGIN
   IF NOT p_approve THEN
     DELETE FROM public.people WHERE id = p_person_id;
   ELSE
+    -- This is where a suggested address that is already someone here is found: contact_email (B12) refuses
+    -- the next line, and the admin is told. Declining removes the suggestion.
+    UPDATE public.person_contacts SET is_suggestion = false WHERE person_id = p.id;
     UPDATE public.people
        SET state = CASE WHEN p.account_id IS NOT NULL THEN 'member' ELSE 'pending' END
      WHERE id = p_person_id;        -- approving invites them to no trip (D27 (5))
@@ -2872,9 +2937,9 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
 1. **It builds.** B1 to B14 run in order with no error: 33 tables in `public`, every one with RLS on. `anon` can execute
    `invite_preview` and nothing else in `public` or `private`; no login can execute `claim_events`,
    `write_standings`, `purge_crew` or `enqueue`.
-2. **310 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
+2. **325 two-arm checks pass**, as eight seeded logins across two crews. Each refusal sits beside the same act
    succeeding.
-3. **100 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
+3. **105 mutants, each breaking one guard, each turn at least one check red.** Seven survived a first run across
    the two drafts, every time because of the check: an assertion over an empty table, a result written inside a
    rolled-back transaction, and five refusals that a second guard reached first (the mutant has to remove both,
    or the check has to come from a login the second guard doesn't stop). Section 16 carries the mutant list.
@@ -2938,6 +3003,11 @@ was measured without it, which is why its "anon executes only `invite_preview`" 
     checks and mutants. **Found by a new check:** `remove_person` compared `account_id` with the caller without
     allowing for NULL, so any member could remove any person with no login (in every draft since 2). Fixed
     with `COALESCE`, and kept as a mutant.
+13. **Draft 11**, the review of draft 10 (four low findings). A member's suggestion is never refused for
+    "already here", so it can't be used to test an address (the duplicate is found, and named, when an admin
+    approves); `add_person` and the approval also catch an address that is a member's sign-in, without
+    saying whose; a name's credit can be moved (`game_recredits.competition_name_id`); a bad email and the
+    removal of a name that has played are refused in words that say what to do.
 6. **The plans.**
    - **Reads**, at 20,008 games (a member's crew of 408, 17,280 score rows): the visibility answer runs once
      per statement as a hashed set, reached through `games_crew_arm` (no scan of `games`), 0.5 to 0.6 ms warm.
