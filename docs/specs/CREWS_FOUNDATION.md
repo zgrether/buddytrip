@@ -271,12 +271,12 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
 | Act | Who |
 |---|---|
 | Run the crew: add people (a name and an email), correct an invited person's email, invite, approve Suggested, remove, edit anyone's name or role, archive, delete | its admins |
-| Run a crew game | its organizers, and the admins |
 | In a trip or competition they are one of the people of: everything its organizers can | the admins (D21) |
 | In a trip or competition they are **not** in: see it in the admin's list (name, kind, dates, status, organizers, who is in it), and delete it if nothing in it has a result. Nothing else (the Teams model, ruled 20 Dec) | the admins |
 | Edit your own name in the crew | any member |
 | Suggest a person | any member |
-| Start a crew game, a trip, a crew competition | any member of a crew that isn't archived |
+| Start a crew game, a trip, a crew competition, and so organize it (the starter is its first organizer, by trigger) | any member of a crew that isn't archived |
+| Run a crew game that isn't on a trip or in a competition | its organizers (whoever started it, and anyone they add), and the crew's admins |
 | Start a Just for fun game on a trip | anyone on the trip (invited) |
 | Run a trip (its details, its people, its organizers), make its competition, delete it while nothing on it has a result | the trip's organizers |
 | Run a competition (settings, stages, Who's in, teams, organizers, opening it), add a game to it, move a game in, out or between stages, re-credit, delete a played game in it | the competition's organizers |
