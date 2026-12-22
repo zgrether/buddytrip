@@ -804,8 +804,8 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
    the crew as an invited person (or a member, if the address has an account) and takes over that name's seat in
    the game; a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
    color, mark, emails)`, run only by the game's maker, does it in one transaction. It is the one place a name
-   becomes a person, because it happens as the crew is made, before the game has any other audience. Whether
-   adding a finished game to an existing crew (Who's who, p-AddToCrew) works the same way is open. Designed in
+   becomes a person, because it happens as the crew is made, before the game has any other audience. Adding a
+   finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec). Designed in
    the phase that builds no-crew games (Phase 2), not in this baseline.
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
