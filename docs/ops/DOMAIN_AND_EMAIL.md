@@ -1,5 +1,9 @@
 # Domain & Email Configuration
 
+> **22 Dec 2026:** this describes v1 (bbmi.app). The rebuild has no domain yet: it runs at
+> `pmdf-omega.vercel.app`, with Supabase auth URLs set for that address (P1-04). The steps under "moving to a
+> new domain" are the ones to follow when PMDF gets its own.
+
 How BuddyTrip's public domain, auth redirects, and email sending are wired —
 and **exactly what to change to move to a new domain.**
 

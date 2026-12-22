@@ -3,7 +3,7 @@
 **Put Me Down For** (PMDF): a mobile-first scoreboard for crews who play together (golf, cards, any game), with
 trips, competitions and history. This is the rebuild of BuddyTrip. The frozen v1 app lives on the `v1` branch
 and still serves bbmi.app; its own rulebook is that branch's `CLAUDE.md`, and the full text of it is kept in
-`docs/LESSONS.md` for its stories. **On `main`, this file governs.**
+`docs/LESSONS.md` for its stories. New docs go in a `docs/` folder (see `docs/README.md`), never the repo root. **On `main`, this file governs.**
 
 ## How to use this file
 
@@ -31,6 +31,9 @@ design fix before reaching for more capacity.
 | How a screen looks | The Workflow Wireframes canvas; parts in `docs/design/canvas/ds.py` (the brand kit's Style guide renders them) |
 | Colors, type, glyphs | `docs/design/BRAND_TOKENS.md` (checked by `docs/design/canvas/check_tokens.py`), `docs/design/TYPOGRAPHY.md`, `docs/design/glyphs` |
 | Words on screen | `src/lib/vocabulary.ts`, and the table under Words below |
+| Audits the rebuild rests on (scale, reachability, the data move) | `docs/audits/` |
+| Domain, auth redirects, email | `docs/ops/DOMAIN_AND_EMAIL.md` |
+| How v1 works, for porting | `docs/v1/` (references, not rules; delete each as its code is replaced) |
 | Old incidents and v1 mechanics | `docs/LESSONS.md` (grep it; don't read it end to end) |
 
 If two of these disagree, stop and ask; don't pick one silently. Code is ground truth for what exists; the

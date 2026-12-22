@@ -55,7 +55,7 @@ score sheet says TOTAL.
    the games list, all year and year after year. *This is the reason to sign up.*
 3. **Series and rematches.** Make any game a best-of, run it back in one tap, end a series early.
    "Play again" always continues an open series.
-4. **Competitions.** Team cups and points tournaments with a live board: standings, the clinch
+4. **Competitions.** Team cups and standings cups with a live board: standings, the clinch
    watch, the winner's podium. *Exists today and is the most distinctive thing the app does.*
 5. **Golf.** Scorecards with courses and handicaps; stroke, match play, skins, scramble,
    rack-n-stack, side bets and settling up. *Exists today and is deep.*
@@ -118,7 +118,7 @@ badly. Test every candidate on "Thanksgiving wine tasting on ___" as well as "Sc
 ## What already exists vs. what's new
 
 Built and in use today (BBMI ran its 2026 cup on it): trips end to end, team cups and points
-tournaments, brackets, pick'em, golf in depth, receipts and splits, News, invites.
+cups, brackets, pick'em, golf in depth, receipts and splits, News, invites.
 
 New in the redesign: crews as the home for everything, the everyday score sheet for any game,
 series, the new Home, Events, the finished-game screen, desktop, trip mode, archived crews.
