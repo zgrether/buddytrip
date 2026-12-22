@@ -3,7 +3,8 @@
 This is `CLAUDE.md` as it stood on 22 Dec 2026, when `v1` was frozen and `main` became the rebuild. It is kept
 here word for word so the incidents, the reasoning and the v1 mechanics stay searchable. **It is not loaded
 into every session and it is not the rulebook for the rebuild:** `CLAUDE.md` is. The same text also lives on
-the `v1` branch as that branch's `CLAUDE.md`, where it still governs v1 code.
+the `v1` branch as that branch's `CLAUDE.md` (from the day `v1` was cut, so without the last few rebuild
+edits), where it still governs v1 code.
 
 Read it when a lesson's story would help (grep for the mechanism, the error text or the file name), not as a
 checklist. Where it disagrees with `CLAUDE.md` or a D-number, they win.
