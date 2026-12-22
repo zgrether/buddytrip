@@ -4,7 +4,7 @@
 `claude/PALETTE.md` rev 3, `claude/MARKETING_KIT.md`) and the canvas "CrewCup — brand & launch
 kit", pages **PMDF · logo routes**, **PMDF · Infographics** and **PMDF · Social**. Replaces the
 naming rounds (CrewCup, Halfpoint, Who's Counting, Big Board, domain-first) as the reference.
-Those docs stay in the claude.ai project as history.*
+The ones worth keeping are in `docs/design/history/`; the earlier rounds were retired.*
 
 ## Name and line
 

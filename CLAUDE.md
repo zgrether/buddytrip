@@ -28,6 +28,7 @@ design fix before reaching for more capacity.
 | What Zach decided, and why | `docs/design/REDESIGN_PLAN.md`, by D-number. Cite the number in the PR that builds it. |
 | The data model, access rules and build tasks | `docs/specs/CREWS_FOUNDATION.md` and its SQL, `CREWS_FOUNDATION_SCHEMA.md` |
 | What's done and what's next | The Rebuild Board (Zach's artifact), item ids like P1-08 |
+| Who does what, and how a new Claude picks up the work | `docs/HANDOFF.md` |
 | How a screen looks | The Workflow Wireframes canvas; parts in `docs/design/canvas/ds.py` (the brand kit's Style guide renders them) |
 | Colors, type, glyphs | `docs/design/BRAND_TOKENS.md` (checked by `docs/design/canvas/check_tokens.py`), `docs/design/TYPOGRAPHY.md`, `docs/design/glyphs` |
 | Words on screen | `src/lib/vocabulary.ts`, and the table under Words below |
@@ -113,6 +114,9 @@ on a surface their role can reach; a message pointing at something that isn't th
   conclusion a command might not have reached. No matches only means no search if the filter couldn't see it.
 - **Never write an issue or PR number you haven't read back from GitHub.** Predicted numbers are as wrong as
   remembered ones.
+- **Out of scope? File it, don't fix it on the side.** Anything you find that isn't this task becomes a GitHub
+  issue in the same session, with one kind label (`bug`, `feature`, `chore`, `polish`, `refactor`,
+  `dead-code`) and what you saw. Then carry on with the task.
 - **Check findings against open PRs** before reporting, and say when one contradicts in-flight work.
 
 **Look early (Verification Cadence).** The moment a screen is reachable in the running app (half-wired and
@@ -123,6 +127,21 @@ build a person looking found about three times what every automated check found 
 
 **Done** means: built, tests written and passing, committed, `npx tsc --noEmit` clean, lint clean with the CI
 command (`eslint --max-warnings 0`), no console errors, and the first look asked for.
+
+## Issues and the Board
+
+GitHub issues are the inbox; the Rebuild Board is the plan. Logging an issue doesn't get it fixed: putting it
+on the Board in a phase does. The PM Claude triages and Zach rules.
+
+- **Triaged** means the issue is on a Board item (the item's note says `Issues: #N`) in a phase, or closed with
+  a one-line reason (fixed, wontfix, duplicate, obsolete since the rebuild).
+- **What can't wait:** an issue that can tell people something false, lose data or open a security gap goes in
+  the current or next phase, never Later.
+- **The phase gate.** A phase isn't done until: every open issue is triaged; every issue on this phase's items
+  is closed or moved to a later phase with Zach's OK and a reason; and anything this phase made obsolete is
+  closed. Then the next phase starts.
+- A PR that fixes an issue says `Closes #N`. The phase lives on the Board, not in a label or milestone, so
+  there is one place to look.
 
 ## Database and migrations
 
@@ -214,7 +233,11 @@ it red. Write the refused arm against a fresh connection where state could leak.
 - **Know what a feature costs to run before building it**: queries per screen, realtime messages per score,
   function invocations per page. The spec's section 8 sets the shape (stored standings, one broadcast per
   statement, a per-person Home list, paged lists).
-- **Polling is a backstop, not a feature.** Anything that polls says how often and why.
+- **Idle costs nothing.** A screen where nothing changes makes no requests: freshness comes from Supabase
+  Realtime, and polling is a backstop measured in minutes. Anything that polls says how often and why.
+- **The cost of an open screen doesn't grow with history.** One shared channel per scope, not one per game;
+  anything that grows with the years (games, results, trips, members) is paged. Each score write refetches
+  for every viewer, so cost is writes × viewers: watch it if events get spectators.
 - **No new paid service, add-on or plan change without Zach's OK and the monthly number.**
 - **Measure before optimizing, and measure the thing itself** (a component by its braces, not a line range).
   A number that decides an architecture question is produced twice, by different means.

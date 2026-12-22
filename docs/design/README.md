@@ -23,5 +23,6 @@ The build specs drawn from these are in `docs/specs/`; v1's design docs are in `
 - **This repo is the source of truth** for every doc, these included.
 - Claude changes design docs through a pull request on a `claude/…` branch; Zach reviews and
   merges. Nothing here is edited anywhere else first.
-- The claude.ai project holds read-only mirrors. Each mirror's first line names the commit it
-  was copied from; Claude refreshes them from `main` at the start of a design session.
+- There are no copies anywhere else: the claude.ai project holds none, on purpose (`docs/HANDOFF.md`).
+- `history/` keeps how the brand was decided (palette reasoning, naming, positioning, the first
+  marketing set). Not rules: where it disagrees with `BRAND.md`, `BRAND_TOKENS.md` or `ds.py`, they win.
