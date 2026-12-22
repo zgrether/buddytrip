@@ -728,11 +728,13 @@ MAIL_SVG = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" f
 # 'listed' is a face where nothing is being picked (a new crew's people: there's no pool to pick them from, Zach
 # 18 Dec): no ring, and no sit-out.
 PICK_STATES = {}  # a word under a face; none in use since Asked went (18 Dec)
-def person_face(name, state='in', letter=None, fill=None, attrs='', sent=None):
+def person_face(name, state='in', letter=None, fill=None, attrs='', sent=None, chip=''):
     """One face (FACES above): fill for who, ring for picked, badge for a role. fill: a team color, else Ink.
     sent (Zach, 20 Dec): a pending face away from game time carries its invite line under the name, the words
     Members uses (invite_state): "pending invite" in Waiting until the invite goes, then "invited Dec 17" in Pen. Pass
-    the date, or '' for not sent yet. At game time leave it out: nothing there asks you to act on it."""
+    the date, or '' for not sent yet. At game time leave it out: nothing there asks you to act on it.
+    chip (Zach, 22 Dec): a role under the name, the same ink pill member_row puts after it (ADMIN), so a face grid
+    says who runs the crew the way the Members list does, not in a sentence."""
     q = MODES['dark']['quiet']; letter = letter or name[0]; ground = MODES['dark']['ground']
     off = state in ('out', 'listed') or state.endswith('-out'); base = state.replace('-out', '')
     if base == 'invited': base = 'pending'
@@ -756,6 +758,7 @@ def person_face(name, state='in', letter=None, fill=None, attrs='', sent=None):
             f'{face}<span style="{t("chip")}">{name}</span>'
             + (f'<span style="{t("meta", q)}; margin-top: -2px">{word}</span>' if word else '')
             + (f'<span style="{t("meta", PENP if sent else STATUS["waiting"]["text"])}; margin-top: -2px; white-space: nowrap">{("invited " + sent) if sent else "pending invite"}</span>' if sent is not None and base == 'pending' else '')
+            + (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}; margin-top: 1px">{chip}</span>' if chip else '')
             + '</button>')
 
 PICK_GRID = 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding: 6px 0 2px'
