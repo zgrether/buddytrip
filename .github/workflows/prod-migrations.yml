@@ -51,7 +51,7 @@ env:
   # `NEXT_PUBLIC_SUPABASE_URL`. It is a literal here on purpose: it is what makes
   # the wrong-project guard below possible, and it puts the target project in the
   # log so a misdirected dispatch is visible rather than silent.
-  EXPECTED_PROJECT_REF: nezhuwyfirrbmyojpiyx
+  EXPECTED_PROJECT_REF: rvmzwmvrdurzoblqplll  # PMDF (main is the rebuild since 20 Dec; v1 is nezhuwyfirrbmyojpiyx, on the v1 branch)
   # Pinned to match `ci.yml`. An unpinned CLI applying production schema is a
   # version-drift hazard; `latest` also resolves through a gateway that
   # intermittently times out.
