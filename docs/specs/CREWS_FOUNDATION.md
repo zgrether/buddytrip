@@ -799,7 +799,8 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
 5. **Someone who left has the state `former`** (Zach, 21 Dec): with `left_at`, off the Members list and the Player
    pool, added to nothing new, and on their old results by name.
 47. **A crew made from a finished no-crew game asks for the names' emails** (Zach, 21 Dec, D46 (10)). Everyone but
-   its maker was a name on that game. The new-crew page lists them under Emails; each name given an email joins
+   its maker was a name on that game. Each name opens the person sheet (name in this crew, email with the account
+   check, role: Zach, 22 Dec), and the maker carries the ADMIN chip under their face; each name given an email joins
    the crew as an invited person (or a member, if the address has an account) and takes over that name's seat in
    the game; a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
    color, mark, emails)`, run only by the game's maker, does it in one transaction. It is the one place a name
