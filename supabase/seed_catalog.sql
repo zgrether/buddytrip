@@ -1,3 +1,4 @@
+-- Doesn't load yet: catalog_ideas comes back with trip planning in Phase 6 (CREWS_FOUNDATION.md, Appendix C).
 -- Seed catalog_ideas with 20 curated golf trip destinations
 -- Source: slowcountrylife/src/lib/ai-trip-seeds.ts
 -- Run manually: psql $DATABASE_URL -f supabase/seed_catalog.sql

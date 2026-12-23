@@ -160,7 +160,7 @@ jobs:
       # Supabase started here — NOT the shared prod project. `supabase start` boots
       # the full stack (Docker is preinstalled on ubuntu-latest) and applies every
       # migration in supabase/migrations/. Seed is disabled in config.toml, so the
-      # placeholder dev seed.sql never runs. This is what unshares CI from prod: no
+      # tests start from an empty database (a test loads seed.sql on its own copy). This is what unshares CI from prod: no
       # more churn on the prod IO budget, no cross-branch `db push` deadlock.
       # `-x`: start only what the suite actually uses. Seven containers and ~1GB
       # off every run of both gating jobs.
