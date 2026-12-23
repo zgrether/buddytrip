@@ -6,7 +6,6 @@ import { goLive, id, member, newGame, SCORE, world } from "./world";
 
 const RENAME_GAME = "UPDATE games SET name = 'Renamed' WHERE id = $1";
 const RENAME_TRIP = "UPDATE trips SET name = 'Renamed' WHERE id = $1";
-const RENAME_COMP = "UPDATE competitions SET name = 'Renamed' WHERE id = $1";
 
 describe("being in a crew, a trip, a competition", () => {
   rule(

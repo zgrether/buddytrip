@@ -69,6 +69,11 @@ export function buildDatabase(name: string, migrations: { name: string; sql: str
   for (const m of migrations) inContainer(psql(name, "-1"), m.sql);
 }
 
+/** Run a file of SQL on a database, as `scripts/start-local-supabase.sh seed` does. */
+export function runFile(name: string, path: string): void {
+  inContainer(`${psql(name)} >/dev/null`, readFileSync(resolve(ROOT, path), "utf8"));
+}
+
 export function buildGuardTemplate(): void {
   buildDatabase(TEMPLATE);
 }

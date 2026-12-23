@@ -342,8 +342,9 @@ describe("no screen uses a retired word or the code's word", () => {
 /**
  * Each means one thing wherever it appears, so ANY visible occurrence outside
  * the module is a spelling of the term. `cancel+ed` catches both spellings; the
- * bare stored value `"cancelled"` is an identifier the code compares against,
- * not copy, and is the one exception (from the pick'em guard).
+ * bare stored value is an identifier the code compares against, not copy, and
+ * is the one exception (from the pick'em guard): `"canceled"` in the rebuild's
+ * schema, `"cancelled"` in v1's until the last of its code is carried over.
  */
 const DISTINCTIVE: { name: string; re: RegExp }[] = [
   { name: "Canceled", re: /cancel+ed/i },
@@ -383,7 +384,7 @@ describe("distinctive terms are spelled only in the module", () => {
         .filter((f) => f.rel !== HOME)
         .flatMap((f) =>
           copyMatches(f.source, f.rel, re, { skipIdentifiers: false })
-            .filter((h) => !(name === "Canceled" && bare(h.text) === "cancelled"))
+            .filter((h) => !(name === "Canceled" && ["canceled", "cancelled"].includes(bare(h.text))))
             .map((h) => ({ rel: f.rel, ...h }))
         );
       expect(report(hits)).toEqual([]);

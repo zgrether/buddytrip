@@ -65,7 +65,7 @@ describe("saving the same thing twice (upsert)", () => {
         expect(error).toBeNull();
       }
     }
-    const rows = must(await owner.from("score_entries").select("value, submitted_by").eq("game_id", game));
+    const rows = must(await owner.from("score_entries").select("value, submitted_by").eq("game_id", game).eq("unit_label", "1"));
     expect(rows).toEqual([{ value: 5, submitted_by: person }, { value: 5, submitted_by: person }]);
   });
 
@@ -140,7 +140,13 @@ describe("row 27, with a real client", () => {
     const heard: { kind?: string; cells?: { value: number }[] }[] = [];
     expect((await join(owner, `game:${game}`, heard)).status).toBe("SUBSCRIBED");
     expect((await join(outsider, `game:${game}`)).status).toBe("CHANNEL_ERROR");
-    must(await owner.from("score_entries").insert({ game_id: game, player_id: player, unit_label: "2", value: 3 }).select("id"));
-    await expect.poll(() => heard.find((m) => m.kind === "scores")?.cells?.[0].value, { timeout: 10_000 }).toBe(3);
+    // Scored until one is heard: Realtime says SUBSCRIBED to the first listener on a newly started server a
+    // moment before it is reading the database, and a message sent in that moment is lost. (The app's backstop
+    // poll is for exactly this.)
+    let hole = 1;
+    const score = () => owner.from("score_entries").insert({ game_id: game, player_id: player, unit_label: `${++hole}`, value: 3 }).select("id");
+    await expect
+      .poll(async () => (must(await score()), heard.find((m) => m.kind === "scores")?.cells?.[0].value), { timeout: 20_000, interval: 500 })
+      .toBe(3);
   }, 30_000);
 });

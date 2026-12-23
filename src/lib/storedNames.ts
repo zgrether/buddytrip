@@ -3,7 +3,7 @@ import { STARTING_POINT_IDS } from "./startingPoints";
 
 /**
  * Every stored choice, by name (D42). One `const` array per set gives the type, the database CHECK and every
- * `Record` keyed by it. The database's copy is held equal to these by `storedNames.db.test.ts`, so a change here
+ * `Record` keyed by it. The database's copy is held equal to these by `catalogue.guard.test.ts`, so a change here
  * needs a migration in the same PR.
  *
  * Names only: a hex value or a label never goes in a row. What each name looks like is in BRAND_TOKENS.md and
