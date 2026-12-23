@@ -1,25 +1,16 @@
--- Build every local database under the post-2026-10-30 rules (#1440).
+-- Start every local database with the same automatic table grants the PMDF project has.
 --
--- From 2026-10-30 Supabase no longer grants `anon` / `authenticated` /
--- `service_role` on new tables in `public` — in production, in preview branches,
--- and in a fresh local database. This file makes that true HERE, today: the CLI
--- runs `supabase/roles.sql` after the platform's own setup and BEFORE the
--- migrations, on every `supabase start` and `supabase db reset` — CI's test and
--- E2E jobs included. So every CI run builds the schema the way the 31st will,
--- and a table that forgets its grants fails on the PR that adds it instead of
--- on every PR at once on that morning.
+-- Read from PMDF on 2026-12-23: a table `postgres` creates in `public` gives anon, authenticated and
+-- service_role TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, and nothing else. The CLI runs this file after the
+-- platform's own setup and before the migrations, on every `supabase start` and `supabase db reset`, so CI's
+-- database meets the migrations the way production does.
 --
--- `postgres` only. Every table in `public` is owned by `postgres` (the
--- migrations create them), so its default ACL is the one that applies. The
--- `supabase_admin` entry cannot be changed from here — the file does not run
--- with that right (measured: "permission denied to change default privileges")
--- — and nothing of ours is created as `supabase_admin`.
+-- The baseline takes these defaults away before it creates a table. CI and a guard test both check that none is
+-- left, so a baseline that lost that line would fail here and not only on PMDF. Production never runs this file.
 --
--- Production never runs this file: `supabase db push` applies migrations only.
--- Measured on a separate local stack (CLI 2.78.1, CI's pin): with this revoke
--- and without migration 211, 49 relations came up with no Data API grant; with
--- 211, the grants were identical to production's (154 of 154 rows) and the full
--- suite passed. CI checks that the revoke took effect (`ci.yml`), so a CLI that
--- stopped running this file could not quietly put the automatic grants back.
+-- `postgres` only: the migrations create every table as `postgres`, and this file has no right to change
+-- `supabase_admin`'s defaults.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  GRANT TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES TO anon, authenticated, service_role;
