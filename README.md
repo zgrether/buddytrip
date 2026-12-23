@@ -14,11 +14,12 @@ dev dependency (`npx supabase …`).
 ```bash
 npm install
 cp .env.example .env.local    # the defaults point at the local stack
-npx supabase start            # boots the local stack and applies every migration
+scripts/start-local-supabase.sh seed   # boots the local stack, applies the migrations, adds test data, writes .env.test
 npm run dev                   # http://localhost:3000
 ```
 
-Local sign-in emails land in the local mailbox at http://127.0.0.1:54324. Tests run against the same local
+The script is bash: on Windows run it from Git Bash or WSL. The test logins are at the top of
+[`supabase/seed.sql`](supabase/seed.sql). Local sign-in emails land in the local mailbox at http://127.0.0.1:54324. Tests run against the same local
 stack: `npm test` (Vitest) and `npm run test:e2e` (Playwright; run `npx playwright install chromium` once).
 
 ## Where things are

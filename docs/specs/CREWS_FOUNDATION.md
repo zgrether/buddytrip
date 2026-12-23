@@ -500,20 +500,23 @@ refreshes; the reads behind it are refused at once either way.
 - One migration builds the whole schema on an empty database. UUID keys everywhere (D20); every table states its
   grants (CLAUDE.md, "ADD a table → state its grants"); every table enables RLS in the same migration that
   creates it; every view `security_invoker`.
-- The production project was created with automatic Data API grants OFF (so it matches the fresh local database CI
-  replays) and automatic RLS on new `public` tables ON. The automatic RLS is a backstop that fails closed; the
-  migrations never rely on it, because CI's database doesn't have it. A guard test fails any `public` table without
-  RLS enabled, so the backstop never has to fire.
-- The 228 v1 migrations move to an archive folder and are not replayed. CI replays the baseline from zero on every
-  run, as today (#636).
-- Carry the guards that still apply: `migrationGrants.guard.test.ts`, `publicViews.catalogue.test.ts`, the local
-  test database guard (`assertLocalTestDatabase.ts`), the split env loader.
+- The production project gives new tables TRUNCATE, REFERENCES, TRIGGER and MAINTAIN by default (read 23 Dec); the
+  baseline revokes them, and `roles.sql` gives CI's database the same start. It was created with
+  automatic RLS on new `public` tables ON. The automatic RLS is a backstop that fails closed; the migrations never
+  rely on it, because CI's database doesn't have it. A guard test fails any `public` table without RLS enabled, so
+  the backstop never has to fire.
+- The 228 v1 migrations are in `supabase/migrations/_archive/v1` and are not replayed. CI replays the
+  baseline from zero on every run, as today (#636).
+- The guards that still apply: `src/__tests__/db/catalogue.guard.test.ts` (replacing v1's grant and view guards), the
+  local test database guard (`assertLocalTestDatabase.ts`), the split env loader.
+- **Tests that need v1's tables or screens are parked** in `src/__tests__/parkedTests.ts` (Zach, 23 Dec). A test comes
+  off the list when its code is carried over, or is deleted with a reason. The list only shrinks, and the Phase 1
+  gate needs it empty.
 - A seed for local work and the four shared test users, rebuilt for the new model. Folded issues: #1377, #1540,
   #1552, #549 (test isolation and retries).
 - Every FK stated; the v1 dangling references don't recur (#595, #956).
-- **One Node version everywhere.** `.nvmrc` and CI say 20, v1's Vercel project runs 24, and the new project
-  started on 26. Node 20 is past end of life; the rebuild moves `.nvmrc`, `engines` and CI to 24, the version
-  v1 has run in production, and the new Vercel project is set to match.
+- **One Node version everywhere.** `.nvmrc`, `engines` and CI are on 24, the version v1 has run in
+  production. The new Vercel project is set to match.
 
 ---
 
