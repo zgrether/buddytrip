@@ -2242,6 +2242,8 @@ CREATE TRIGGER result_credit BEFORE INSERT OR UPDATE ON public.game_results
   FOR EACH ROW EXECUTE FUNCTION private.result_credit();
 
 -- ── started (P1-16) ────────────────────────────────────────────────────────
+-- (= ANY (ARRAY(…)), here and in the triggers below, not a join: from about a hundred changed rows the planner
+-- takes a join to need many games, and reads the whole games table to find the one.)
 -- One statement, one UPDATE, however many rows it wrote. The first score also takes a pending game live
 -- ("first score flips it"); v1 did that from the server with the service role, which a preview does not have.
 CREATE FUNCTION private.mark_started() RETURNS trigger
@@ -2250,7 +2252,7 @@ BEGIN
   UPDATE public.games g
      SET started_at = COALESCE(g.started_at, now()),
          status = CASE WHEN g.status = 'pending' THEN 'active' ELSE g.status END
-   WHERE (g.started_at IS NULL OR g.status = 'pending') AND g.id IN (SELECT DISTINCT c.game_id FROM changed c);
+   WHERE (g.started_at IS NULL OR g.status = 'pending') AND g.id = ANY (ARRAY(SELECT DISTINCT c.game_id FROM changed c));
   RETURN NULL;
 END; $$;
 
@@ -2260,13 +2262,13 @@ CREATE FUNCTION private.clear_started() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   DELETE FROM public.game_credited_roster cr USING public.games g
-   WHERE cr.game_id = g.id AND g.id IN (SELECT DISTINCT c.game_id FROM changed c)
+   WHERE cr.game_id = g.id AND g.id = ANY (ARRAY(SELECT DISTINCT c.game_id FROM changed c))
      AND g.status <> 'complete' AND NOT g.corrections_open AND private.game_is_blank(g.id);
   UPDATE public.games g
      SET started_at = NULL,
          credited_at = CASE WHEN g.corrections_open THEN g.credited_at END
    WHERE (g.started_at IS NOT NULL OR g.credited_at IS NOT NULL) AND g.status <> 'complete'
-     AND g.id IN (SELECT DISTINCT c.game_id FROM changed c)
+     AND g.id = ANY (ARRAY(SELECT DISTINCT c.game_id FROM changed c))
      AND private.game_is_blank(g.id);
   RETURN NULL;
 END; $$;
@@ -2292,7 +2294,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   UPDATE public.games g SET started_at = now()
    WHERE g.started_at IS NULL
-     AND g.id IN (SELECT DISTINCT c.game_id FROM changed c WHERE (to_jsonb(c) ->> TG_ARGV[0]) IS NOT NULL);
+     AND g.id = ANY (ARRAY(SELECT DISTINCT c.game_id FROM changed c WHERE (to_jsonb(c) ->> TG_ARGV[0]) IS NOT NULL));
   RETURN NULL;
 END; $$;
 CREATE TRIGGER started_ins AFTER INSERT ON public.game_matches
@@ -2381,8 +2383,8 @@ BEGIN
                           jsonb_build_object('stageId', s.stage_id, 'competitionId', s.competition_id),
                           s.stage_id::text)
      FROM (SELECT DISTINCT g.stage_id, g.competition_id
-             FROM changed c JOIN public.games g ON g.id = c.game_id
-            WHERE g.stage_id IS NOT NULL) s;
+             FROM public.games g
+            WHERE g.id = ANY (ARRAY(SELECT DISTINCT c.game_id FROM changed c)) AND g.stage_id IS NOT NULL) s;
   RETURN NULL;
 END; $$;
 
