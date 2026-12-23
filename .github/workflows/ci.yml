@@ -127,7 +127,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       # --ignore-scripts skips the `supabase` npm package's postinstall, which
       # downloads the CLI binary from GitHub releases and intermittently
@@ -263,7 +263,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
         if: needs.changes.outputs.code == 'true'
