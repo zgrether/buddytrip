@@ -2,6 +2,7 @@
 # Start this repo's local Supabase stack, including in a Claude cloud thread.
 #
 #   scripts/start-local-supabase.sh            start it, then write .env.test
+#   scripts/start-local-supabase.sh reset      the same, rebuilding the database from the migrations
 #
 # On a laptop with Docker running this is `npx supabase start` plus .env.test. A cloud container needs three
 # more things, each done only when it is missing:
@@ -36,6 +37,7 @@ if [ ! -e /proc/net/if_inet6 ] && [ "$(uname)" = Linux ]; then
 fi
 
 $SUPABASE start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor >/dev/null
+if [ "${1:-}" = reset ]; then $SUPABASE db reset >/dev/null; fi
 KONG=supabase_kong_$PROJECT
 docker exec -e KONG_UPSTREAM_KEEPALIVE_POOL_SIZE=0 "$KONG" kong reload >/dev/null 2>&1
 
