@@ -68,13 +68,20 @@ async function volume(db: GuardDb) {
   };
   return { ...w, bigGame: await played(w.crew), smallGame: await played(small) };
 }
-/** What a statement really read from `games`, nested functions included, by the database's own count. */
+/**
+ * What a statement really read from `games`, nested functions included, by the database's own count: the
+ * difference it makes to the counters, both read in its own transaction (they are flushed between transactions).
+ */
 async function gamesRead(db: GuardDb, by: Login, text: string) {
-  const counters = "SELECT seq_scan::int AS scans, (seq_tup_read + COALESCE(idx_tup_fetch, 0))::int AS rows FROM pg_stat_xact_user_tables WHERE relname = 'games'";
-  // The counters run on from earlier work on this connection, so the statement is the difference.
-  const before = await db.sql<{ scans: number; rows: number }>(counters);
-  const after = (await db.as(by, [text, counters])).rows as { scans: number; rows: number }[];
-  return { scans: after[0].scans - (before[0]?.scans ?? 0), rows: after[0].rows - (before[0]?.rows ?? 0) };
+  const counter = (sum: string) => `COALESCE((SELECT ${sum} FROM pg_stat_xact_user_tables WHERE relid = 'games'::regclass), 0)`;
+  const scans = counter("seq_scan");
+  const rows = counter("seq_tup_read + COALESCE(idx_tup_fetch, 0)");
+  const { rows: read } = await db.as(by, [
+    `SELECT set_config('guard.scans', ${scans}::text, true), set_config('guard.rows', ${rows}::text, true)`,
+    text,
+    `SELECT (${scans} - current_setting('guard.scans')::bigint)::int AS scans, (${rows} - current_setting('guard.rows')::bigint)::int AS rows`,
+  ]);
+  return read[0] as { scans: number; rows: number };
 }
 
 describe("what a login reads", () => {
