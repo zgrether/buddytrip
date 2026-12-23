@@ -1,0 +1,205 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { STORED_NAME_COLUMNS } from "@/lib/storedNames";
+import { breakFunction, GuardDb, refusal, rule, run, type Login } from "./guardDb";
+import { buildDatabase, GUARD_PREFIX, readMigrations } from "./guardTemplate";
+import { goLive, id, newGame, world } from "./world";
+
+/**
+ * Section 16, the catalogue guards: each reads what is really in the database, so a new table, policy or
+ * function can't be missed. The database is built with every one of the platform's automatic grants on.
+ */
+
+const list = async (db: GuardDb, text: string) => (await db.sql(text)).map((r) => Object.values(r).join(" "));
+const OURS = "p.pronamespace IN ('public'::regnamespace, 'private'::regnamespace)";
+const TABLES = "c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')";
+
+/** Functions that never say anything about a container: their argument is a secret, or they are about the caller. */
+const NOT_ABOUT_A_CONTAINER = [
+  "public.accept_invite(uuid)", // an invite's token
+  "public.create_crew(text,text,text)",
+  "public.invite_preview(uuid)", // an invite's token
+  "public.record_api_call(text,integer)",
+  "public.register_push(text,text,text,text)",
+  "public.request_to_join(uuid)", // a link's token
+];
+/** Uuid columns that point at nothing on purpose, and why. */
+const NO_KEY: Record<string, string> = {
+  "game_recredits.batch_id": "groups the rows of one re-credit; there is no batch table",
+  "push_send_log.actor_person_id": "the log outlives what it is about",
+  "push_send_log.competition_id": "the log outlives what it is about",
+  "push_send_log.game_id": "the log outlives what it is about",
+  "push_send_log.trip_id": "the log outlives what it is about",
+};
+
+/** Everything a policy or a grant can get wrong by omission. */
+async function catalogue(db: GuardDb) {
+  expect(await list(db, `SELECT c.relname FROM pg_class c WHERE ${TABLES} AND NOT c.relrowsecurity`), "every table has row security on").toEqual([]);
+  expect(await list(db, `SELECT c.relname FROM pg_class c WHERE ${TABLES} AND NOT has_table_privilege('service_role', c.oid, 'SELECT, INSERT, UPDATE, DELETE')`), "every table states its grants").toEqual([]);
+  expect(
+    await list(db, `SELECT c.relname, r, x FROM pg_class c, unnest(ARRAY['anon','authenticated']) r, unnest(ARRAY['TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']) x WHERE ${TABLES} AND has_table_privilege(r, c.oid, x)`),
+    "no client holds an automatic grant",
+  ).toEqual([]);
+  expect(await list(db, `SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p','v','m') AND has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')`), "signed out reaches no table").toEqual([]);
+  expect(await list(db, "SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v','m')"), "there are no views to get wrong").toEqual([]);
+  expect(await list(db, "SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND cmd = 'ALL'"), "no policy is FOR ALL").toEqual([]);
+  expect(await list(db, "SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND cmd = 'UPDATE' AND with_check IS NULL"), "every UPDATE policy checks the new row").toEqual([]);
+  expect(await list(db, "SELECT t FROM unnest(ARRAY['crews','trips','competitions','games']) t WHERE has_table_privilege('authenticated', t, 'DELETE')"), "no client deletes a container").toEqual([]);
+  expect(await list(db, "SELECT 'insert people' WHERE has_any_column_privilege('authenticated', 'people', 'INSERT') UNION ALL SELECT 'insert contacts' WHERE has_any_column_privilege('authenticated', 'person_contacts', 'INSERT') UNION ALL SELECT 'delete contacts' WHERE has_table_privilege('authenticated', 'person_contacts', 'DELETE')"), "people come and go through functions").toEqual([]);
+
+  expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosecdef AND NOT COALESCE(p.proconfig @> ARRAY['search_path=""'], false)`), "every definer function pins its search_path").toEqual([]);
+  expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.proname <> 'invite_preview' AND has_function_privilege('anon', p.oid, 'EXECUTE')`), "signed out runs only invite_preview").toEqual([]);
+  expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosrc LIKE '%pmdf.%'`), "no function reads a setting").toEqual([]);
+
+  const unkeyed = await list(db, `
+    SELECT c.relname || '.' || a.attname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+     WHERE ${TABLES} AND a.atttypid = 'uuid'::regtype AND a.attname LIKE '%\\_id'
+       AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey)) ORDER BY 1`);
+  expect(unkeyed, "every id column has a foreign key, or a reason").toEqual(Object.keys(NO_KEY).sort());
+
+  // Every CHECK that lists words, against the library that owns the words.
+  const checks: Record<string, string[]> = {};
+  for (const { col, def } of await db.sql<{ col: string; def: string }>(`
+    SELECT c.relname || '.' || a.attname AS col, pg_get_constraintdef(k.oid) AS def
+      FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.conkey[1]
+     WHERE ${TABLES} AND k.contype = 'c' AND cardinality(k.conkey) = 1 AND pg_get_constraintdef(k.oid) LIKE '%= ANY (ARRAY[%'`))
+    checks[col] = [...def.matchAll(/'([^']*)'::text/g)].map((m) => m[1]).sort();
+  const library = Object.fromEntries(Object.entries(STORED_NAME_COLUMNS).map(([col, names]) => [col, [...names].sort()]));
+  expect(checks, "every stored name set is its library's").toEqual(library);
+}
+
+/** Every function a login can run, asked by someone with no part in the crew and by someone in it. */
+async function answersAboutTheCaller(db: GuardDb) {
+  const w = await world(db);
+  const contest = id();
+  const pick = await newGame(db, w.ann, { crew_id: w.crew, game_type_id: "gtt_pickem" });
+  const annSeat = await db.one<string>("INSERT INTO game_players (game_id, person_id) VALUES ($1, $2) RETURNING id", [pick, w.p.ann]);
+  await db.sql("INSERT INTO pickem_games (game_id, picks_opened_at) VALUES ($1, now())", [pick]);
+  await db.sql("INSERT INTO pickem_slate_games (id, game_id, display_order, away_team, home_team) VALUES ($1, $2, 0, 'A', 'B')", [contest, pick]);
+  const closed = await newGame(db, w.ann, { crew_id: w.crew, game_type_id: "gtt_pickem" });
+  await db.sql("INSERT INTO pickem_games (game_id, picks_opened_at, picks_locked_at) VALUES ($1, now(), now())", [closed]);
+  const g = w.compGame;
+  const group = await db.one<string>("INSERT INTO play_groups (game_id) VALUES ($1) RETURNING id", [g]);
+  const match = await db.one<string>("INSERT INTO game_matches (game_id, side_a_player_id) VALUES ($1, $2) RETURNING id", [g, w.seat[g].cat]);
+  await goLive(db, g);
+  await db.sql("UPDATE team_members SET is_captain = true WHERE person_id = $1", [w.p.cat]);
+  const sam = await db.oneAs<string>(w.dan, "SELECT suggest_person($1, 'Sam', 'sam@guard.test')", [w.crew]);
+  const spare = { trip: await db.oneAs<string>(w.ann, "SELECT create_trip($1, 'S')", [w.crew]), comp: await db.oneAs<string>(w.ann, "SELECT create_competition($1, 'S', 'cup', 'head_to_head')", [w.crew]), game: await newGame(db, w.ann, { crew_id: w.crew }) };
+
+  // The caller's own sets: a call with no argument.
+  const mine = ["my_people", "my_person_ids", "my_crew_ids", "my_active_crew_ids", "my_admin_crew_ids", "my_trip_ids", "my_competition_ids", "my_open_competition_ids", "visible_game_ids", "revealed_pickem_game_ids"];
+  // Then by argument, and last the ones that change something. `by` is who gets a different answer.
+  const asked: [string, string, Login?][] = [
+    ["private.is_crew_admin(uuid)", `'${w.crew}'`],
+    ["private.me_in(uuid)", `'${w.crew}'`],
+    ["private.can_manage_trip(uuid)", `'${w.trip}'`],
+    ["private.can_manage_competition(uuid)", `'${w.comp}'`],
+    ["private.can_open_competition(uuid)", `'${w.comp}'`],
+    ["private.can_see_game_row(uuid,uuid,uuid,uuid)", `'${w.crew}', NULL, '${w.comp}', NULL`],
+    ["private.can_see_game(uuid)", `'${g}'`],
+    ["private.can_manage_game_row(uuid,uuid,uuid,uuid,uuid)", `'${g}', '${w.crew}', NULL, '${w.comp}', NULL`],
+    ["private.can_manage_game(uuid)", `'${g}'`],
+    ["private.is_team_captain(uuid)", `'${w.red}'`, w.cat],
+    ["private.score_access(uuid)", `'${g}'`],
+    ["private.can_score(uuid,uuid,uuid)", `'${g}', '${w.seat[g].cat}', NULL`],
+    ["private.can_score_match(uuid,uuid)", `'${g}', '${match}'`],
+    ["private.can_score_grouping(uuid,uuid)", `'${g}', '${group}'`],
+    ["private.can_listen(text)", `'crew:${w.crew}'`],
+    ["private.pickem_picks_open(uuid)", `'${pick}'`],
+    ["private.can_pick_for(uuid,uuid)", `'${pick}', '${annSeat}'`],
+    ["public.crew_events(uuid)", `'${w.crew}'`],
+    ["public.recredit_fingerprints(uuid)", `'${w.comp}'`],
+    ["public.recredit_games(uuid,uuid,uuid,uuid,jsonb)", `'${w.comp}', '${w.p.cat}', NULL, '${w.red}', '[]'`],
+    ["public.create_trip(uuid,text)", `'${w.crew}', 'T'`],
+    ["public.create_competition(uuid,text,text,text,uuid)", `'${w.crew}', 'C', 'cup', 'head_to_head', NULL`],
+    ["public.add_person(uuid,text,text)", `'${w.crew}', 'New', 'new@guard.test'`],
+    ["public.suggest_person(uuid,text,text)", `'${w.crew}', 'Sug', 'sug@guard.test'`],
+    ["public.review_suggested(uuid,boolean)", `'${sam}', true`],
+    ["public.remove_person(uuid)", `'${w.p.gus}'`],
+    ["public.delete_trip(uuid)", `'${spare.trip}'`],
+    ["public.delete_competition(uuid)", `'${spare.comp}'`],
+    ["public.delete_game(uuid)", `'${spare.game}'`],
+    ["public.delete_crew_now(uuid)", `'${w.crew}'`],
+  ];
+  const open = await list(db, `SELECT p.pronamespace::regnamespace || '.' || p.proname || '(' || array_to_string(p.proargtypes::regtype[], ',') || ')' FROM pg_proc p WHERE ${OURS} AND has_function_privilege('authenticated', p.oid, 'EXECUTE')`);
+  expect(open.sort(), "every function a login can run is on this list").toEqual([...mine.map((f) => `private.${f}()`), ...asked.map(([f]) => f), ...NOT_ABOUT_A_CONTAINER].sort());
+
+  const crewIds = (await db.sql<{ id: string }>("SELECT id FROM people WHERE crew_id = $1 UNION SELECT id FROM crews WHERE id = $1 UNION SELECT id FROM trips WHERE crew_id = $1 UNION SELECT id FROM competitions WHERE crew_id = $1 UNION SELECT id FROM games WHERE crew_id = $1", [w.crew])).map((r) => r.id);
+  const answer = async (l: Login, call: string) => {
+    try {
+      const rows = await db.rowsAs(l, `SELECT * FROM ${call} x`);
+      return JSON.stringify(rows.map((r) => Object.values(r)));
+    } catch (e) {
+      const { code } = e as { code?: string };
+      if (code !== "42501" && code !== "55000") throw e;
+      return `refused ${code}`;
+    }
+  };
+  for (const f of mine) {
+    const holds = async (l: Login) => crewIds.some((x) => (rows[l.name] ?? "").includes(x));
+    const rows: Record<string, string> = { Ann: await answer(w.ann, `private.${f}()`), Eve: await answer(w.eve, `private.${f}()`) };
+    expect([await holds(w.ann), await holds(w.eve)], `${f}: the crew's things for a member, none for an outsider`).toEqual([true, false]);
+  }
+  const NOTHING = ["[]", "[[false]]", "[[null]]", "[[null,null]]", '[["no",null,null]]', "refused 42501"];
+  for (const [f, args, by] of asked) {
+    const call = `${f.split("(")[0]}(${args})`;
+    const outside = await answer(w.eve, call);
+    expect(NOTHING, `${f}: an outsider learns nothing (got ${outside})`).toContain(outside);
+    expect(await answer(by ?? w.ann, call), `${f}: and someone in it gets another answer`).not.toBe(outside);
+  }
+}
+
+describe("the catalogue", () => {
+  rule("grants, policies, functions, keys and names", catalogue, [
+    { name: "a table with no row security", mutate: run("CREATE TABLE zebra (id int)", "GRANT ALL ON zebra TO service_role"), fails: "every table has row security on" },
+    { name: "a table with no grant", mutate: run("CREATE TABLE zebra (id int)", "ALTER TABLE zebra ENABLE ROW LEVEL SECURITY"), fails: "every table states its grants" },
+    { name: "signed out may empty a table", mutate: run("GRANT TRUNCATE ON games TO anon"), fails: "no client holds an automatic grant" },
+    { name: "signed out reads a column", mutate: run("GRANT SELECT (name) ON crews TO anon"), fails: "signed out reaches no table" },
+    { name: "a view", mutate: run("CREATE VIEW zebra AS SELECT * FROM crews"), fails: "there are no views" },
+    { name: "a FOR ALL policy", mutate: run("CREATE POLICY bad ON teams TO authenticated USING (false)"), fails: "no policy is FOR ALL" },
+    { name: "an UPDATE with no check", mutate: run("CREATE POLICY bad ON teams FOR UPDATE TO authenticated USING (false)"), fails: "checks the new row" },
+    { name: "a client deletes games", mutate: run("GRANT DELETE ON games TO authenticated"), fails: "no client deletes a container" },
+    { name: "a client inserts people", mutate: run("GRANT INSERT (name) ON people TO authenticated"), fails: "people come and go through functions" },
+    { name: "a definer function with no search_path", mutate: run("ALTER FUNCTION delete_trip(uuid) RESET search_path"), fails: "pins its search_path" },
+    { name: "a function reads a setting", mutate: breakFunction("private.my_crew_ids()", "BEGIN RETURN QUERY", "BEGIN PERFORM current_setting('pmdf.x', true); RETURN QUERY"), fails: "no function reads a setting" },
+    { name: "an id with no key", mutate: run("ALTER TABLE teams ADD COLUMN zebra_id uuid"), fails: "or a reason" },
+    { name: "a word only the database knows", mutate: run("ALTER TABLE games DROP CONSTRAINT games_status_check", "ALTER TABLE games ADD CONSTRAINT games_status_check CHECK (status IN ('pending','active','complete','canceled','paused'))"), fails: "is its library's" },
+  ]);
+
+  rule("28: every function a login can run answers about the caller", answersAboutTheCaller, [
+    { name: "a new function nobody listed", mutate: run("CREATE FUNCTION zebra(uuid) RETURNS boolean LANGUAGE sql AS 'SELECT true'", "GRANT EXECUTE ON FUNCTION zebra(uuid) TO authenticated"), fails: "is on this list" },
+    { name: "a helper that ignores the caller", mutate: breakFunction("private.can_open_competition(uuid)", "IF me.person_id IS NULL THEN RETURN false; END IF;", "IF me.person_id IS NULL THEN RETURN c.opened_at IS NOT NULL; END IF;"), fails: "an outsider learns nothing" },
+    { name: "a set that ignores the caller", mutate: run("CREATE OR REPLACE FUNCTION private.my_trip_ids() RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS 'SELECT id FROM public.trips'"), fails: "none for an outsider" },
+  ]);
+});
+
+/**
+ * Row 35: functions are closed to clients twice, by the default privileges at the top of the baseline and by
+ * the revoke at its end. Either alone is enough, and the test above must be able to fail when both are gone.
+ */
+describe("two lines of defence", () => {
+  const DEFAULTS = /ALTER DEFAULT PRIVILEGES FOR ROLE postgres (IN SCHEMA public\s+)?REVOKE EXECUTE ON FUNCTIONS[^;]*;/g;
+  const LOOP = /EXECUTE format\('REVOKE ALL ON FUNCTION %s FROM[^;]*;/g;
+  const built: string[] = [];
+  afterAll(async () => {
+    for (const name of built) await (await GuardDb.open(name)).drop();
+  });
+  const without = async (...cuts: RegExp[]) => {
+    const name = `${GUARD_PREFIX}cut${built.length}`;
+    built.push(name);
+    const migrations = readMigrations().map((m) => ({ ...m }));
+    for (const cut of cuts) {
+      expect(migrations[0].sql.match(cut)?.length, `found ${cut}`).toBeGreaterThan(0);
+      migrations[0].sql = migrations[0].sql.replace(cut, cut === LOOP ? "NULL;" : "");
+    }
+    buildDatabase(name, migrations);
+    const db = await GuardDb.open(name);
+    return refusal(db.anon("SELECT purge_crew(gen_random_uuid())")).finally(() => db.close());
+  };
+  it("either one alone keeps clients out", async () => {
+    expect(await without(DEFAULTS)).toBe("42501");
+    expect(await without(LOOP)).toBe("42501");
+  });
+  it("without both, anyone runs the worker's functions", async () => {
+    expect(await without(DEFAULTS, LOOP)).toBe("accepted");
+  });
+});

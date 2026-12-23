@@ -6,7 +6,8 @@
  *   - signInWithPassword called exactly 4 times per run (once per user)
  *   - Tokens saved to .test-auth.json for test files to read
  *   - Users persist across runs — never deleted
- *   - Test isolation comes from unique trips, not unique users
+ *   - Test isolation comes from unique crews, not unique users
+ *   - The access-rule tests don't use these at all: each gets a database of its own (src/__tests__/db/guardDb.ts)
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -15,7 +16,8 @@ import { resolve } from "path";
 import { assertLocalTestDatabase } from "./assertLocalTestDatabase";
 import { assertKongReuseOff } from "./assertKongReuseOff";
 import { loadTestEnv, resolvedSupabaseUrl } from "./testEnv";
-import { sweepRunLeftovers } from "./runLeakSweep";
+import { sweepLeakedCrews } from "./sweepLeakedCrews";
+import { buildGuardTemplate, dropGuardDatabases } from "../db/guardTemplate";
 
 // The SAME loader `vitest.config.mts` uses — `.env.test` (local stack) ahead of
 // `.env.local` (the app's own environment, which points at prod). Two callers
@@ -120,32 +122,20 @@ export async function setup() {
 
   writeFileSync(AUTH_FILE, JSON.stringify(result));
   console.log("[global-setup] Signed in 4 shared test users");
+
+  buildGuardTemplate();
 }
 
 export async function teardown() {
-  // The shared users persist across runs. What a run CREATED does not (#1516):
-  // find it, say what it was, and remove it. See `sweepRunLeftovers`.
   if (!RUN_STARTED_AT) return;
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY);
-  const report = await sweepRunLeftovers(admin, RUN_STARTED_AT);
+  dropGuardDatabases();
 
-  if (report.guestsRemoved || report.sendLogRemoved) {
-    console.log(
-      `[global-teardown] removed this run's ${report.guestsRemoved} orphaned guest(s) and ` +
-        `${report.sendLogRemoved} push_send_log row(s)`
-    );
-  }
-  if (report.failures.length > 0) {
-    console.warn(`[global-teardown] ${report.failures.length} cleanup step(s) failed:\n  ${report.failures.join("\n  ")}`);
-  }
-  if (report.leakedTrips.length > 0) {
-    const list = report.leakedTrips.map((t) => `${t.id}  "${t.title}"`).join("\n  ");
+  // The shared users persist across runs. What a run CREATED does not (#1516): find it, say what it was, and
+  // remove it. In CI a leak FAILS the run, so a new one is loud; locally a run may have been interrupted.
+  const leaked = await sweepLeakedCrews(createClient(SUPABASE_URL, SERVICE_KEY), RUN_STARTED_AT);
+  if (leaked.length > 0) {
     const message =
-      `[global-teardown] ${report.leakedTrips.length} trip(s) survived their file's cleanup ` +
-      `(removed now). The title names the file; its TestContext did not clean what it made:\n  ${list}`;
-    // In CI a leak FAILS the run, so a new one is loud rather than silently swept
-    // (Zach, #1516: "a new leak fails loudly instead of growing silently").
-    // Locally it is swept and reported, because a local run may be interrupted.
+      `[global-teardown] ${leaked.length} crew(s) survived their file's cleanup (removed now):\n  ` + leaked.join("\n  ");
     if (process.env.CI) throw new Error(message);
     console.warn(message);
   }
