@@ -1,6 +1,6 @@
 import { describe, expect } from "vitest";
 import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
-import { goLive, id, newGame, SCORE, seat, world } from "./world";
+import { goLive, id, newGame, SCORE, seat, world, writeStandings } from "./world";
 
 /** Section 16: live messages, standings, the worker's doors, and signals nobody can fake. */
 
@@ -51,6 +51,34 @@ describe("live updates", () => {
   );
 
   rule(
+    "24b: every other change to a game is one message, named for what changed",
+    async (db) => {
+      const w = await world(db);
+      const g = await newGame(db, w.bob, { crew_id: w.crew, trip_id: w.trip, game_type_id: "gtt_match_play" });
+      const [a, b] = [await seat(db, g, { person_id: w.p.bob }), await seat(db, g, { person_id: w.p.cat })];
+      const group = await db.one<string>("INSERT INTO play_groups (game_id) VALUES ($1) RETURNING id", [g]);
+      const match = await db.one<string>("INSERT INTO game_matches (game_id, side_a_player_id, side_b_player_id) VALUES ($1, $2, $3) RETURNING id", [g, a, b]);
+      await goLive(db, g);
+      await db.sql("UPDATE games SET started_at = now() WHERE id = $1", [g]); // the first result's own message is row 48's
+      await sent(db);
+      const says = async (text: string, params: unknown[] = [g]) => {
+        await db.as(w.bob, text, params);
+        return on(await sent(db), `game:${g}`);
+      };
+      expect(await says("INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result) SELECT $1, $2, n, 'halved' FROM generate_series(1, 18) n", [g, match]), "18 match holes").toEqual(["outcomes"]);
+      expect(await says("INSERT INTO skins_hole_outcomes (game_id, grouping_id, hole_number, result) SELECT $1, $2, n, 'tied' FROM generate_series(1, 18) n", [g, group]), "18 skins holes").toEqual(["outcomes"]);
+      expect(await says("INSERT INTO game_results (game_id, player_id, value_kind) SELECT $1, p.id, 'rank' FROM game_players p WHERE p.game_id = $1"), "every result").toEqual(["results"]);
+      expect(await says("UPDATE game_matches SET result = 'a_win' WHERE game_id = $1"), "a match's result").toEqual(["matches"]);
+      expect(await says("UPDATE game_matches SET point_value = 2 WHERE game_id = $1"), "a match's setup").toEqual(["config"]);
+      expect(await says("UPDATE game_players SET handicap_strokes = 3 WHERE game_id = $1"), "every handicap").toEqual(["config"]);
+    },
+    [
+      { name: "holes send nothing", mutate: run("DROP TRIGGER live_ins ON match_hole_outcomes"), fails: "18 match holes" },
+      { name: "a result reads as setup", mutate: breakFunction("private.broadcast_matches()", "- 'status' - 'result' - 'margin'", "", 2), fails: "a match's result" },
+    ],
+  );
+
+  rule(
     "25: one compute per stage",
     async (db) => {
       const w = await world(db);
@@ -63,7 +91,7 @@ describe("live updates", () => {
       expect(await computes(db), "two scores, one compute").toBe(1);
       const topic = `competition:${w.comp}`;
       expect(on(await sent(db), topic), "nothing to the board yet").toEqual([]);
-      await db.service("SELECT write_standings($1, $2)", [w.stage, JSON.stringify([{ team_id: w.red, position: 1, points: 1 }])]);
+      await writeStandings(db, w.stage, [{ team_id: w.red, position: 1, points: 1 }]);
       expect(on(await sent(db), topic), "until the standings are written").toEqual(["standings"]);
     },
     [
@@ -160,7 +188,8 @@ describe("live updates", () => {
 });
 
 const WORKER = {
-  write_standings: "SELECT write_standings(gen_random_uuid(), '[]')",
+  write_standings: "SELECT write_standings(0, 1, '[]')",
+  finish_event: "SELECT finish_event(0, 1)",
   claim_events: "SELECT * FROM claim_events(1)",
   purge_crew: "SELECT purge_crew(gen_random_uuid())",
 };
@@ -181,7 +210,7 @@ describe("the worker's doors", () => {
       expect(open.map((r) => r.proname), "and nothing else").toEqual(["invite_preview"]);
     },
     [
-      { name: "a login may write standings", mutate: run("GRANT EXECUTE ON FUNCTION write_standings(uuid, jsonb) TO authenticated"), fails: "write_standings: a login is refused" },
+      { name: "a login may write standings", mutate: run("GRANT EXECUTE ON FUNCTION write_standings(bigint, integer, jsonb) TO authenticated"), fails: "write_standings: a login is refused" },
       { name: "a login may read the queue", mutate: run("GRANT SELECT ON events TO authenticated"), fails: "no login reads the queue" },
       { name: "everyone may run everything", mutate: run("GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO PUBLIC"), fails: "a login is refused" },
     ],

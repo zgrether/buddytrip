@@ -460,21 +460,22 @@ SQL: Appendix B, B9 (tables) and B12 (triggers).
 |---|---|---|
 | Started | `games.started_at`. Set by statement-level triggers on the first row of `score_entries`, `match_hole_outcomes` or `skins_hole_outcomes`, by a match result entered by hand, and by finishing (v1's `game_started`, migration 215). Cleared when the last of those rows is deleted, or the last hand-entered match result is cleared, and the game isn't complete. The first score also takes a pending game to `active`. No client can write `started_at`. The pick'em and bracket arms come with their tables (Appendix C) | P1-16 |
 | One broadcast per game per statement | Statement-level triggers with a transition table: one `realtime.send` per game per statement, per topic. A statement touching 288 rows sends one message | P1-17 |
-| Standings on write | `competition_standings`: one row per team or person per stage. A change to a competition game's scores or results queues **one** `standings_compute` event per stage (a unique index on the queued key makes the second a no-op). The worker computes with the carried engine and calls `write_standings`, which replaces the stage's rows and sends them once on the competition's topic. Standings are stale exactly while a compute is queued or claimed; the board shows the stored rows meanwhile. No SQL rollup exists | P1-18 |
-| Home index | `home_items`, keyed by account: one row per thing the account is **in** that belongs on Home. A game has a row only when it stands alone (D35 (5)); a competition outside a trip has one per person; a trip has one per invited person. It stores the thing's status and dates; the section (Current, Coming up, Recent) is worked out when read, so a trip starting today needs no write. Written by triggers (question 4). The fan-out is the thing's people, never the crew | P1-19 |
-| Event queue | `events`: recorded by the database in the transaction of the write that caused it (a trigger, or the function doing the write); never by app code with a user's token. The worker claims a bounded batch with `claim_events` (`FOR UPDATE SKIP LOCKED`; a claim older than five minutes is taken again; five attempts, then dead). Pushes and email are events; `push_send_log` is carried under it | P1-21 |
-| Paged lists | Keyset paging on an index that ends in `id`: Members `people (crew_id, state, name, id)`; a crew's games `games (crew_id, status, created_at DESC, id)`; a trip's games `games (trip_id, display_order, id)`; a crew's competitions and trips likewise; Home `home_items (account_id, state, sort_at DESC)`. State is a column in the index, so the filter is in the query | P1-22 |
+| Standings on write | `competition_standings`: one row per team or person per stage. A change to anything they are worked out from queues **one** `standings_compute` event per stage (a unique index on the queued key makes the second a no-op): scores, results, a game's setup (its `setup_version`), the teams and who is on them, the competition's and the stage's rules. The worker computes with the carried engine and calls `write_standings`, naming the event it is for; it replaces the stage's rows and sends them once on the competition's topic. Two computes of one stage never overlap, and a write without its claim is refused. Standings are stale exactly while a compute is queued or claimed; the board shows the stored rows meanwhile. No SQL rollup exists | P1-18 |
+| Home index | `home_items`, keyed by account: one row per thing the account is **in** that belongs on Home. A game has a row only when it stands alone (D35 (5)); a competition outside a trip has one per person; a trip has one per invited person. It stores the thing's status and dates; the section (Current, Coming up, Recent) is worked out when read, so a trip starting today needs no write. Written by triggers (question 4), once per statement. Only the accounts whose rows changed are told, never the crew. A deleted crew's rows go, and come back with it | P1-19 |
+| Event queue | `events`: recorded by the database in the transaction of the write that caused it (a trigger, or the function doing the write); never by app code with a user's token. The worker claims a bounded batch with `claim_events` (`FOR UPDATE SKIP LOCKED`; a claim older than five minutes is taken again; five attempts, then dead) and ends each with `finish_event`, which puts a failed one back to go again later. A change holds the waiting event until it commits, so a compute never starts without it. Pushes and email are events; `push_send_log` is carried under it | P1-21 |
+| Paged lists | Keyset paging on an index that ends in `id`: Members `people (crew_id, state, name, id)`; a crew's games `games (crew_id, status, created_at DESC, id)`; a trip's games `games (trip_id, display_order, id)`; a crew's competitions and trips likewise; Home `home_items (account_id, state, sort_at DESC, thing)`. State is a column in the index, so the filter is in the query | P1-22 |
 | Work after a commit | Best-effort by construction (CLAUDE.md). Every `realtime.send` in a trigger is inside a handler that swallows its failure; the queue is written inside the commit, so nothing that must happen is left to after it | all |
 | Failed reads | Read through the `rowOrThrow` family before any write (CLAUDE.md) | all |
 
 **The worker.** The request that wrote an event pokes the worker route after it responds (best-effort), and a
-schedule runs it every minute as the backstop. The worker holds the service role, so it runs only where that key
-is set (question 5 decides whether previews have one). What runs the schedule (Vercel cron, or `pg_cron` with
-`pg_net` in the database) is unconfirmed: nothing was read from either project. Phase 0 reports which is
-available.
+schedule runs it every minute as the backstop. It claims again until nothing is left, because an event waits while
+another with its key is being worked on. The worker holds the service role, so it runs only where that key
+is set (question 5 decides whether previews have one). The schedule is
+`pg_cron` with `pg_net` in the database (Zach, 24 Dec), and the key is on Production only, so previews have no worker.
 
-**Still to measure** (P1-19): `home_sync` for one status change of a 200-person competition is 200 rows and 200
-messages in the writer's transaction. Section 13 times it.
+**Measured** (P1-19, 24 Dec, local stack): a 200-person competition's change that shows on Home adds about 33 ms and
+200 messages. Putting 200 people in at once is 200 messages and about 26 ms; before migration 005 it was 40,600 and
+6.6 seconds, because Home was rewritten once per person.
 
 ---
 
@@ -846,6 +847,13 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 83 | A no-crew game another account is in stays (D50) | the one only they were in goes; a shared one passes to whoever was in it longest, with its players, scores and Home row, and passes on again | let every game go; the newest gets it; don't tell Home |
 | 84 | What stands in the way of deleting, and what goes with it (`my_deletion`) | the crews that need another admin, the crews nobody else joined, the count of no-crew games; and the delete then does that | ignore the other admin; count the invited; list deleted crews; count shared games; answer about everyone |
 | 85 | A deleted login makes and joins nothing | its token still works for up to an hour: `create_crew` and `request_to_join` refuse it | ask only for a token, in each |
+| 86 | Everything the standings are worked out from queues a compute (P1-18) | a match result by hand, a match's points, a handicap, a team in the game, a trade, a pick, a new team, the game's, stage's and competition's rules: one each; a game that moves stage counts in both. The order on the board, a game in no competition, and writing the standings queue none | drop each trigger; only the first stage |
+| 87 | No change is lost, and no older compute overwrites a newer one | an event isn't claimed while a score that counts on it is being saved, and a second scorer doesn't wait; a score after the claim queues another, which waits its turn; a write or a finish without its claim does nothing | don't hold the event; claim two at once; write without the claim; accept any attempt |
+| 88 | A failed event goes again (P1-21) | after 30 seconds, then 1, 2 and 4 minutes; the fifth failure is the last; with a newer one waiting, that one does the work | go again at once; never give up; let the collision out |
+| 89 | Home tells the people whose Home changed, once (P1-19) | 60 into Who's in, 60 onto a trip, 16 players at once: one message each; one more tells only them; a change that isn't on Home tells nobody | a message per row; tell everyone in it |
+| 90 | What is on Home | a trip and its competition are one row; a draft sees nothing until invited; canceled, taken out, or gone from the crew: the row goes, and nobody else's does | tell drafts; keep what is gone; forget the trip; don't watch leaving |
+| 91 | A deleted crew's things leave Home, and come back with it | gone for everyone, told once each; a change meanwhile brings nothing back; restored, the same list | don't watch it; count them anyway |
+| 92 | Joining while it changes | someone joins a competition while it is renamed: their row has the new name | don't lock the competition |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -857,7 +865,7 @@ green on plain PostgreSQL and false on Supabase).
 - every table in `public` has RLS on, and a stated grant (`migrationGrants.guard.test.ts`, carried);
 - no policy is `FOR ALL`; every UPDATE policy has a `WITH CHECK`;
 - no function in `public` or `private` is executable by `anon` or `PUBLIC`, except `invite_preview`; none of
-  the worker's functions (a list in the test: `claim_events`, `write_standings`, `purge_crew`, `enqueue`) is
+  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`) is
   executable by `authenticated`; every function `authenticated` can execute is in a list in the test, so a new
   one is a decision; every `SECURITY DEFINER` function sets `search_path = ''`. Run with Supabase's default
   function grants on;
@@ -867,7 +875,7 @@ green on plain PostgreSQL and false on Supabase).
 - **every function `authenticated` can execute answers about the caller (#28), tested by behaviour, not by its
   text:** for each one that takes an id, an outsider passes the ids of a crew, trip, competition and game they
   have no part in, and gets false, nothing, or a refusal; the same call by a member of that crew gets something
-  else. (Trigger functions and `home_sync_*` are not executable by a client and are out of scope; a comment
+  else. (Trigger functions and `home_refresh` are not executable by a client and are out of scope; a comment
   mentioning `auth.uid()` satisfies nothing.)
 - every CHECK over a stored-name set equals its library's array (section 7);
 - no `uuid` column named `*_id` lacks a foreign key, outside an allowlist that says why (`events.payload` holds

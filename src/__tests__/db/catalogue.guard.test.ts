@@ -50,7 +50,7 @@ async function catalogue(db: GuardDb) {
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.proname <> 'invite_preview' AND has_function_privilege('anon', p.oid, 'EXECUTE')`), "signed out runs only invite_preview").toEqual([]);
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosrc LIKE '%pmdf.%'`), "no function reads a setting").toEqual([]);
 
-  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'claim_events', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
+  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'claim_events', 'finish_event', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
 
   const unkeyed = await list(db, `
     SELECT c.relname || '.' || a.attname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped

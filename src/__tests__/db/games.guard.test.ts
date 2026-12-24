@@ -286,6 +286,38 @@ describe("scoring", () => {
   );
 
   rule(
+    "23c: a match hole and a skins hole start their games",
+    async (db) => {
+      const w = await world(db);
+      const started = (g: string) => db.one("SELECT started_at IS NOT NULL FROM games WHERE id = $1", [g]);
+      const match = await newGame(db, w.cat, { crew_id: w.crew, game_type_id: "gtt_match_play" });
+      const [a, b] = [await seat(db, match, { person_id: w.p.cat }), await seat(db, match, { person_id: w.p.bob })];
+      const m = await db.one<string>("INSERT INTO game_matches (game_id, side_a_player_id, side_b_player_id) VALUES ($1, $2, $3) RETURNING id", [match, a, b]);
+      await goLive(db, match);
+      expect(await started(match), "a pairing isn't a result").toBe(false);
+      await db.as(w.cat, "INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result) VALUES ($1, $2, 1, 'side_a')", [match, m]);
+      expect(await started(match), "a match hole is").toBe(true);
+      await db.as(w.cat, "DELETE FROM match_hole_outcomes WHERE game_id = $1", [match]);
+      expect(await started(match), "taken back, a match hole un-starts it").toBe(false);
+
+      const skins = await newGame(db, w.cat, { crew_id: w.crew, game_type_id: "gtt_skins" });
+      const group = await db.one<string>("INSERT INTO play_groups (game_id) VALUES ($1) RETURNING id", [skins]);
+      await seat(db, skins, { person_id: w.p.cat, play_group_id: group });
+      await goLive(db, skins);
+      await db.as(w.cat, "INSERT INTO skins_hole_outcomes (game_id, grouping_id, hole_number, result) VALUES ($1, $2, 1, 'tied')", [skins, group]);
+      expect(await started(skins), "a skins hole is").toBe(true);
+      await db.as(w.cat, "DELETE FROM skins_hole_outcomes WHERE game_id = $1", [skins]);
+      expect(await started(skins), "taken back, a skins hole un-starts it").toBe(false);
+    },
+    [
+      { name: "no match hole arm", mutate: run("DROP TRIGGER started ON match_hole_outcomes"), fails: "a match hole is" },
+      { name: "no skins arm", mutate: run("DROP TRIGGER started ON skins_hole_outcomes"), fails: "a skins hole is" },
+      { name: "taking a match hole back does nothing", mutate: run("DROP TRIGGER unstarted ON match_hole_outcomes"), fails: "a match hole un-starts it" },
+      { name: "taking a skins hole back does nothing", mutate: run("DROP TRIGGER unstarted ON skins_hole_outcomes"), fails: "a skins hole un-starts it" },
+    ],
+  );
+
+  rule(
     "42: a closed game is closed",
     async (db) => {
       const w = await world(db);

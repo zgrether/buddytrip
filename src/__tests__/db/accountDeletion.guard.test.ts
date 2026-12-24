@@ -1,5 +1,5 @@
 import { describe, expect } from "vitest";
-import { breakFunction, noop, refusal, rule, type GuardDb, type Login } from "./guardDb";
+import { breakFunction, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
 import { goLive, member, newGame, SCORE, seat, world } from "./world";
 
 /** Section 16, rows 81 to 85: deleting an account (migration 004). Row 22 has the person and the scores. */
@@ -121,7 +121,7 @@ describe("deleting an account", () => {
     [
       { name: "every game goes", mutate: breakFunction("private.detach_account()", "IF v_next IS NOT NULL THEN", "IF false THEN"), fails: "a shared one passes to" },
       { name: "the newest gets it", mutate: breakFunction("private.next_game_owner(uuid,uuid)", "ORDER BY gp.created_at,", "ORDER BY gp.created_at DESC,"), fails: "whoever was in it longest" },
-      { name: "Home isn't told", mutate: breakFunction("private.detach_account()", "PERFORM private.home_sync_game(v_id);", ""), fails: "from Home" },
+      { name: "Home isn't told", mutate: run("DROP TRIGGER home ON games", "DROP TRIGGER home_upd ON game_players"), fails: "from Home" },
     ],
   );
 

@@ -39,6 +39,10 @@ comments say why; section 16 of the spec has its tests (rows 63 to 71).
 `record_api_call` away from logins (#1742). Rows 72 to 80.
 `20261224160000_004_account_deletion.sql` (P1-12) replaces `detach_account`, `remove_person`, `keep_one_admin`,
 `create_crew` and `request_to_join`, and adds `my_deletion`. Rows 81 to 85.
+`20261224190000_005_live_and_home.sql` (P1-16 to P1-22) replaces `enqueue`, `claim_events`, `write_standings` (which now
+names its event) and `detach_account`, adds `finish_event`, queues a compute for everything the standings are worked out
+from, and swaps the `home_sync_*` functions for one `home_refresh` that runs once per statement. `home_items` gains
+`thing`, and one unique index in place of three. Rows 86 to 92.
 
 Rules for every block:
 

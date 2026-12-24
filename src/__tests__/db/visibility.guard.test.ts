@@ -1,6 +1,6 @@
 import { describe, expect } from "vitest";
 import { breakFunction, rule, run, type GuardDb, type Login } from "./guardDb";
-import { goLive, id, newGame, SCORE, seat, world, type World } from "./world";
+import { goLive, id, newGame, SCORE, seat, world, writeStandings, type World } from "./world";
 
 /** Section 16, rows 10, 32, 33 and 34: what an outsider reads, and what a read costs. */
 
@@ -40,7 +40,7 @@ async function fillEveryTable(db: GuardDb, w: World) {
   await db.as(w.bob, "INSERT INTO game_results (game_id, player_id, value_kind) VALUES ($1, $2, 'rank')", [g, s.cat]);
   await db.as(w.bob, "UPDATE games SET status = 'complete' WHERE id = $1", [g]);
   await db.sql("INSERT INTO game_recredits (batch_id, game_id, competition_id, person_id, before, after) VALUES (gen_random_uuid(), $1, $2, $3, '{}', '{}')", [g, w.comp, w.p.cat]);
-  await db.service("SELECT write_standings($1, $2)", [w.stage, JSON.stringify([{ team_id: w.red, position: 1 }])]);
+  await writeStandings(db, w.stage, [{ team_id: w.red, position: 1 }]);
 }
 
 /**

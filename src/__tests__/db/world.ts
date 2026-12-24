@@ -67,6 +67,17 @@ export const goLive = (db: GuardDb, game: string) =>
 
 export const SCORE = "INSERT INTO score_entries (game_id, player_id, unit_label, value) VALUES ($1, $2, $3, $4)";
 
+/** Standings as the worker writes them: queue a compute for the stage, claim it, write, finish. */
+export async function writeStandings(db: GuardDb, stage: string, rows: Record<string, unknown>[]): Promise<void> {
+  await db.sql("SELECT private.enqueue('standings_compute', jsonb_build_object('stageId', $1::text), $1::text)", [stage]);
+  const { rows: claimed } = await db.service("SELECT id, attempts, dedupe_key FROM claim_events(200)");
+  const mine = claimed.find((e) => e.dedupe_key === stage);
+  if (!mine) throw new Error("the stage's compute was not claimed");
+  const wrote = (await db.service("SELECT write_standings($1, $2, $3) AS ok", [mine.id, mine.attempts, JSON.stringify(rows)])).rows[0].ok;
+  if (!wrote) throw new Error("the standings were not written");
+  await db.service("SELECT finish_event($1, $2)", [mine.id, mine.attempts]);
+}
+
 export async function world(db: GuardDb): Promise<World> {
   const ann = await db.login("Ann");
   const crew = await db.oneAs<string>(ann, "SELECT create_crew('The Crew')");
