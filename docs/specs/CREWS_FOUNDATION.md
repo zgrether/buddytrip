@@ -314,7 +314,8 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
 **Helpers answer about the caller** (CLAUDE.md #28). All live in `private`, which the Data API does not
 expose. None takes a container id and answers a fact about the container: each answers "may the caller", and
 returns false or nothing for a container the caller has no part in. `invite_preview(token)` is the one
-function `anon` can call; its argument is a secret, not an id.
+function `anon` can call; its argument is a secret, not an id. The app's server asks through
+`my_access(kind, id)`: the same helpers, for the caller, so the rules are written once.
 
 **Who writes what nobody types.** A policy can say who may write a row; it can't stop them writing a false
 value. So each derived value has one writer, and it isn't the client:
@@ -753,6 +754,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 68 | The last organizer can't go until they name another (D47 (1)) | stepping down, off the trip, out of Who's in, leaving the crew: refused; naming someone who hasn't joined isn't enough; nobody else on it, they may go | ask on neither; don't watch Who's in; accept an invited person; refuse with nobody to name |
 | 69 | Taken off by someone else, the longest-standing takes over | trip, its competition and a crew competition each pass on; a draft doesn't run a competition | nobody takes over; the newest does; ignore a draft |
 | 70 | What is over holds nobody back; a deleted login leaves nothing unrun | both pass on | hold them anyway; don't watch leaving |
+| 71 | What may I do with this (`my_access`) | manage, see, locked or nothing for a crew, trip, competition and game, for an admin in it and not, its organizer, a player, a draft and an outsider | let admins run every trip; call a planned competition open |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

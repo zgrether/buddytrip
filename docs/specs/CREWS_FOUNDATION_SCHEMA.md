@@ -33,7 +33,7 @@ migration does differently:
 
 **Since then:** `supabase/migrations/20261224010000_002_crew_rules.sql` (invites, organizers, the account lookup) replaces
 `accept_invite`, `review_suggested`, `remove_person`, `keep_one_admin` and `people_role_guard` below. Its own
-comments say why; section 16 of the spec has its tests (rows 63 to 70).
+comments say why; section 16 of the spec has its tests (rows 63 to 71).
 
 Rules for every block:
 

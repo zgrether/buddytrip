@@ -108,6 +108,7 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["private.can_listen(text)", `'crew:${w.crew}'`],
     ["private.pickem_picks_open(uuid)", `'${pick}'`],
     ["private.can_pick_for(uuid,uuid)", `'${pick}', '${annSeat}'`],
+    ["public.my_access(text,uuid)", `'competition', '${w.comp}'`],
     ["public.crew_events(uuid)", `'${w.crew}'`],
     ["public.recredit_fingerprints(uuid)", `'${w.comp}'`],
     ["public.recredit_games(uuid,uuid,uuid,uuid,jsonb)", `'${w.comp}', '${w.p.cat}', NULL, '${w.red}', '[]'`],

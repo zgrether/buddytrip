@@ -8,6 +8,7 @@
 --   5. Whether an email has an account: for our server only, for a crew's admin, with an hourly limit.
 --   6. A trip or competition keeps an organizer (ruled 23 Dec: as Teams keeps a private channel's owner).
 --   7. An invited person can be made an admin; it counts once they join with the email invited (ruled 23 Dec).
+--   8. The app's server can ask what the caller may do with one thing, instead of keeping the rules twice.
 
 -- ── 7. An invited admin ────────────────────────────────────────────────────
 -- Every helper asks for state = 'member' as well as the role, so the role grants nothing before they join.
@@ -377,13 +378,39 @@ DROP TRIGGER IF EXISTS organizer_left_crew ON public.people;
 CREATE TRIGGER organizer_left_crew AFTER UPDATE OF state ON public.people
   FOR EACH ROW WHEN (OLD.state = 'member' AND NEW.state <> 'member') EXECUTE FUNCTION private.organizer_left_crew();
 
+-- ── 8. What may I do with this ─────────────────────────────────────────────
+-- For the server's own checks (P1-20): the same helpers the policies call, which the API does not expose.
+-- 'manage'; 'see'; 'locked' (a competition still In planning, whose tile is all they get, D36 (2)); or null, the
+-- same answer for a thing that isn't there.
+CREATE OR REPLACE FUNCTION public.my_access(p_kind text, p_id uuid) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  CASE p_kind
+    WHEN 'crew' THEN
+      IF private.is_crew_admin(p_id) THEN RETURN 'manage'; END IF;
+      IF (SELECT m.person_id FROM private.me_in(p_id) m) IS NOT NULL THEN RETURN 'see'; END IF;
+    WHEN 'trip' THEN
+      IF private.can_manage_trip(p_id) THEN RETURN 'manage'; END IF;
+      IF p_id IN (SELECT private.my_trip_ids()) THEN RETURN 'see'; END IF;
+    WHEN 'competition' THEN
+      IF private.can_manage_competition(p_id) THEN RETURN 'manage'; END IF;
+      IF private.can_open_competition(p_id) THEN RETURN 'see'; END IF;
+      IF p_id IN (SELECT private.my_competition_ids()) THEN RETURN 'locked'; END IF;
+    WHEN 'game' THEN
+      IF private.can_manage_game(p_id) THEN RETURN 'manage'; END IF;
+      IF private.can_see_game(p_id) THEN RETURN 'see'; END IF;
+    ELSE RAISE EXCEPTION 'no such kind of thing' USING ERRCODE = '22023';
+  END CASE;
+  RETURN NULL;
+END; $$;
+
 -- ── Who may execute the new ones ───────────────────────────────────────────
 -- A replaced function keeps the grants it had.
 REVOKE ALL ON FUNCTION
   private.join_person(uuid, uuid), private.contact_corrected(), private.keep_trip_organizer(uuid, uuid, boolean),
   private.keep_competition_organizer(uuid, uuid, boolean), private.is_me(uuid), private.organizer_gone(),
   private.organizer_left_crew(), public.person_invite(uuid), public.invite_sent(uuid, uuid),
-  public.email_has_account(uuid, uuid, text)
+  public.email_has_account(uuid, uuid, text), public.my_access(text, uuid)
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.person_invite(uuid), public.invite_sent(uuid, uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.person_invite(uuid), public.invite_sent(uuid, uuid), public.my_access(text, uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.email_has_account(uuid, uuid, text) TO service_role;

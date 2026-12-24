@@ -1,8 +1,8 @@
 import { describe, expect } from "vitest";
 import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
-import { member, world, type World } from "./world";
+import { id, member, world, type World } from "./world";
 
-/** Section 16, rows 63 to 70: invites, two at once, and who is left running things (migration 002). */
+/** Section 16, rows 63 to 71: invites, two at once, and who is left running things (migration 002). */
 
 const invite = (db: GuardDb, by: Login, person: string) => db.oneAs<string>(by, "SELECT person_invite($1)", [person]);
 const accept = (db: GuardDb, l: Login, token: string) => refusal(db.as(l, "SELECT accept_invite($1)", [token]));
@@ -274,6 +274,33 @@ describe("the last organizer", () => {
     [
       { name: "over or not, he is held", mutate: breakFunction("private.keep_competition_organizer(uuid,uuid,boolean)", "IF p_by_self AND NOT c.is_over THEN", "IF p_by_self THEN"), fails: "the organizer of finished things leaves" },
       { name: "leaving the crew isn't watched", mutate: noop("private.organizer_left_crew()", "RETURN NULL"), fails: "and each still has someone" },
+    ],
+  );
+});
+
+describe("what may I do with this", () => {
+  rule(
+    "71: the server's question gets the policies' answer",
+    async (db) => {
+      const w = await world(db);
+      const plan = await db.oneAs<string>(w.bob, "SELECT create_competition($1, 'Planned', 'cup', 'head_to_head')", [w.crew]);
+      await db.sql("INSERT INTO competition_people (competition_id, person_id, crew_id) VALUES ($1, $2, $3)", [plan, w.p.cat, w.crew]);
+      const ask = async (kind: string, thing: string) => {
+        const answers: unknown[] = [];
+        for (const l of [w.ann, w.bob, w.cat, w.fay, w.gus, w.eve]) answers.push(await db.oneAs(l, "SELECT my_access($1, $2)", [kind, thing]));
+        return answers;
+      };
+      // ann admin and in it · bob organizer · cat in it · fay admin, not in it · gus a draft on the trip · eve outside
+      expect(await ask("crew", w.crew), "a crew").toEqual(["manage", "see", "see", "manage", "see", null]);
+      expect(await ask("trip", w.trip), "a trip").toEqual(["manage", "manage", "see", null, null, null]);
+      expect(await ask("competition", w.comp), "a competition").toEqual(["manage", "manage", "see", null, null, null]);
+      expect(await ask("competition", plan), "one in planning").toEqual([null, "manage", "locked", null, null, null]);
+      expect(await ask("game", w.compGame), "its game").toEqual(["manage", "manage", "see", null, null, null]);
+      expect(await ask("game", id()), "nothing there").toEqual([null, null, null, null, null, null]);
+    },
+    [
+      { name: "admins run every trip", mutate: breakFunction("public.my_access(text,uuid)", "private.can_manage_trip(p_id)", "private.is_crew_admin((SELECT crew_id FROM public.trips WHERE id = p_id))"), fails: "a trip" },
+      { name: "in planning reads as open", mutate: breakFunction("public.my_access(text,uuid)", "'locked'", "'see'"), fails: "one in planning" },
     ],
   );
 });
