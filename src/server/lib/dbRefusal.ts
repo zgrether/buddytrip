@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { CREW_REFUSAL_WORD, lastOrganizerWords, NO_ACCESS_WORD } from "@/lib/vocabulary";
+import { CREW_REFUSAL_WORD, GAME_REFUSAL_WORD, lastOrganizerWords, NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { rowOrThrow } from "./rowOrThrow";
 
 interface DbError {
@@ -9,6 +9,8 @@ interface DbError {
   hint?: string | null;
 }
 
+const WORDS: Record<string, string | undefined> = { ...CREW_REFUSAL_WORD, ...GAME_REFUSAL_WORD };
+
 /**
  * A database refusal, in words. Our functions and triggers refuse with 55000 and a HINT that names the reason;
  * 42501 is no right to do it. Anything else is a failure, not a refusal: null.
@@ -17,7 +19,7 @@ export function dbRefusal(error: DbError): TRPCError | null {
   if (error.code === "42501") return new TRPCError({ code: "FORBIDDEN", message: NO_ACCESS_WORD });
   if (error.code !== "55000" || !error.hint) return null;
   if (error.hint === "last_organizer") return new TRPCError({ code: "CONFLICT", message: lastOrganizerWords(error.details ?? "It") });
-  const words = CREW_REFUSAL_WORD[error.hint as keyof typeof CREW_REFUSAL_WORD];
+  const words = WORDS[error.hint];
   return words ? new TRPCError({ code: "CONFLICT", message: words }) : null;
 }
 

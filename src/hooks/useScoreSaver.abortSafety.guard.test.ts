@@ -11,7 +11,7 @@ import { isTerminalRefusal } from "../lib/terminalRefusal";
  * per-call abort produces — the entered value stays on screen and the durable
  * outbox entry survives, so the next mount re-sends it through the idempotent
  * upsert. The database half of that is pinned behaviourally in
- * `scores.abortSafety.test.ts`, against a real Postgres.
+ * `play.api.test.ts` and row 80 of `gameLocks.guard.test.ts`, against a real Postgres.
  *
  * ── Why a source guard here ────────────────────────────────────────────────
  *

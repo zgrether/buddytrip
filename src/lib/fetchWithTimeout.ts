@@ -33,7 +33,7 @@
  * error, and the procedure turns it into `INTERNAL_SERVER_ERROR`. That is NOT a
  * terminal refusal (`isTerminalRefusal`), so the score path keeps its outbox
  * entry and re-sends — which is what makes the score carve-out true rather than
- * hoped for (`scores.abortSafety.test.ts`).
+ * hoped for (`play.api.test.ts`: a cell saved again keeps one score).
  */
 
 /** The request's own client (RLS). Above the slowest measured legitimate request, at Postgres's own ceiling. */

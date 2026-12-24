@@ -26,6 +26,7 @@ import { archivedIdeasRouter } from "./routers/archivedIdeas";
 import { feedbackRouter } from "./routers/feedback";
 import { newsRouter } from "./routers/news";
 import { gamesRouter } from "./routers/games";
+import { playRouter } from "./routers/play";
 import { scoresRouter } from "./routers/scores";
 import { matchesRouter } from "./routers/matches";
 import { matchOutcomesRouter } from "./routers/matchOutcomes";
@@ -62,6 +63,7 @@ export const appRouter = router({
   feedback: feedbackRouter,
   news: newsRouter,
   games: gamesRouter,
+  play: playRouter,
   pickem: pickemRouter,
   scores: scoresRouter,
   matches: matchesRouter,
