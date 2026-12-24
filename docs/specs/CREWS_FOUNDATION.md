@@ -549,7 +549,8 @@ refreshes; the reads behind it are refused at once either way.
   `configHash`) and the persistence-agnostic game screens in `src/components/games` (CLAUDE.md #7). A bug that
   lives in carried code comes with it and is fixed in the phase that carries it.
 - **Rewritten:** the data access under them, for people and crews on the new schema.
-- Folded issues: #913, #952, #1207, #1287, #1310, #1317, #1688 (P1-24), #1524 (P1-25).
+- Folded issues: #952 (P1-24: the server always sends a player's name), #1524 (P1-25). #913, #1207, #1287, #1310, #1317
+  and #1688 are about trip, cup and pick'em screens or their tests, so they wait for Phase 5.
 - **The server side for crews and people is built** (P1-09, P1-10, P1-20, P1-23): `crews`, `people`, `crewInvites` and
   `organizers` routers; `access.ts` for "may they", asked of the database (`my_access`); `dbRefusal.ts` for a refusal
   in words. `tripMembers`, `ghostCrew`, `invites`, `users.search` and `middleware.ts` stay until the
@@ -564,7 +565,36 @@ refreshes; the reads behind it are refused at once either way.
   current. The results are worked out on the server; `game_scores_key` says whether a score changed meanwhile.
   The locks bind a login. **A Phase 5 function that recomputes a finished game's results** (new points, a
   re-credit) runs as its owner or with the service key, and has to check who is asking itself.
-- **P1-24 carries what Phase 2's games need.** Cup games wait for Phase 5, so their tests are in Phase 5's part.
+- **P1-24 carries what Phase 2's games need:** stroke play, match play, skins and the generic games, in a crew or in
+  none. The `play` router (`src/server/routers/play.ts`) reads, starts, sets up, scores, finishes, reopens, resets and
+  deletes one; `src/lib/playedGame.ts` works out its result and is safe to call from a screen too. It replaces v1's
+  `games`, `matches`, `scores`, `playGroups`, `matchOutcomes` and `skinsOutcomes`, which stay until the trip and cup
+  screens that call them are rebuilt. Scramble, rack-n-stack, pick'em, brackets, Matches and a competition's games are
+  Phase 5's; `finish` refuses a competition's game until then. A count-up game's winner is P2-04's.
+- **Which player is me** is `play.get`'s `meId`: a player's id, or null for someone watching. With nobody signed in there
+  is no call to make, so a screen passes null. A screen never works it out itself, and never puts an empty id in its place.
+- **A score is any whole number from -99,999 to 99,999**, so card games fit. v1 took 1 to 99.
+- **A read stops at 1,000 rows without saying so** (Supabase's `max_rows`), inside another table's rows too. 56 players
+  over 18 holes is more. `play.ts` reads the rest in pages; anything else that reads a whole game's scores has to.
+- **The scoring tests that were parked** (P1-24). 10 stay for P1-12 and live scores. 33 moved to Phase 5, because they
+  are about cups, teams, points or a game type Phase 5 builds, or have a part that is. These 31 are deleted:
+
+  | Parked test | Why it can go |
+  |---|---|
+  | `games.configHash`, `configHash.coverage` | Replaced by `games.setup_version`: row 75 |
+  | `games`, `games.saveConfig`, `.stroke`, `.skins`, `.constraints` | Replaced: rows 72 to 76 and `play.api.test.ts` |
+  | `games.saveConfig.scoringType`, `games.courseLockStarted`, `games.gloriousPlayedHoles` | Replaced: row 73 |
+  | `games.saveConfig.priorModifiersRead` | Retired: results are worked out when a game finishes, not when its settings are saved |
+  | `games.saveConfig.finalized`, `games.enableScoring.finalized` | Replaced: row 74. **Still needed in Phase 5:** changing a finished cup game's points |
+  | `games.relockIdempotence` | Changed: finishing a finished game is refused and changes nothing (v1 accepted it and changed nothing) |
+  | `games.placementsAtomic`, `games.runpost`, `games.soloStroke` | Replaced: row 77, `play.api.test.ts`, `playedGame.test.ts` |
+  | `games.deleteRead` | Retired: `delete_game` reads and deletes in the database |
+  | `matchOutcomes`, `matchOutcomes.e2e`, `matches.holeOutcome`, `matches.liveStatus` | Replaced: row 16, `play.api.test.ts`, `playedGame.test.ts`. A match's state is worked out, not kept while it is played |
+  | `scores`, `scores.permissions`, `scores.abortSafety`, `scoreGatesFailClosed`, `skinsHoleOutcomes.rls` | Replaced: rows 16, 17, 42, 43, 80 and `play.api.test.ts`. Who may score is the database's answer, so no read can fail open |
+  | `delegateSetupGate` | Replaced: rows 2, 3 and 75 |
+  | `gameResultsOneRowPerUnit` | The table's unique constraints; the merge it also tested is gone (D46) |
+  | `viewSecurityInvoker.rls` | The catalogue test: there are no views |
+  | `slowPaths.measure` | Retired: it timed v1's server calls |
 - **A save that didn't save says so** (#1524): `savesReallySave.guard.test.ts` fails a caller-scoped UPDATE or DELETE
   that neither confirms a row changed nor says why none is fine. v1's files are listed with their counts, which
   only go down.
