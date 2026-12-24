@@ -30,6 +30,9 @@ export async function middleware(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
+  // The database's own call, with a secret the route checks. It has no session to look for or refresh.
+  if (request.nextUrl.pathname === "/api/worker") return NextResponse.next();
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
