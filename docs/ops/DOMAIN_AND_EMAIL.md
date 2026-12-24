@@ -24,12 +24,10 @@ Set to the canonical origin (no trailing slash). Consumed by:
 |------|-----|
 | `src/lib/email.ts` | `BASE_URL` for invite/trip links in emails |
 | `src/lib/providers.tsx` | tRPC server base URL (SSR) |
-| `src/lib/trpc.ts` | tRPC server base URL |
 | `src/app/layout.tsx` | `metadataBase` for OG/social tags |
 
-Resolution order in the tRPC helpers: `NEXT_PUBLIC_SITE_URL` → `VERCEL_URL`
-(preview fallback) → `http://localhost:3000`. `email.ts` and `layout.tsx` use
-`NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"`.
+All three call `siteUrl()` (`src/lib/siteUrl.ts`): `NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`
+(a preview is itself), then `http://localhost:3000`.
 
 Values:
 - **Production / Preview (Vercel):** `https://bbmi.app`

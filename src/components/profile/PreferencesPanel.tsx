@@ -40,7 +40,7 @@ import { SettingsSlideOver } from "@/components/games/SettingsSlideOver";
 import { useModalBackButton } from "@/hooks/useModalBackButton";
 
 // Lazy-loaded — both panels are heavy (AvatarIconPicker statically
-// references all 96 Tabler icons via AVATAR_ICON_COMPONENTS; the
+// references all the Tabler icons via AVATAR_ICON_COMPONENTS; the
 // archived-ideas panel pulls its own tRPC query and list UI). Splitting
 // them into their own chunks keeps the panel's own chunk small so it paints
 // as soon as it opens. Each ships a tiny skeleton placeholder so the layout

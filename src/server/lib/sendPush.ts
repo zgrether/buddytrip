@@ -133,9 +133,9 @@ export async function sendPush(
     // never bypass, so an automated push always respects the user's choice.
     if (!opts.bypassPreference) {
       const { data: userRow, error: prefsErr } = await admin
-        .from("users")
+        .from("account_settings")
         .select("notification_prefs")
-        .eq("id", userId)
+        .eq("account_id", userId)
         .maybeSingle();
       // #1471: a failed read is not "the default is on"; nothing is sent.
       if (prefsErr) throw new Error(`could not read notification preferences: ${prefsErr.message}`);
@@ -157,7 +157,7 @@ export async function sendPush(
     const { data: subs, error: subsErr } = await admin
       .from("push_subscriptions")
       .select("id, endpoint, p256dh, auth")
-      .eq("user_id", userId);
+      .eq("account_id", userId);
     // #1471: a failed read is not "no devices"; it throws and is recorded.
     if (subsErr) throw new Error(`could not read push subscriptions: ${subsErr.message}`);
 

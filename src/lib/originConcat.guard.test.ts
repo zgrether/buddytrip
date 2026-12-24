@@ -57,7 +57,7 @@ describe("userinfo escape — the mechanism behind #689", () => {
 const SRC = join(process.cwd(), "src");
 
 /** Identifiers that hold a full origin / base URL. */
-const BASE_IDENTS = ["origin", "baseUrl", "BASE_URL", "siteUrl", "SITE_URL", "API_BASE", "getBaseUrl"];
+const BASE_IDENTS = ["origin", "baseUrl", "BASE_URL", "siteUrl", "SITE_URL", "API_BASE", "apiBase"];
 
 /**
  * A base-URL interpolation immediately followed by another interpolation —

@@ -6,7 +6,7 @@ import { authedProcedure, publicProcedure, router } from "../trpc";
 
 /**
  * Getting into a crew (D28 (4), D38, D45 (4)). A person's invite puts a login on someone already in the crew's
- * list; the crew link asks an admin. Nothing here sends an email. v1's `invites` router goes with P1-25.
+ * list; the crew link asks an admin. Nothing here sends an email. v1's `invites` router goes with the invite page (P3-07).
  */
 
 const token = z.object({ token: z.uuid() });
@@ -96,8 +96,8 @@ export interface InvitePreview {
   person_name: string | null;
 }
 
-/** No link to end is fine. */
 async function endCrewLink(supabase: Parameters<typeof requireAccess>[0]["supabase"], crewId: string) {
+  // Zero rows is fine: there was no link to end.
   doneOrThrow(
     await supabase.from("invites").update({ revoked_at: new Date().toISOString() })
       .eq("crew_id", crewId).eq("kind", "crew_link").is("revoked_at", null),

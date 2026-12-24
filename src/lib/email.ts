@@ -1,13 +1,12 @@
 import { Resend } from "resend";
+import { siteUrl } from "@/lib/siteUrl";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const DEV_TO_EMAIL = process.env.RESEND_DEV_TO_EMAIL;
 
-// Canonical site origin (https://bbmi.app in prod). Drives invite/trip links in
-// emails — must be the real public domain, not the ephemeral per-deployment
-// VERCEL_URL (which previously left these links pointing at localhost in prod).
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/** For the links in an email. */
+const BASE_URL = siteUrl();
 
 /**
  * Resolves the FROM address at send time — not at import time — so a missing

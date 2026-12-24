@@ -26,7 +26,7 @@ migration does differently:
   more scores read the whole `games` table (row 34's test found it).
 - **Appendix C's tables are in:** pick'em, bracket, `push_send_log`, `api_usage_daily`, and the re-credit function.
   A pick'em slate stays hidden from players until picks open, as in v1. A seat with picks can't be deleted alone,
-  so P1-25 must not remove one by editing the pairings. `push_send_log` has no foreign keys, so the record of what
+  so the phase that rebuilds matches must not remove one by editing the pairings. `push_send_log` has no foreign keys, so the record of what
   was sent outlives the game.
 - **Not in it:** v1's functions that save a result, a pick'em sheet or a game's setup. They come with the code
   that calls them (P1-24, P1-25).

@@ -8,7 +8,7 @@
  *   browser permission     — OS/browser owns it. We may REQUEST; we can never revoke.
  *   service worker         — the browser's, ours to register
  *   push subscription      — the browser's endpoint, mirrored as a row in `push_subscriptions`
- *   category preference    — purely ours (`users.notification_prefs`)
+ *   category preference    — purely ours (`account_settings.notification_prefs`)
  *
  * Conflating any two produces the exact defects reported from a device pass: a
  * label that said "Enable" forever because it read NONE of them (it was a
@@ -134,7 +134,7 @@ export function activationCopy(state: DevicePushState): DevicePushCopy {
  *
  * `activeLabels` is the short name of every category currently ON, in registry
  * order — resolved by the caller, since this module deliberately knows nothing
- * about `users.notification_prefs`.
+ * about `account_settings.notification_prefs`.
  *
  * ── This does not violate the rule at the top of this file ──────────────────
  * `deriveDevicePushState` excludes category preferences as an input, and must:

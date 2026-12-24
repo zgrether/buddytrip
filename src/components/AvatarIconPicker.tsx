@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { AVATAR_CATEGORIES, getAvatarIconLabel } from "@/lib/avatarIcons";
+import type { PersonMark } from "@/lib/storedNames";
 import { AVATAR_ICON_COMPONENTS } from "@/lib/avatarIconComponents";
 
 interface AvatarIconPickerProps {
   /** Currently selected icon id, or null = initials. */
   value: string | null;
   /** Fires immediately on any selection / deselection. Parent debounces + persists. */
-  onChange: (iconId: string | null) => void;
+  onChange: (iconId: PersonMark | null) => void;
   /**
    * Briefly flashes "Saved" in the footer when set to true (parent should
    * flip it back to false after ~1500ms). Optional — picker still works
@@ -19,7 +20,7 @@ interface AvatarIconPickerProps {
 
 /**
  * Tabbed grid for picking an avatar icon. Tabs across the top
- * (Competition / Nature / Wild cards), grid of 32 icons per tab,
+ * (Competition / Nature / Wild cards), a grid of icons per tab,
  * footer showing current selection + clear link.
  *
  * Selection state is global across tabs — the footer always reflects

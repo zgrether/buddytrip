@@ -528,8 +528,10 @@ refreshes; the reads behind it are refused at once either way.
 - The guards that still apply: `src/__tests__/db/catalogue.guard.test.ts` (replacing v1's grant and view guards), the
   local test database guard (`assertLocalTestDatabase.ts`), the split env loader.
 - **Tests that need v1's tables or screens are parked** in `src/__tests__/parkedTests.ts` (Zach, 23 Dec). A test comes
-  off the list when its code is carried over, or is deleted with a reason. The list only shrinks, and the Phase 1
-  gate needs it empty.
+  off the list when its code is carried over, or is deleted with a reason, and the list only shrinks. It is split by
+  phase: v1's trip, cup and chat screens leave `main` with the phase that rebuilds each, and their tests with them,
+  so **a phase's gate needs only its own part empty** (Zach, 24 Dec). The app on `main` doesn't work end to end
+  until Phase 6.
 - A seed for local work and the four shared test users, rebuilt for the new model. Folded issues: #1377, #1540,
   #1552, #549 (test isolation and retries).
 - Every FK stated; the v1 dangling references don't recur (#595, #956).
@@ -549,26 +551,35 @@ refreshes; the reads behind it are refused at once either way.
 - Folded issues: #913, #952, #1207, #1287, #1310, #1317, #1688 (P1-24), #1524 (P1-25).
 - **The server side for crews and people is built** (P1-09, P1-10, P1-20, P1-23): `crews`, `people`, `crewInvites` and
   `organizers` routers; `access.ts` for "may they", asked of the database (`my_access`); `dbRefusal.ts` for a refusal
-  in words. P1-25 moves the screens onto them and then deletes `tripMembers`, `ghostCrew`, `invites`, `users.search`
-  and `middleware.ts`.
-- **The 21 parked tests of crews, people and roles** leave the list when P1-25 deletes the code they import:
+  in words. `tripMembers`, `ghostCrew`, `invites`, `users.search` and `middleware.ts` stay until the
+  last screen that calls each is rebuilt (Phases 3, 5 and 6): most of the game screens still read v1's member list.
+- **Your own account is on the new tables** (P1-25): `users.getMe`, `updateMe` and `updateAvatar` on `accounts`, the
+  `notifications` router on `account_settings` and `push_subscriptions`. The avatar picker offers exactly
+  `PERSON_MARKS`, three fewer than v1 (`leaf2`, `plant2`, `hand-rock`); the move (P1-26) has to turn anyone holding one of
+  those back to initials, or the CHECK refuses the row.
+- **P1-24 carries what Phase 2's games need.** Cup games wait for Phase 5, so their tests are in Phase 5's part.
+- **A save that didn't save says so** (#1524): `savesReallySave.guard.test.ts` fails a caller-scoped UPDATE or DELETE
+  that neither confirms a row changed nor says why none is fine. v1's files are listed with their counts, which
+  only go down.
+- **The parked tests of crews, people and roles.** The ones marked Retired or Replaced are deleted (P1-25); one with
+  something still needed waits in its phase's part:
 
   | Parked test | What happens to it |
   |---|---|
   | `ghostCrew.*` (4), `guestMerge`, `orphanGuestSeatGuard` | Retired: no placeholders and no merge (D46) |
-  | `invitesRoleSplit.rls`, `organizerParity.guards`, `organizerParity.rls` (its invites) | Retired: only admins invite, Organizer is not a crew role (D21, D45). The ideas and teams cases go with their own features |
-  | `organizerRole`, `rosterPermissions` | Rows 4, 5, 68 and 69 hold who runs a trip or competition. **Still needed, with the team screens (P1-25):** what a captain may add to and take off their own team |
+  | `invitesRoleSplit.rls`, `organizerParity.guards`, `organizerParity.rls` (its invites) | Retired: only admins invite, Organizer is not a crew role (D21, D45). The ideas, date poll and team cases are Phase 5's and 6's to write |
+  | `organizerRole`, `rosterPermissions` | Rows 4, 5, 68 and 69 hold who runs a trip or competition. `organizerRole` is deleted. **Still needed, with the team screens (P5-02):** what a captain may add to and take off their own team (#1746) |
   | `invites.claim`, `inviteLink` | Replaced: rows 41, 44, 63 to 65 and `crews.api.test.ts`. **Still needed, with the invite page:** which way on it offers (D38) |
   | `inviteLink.readFails` | The same rule holds in `accessTo` and the routers. **Still needed, with the invite page** |
   | `tripMembers.roleGuard`, `.selfInsert.rls`, `.removeScoping` | Replaced: rows 19, 56, 57, 65, 67 and the catalogue's "people come and go through functions" |
   | `tripMembers.removeKeepsHistory` | Replaced for scores: row 57. **Still needed, with expenses:** a payer who leaves stays on the expense |
-  | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. **Still needed:** editing your own profile |
+  | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. Your own profile: `account.api.test.ts`. `users` keeps v1's search and account deletion |
+  | `notifications`, `pushSubscriptions.rls`, `irreversibleReadsFailClosed`, `middleware` | Replaced: `account.api.test.ts` and `live.guard.test.ts` (whose device it is). Deleted |
   | `users.deleteMe.orphanGuard` | Row 70 passes a deleted login's trips on, so nothing blocks it. The rest is P1-12 |
 - **Settings fields** (`config`, `modifiers`, `bracket_config`, News blocks) are checked for buried person, team
   or group ids before the move (P1-27).
-- **One origin helper.** v1 reads `NEXT_PUBLIC_SITE_URL` in four places with two different fallbacks: the tRPC
-  helpers fall back to `VERCEL_URL`, while `email.ts` and `layout.tsx` fall back to localhost. The rebuild has one
-  function (`NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`, then localhost) and every reader calls it.
+- **One origin helper.** `siteUrl()` (`src/lib/siteUrl.ts`): `NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`,
+  then localhost. Every reader calls it, and a test fails a second one.
   The new Vercel project sets `NEXT_PUBLIC_SITE_URL` for Production only, so a preview's links and API calls
   point at the preview itself, never at production.
 
