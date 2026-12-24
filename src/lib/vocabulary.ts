@@ -587,7 +587,7 @@ export const needsAdminWords = (crews: string[]) =>
 export const DELETE_ACCOUNT_WORD = {
   confirm: "This deletes your login. Your name and scores stay in your crews' games. It can't be undone.",
   crewsGo: (crews: string[]) =>
-    `${listOfNames.format(crews)} ${crews.length === 1 ? "is" : "are"} deleted too, with ${crews.length === 1 ? "its" : "their"} games. Nobody else has joined.`,
+    `${listOfNames.format(crews)} ${crews.length === 1 ? "is" : "are"} deleted too, with ${crews.length === 1 ? "its" : "their"} games, because nobody else has joined ${crews.length === 1 ? "it" : "them"}.`,
   gamesGo: (n: number) => `${n === 1 ? "1 game" : `${n} games`} you played outside a crew ${n === 1 ? "is" : "are"} deleted too.`,
   notHere: "Accounts can't be deleted on this preview. Use the live app.",
   failed: "Your account wasn't deleted. Try again.",
