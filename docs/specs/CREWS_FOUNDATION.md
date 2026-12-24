@@ -278,7 +278,9 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
   (`last_organizer`, with its name in DETAIL). Taken off by someone else, or their login deleted: whoever has been
   on it longest takes over. One that is over holds nobody back and passes on the same way. With nobody else on it
   who has joined, the last may go, and an admin can delete it.
-- **Captains** are per team.
+- **Captains** are per team. A captain can rename their team (name, short name, color), reorder it, add someone
+  from Who's in who is on no team, and take someone off (never themselves), the last two before results (D48, #1746;
+  built with P5-02).
 
 | Act | Who |
 |---|---|
