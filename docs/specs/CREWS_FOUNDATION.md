@@ -128,6 +128,11 @@ SQL: Appendix B, B2 and B3.
   see or do in the crew ends with that write, because every grant is found through a person row (section 5).
   An invited person with results becomes `former` the same way, their email gone. An invited or Suggested
   person with no results is deleted: that is how an admin removes a wrong or duplicate entry (D46 (6)).
+- **Deleting an account** (D50; migration 004) leaves each crew exactly as `remove_person` does (one function,
+  `private.person_leaves`), except that a trip or competition only they organized passes on instead of refusing.
+  Someone still waiting for approval leaves no row. A crew's only admin is refused, unless the crew is deleted. A
+  no-crew game with another account in it passes to the one in it longest; the others go. `my_deletion()` says all of
+  this to the caller beforehand. The delete itself is Supabase's admin API, on our server.
 - **Taken off a trip or out of Who's in, or leaving the crew** (D49, #1745; the seats are built, migration 003,
   and coming off the team is P5-02's): seats and results
   in played games stay on their name and their team keeps those points; seats in unplayed games are removed,
@@ -304,7 +309,7 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
 | Put a name on a team | the competition's organizers |
 | Suggest a person to the crew, with their email | any member |
 | Enter a score | section 6, "Who may score" |
-| A no-crew game | the login it belongs to |
+| A no-crew game | the login it belongs to (when that login is deleted, D50 says who is next) |
 
 **Every grant is found through a person row, and checks that the person is still one of the thing's people**
 (CLAUDE.md #30):
@@ -834,6 +839,11 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 78 | A reset clears every score, finished or not | scores, holes, results and match results go; players stay; not a player's to do | let anyone; run as the caller; forget the holes |
 | 79 | Taken off, or gone (D49) | a seat with a score stays with its score, one without goes, in that trip, that competition or the whole crew; removal is never refused because of a score | vacate nothing; vacate scored seats; vacate everywhere; ignore leaving; keep an invited person's seats |
 | 80 | Two phones at the same moment | the same cell: one score, the later one; the setup, the finish and a removal each against a score on its way in; two setups from one copy | don't hold the game in each of the three |
+| 81 | Deleting an account leaves a crew as leaving does (P1-12) | one leaves, one is deleted, from the same jobs: the same rows are left, the score among them; a request to join leaves nothing; no login runs `person_leaves` | only take the login off; keep the request as `former`; grant it |
+| 82 | A crew's only admin is held (D16, D50) | refused with others in it, archived too; accepted once the crew is deleted, which stays deleted with its one purge | no check; let archived go; hold on a deleted crew |
+| 83 | A no-crew game another account is in stays (D50) | the one only they were in goes; a shared one passes to whoever was in it longest, with its players, scores and Home row, and passes on again | let every game go; the newest gets it; don't tell Home |
+| 84 | What stands in the way of deleting, and what goes with it (`my_deletion`) | the crews that need another admin, the crews nobody else joined, the count of no-crew games; and the delete then does that | ignore the other admin; count the invited; list deleted crews; count shared games; answer about everyone |
+| 85 | A deleted login makes and joins nothing | its token still works for up to an hour: `create_crew` and `request_to_join` refuse it | ask only for a token, in each |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -899,7 +909,8 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
     about which admin could write one. D14's guardrail asked that invites be able to target a competition for
     open crews later; that is now a column to add then, not one to carry now.
 13. **A crew that loses its last member is deleted** (D46): the same soft delete, purged 30 days later. The
-    last admin still can't leave, or delete their login, while the crew has other members (D16).
+    last admin still can't leave, or delete their login, while the crew has other members (D16), unless the crew is
+    itself deleted (D50).
 5. **Someone who left has the state `former`** (Zach, 21 Dec): with `left_at`, off the Members list and the Player
    pool, added to nothing new, and on their old results by name.
 47. **A crew made from a finished no-crew game asks for the names' emails** (Zach, 21 Dec, D46 (10)). Everyone but

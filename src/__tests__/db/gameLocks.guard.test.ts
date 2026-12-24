@@ -355,7 +355,7 @@ describe("taken off, or gone (D49)", () => {
       { name: "scored seats go too", mutate: breakFunction("private.vacate_seats(uuid,uuid,uuid)", "OR private.seat_played(v_seat)", ""), fails: "the seat with a score stays" },
       { name: "off the trip is off everything", mutate: breakFunction("private.vacate_seats(uuid,uuid,uuid)", "p_trip_id IS NULL OR g.trip_id = p_trip_id", "true"), fails: "games off the trip" },
       { name: "leaving isn't watched", mutate: run("DROP TRIGGER seats_vacated ON people"), fails: "leaving the crew" },
-      { name: "the invited keep their seats", mutate: breakFunction("public.remove_person(uuid)", "IF p.state <> 'member' THEN PERFORM private.vacate_seats", "IF false THEN PERFORM private.vacate_seats"), fails: "with no results is gone" },
+      { name: "the invited keep their seats", mutate: breakFunction("private.person_leaves(uuid)", "IF p.state <> 'member' THEN PERFORM private.vacate_seats", "IF false THEN PERFORM private.vacate_seats"), fails: "with no results is gone" },
     ],
   );
 });

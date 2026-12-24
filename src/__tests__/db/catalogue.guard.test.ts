@@ -17,6 +17,7 @@ const TABLES = "c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', '
 const NOT_ABOUT_A_CONTAINER = [
   "public.accept_invite(uuid)", // an invite's token
   "public.create_crew(text,text,text)",
+  "public.my_deletion()", // the caller's own account (row 84)
   "public.invite_preview(uuid)", // an invite's token
   "public.register_push(text,text,text,text)",
   "public.request_to_join(uuid)", // a link's token

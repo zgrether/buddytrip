@@ -37,6 +37,8 @@ comments say why; section 16 of the spec has its tests (rows 63 to 71).
 `20261224130000_003_game_locks.sql` (P1-24) adds `games.setup_version`, the locks on a game with scores, and
 `save_game_setup`, `finish_game` and `reset_game`; it replaces `remove_person` and `broadcast_game`, and takes
 `record_api_call` away from logins (#1742). Rows 72 to 80.
+`20261224160000_004_account_deletion.sql` (P1-12) replaces `detach_account`, `remove_person`, `keep_one_admin`,
+`create_crew` and `request_to_join`, and adds `my_deletion`. Rows 81 to 85.
 
 Rules for every block:
 
