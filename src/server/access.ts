@@ -11,7 +11,7 @@ import { authedProcedure } from "./trpc";
  * security still decides every read and write. Ask here to refuse in words before starting, to tell a screen
  * what to offer, and always before using the service role, which no policy stops.
  *
- * It replaces v1's `middleware.ts`, whose last callers go with P1-24 and P1-25.
+ * It replaces v1's `middleware.ts`, whose last callers go with the screens of Phases 5 and 6.
  */
 
 export const ACCESS_KINDS = ["crew", "trip", "competition", "game"] as const;

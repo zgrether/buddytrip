@@ -254,7 +254,7 @@ describe("access", () => {
 
 describe("words", () => {
   it("every reason the database gives has them, or is waiting for the screen that shows it", async () => {
-    // Trips, competitions, names and games: their procedures come with P1-24 and P1-25.
+    // Trips, competitions, names and games: their procedures come with the phase that uses them.
     const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|trip_started|key_changed|kind_not_offered|person_not_in_pool)$/;
     // Said another way: with the trip's name; as "unknown".
     const ELSEWHERE = ["last_organizer", "lookup_limit"];
