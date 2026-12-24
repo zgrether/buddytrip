@@ -83,7 +83,7 @@ interface MatchEntryViewProps {
   finishLabel?: string;
   finishSubtext?: string;
   /** Current user's id — appends "(you)" to their name on the board + rows. */
-  meId?: string;
+  meId?: string | null;
   /** Per-cell save state (Connectivity Layer 1) — drives the cell badges + the
    *  unsaved-scores banner. Keyed by `${participantId}:${unitLabel}`. */
     saveStatus?: SaveStatusMap;
@@ -617,7 +617,7 @@ function PlayerRow({
   isMe?: boolean;
   /** The viewer's user id, so a 2v2 can ask the question PER PLAYER — the only
    *  form in which it has an answer for doubles. */
-  meId?: string;
+  meId?: string | null;
   par?: number;
   celebrate?: boolean;
   last?: boolean;

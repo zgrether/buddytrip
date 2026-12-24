@@ -66,7 +66,6 @@ import {
   type ProxyTarget,
 } from "@/components/games/pickem/PickemProxyPanel";
 import { useModalBackButton } from "@/hooks/useModalBackButton";
-import type { SheetSubject } from "@/components/games/pickem/PickemSheet";
 import type { SubmittedPick } from "@/lib/pickemSheet";
 import { ChecklistRow } from "@/components/games/ChecklistRow";
 import { ListChecks, Swords } from "lucide-react";
@@ -766,26 +765,6 @@ export function PickemGameView() {
 
   useModalBackButton(() => setReadingSheetOf(null), readingSheetOf != null);
   useModalBackButton(() => setProxyFor(null), proxyFor != null);
-
-  /**
-   * Whose sheet the component is about. Never derived inside `PickemSheet` by
-   * comparing ids: the caller knows, and a component that guesses its own
-   * subject is one refactor away from guessing wrong.
-   */
-  const subject = useMemo<SheetSubject>(
-    () =>
-      proxyTarget
-        ? {
-            userId: proxyTarget.userId,
-            name: proxyTarget.name,
-            isSelf: false,
-            isGuest: proxyTarget.isGuest,
-          }
-        : { userId: me?.id ?? "", name: "You", isSelf: true, isGuest: false },
-    [proxyTarget, me?.id]
-  );
-
-
 
   // NOT `router.back()`. A bare back is only the inverse of a PANEL open; on the
   // standalone route or a cold deep-link there is no entry to pop and it exits
@@ -1680,13 +1659,15 @@ export function PickemGameView() {
                   offer an edit the policy refuses or refuse one it would allow.
                   A separate read-only component is how two definitions of
                   "picks open" get created. */}
-              {surface.sub === "your" && (
+              {/* With nobody signed in there is no sheet to show: an empty id would
+                  read and keep an unsaved draft that belongs to no one. */}
+              {surface.sub === "your" && me?.id && (
                 <PickemSheet
                   gameId={gameId}
                   slate={q.data.slate}
                   settings={q.data.settings}
                   picks={q.data.myPicks}
-                  subject={{ userId: me?.id ?? "", name: "You", isSelf: true, isGuest: false }}
+                  subject={{ userId: me.id, name: "You", isSelf: true, isGuest: false }}
                   editable={picksOpen(clock, now)}
                   saving={savePicks.isPending}
                   saveError={proxyTarget ? null : saveError}
@@ -1779,7 +1760,12 @@ export function PickemGameView() {
                     slate={q.data.slate}
                     settings={q.data.settings}
                     picks={q.data.sheets[proxyTarget.userId] ?? []}
-                    subject={subject}
+                    subject={{
+                      userId: proxyTarget.userId,
+                      name: proxyTarget.name,
+                      isSelf: false,
+                      isGuest: proxyTarget.isGuest,
+                    }}
                     editable={picksOpen(clock, now)}
                     saving={savePicksFor.isPending}
                     saveError={saveError}

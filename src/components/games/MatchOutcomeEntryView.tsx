@@ -48,7 +48,7 @@ interface MatchOutcomeEntryViewProps {
   subtitle?: string;
   finishLabel?: string;
   finishSubtext?: string;
-  meId?: string;
+  meId?: string | null;
     saveStatus?: SaveStatusMap;
   /** cellKey → the server's own sentence for a TERMINALLY refused cell (#1230).
    *  Passed straight to the banner, which uses it to explain the failure and to
