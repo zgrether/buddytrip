@@ -91,6 +91,18 @@ describe("Home", () => {
   );
 
   rule(
+    "90b: a detached competition stands alone, and its trip is a trip again",
+    async (db) => {
+      const w = await world(db);
+      await db.as(w.bob, "UPDATE competitions SET trip_id = NULL WHERE id = $1", [w.tripComp]);
+      const now = await home(db, w.cat);
+      expect(now, "the competition has its own row").toContain("Trip Cup: upcoming");
+      expect(now, "the trip no longer shows its status").toContain("The Trip: trip");
+    },
+    [{ name: "only the trip it is on now", mutate: breakFunction("private.home_sync()", "ARRAY[OLD.trip_id, NEW.trip_id]", "ARRAY[NEW.trip_id]"), fails: "the trip no longer shows its status" }],
+  );
+
+  rule(
     "91: a deleted crew's things leave Home, and come back with it",
     async (db) => {
       const w = await world(db);
