@@ -1,9 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, v1]
   pull_request:
-    branches: [main]
+    branches: [main, v1]
 # A new commit on the same ref supersedes the in-flight run — cancel it instead of
 # letting both compete for (sometimes scarce) hosted runners. Keyed by ref so PR
 # branches and main are independent; a canceled run just re-runs on the new SHA.
