@@ -118,6 +118,9 @@ SQL: Appendix B, B2 and B3.
   crew: an invited person's, or a member's sign-in address (read from `auth.users`; it doesn't say whose). A
   member's suggestion is **never** refused for that: it goes through, and the admin is told on approving.
   A bad address is refused in words too.
+- **Inviting** (migration 002): `person_invite(person)` gives the person's live link or makes one;
+  `invite_sent(person, token)` records each sending (`invited_at`, `invite_count`). Correcting the email revokes
+  the link that went to the old address and sets them back to "pending invite".
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
 - **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's
@@ -132,11 +135,12 @@ SQL: Appendix B, B2 and B3.
   anyone's name and role.
 - **Joining** (D38): `accept_invite(token)` is the only thing that puts a login on a person who already
   exists. Signing up links nothing by email. The crew link (`request_to_join`) makes a new Suggested person an
-  admin approves. **An invite is to the crew and nothing inside it** (D45 (4)): joining invites to no trip,
+  admin approves. **If the address they sign in with was also invited, they are one person:** approving fills in
+  the invited one, and the invite still works while they wait. **An invite is to the crew and nothing inside it** (D45 (4)): joining invites to no trip,
   and a draft trip row stays a draft until that trip's organizer invites them in the app. A deleted crew can't be joined; a crew link honours its expiry and limit.
-- **Nothing is found by email.** No policy or function in the baseline answers "does this address have an
-  account". D37 keeps `checkEmail`, which says only yes or no; how it reads `auth.users` in the rebuild is
-  unconfirmed and stays server-side.
+- **Nothing is found by email, by a login.** D37's `checkEmail` says only yes or no: `email_has_account(asker,
+  crew, email)`, which only the service role can run, for an admin of that crew, 60 times an hour per login. The
+  address is on `auth.users`. A preview without the service key can't answer, and adding someone never needs it.
 
 ---
 
@@ -264,8 +268,16 @@ a participant id with the signed-in user.
 SQL: Appendix B, B10 (helpers) and B11 (policies).
 
 - **Crew roles:** `admin`, `member` (D21). Several admins; a constraint trigger, checked at commit, refuses
-  any write that would leave a crew with members and no admin (D16). It binds the service role too.
+  any write that would leave a crew with members and no admin (D16). It binds the service role too, and two
+  admins going at the same moment (the second waits for the first).
+- **An invited person can be made an admin** (D47 (2)). It counts once they join with the email that was invited;
+  joining with another email, they are a member.
 - **Organizer** is a job on one thing (D21, D41), one table per thing (question 3, section 15).
+- **A trip or competition keeps an organizer** (D47 (1)): one who has joined and is still one of its people. The
+  last can't step down, come off it or leave the crew until they make someone else an organizer
+  (`last_organizer`, with its name in DETAIL). Taken off by someone else, or their login deleted: whoever has been
+  on it longest takes over. One that is over holds nobody back and passes on the same way. With nobody else on it
+  who has joined, the last may go, and an admin can delete it.
 - **Captains** are per team.
 
 | Act | Who |
@@ -733,6 +745,14 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 60 | Renaming and removing a name | a game's organizer can't rename it, the competition's organizer can; a name with no seat and no finished game is removed. Refused, with a message that says what to do (assert the code, with constraints immediate so a raw key error can't pass for it): a name seated in a game **and on no team** (so only the seat stops it), and a name with no seat that was on a team when a game finished (control: 0 seats, 1 roster row). The admin's list shows a competition's names with its people | let anyone who sees the competition rename; drop the seat test, then the roster test, from `name_in_use` (each needs its own name: one that is both seated and on a roster hides either) |
 | 61 | Names and moving games | a game with a typed name doesn't move into a competition; a game with a competition's name seated doesn't move out; deleting an unplayed competition on a trip leaves the trip's game holding that name as its own typed name | drop each test in `game_home_guard`; stop `delete_competition` handing over the names |
 | 62 | An address is one person, and members can't probe for it (D16) | a member suggests an address that is already invited, and one that is a member's sign-in: neither is refused. The admin approving either is refused and told; declining works. An admin can't add a second entry for a member's sign-in address, or correct an invited person's email onto one. A bad email is refused with the plain code, on add and on correction; a good correction is stored trimmed and lower-cased | make the address index cover suggestions (the member's suggestion is refused); check suggestions against the crew's addresses; ignore members' sign-in addresses; let a bad email reach the CHECK |
+| 63 | Sending an invite, and correcting the email | one link however often it is asked for; admins only; each sending recorded; a corrected address ends the old link and reads as not invited | make a link every time; drop the admin checks; count a dead link; revoke nothing |
+| 64 | Invited by email and came by the crew link: one person | approving fills in the invited person, with the trips of both; the invite works while waiting | don't look for the invitation; drop the trips; count waiting as being in |
+| 65 | An invited admin (D47 (2)) | an admin once joined with the invited email, a member with another; doesn't count as the crew's admin before | any email; no email; no role guard; count invited admins |
+| 66 | Does an email have an account | yes or no to the service role for a crew's admin, 60 an hour per login across crews; a login can't call it | any member; an admin of anything; no limit; the hour never ends |
+| 67 | The last two at the same moment | two admins, two members, two organizers: the second waits and is judged without the first | take away each lock |
+| 68 | The last organizer can't go until they name another (D47 (1)) | stepping down, off the trip, out of Who's in, leaving the crew: refused; naming someone who hasn't joined isn't enough; nobody else on it, they may go | ask on neither; don't watch Who's in; accept an invited person; refuse with nobody to name |
+| 69 | Taken off by someone else, the longest-standing takes over | trip, its competition and a crew competition each pass on; a draft doesn't run a competition | nobody takes over; the newest does; ignore a draft |
+| 70 | What is over holds nobody back; a deleted login leaves nothing unrun | both pass on | hold them anyway; don't watch leaving |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
