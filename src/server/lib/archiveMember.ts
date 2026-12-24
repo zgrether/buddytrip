@@ -44,8 +44,7 @@ export function archiveRefusalOf(message: string | undefined): ArchiveRefusal | 
  * The sentence for each refusal. Each names something the reader can do
  * (CLAUDE.md: a refusal must name an action that exists).
  *
- * The Owner's is built from `findOrphanBlockers` when it applies, so leaving
- * and account deletion say the same thing about the same trip — including the
+ * The Owner's is built from `findOrphanBlockers` when it applies, including the
  * case where there is nobody to transfer to, where "transfer first" would be a
  * dead end. A trip with a second Owner has no orphan blocker, and the archive
  * still refuses (an Owner never leaves, ruling 3); that case gets the plain
@@ -92,8 +91,7 @@ export type OwnerLeaveSettingsView = "transfer" | "delete";
  *   - Someone can take the trip over (or there is already another Owner):
  *     transfer it.
  *   - Nobody can — they are alone, or only placeholders are left, who can't
- *     own a trip (`findOrphanBlockers`, the same answer account deletion
- *     uses): "transfer first" would be a dead end, so delete it instead.
+ *     own a trip (`findOrphanBlockers`): "transfer first" would be a dead end, so delete it instead.
  */
 export async function ownerLeaveRefusal(
   supabase: SupabaseClient,

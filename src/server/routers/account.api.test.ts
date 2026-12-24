@@ -158,3 +158,67 @@ describe("devices", () => {
     expect(count).toBe(0);
   });
 });
+
+describe("deleting your account", () => {
+  const crewOf = (l: Login, name: string) => l.api.crews.create({ name });
+  const join = async (crewId: string, l: Login, name: string) => {
+    const { data, error } = await admin.from("people").insert({ crew_id: crewId, account_id: l.id, name, state: "member" }).select("id").single();
+    if (error) throw error;
+    return data.id as string;
+  };
+  const exists = async (l: Login) => (await admin.auth.admin.getUserById(l.id)).data.user !== null;
+
+  it("says what stands in the way, refuses with the crew's name, and works once it's sorted", async () => {
+    const [zed, yan] = await Promise.all([login("Zed"), login("Yan")]);
+    const { id: crew } = await crewOf(zed, "Night Owls");
+    const { id: solo } = await crewOf(zed, "Just Me");
+    const yans = await join(crew, yan, "Yan");
+    expect(await zed.api.users.deletionPreview()).toEqual({ needsAdmin: [{ id: crew, name: "Night Owls" }], crewsGo: [{ id: solo, name: "Just Me" }], gamesGo: 0 });
+    await expect(zed.api.users.deleteMe()).rejects.toMatchObject({ code: "CONFLICT", message: "Night Owls needs another admin. Make someone else an admin first." });
+    expect(await exists(zed)).toBe(true);
+
+    await zed.api.people.setRole({ personId: yans, role: "admin" });
+    expect(await zed.api.users.deleteMe()).toEqual({ ok: true });
+    expect(await exists(zed)).toBe(false);
+    const { data: left } = await admin.from("people").select("name, state, account_id").eq("crew_id", crew).eq("name", "Zed");
+    expect(left).toEqual([{ name: "Zed", state: "former", account_id: null }]);
+    const { data: gone } = await admin.from("crews").select("deleted_at").eq("id", solo).single();
+    expect(gone?.deleted_at).not.toBeNull();
+    await admin.from("crews").delete().in("id", [crew, solo]);
+  });
+
+  it("gives the reason when they become the only admin after the check", async () => {
+    const [zed, yan] = await Promise.all([login("Zed"), login("Yan")]);
+    const { id: crew } = await crewOf(zed, "Night Owls");
+    await join(crew, yan, "Yan");
+    // The first answer is from before; the ones after it are the database's.
+    const stale = Object.create(zed.client) as SupabaseClient;
+    let asked = 0;
+    stale.rpc = ((...a: Parameters<SupabaseClient["rpc"]>) =>
+      a[0] === "my_deletion" && asked++ === 0
+        ? Promise.resolve({ data: { needsAdmin: [], crewsGo: [], gamesGo: 0 }, error: null })
+        : zed.client.rpc(...a)) as SupabaseClient["rpc"];
+    await expect(call(stale, zed).users.deleteMe()).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("Night Owls") });
+    expect(asked).toBe(2);
+    expect(await exists(zed)).toBe(true);
+    await admin.from("crews").delete().eq("id", crew);
+  });
+
+  it("deletes nothing when the check fails, or without the server's key", async () => {
+    const me = await login("Kept");
+    const broken = Object.create(me.client) as SupabaseClient;
+    broken.rpc = (() => Promise.resolve({ data: null, error: { code: "57014", message: "timeout" } })) as unknown as SupabaseClient["rpc"];
+    await expect(call(broken, me).users.deleteMe()).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    try {
+      await expect(me.api.users.deleteMe()).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await exists(me)).toBe(true);
+  });
+
+  it("needs a login", async () => {
+    await expect(call(createClient(URL, ANON, options), null).users.deleteMe()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
