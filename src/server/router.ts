@@ -4,6 +4,10 @@ import { tripsRouter } from "./routers/trips";
 import { tripMembersRouter } from "./routers/tripMembers";
 import { ghostCrewRouter } from "./routers/ghostCrew";
 import { invitesRouter } from "./routers/invites";
+import { crewsRouter } from "./routers/crews";
+import { peopleRouter } from "./routers/people";
+import { crewInvitesRouter } from "./routers/crewInvites";
+import { organizersRouter } from "./routers/organizers";
 import { ideasRouter } from "./routers/ideas";
 import { datePollRouter } from "./routers/datePoll";
 import { expensesRouter } from "./routers/expenses";
@@ -31,6 +35,10 @@ import { notificationsRouter } from "./routers/notifications";
 import { pickemRouter } from "./routers/pickem";
 
 export const appRouter = router({
+  crews: crewsRouter,
+  people: peopleRouter,
+  crewInvites: crewInvitesRouter,
+  organizers: organizersRouter,
   users: usersRouter,
   trips: tripsRouter,
   tripMembers: tripMembersRouter,
