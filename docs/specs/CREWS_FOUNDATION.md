@@ -128,6 +128,9 @@ SQL: Appendix B, B2 and B3.
   see or do in the crew ends with that write, because every grant is found through a person row (section 5).
   An invited person with results becomes `former` the same way, their email gone. An invited or Suggested
   person with no results is deleted: that is how an admin removes a wrong or duplicate entry (D46 (6)).
+- **Taken off a trip or out of Who's in, or leaving the crew** (D49, #1745, built with P5-02): seats and results
+  in played games stay on their name and their team keeps those points; seats in unplayed games are removed,
+  and they come off their team from then on. Never a placeholder.
 - **Retired by D46:** the admin merge (`merge_people`, D22), taking a game out of your own history
   (`leave_game`, `people.split_from`, D45 (3)), and the `placeholder` state with its email trigger. Moving
   results from a name, or from a wrong entry, onto a crew member is Later (D46 (9)).
@@ -278,7 +281,9 @@ SQL: Appendix B, B10 (helpers) and B11 (policies).
   (`last_organizer`, with its name in DETAIL). Taken off by someone else, or their login deleted: whoever has been
   on it longest takes over. One that is over holds nobody back and passes on the same way. With nobody else on it
   who has joined, the last may go, and an admin can delete it.
-- **Captains** are per team.
+- **Captains** are per team. A captain can rename their team (name, short name, color), reorder it, add someone
+  from Who's in who is on no team, and take someone off (never themselves), the last two before results (D48, #1746;
+  built with P5-02).
 
 | Act | Who |
 |---|---|
