@@ -9,6 +9,7 @@ import {
 import { httpBatchLink, httpLink, splitLink } from "@trpc/client";
 import { useState } from "react";
 import superjson from "superjson";
+import { siteUrl } from "@/lib/siteUrl";
 import { ThemeProvider } from "next-themes";
 import { DEFAULT_THEME, THEMES, THEME_STORAGE_KEY } from "@/lib/theme";
 import { trpc } from "@/lib/trpc-client";
@@ -20,14 +21,8 @@ import { showToast } from "@/lib/toast";
 import { handleAuthExpiry, isUnauthorizedError } from "@/lib/authExpiry";
 import { isConnectivityError, mutationErrorMessage } from "@/lib/mutationErrors";
 
-function getBaseUrl() {
-  if (typeof window !== "undefined") return "";
-  // Canonical production origin wins; VERCEL_URL stays as the fallback so
-  // preview deployments still resolve to their own host.
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
-}
+/** In the browser a call goes to the page's own address. */
+const apiBase = () => (typeof window !== "undefined" ? "" : siteUrl());
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -118,11 +113,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
         splitLink({
           condition: (op) => op.path === "games.configHash",
           true: httpLink({
-            url: `${getBaseUrl()}/api/trpc`,
+            url: `${apiBase()}/api/trpc`,
             transformer: superjson,
           }),
           false: httpBatchLink({
-            url: `${getBaseUrl()}/api/trpc`,
+            url: `${apiBase()}/api/trpc`,
             transformer: superjson,
           }),
         }),
