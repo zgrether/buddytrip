@@ -255,7 +255,7 @@ describe("access", () => {
 describe("words", () => {
   it("every reason the database gives has them, or is waiting for the screen that shows it", async () => {
     // Trips, competitions, names and games: their procedures come with the phase that uses them.
-    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|trip_started|key_changed|kind_not_offered|person_not_in_pool)$/;
+    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(game_finished|game_has_scores|game_not_ready|glorious_played|scores_changed|setup_changed|competition_started|game_started|trip_started|key_changed|kind_not_offered|person_not_in_pool)$/;
     // Said another way: with the trip's name; as "unknown".
     const ELSEWHERE = ["last_organizer", "lookup_limit"];
     const { readMigrations } = await import("@/__tests__/db/guardTemplate");

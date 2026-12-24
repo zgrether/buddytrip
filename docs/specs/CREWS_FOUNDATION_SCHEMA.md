@@ -34,6 +34,9 @@ migration does differently:
 **Since then:** `supabase/migrations/20261224010000_002_crew_rules.sql` (invites, organizers, the account lookup) replaces
 `accept_invite`, `review_suggested`, `remove_person`, `keep_one_admin` and `people_role_guard` below. Its own
 comments say why; section 16 of the spec has its tests (rows 63 to 71).
+`20261224130000_003_game_locks.sql` (P1-24) adds `games.setup_version`, the locks on a game with scores, and
+`save_game_setup`, `finish_game` and `reset_game`; it replaces `remove_person` and `broadcast_game`, and takes
+`record_api_call` away from logins (#1742). Rows 72 to 80.
 
 Rules for every block:
 

@@ -128,7 +128,8 @@ SQL: Appendix B, B2 and B3.
   see or do in the crew ends with that write, because every grant is found through a person row (section 5).
   An invited person with results becomes `former` the same way, their email gone. An invited or Suggested
   person with no results is deleted: that is how an admin removes a wrong or duplicate entry (D46 (6)).
-- **Taken off a trip or out of Who's in, or leaving the crew** (D49, #1745, built with P5-02): seats and results
+- **Taken off a trip or out of Who's in, or leaving the crew** (D49, #1745; the seats are built, migration 003,
+  and coming off the team is P5-02's): seats and results
   in played games stay on their name and their team keeps those points; seats in unplayed games are removed,
   and they come off their team from then on. Never a placeholder.
 - **Retired by D46:** the admin merge (`merge_people`, D22), taking a game out of your own history
@@ -557,6 +558,12 @@ refreshes; the reads behind it are refused at once either way.
   `notifications` router on `account_settings` and `push_subscriptions`. The avatar picker offers exactly
   `PERSON_MARKS`, three fewer than v1 (`leaf2`, `plant2`, `hand-rock`); the move (P1-26) has to turn anyone holding one of
   those back to initials, or the CHECK refuses the row.
+- **The database keeps a game with scores safe** (P1-24, `20261224130000_003_game_locks.sql`): v1 kept these rules
+  in its save function. `save_game_setup`, `finish_game` and `reset_game` each save everything or nothing, and
+  the locks hold for a row changed directly too. `games.setup_version` says whether a copy of the setup is
+  current. The results are worked out on the server; `game_scores_key` says whether a score changed meanwhile.
+  The locks bind a login. **A Phase 5 function that recomputes a finished game's results** (new points, a
+  re-credit) runs as its owner or with the service key, and has to check who is asking itself.
 - **P1-24 carries what Phase 2's games need.** Cup games wait for Phase 5, so their tests are in Phase 5's part.
 - **A save that didn't save says so** (#1524): `savesReallySave.guard.test.ts` fails a caller-scoped UPDATE or DELETE
   that neither confirms a row changed nor says why none is fine. v1's files are listed with their counts, which
@@ -788,6 +795,15 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 69 | Taken off by someone else, the longest-standing takes over | trip, its competition and a crew competition each pass on; a draft doesn't run a competition | nobody takes over; the newest does; ignore a draft |
 | 70 | What is over holds nobody back; a deleted login leaves nothing unrun | both pass on | hold them anyway; don't watch leaving |
 | 71 | What may I do with this (`my_access`) | manage, see, locked or nothing for a crew, trip, competition and game, for an admin in it and not, its organizer, a player, a draft and an outsider | let admins run every trip; call a planned competition open |
+| 72 | A player with a score stays (P1-24) | a score, a match with a hole played, a group with skins played: the seat, the match and the group can't be deleted, the match can't be re-paired, nobody joins or leaves the group; one with none can go, and a handicap can change; the whole game can still be deleted | drop each lock; ignore holes; ignore the group; let groups be swapped |
+| 73 | How the game scores stays | with a score, not the format, scoring type, course, scorecard or entry mode; the name, the rest of `config` and `modifiers` may change; Glorious holes never revalues a hole already played | no lock; let the course through; lock all of `config`; let Glorious through; look only at the new window |
+| 74 | A finished game holds until it is reopened | handicaps, players, groups, matches, settings and stored results refused; the name and the note allowed; reopened, the first ones are allowed; an outsider gets a plain no | ignore finished; leave settings, then results, open; make reopening open nothing; tell anyone |
+| 75 | Saving the setup is one save, from a current copy | rows matched by id, so scores stay; an old version is refused; leaving out someone with scores refuses the whole save; a seat doesn't change hands; each part moves the version, a score doesn't | no version check; run as owner; delete every seat; let seats change hands; don't move the version |
+| 76 | Turning scoring on needs a game to score | a player, a match with both sides, a group for skins, a game type | let anything on; accept one side |
+| 77 | Finishing is one save, of the scores as they are | a score or the setup changed since it was read: refused; a bad result leaves nothing behind; a correction replaces the results | run as owner; ignore scores; ignore a changed value; ignore the setup |
+| 78 | A reset clears every score, finished or not | scores, holes, results and match results go; players stay; not a player's to do | let anyone; run as the caller; forget the holes |
+| 79 | Taken off, or gone (D49) | a seat with a score stays with its score, one without goes, in that trip, that competition or the whole crew; removal is never refused because of a score | vacate nothing; vacate scored seats; vacate everywhere; ignore leaving; keep an invited person's seats |
+| 80 | Two phones at the same moment | the same cell: one score, the later one; the setup, the finish and a removal each against a score on its way in; two setups from one copy | don't hold the game in each of the three |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

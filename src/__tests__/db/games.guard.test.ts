@@ -394,7 +394,9 @@ describe("finishing a game", () => {
       expect([await credited(db, s.cat), await credited(db, s.bob)], "a real finish credits each player's team").toEqual([w.red, w.blue]);
       expect((await state()).roster, "and stamps the roster").toBe(2);
       expect(await refusal(db.as(w.bob, "UPDATE game_results SET credited_team_id = $1 WHERE player_id = $2", [w.blue, s.cat])), "which nobody rewrites").toBe("42501");
-      expect(await changed(db.as(w.bob, "UPDATE game_results SET raw_score = 5 WHERE player_id = $1", [s.cat])), "though a result's own values change").toBe(1);
+      await status("corrections_open = true");
+      expect(await changed(db.as(w.bob, "UPDATE game_results SET raw_score = 5 WHERE player_id = $1", [s.cat])), "though a correction changes a result's own values").toBe(1);
+      await status("corrections_open = false");
 
       // A correction after a trade credits the ORIGINAL team.
       await db.as(w.bob, "UPDATE team_members SET team_id = $1 WHERE person_id = $2", [w.blue, w.p.cat]);
