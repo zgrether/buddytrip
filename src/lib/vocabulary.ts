@@ -546,6 +546,34 @@ export const CREW_REFUSAL_WORD = {
   already_in_crew: "You're already in this crew.",
 } as const;
 
+/** What a game refuses once it has scores (migration 003). `game_finished` is for whoever runs the game. */
+export const GAME_REFUSAL_WORD = {
+  game_has_scores: "This game already has scores. Reset it first.",
+  game_finished: "This game is finished. Reopen it to correct a score.",
+  game_not_ready: "This game isn't set up yet.",
+  glorious_played: "A hole that would count double is already played.",
+  setup_changed: "Someone else just changed this game. Look again, then save.",
+  scores_changed: "A score just came in. Try again.",
+  person_not_in_pool: "Someone you picked has left. Take them out, then save.",
+} as const;
+
+/** To a player who enters a score that can't be saved. */
+export const SCORE_REFUSAL_WORD = {
+  finished: "This game is finished. Ask its organizer to reopen it.",
+  off: "Scoring isn't on for this game yet.",
+  notYours: "You can only enter scores for your own match or group.",
+  gone: "That player or match isn't in this game any more.",
+  notInGroup: "That player isn't in this group.",
+} as const;
+/** Finishing a game that has nothing to record. */
+export const FINISH_REFUSAL_WORD = {
+  noRound: "Nobody has finished the round yet.",
+  noMatch: "No match has been played yet.",
+  noHoles: "No holes have been played yet.",
+  noOrder: "Put the players in order first.",
+  cup: "A competition's games can't be finished here yet.",
+} as const;
+
 /** The last organizer of a trip or competition, stepping down or leaving (D47). `name` is the trip's or cup's. */
 export const lastOrganizerWords = (name: string) => `${name} needs an organizer. Make someone else one first.`;
 

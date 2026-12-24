@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthData, SharedUser } from "@/__tests__/helpers/global-setup";
 import { deleteTestCrew } from "@/__tests__/helpers/sweepLeakedCrews";
-import { CREW_REFUSAL_WORD, lastOrganizerWords, NO_ACCESS_WORD, NOT_ON_IT_WORD } from "@/lib/vocabulary";
+import { CREW_REFUSAL_WORD, GAME_REFUSAL_WORD, lastOrganizerWords, NO_ACCESS_WORD, NOT_ON_IT_WORD } from "@/lib/vocabulary";
 import { appAdminProcedure, accessTo, isAppAdmin } from "../access";
 import { appRouter } from "../router";
 import { createCallerFactory, router } from "../trpc";
@@ -255,11 +255,11 @@ describe("access", () => {
 describe("words", () => {
   it("every reason the database gives has them, or is waiting for the screen that shows it", async () => {
     // Trips, competitions, names and games: their procedures come with the phase that uses them.
-    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(game_finished|game_has_scores|game_not_ready|glorious_played|scores_changed|setup_changed|competition_started|game_started|trip_started|key_changed|kind_not_offered|person_not_in_pool)$/;
+    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|trip_started|key_changed|kind_not_offered)$/;
     // Said another way: with the trip's name; as "unknown".
     const ELSEWHERE = ["last_organizer", "lookup_limit"];
     const { readMigrations } = await import("@/__tests__/db/guardTemplate");
     const raised = new Set(readMigrations().flatMap((m) => [...m.sql.matchAll(/HINT = '([a-z_]+)'/g)].map((x) => x[1])));
-    expect([...raised].filter((h) => !LATER.test(h) && !ELSEWHERE.includes(h)).sort()).toEqual(Object.keys(CREW_REFUSAL_WORD).sort());
+    expect([...raised].filter((h) => !LATER.test(h) && !ELSEWHERE.includes(h)).sort()).toEqual(Object.keys({ ...CREW_REFUSAL_WORD, ...GAME_REFUSAL_WORD }).sort());
   });
 });

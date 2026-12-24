@@ -2706,7 +2706,7 @@ function Overview({
   tripId: string;
   game: GameRow | null | undefined;
   groups: MatchGroupData[];
-  myId: string | undefined;
+  myId: string | null | undefined;
   published: boolean;
   complete: boolean;
   canEdit: boolean;

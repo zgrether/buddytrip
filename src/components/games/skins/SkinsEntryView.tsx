@@ -59,7 +59,7 @@ export interface SkinsEntryViewProps {
   subtitle?: string;
   finishLabel?: string;
   finishSubtext?: string;
-  meId?: string;
+  meId?: string | null;
   glorious?: GloriousConfig;
   /** cellKey (`groupingId:hole`) → in-flight save state, from the outbox. */
   saveStatus?: Record<string, CellSaveState>;

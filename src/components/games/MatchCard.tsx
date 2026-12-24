@@ -150,7 +150,8 @@ interface MatchCardProps {
    * other; this card diverges because it is the one surface that gained a
    * better signal.
    */
-  youId?: string;
+  /** Null or absent: nobody signed in, or someone who isn't in it. */
+  youId?: string | null;
   /** Hide the "· 1v1" suffix in the header (entry page shows just "MATCH #"). */
   hideFormat?: boolean;
   /** Opens this match's scorecard — renders a compact button on the RIGHT of the
