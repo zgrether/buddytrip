@@ -1,4 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["iad1"]
+  "regions": [
+    "iad1"
+  ],
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh"
 }
