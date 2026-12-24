@@ -37,13 +37,9 @@ export default defineConfig({
      * `**\/*.measure.test.ts` — instrumentation, not a gate.
      *
      * These files PRINT numbers and assert nothing (`grep -c 'expect('` on both:
-     * zero), drive real writes in loops, and one of them needs a live Realtime
-     * socket. `broadcastAmplification.measure.test.ts` has said in its own header
-     * since it was written that it is "excluded from the default suite by
-     * filename" — it was NOT: the default include glob matches `*.test.ts`, so
-     * CI has been running it all along. Same shape as Playwright's `MEASURE=1`
-     * gate on its measurement projects; this makes the vitest side match the
-     * claim rather than leaving the claim false.
+     * zero) and drive real writes in loops. The default include glob matches
+     * `*.test.ts`, so they have to be left out here. Same shape as Playwright's
+     * `MEASURE=1` gate on its measurement projects.
      *
      * `MEASURE=1` opts them back in — the SAME switch the Playwright config uses
      * for its measurement projects, so there is one thing to remember rather than

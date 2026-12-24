@@ -8,10 +8,10 @@
  *
  *   1. Migration 096's triggers are `FOR EACH ROW`. A reset DELETEs every score
  *      row, so it emits ONE broadcast PER ROW — measured at **73 broadcasts** for
- *      a 4-player 18-hole round (`broadcastAmplification.measure.test.ts`).
+ *      a 4-player 18-hole round.
  *   2. Every handler on the channel runs for every broadcast, and under the panel
  *      model (CLAUDE.md #12) a board with an open game panel carries **3**
- *      handlers (measured, `handler-accumulation.spec.ts`).
+ *      handlers (measured).
  *
  * 73 × 3 × 2 queries ≈ 438 refetches from one tap, each a `faceBootstrap`
  * (28 kB) or `leaderboard`. That saturated the edge and `/login` started

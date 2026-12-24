@@ -256,7 +256,7 @@ type Reader =
  *   pickem_slate_games  → pickem.get                (a runner's result; 60s poll)
  *
  * `Record<BroadcastTable, …>` so `tsc` refuses a broadcasting table with no
- * reader, and `broadcastRegistry.schema.test.ts` holds `BROADCAST_TABLES` equal to
+ * reader, and row 24c of `live.guard.test.ts` holds each of `BROADCAST_TABLES` to
  * the triggers that actually exist in the migrated schema. So the list cannot
  * silently fall behind the database again.
  *

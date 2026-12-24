@@ -112,3 +112,13 @@ export const SIDE_BOARD_QUERY = {
   ...LEADERBOARD_QUERY,
   staleTime: 0,
 } as const;
+
+/**
+ * For a query that a live channel keeps fresh (`src/hooks/useLive.ts`): what arrives is written into it, or
+ * refetches it, so age alone never does. The interval is the backstop for a dead connection nobody noticed; it
+ * runs only while the screen is open and in front, and shortening it would hide that a channel is broken.
+ */
+export const LIVE_QUERY = {
+  staleTime: Infinity,
+  refetchInterval: 5 * 60_000,
+} as const;

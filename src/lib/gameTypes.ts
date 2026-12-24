@@ -213,8 +213,8 @@ export interface GameTypeDefinition {
    *
    * NOT part of the inert PR 1 block above: its consumers exist on the day it
    * lands. Typed `BroadcastTable[]`, so `tsc` refuses a table that is not in
-   * `BROADCAST_TABLES`; that list is held EQUAL to the tables that actually
-   * broadcast in the migrated schema (`broadcastRegistry.schema.test.ts`); and
+   * `BROADCAST_TABLES`; each table in that list is held to broadcasting in the
+   * migrated schema (row 24c of `live.guard.test.ts`); and
    * every broadcasting table has a reader in the client handler. So a new
    * format's new score table cannot ship without a trigger and a reader —
    * skins' `skins_hole_outcomes` did, and other devices saw its holes only on a

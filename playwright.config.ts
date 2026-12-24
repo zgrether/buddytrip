@@ -88,12 +88,6 @@ export default defineConfig({
             use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
             dependencies: ["setup"],
           },
-          {
-            name: "measure-handlers",
-            testMatch: /handler-accumulation\.spec\.ts/,
-            use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
-            dependencies: ["setup"],
-          },
         ]
       : []),
   ],

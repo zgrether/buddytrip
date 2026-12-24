@@ -1,4 +1,5 @@
 import { describe, expect } from "vitest";
+import { BROADCAST_TABLES } from "@/lib/broadcastTables";
 import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
 import { goLive, id, newGame, SCORE, seat, world, writeStandings } from "./world";
 
@@ -76,6 +77,21 @@ describe("live updates", () => {
       { name: "holes send nothing", mutate: run("DROP TRIGGER live_ins ON match_hole_outcomes"), fails: "18 match holes" },
       { name: "a result reads as setup", mutate: breakFunction("private.broadcast_matches()", "- 'status' - 'result' - 'margin'", "", 2), fails: "a match's result" },
     ],
+  );
+
+  rule(
+    "24c: every table that can hold a score sends, however it is written",
+    async (db) => {
+      const rows = await db.sql<{ tbl: string; events: number }>(
+        `SELECT t.tgrelid::regclass::text AS tbl, bit_or(t.tgtype & 28)::int AS events
+           FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
+          WHERE p.pronamespace = 'private'::regnamespace AND p.proname LIKE 'broadcast%' GROUP BY 1`,
+      );
+      const sends = new Map(rows.map((r) => [r.tbl.replace("public.", ""), r.events]));
+      // 4 insert, 8 delete, 16 update
+      for (const table of BROADCAST_TABLES) expect(sends.get(table), `${table} sends`).toBe(28);
+    },
+    [{ name: "one that doesn't", mutate: run("DROP TRIGGER live_upd ON skins_hole_outcomes"), fails: "skins_hole_outcomes sends" }],
   );
 
   rule(
