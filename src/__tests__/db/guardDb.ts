@@ -94,6 +94,40 @@ export class GuardDb {
     }
   }
 
+  /**
+   * Two requests at the same moment. The first does its work and holds it uncommitted, checks at commit
+   * included; the second starts, and either finishes or waits for the first; then both commit.
+   */
+  async together(first: [Login, string], second: [Login, string]): Promise<[string, string]> {
+    const [a, b] = [await connect(this.name), await connect(this.name)];
+    const begin = async (client: Client, login: Login) => {
+      await client.query("BEGIN");
+      await client.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: login.id, role: "authenticated" })]);
+      await client.query("SET LOCAL ROLE authenticated");
+    };
+    const act = async (client: Client, text: string) => {
+      await client.query(text);
+      await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+    };
+    try {
+      await begin(a, first[0]);
+      await begin(b, second[0]);
+      const pid = (await b.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+      const one = await refusal(act(a, first[1]));
+      let done = false;
+      const two = refusal(act(b, second[1])).finally(() => (done = true));
+      while (!done && !(await this.one<boolean>("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = $1 AND wait_event_type = 'Lock')", [pid])))
+        await new Promise((r) => setTimeout(r, 5));
+      await a.query("COMMIT");
+      const result: [string, string] = [one, await two];
+      await b.query("COMMIT");
+      return result;
+    } finally {
+      await a.end();
+      await b.end();
+    }
+  }
+
   async login(name: string): Promise<Login> {
     const id = randomUUID();
     const email = `${name.toLowerCase().replace(/\W+/g, ".")}@guard.test`;

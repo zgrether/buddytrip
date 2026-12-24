@@ -87,7 +87,7 @@ describe("being in a crew, a trip, a competition", () => {
       const w = await world(db);
       expect(await changed(db.as(w.bob, RENAME_TRIP, [w.trip])), "the organizer edits the trip").toBe(1);
       await db.sql("DELETE FROM trip_people WHERE trip_id = $1 AND person_id = $2", [w.trip, w.p.bob]);
-      expect(await db.one("SELECT count(*) FROM trip_organizers WHERE trip_id = $1", [w.trip]), "the job goes with the place").toBe(0);
+      expect(await db.one("SELECT count(*) FROM trip_organizers WHERE trip_id = $1 AND person_id = $2", [w.trip, w.p.bob]), "the job goes with the place").toBe(0);
       expect(await changed(db.as(w.bob, RENAME_TRIP, [w.trip])), "and so does the say").toBe(0);
     },
     [
@@ -111,7 +111,7 @@ describe("being in a crew, a trip, a competition", () => {
       const manages = () => db.oneAs(w.bob, "SELECT private.can_manage_competition($1)", [w.comp]);
       expect([await manages(), await captain()], "in Who's in: both hold").toEqual([true, true]);
       await db.sql("DELETE FROM competition_people WHERE competition_id = $1 AND person_id IN ($2, $3)", [w.comp, w.p.bob, w.p.cat]);
-      expect(await db.one("SELECT count(*) FROM competition_organizers WHERE competition_id = $1", [w.comp])).toBe(1);
+      expect(await db.one("SELECT count(*) FROM competition_organizers WHERE competition_id = $1 AND person_id = $2", [w.comp, w.p.bob])).toBe(1);
       expect(await db.one("SELECT count(*) FROM team_members WHERE is_captain")).toBe(1);
       expect(await manages(), "out of it: the organizer is refused").toBe(false);
       expect(await captain(), "out of it: the captain is refused").toBe(false);

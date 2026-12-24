@@ -31,6 +31,10 @@ migration does differently:
 - **Not in it:** v1's functions that save a result, a pick'em sheet or a game's setup. They come with the code
   that calls them (P1-24, P1-25).
 
+**Since then:** `supabase/migrations/20261224010000_002_crew_rules.sql` (invites, organizers, the account lookup) replaces
+`accept_invite`, `review_suggested`, `remove_person`, `keep_one_admin` and `people_role_guard` below. Its own
+comments say why; section 16 of the spec has its tests (rows 63 to 71).
+
 Rules for every block:
 
 - Ids are `uuid` (D20). Stored choices are names with a CHECK (D42); each CHECK's list is generated from its
