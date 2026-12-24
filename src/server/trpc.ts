@@ -38,6 +38,8 @@ export interface TRPCContext {
   supabase: SupabaseClient;
   user: AuthUser | null;
   membershipCache: Map<string, Promise<TripRoleString>>;
+  /** `accessTo`'s answers for this request (access.ts). Never kept past it. */
+  accessCache?: Map<string, Promise<"manage" | "see" | "locked" | null>>;
 }
 
 /**
@@ -187,7 +189,7 @@ export const createTRPCContext = async (): Promise<TRPCContext> => {
     }
   }
 
-  return { supabase, user, membershipCache: new Map() };
+  return { supabase, user, membershipCache: new Map(), accessCache: new Map() };
 };
 
 // ---------------------------------------------------------------------------

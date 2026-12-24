@@ -542,6 +542,23 @@ refreshes; the reads behind it are refused at once either way.
   lives in carried code comes with it and is fixed in the phase that carries it.
 - **Rewritten:** the data access under them, for people and crews on the new schema.
 - Folded issues: #913, #952, #1207, #1287, #1310, #1317, #1688 (P1-24), #1524 (P1-25).
+- **The server side for crews and people is built** (P1-09, P1-10, P1-20, P1-23): `crews`, `people`, `crewInvites` and
+  `organizers` routers; `access.ts` for "may they", asked of the database (`my_access`); `dbRefusal.ts` for a refusal
+  in words. P1-25 moves the screens onto them and then deletes `tripMembers`, `ghostCrew`, `invites`, `users.search`
+  and `middleware.ts`.
+- **The 21 parked tests of crews, people and roles** leave the list when P1-25 deletes the code they import:
+
+  | Parked test | What happens to it |
+  |---|---|
+  | `ghostCrew.*` (4), `guestMerge`, `orphanGuestSeatGuard` | Retired: no placeholders and no merge (D46) |
+  | `invitesRoleSplit.rls`, `organizerParity.guards`, `organizerParity.rls` (its invites) | Retired: only admins invite, Organizer is not a crew role (D21, D45). The ideas and teams cases go with their own features |
+  | `organizerRole`, `rosterPermissions` | Rows 4, 5, 68 and 69 hold who runs a trip or competition. **Still needed, with the team screens (P1-25):** what a captain may add to and take off their own team |
+  | `invites.claim`, `inviteLink` | Replaced: rows 41, 44, 63 to 65 and `crews.api.test.ts`. **Still needed, with the invite page:** which way on it offers (D38) |
+  | `inviteLink.readFails` | The same rule holds in `accessTo` and the routers. **Still needed, with the invite page** |
+  | `tripMembers.roleGuard`, `.selfInsert.rls`, `.removeScoping` | Replaced: rows 19, 56, 57, 65, 67 and the catalogue's "people come and go through functions" |
+  | `tripMembers.removeKeepsHistory` | Replaced for scores: row 57. **Still needed, with expenses:** a payer who leaves stays on the expense |
+  | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. **Still needed:** editing your own profile |
+  | `users.deleteMe.orphanGuard` | Row 70 passes a deleted login's trips on, so nothing blocks it. The rest is P1-12 |
 - **Settings fields** (`config`, `modifiers`, `bracket_config`, News blocks) are checked for buried person, team
   or group ids before the move (P1-27).
 - **One origin helper.** v1 reads `NEXT_PUBLIC_SITE_URL` in four places with two different fallbacks: the tRPC

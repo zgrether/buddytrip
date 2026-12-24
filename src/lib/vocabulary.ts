@@ -525,3 +525,32 @@ export function pointsInPlayLine(inPlay: number, awarded: number | null): string
   const head = `${fmtPts(inPlay)} ${inPlay === 1 ? "point" : "points"} in play`;
   return awarded == null ? head : `${head} · ${fmtPts(awarded)} awarded`;
 }
+
+// ── Crews ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Why the database refused something about a crew, its people or who runs what, keyed by the refusal's HINT
+ * (`dbRefusal.ts`). Each gives the reason, and the next step where the reader has one. `crews.api.test.ts`
+ * fails when a migration raises a HINT that is neither here nor on its list of ones still to come.
+ */
+export const CREW_REFUSAL_WORD = {
+  last_admin: "A crew needs an admin. Make someone else an admin first.",
+  email_invalid: "That email doesn't look right.",
+  email_in_crew: "Someone in this crew already has that email.",
+  person_needs_email: "Everyone in a crew needs an email.",
+  person_not_current: "They aren't in this crew now.",
+  person_other_crew: "They aren't in this crew now.",
+  person_not_invited: "Only someone who hasn't joined can be invited.",
+  invite_not_valid: "This invite doesn't work any more. Ask for a new one.",
+  invite_used: "This invite was already used.",
+  already_in_crew: "You're already in this crew.",
+} as const;
+
+/** The last organizer of a trip or competition, stepping down or leaving (D47). `name` is the trip's or cup's. */
+export const lastOrganizerWords = (name: string) => `${name} needs an organizer. Make someone else one first.`;
+
+/** Making someone an organizer of a trip or competition they aren't on. */
+export const NOT_ON_IT_WORD = "Add them to it before making them an organizer.";
+
+/** No right to do it, and nothing there: one sentence, so it doesn't say which. */
+export const NO_ACCESS_WORD = "You can't do that here.";
