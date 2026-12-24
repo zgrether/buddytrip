@@ -3,7 +3,6 @@ import { TRPCError } from "@trpc/server";
 import { assertAffected } from "@/server/lib/assertAffected";
 import { maybeRowOrThrow } from "@/server/lib/rowOrThrow";
 import { router, authedProcedure } from "../trpc";
-import { createAdminClient } from "@/lib/supabase-admin";
 import {
   isNotificationKey,
   resolvePrefs,
@@ -11,6 +10,7 @@ import {
   type NotificationPrefs,
 } from "@/lib/notificationTypes";
 import { pushConfigured } from "../lib/vapid";
+import { doneOrThrow } from "../lib/dbRefusal";
 import { sendPush } from "../lib/sendPush";
 
 // ── notifications router (Push Phase 2) ─────────────────────────────────────
@@ -51,33 +51,21 @@ export const notificationsRouter = router({
   status: authedProcedure.query(() => ({ configured: pushConfigured() })),
 
   /**
-   * Upsert this device's subscription, keyed by `endpoint` (per-device).
-   * Runs via the admin client so it can REASSIGN an endpoint whose row belongs
-   * to a previous account on a shared device — own-row RLS can't express that.
-   * We enforce user scoping in code (user_id = caller). Idempotent: same
-   * endpoint twice → one row (refreshed), never two.
+   * This browser's pushes go to whoever is signed in on it. Saving the same endpoint twice is one row, and
+   * moving one from another login takes the browser's own keys (`register_push`).
    */
   subscribe: authedProcedure
     .input(SubscriptionInput)
     .mutation(async ({ ctx, input }) => {
-      const admin = createAdminClient();
-      const { error } = await admin.from("push_subscriptions").upsert(
-        {
-          user_id: ctx.user.id,
-          endpoint: input.endpoint,
-          p256dh: input.p256dh,
-          auth: input.auth,
-          user_agent: input.userAgent ?? null,
-          last_seen_at: new Date().toISOString(),
-        },
-        { onConflict: "endpoint" }
+      doneOrThrow(
+        await ctx.supabase.rpc("register_push", {
+          p_endpoint: input.endpoint,
+          p_p256dh: input.p256dh,
+          p_auth: input.auth,
+          p_user_agent: input.userAgent,
+        }),
+        "device",
       );
-      if (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `Failed to save subscription: ${error.message}`,
-        });
-      }
       return { ok: true };
     }),
 
@@ -99,7 +87,7 @@ export const notificationsRouter = router({
         .from("push_subscriptions")
         .select("endpoint")
         .eq("endpoint", input.endpoint)
-        .eq("user_id", ctx.user.id)
+        .eq("account_id", ctx.user.id)
         .maybeSingle();
       if (error) {
         throw new TRPCError({
@@ -114,12 +102,12 @@ export const notificationsRouter = router({
   unsubscribe: authedProcedure
     .input(z.object({ endpoint: z.string().url().max(2000) }))
     .mutation(async ({ ctx, input }) => {
-      // RLS-scoped client: the delete only ever touches the caller's own rows.
+      // Zero rows is fine: a device that was never saved is already off.
       const { error } = await ctx.supabase
         .from("push_subscriptions")
         .delete()
         .eq("endpoint", input.endpoint)
-        .eq("user_id", ctx.user.id);
+        .eq("account_id", ctx.user.id);
       if (error) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
@@ -132,13 +120,11 @@ export const notificationsRouter = router({
   /** Effective on/off for EVERY registry key — stored prefs merged over the
    *  registry defaults (unset keys resolve to their default; no backfill). */
   getPreferences: authedProcedure.query(async ({ ctx }) => {
-    const { data } = await ctx.supabase
-      .from("users")
-      .select("notification_prefs")
-      .eq("id", ctx.user.id)
-      .maybeSingle();
-    const stored = (data?.notification_prefs ?? null) as NotificationPrefs | null;
-    return resolvePrefs(stored);
+    const row = maybeRowOrThrow(
+      await ctx.supabase.from("account_settings").select("notification_prefs").eq("account_id", ctx.user.id).maybeSingle(),
+      "notification settings"
+    );
+    return resolvePrefs((row?.notification_prefs ?? null) as NotificationPrefs | null);
   }),
 
   /** Set one type on/off. The key is validated against the registry so a typo
@@ -163,9 +149,9 @@ export const notificationsRouter = router({
       // census: the old values are not recoverable once overwritten.
       const row = maybeRowOrThrow(
         await ctx.supabase
-          .from("users")
+          .from("account_settings")
           .select("notification_prefs")
-          .eq("id", ctx.user.id)
+          .eq("account_id", ctx.user.id)
           .maybeSingle(),
         "notification settings"
       );
@@ -179,9 +165,9 @@ export const notificationsRouter = router({
       // receiving what they just declined.
       assertAffected(
         await ctx.supabase
-          .from("users")
+          .from("account_settings")
           .update({ notification_prefs: prefs }, { count: "exact" })
-          .eq("id", ctx.user.id),
+          .eq("account_id", ctx.user.id),
         1,
         "save your notification preference"
       );
@@ -211,7 +197,7 @@ export const notificationsRouter = router({
         // Recorded like every other send. A test send that delivers while real
         // triggers appear not to is exactly the comparison an investigation
         // needs, and it is only possible if BOTH leave a row.
-        context: { trigger: "test_send", actorUserId: ctx.user.id },
+        context: { trigger: "test_send" },
       }
     );
     return result;

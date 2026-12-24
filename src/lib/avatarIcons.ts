@@ -1,8 +1,9 @@
+import type { PersonMark } from "./storedNames";
+
 /**
  * Tabler icon library curated for the avatar picker.
  *
- * 3 categories × 32 icons = 96 total. Every icon below has been verified
- * to exist in `@tabler/icons-react`.
+ * 3 categories, 93 icons: exactly the ones the database stores (`PERSON_MARKS`, D42).
  *
  * The original spec called for a 4th "Animals" category, but Tabler's
  * animal coverage is too sparse to fill a 24-slot tab — so the animals
@@ -12,7 +13,7 @@
  * Adding a new icon: append `{ id, label }` to the right category, then
  * regenerate `AVATAR_ICON_COMPONENTS` in `./avatarIconComponents.ts`.
  */
-export type AvatarIcon = { id: string; label: string };
+export type AvatarIcon = { id: PersonMark; label: string };
 export type AvatarCategory = {
   id: string;
   label: string;
@@ -78,10 +79,8 @@ export const AVATAR_CATEGORIES: AvatarCategory[] = [
       { id: "tree", label: "Tree" },
       { id: "trees", label: "Forest" },
       { id: "leaf", label: "Leaf" },
-      { id: "leaf2", label: "Leaf" },
       { id: "leaf-maple", label: "Maple leaf" },
       { id: "plant", label: "Plant" },
-      { id: "plant2", label: "Sprout" },
       { id: "flower", label: "Flower" },
       { id: "mushroom", label: "Mushroom" },
       { id: "anchor", label: "Anchor" },
@@ -119,7 +118,6 @@ export const AVATAR_CATEGORIES: AvatarCategory[] = [
       { id: "moustache", label: "Mustache" },
       { id: "eye-off", label: "Blindfold" },
       { id: "brain", label: "Brain" },
-      { id: "hand-rock", label: "Rock" },
       { id: "hand-two-fingers", label: "Peace" },
       { id: "thumb-up", label: "Thumbs up" },
       { id: "thumb-down", label: "Thumbs down" },

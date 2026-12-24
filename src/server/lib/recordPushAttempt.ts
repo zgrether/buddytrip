@@ -38,7 +38,9 @@ export interface PushAttemptContext {
   tripId?: string | null;
   gameId?: string | null;
   competitionId?: string | null;
-  /** The user who caused the event, and who is excluded from the audience. */
+  /** The person who caused the event, in the crew it happened in. */
+  actorPersonId?: string | null;
+  /** v1's callers still name a login here. The log holds a person, so it isn't recorded; it goes with them. */
   actorUserId?: string | null;
 }
 
@@ -101,7 +103,7 @@ export async function recordPushAttempt(
       trip_id: context.tripId ?? null,
       game_id: context.gameId ?? null,
       competition_id: context.competitionId ?? null,
-      actor_user_id: context.actorUserId ?? null,
+      actor_person_id: context.actorPersonId ?? null,
       recipients: outcome.recipients,
       skipped_preference_off: outcome.skippedPreferenceOff,
       subscriptions_found: outcome.subscriptionsFound,

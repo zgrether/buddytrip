@@ -28,12 +28,12 @@ const FAIL = { data: null, error: { code: "PGRST003", message: "simulated read f
 const PAYLOAD = { title: "t", body: "b" };
 const SUB = (userId: string) => ({ id: `sub-${userId}`, user_id: userId, endpoint: `https://push.test/${userId}`, p256dh: "k", auth: "a" });
 
-/** One client for both senders: `failing` names the table whose read fails. */
-function stub(failing: "users" | "push_subscriptions" | null, prefs: Record<string, Record<string, boolean>> = {}) {
+/** One client for both senders: `failing` names the table whose read fails. `sendPushToUsers` still reads v1's `users`. */
+function stub(failing: "users" | "account_settings" | "push_subscriptions" | null, prefs: Record<string, Record<string, boolean>> = {}) {
   const users = ["u1", "u2"].map((id) => ({ id, notification_prefs: prefs[id] ?? {} }));
   const read = (table: string, filter: (row: { id?: string; user_id?: string }) => boolean) => {
     if (table === failing) return Promise.resolve(FAIL);
-    const rows = table === "users" ? users : users.map((u) => SUB(u.id));
+    const rows = table === "push_subscriptions" ? users.map((u) => SUB(u.id)) : users;
     return Promise.resolve({ data: rows.filter(filter), error: null });
   };
   return {
@@ -104,7 +104,7 @@ describe("sendPush, one recipient (#1471)", () => {
 
   it("a failed PREFERENCES read sends nothing, and records why", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const r = await sendPush("u1", "game_results", PAYLOAD, { admin: stub("users", { u1: { game_results: false } }) });
+    const r = await sendPush("u1", "game_results", PAYLOAD, { admin: stub("account_settings", { u1: { game_results: false } }) });
     expect(sendMock).not.toHaveBeenCalled();
     expect(r.sent).toBe(0);
     expect(logged(spy)).toContain("could not read notification preferences");
