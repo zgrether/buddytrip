@@ -39,10 +39,11 @@ export const organizersRouter = router({
     doneOrThrow({ error }, "organizer");
   }),
 
-  /** Someone who isn't one any more is fine. The last one can't step down (D47). */
+  /** The last one can't step down (D47). */
   remove: authedProcedure.input(job).mutation(async ({ ctx, input }) => {
     await requireAccess(ctx, input.kind, input.id, "manage");
     const { table, key } = TABLES[input.kind];
+    // Zero rows is fine: they already weren't one.
     doneOrThrow(await ctx.supabase.from(table).delete().eq(key, input.id).eq("person_id", input.personId), "organizer");
   }),
 });
