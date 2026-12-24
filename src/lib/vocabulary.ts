@@ -577,6 +577,22 @@ export const FINISH_REFUSAL_WORD = {
 /** The last organizer of a trip or competition, stepping down or leaving (D47). `name` is the trip's or cup's. */
 export const lastOrganizerWords = (name: string) => `${name} needs an organizer. Make someone else one first.`;
 
+const listOfNames = new Intl.ListFormat("en-US", { type: "conjunction" });
+
+/** A crew's only admin, deleting their account (D16). */
+export const needsAdminWords = (crews: string[]) =>
+  `${listOfNames.format(crews)} ${crews.length === 1 ? "needs" : "need"} another admin. Make someone else an admin first.`;
+
+/** Deleting your account: what goes, and what stays (D20, D46, D50). */
+export const DELETE_ACCOUNT_WORD = {
+  confirm: "This deletes your login. Your name and scores stay in your crews' games. It can't be undone.",
+  crewsGo: (crews: string[]) =>
+    `${listOfNames.format(crews)} ${crews.length === 1 ? "is" : "are"} deleted too, with ${crews.length === 1 ? "its" : "their"} games. Nobody else has joined.`,
+  gamesGo: (n: number) => `${n === 1 ? "1 game" : `${n} games`} you played outside a crew ${n === 1 ? "is" : "are"} deleted too.`,
+  notHere: "Accounts can't be deleted on this preview. Use the live app.",
+  failed: "Your account wasn't deleted. Try again.",
+} as const;
+
 /** Making someone an organizer of a trip or competition they aren't on. */
 export const NOT_ON_IT_WORD = "Add them to it before making them an organizer.";
 

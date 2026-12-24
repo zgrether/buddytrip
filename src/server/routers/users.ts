@@ -4,9 +4,9 @@ import { router, authedProcedure } from "../trpc";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { PERSON_MARKS, type PersonMark } from "@/lib/storedNames";
+import { DELETE_ACCOUNT_WORD, needsAdminWords } from "@/lib/vocabulary";
 import { answerOrThrow } from "../lib/dbRefusal";
 import { rowOrThrow } from "../lib/rowOrThrow";
-import { findOrphanBlockers, orphanRefusalMessage } from "../lib/ownerGuard";
 
 /** The signed-in person's own login: a name and a face (P1-25). `avatar_icon` is what today's screens call a mark. */
 const ME = "id, name:display_name, avatar_url, avatar_icon:avatar_mark" as const;
@@ -30,6 +30,23 @@ const saveMe = async (
     ctx,
     answerOrThrow(await ctx.supabase.from("accounts").update(change).eq("id", ctx.user.id).select(ME).single<MeRow>(), "profile"),
   );
+
+interface NamedCrew {
+  id: string;
+  name: string;
+}
+/** `my_deletion()`, migration 004. */
+interface DeletionPreview {
+  needsAdmin: NamedCrew[];
+  crewsGo: NamedCrew[];
+  gamesGo: number;
+}
+const deletionPreview = async (supabase: SupabaseClient): Promise<DeletionPreview> =>
+  answerOrThrow(await supabase.rpc("my_deletion"), "account");
+
+const refuseOnlyAdmin = ({ needsAdmin }: DeletionPreview) => {
+  if (needsAdmin.length > 0) throw new TRPCError({ code: "CONFLICT", message: needsAdminWords(needsAdmin.map((c) => c.name)) });
+};
 
 export const usersRouter = router({
   getMe: authedProcedure.query(async ({ ctx }) =>
@@ -107,68 +124,23 @@ export const usersRouter = router({
       ];
     }),
 
-  // -----------------------------------------------------------------------
-  // deletionBlockers — trips that would be orphaned if the caller deleted
-  // their account, for the UI to state the blocker BEFORE the button is
-  // pressed (#957 §4.5). Read-only; the refusal itself is enforced in
-  // `deleteMe` below, which is the authoritative check — this is the courtesy
-  // on top of it, never a substitute for it.
-  // -----------------------------------------------------------------------
-  deletionBlockers: authedProcedure.query(async ({ ctx }) => {
-    const blockers = await findOrphanBlockers(ctx.supabase, ctx.user.id);
-    return {
-      blockers,
-      message: blockers.length > 0 ? orphanRefusalMessage(blockers) : null,
-    };
-  }),
+  /** Before deleting: the crews that need another admin first, and what goes with the account (D50). */
+  deletionPreview: authedProcedure.query(({ ctx }) => deletionPreview(ctx.supabase)),
 
-  // -----------------------------------------------------------------------
-  // deleteMe — permanently delete the CALLER's own account.
-  //
-  // Deletes the auth.users row via the service-role admin client. The
-  // on_auth_user_deleted trigger (migration 025) then CONVERTS the matching
-  // public.users row to a placeholder rather than deleting it (migration 130):
-  // name "Deleted User", email + avatar nulled, is_guest true. They can never
-  // sign in again, and every shared record that references them — scores,
-  // match sides, results, expenses and the splits OTHER people owe — keeps
-  // resolving. Only rows that are about the person alone (push subscriptions,
-  // read receipts) are deleted. Always self — it never accepts an id, so a
-  // caller can only ever delete their own account.
-  //
-  // The old comment here described migration 027's FK fan-out ("the user's
-  // expenses + transient rows go"). That was accurate and was the bug:
-  // deleting one account removed 2 expenses and the 14 splits owed by 14 other
-  // people. Their balances changed because someone else left.
-  //
-  // #957 — REFUSED when it would orphan a trip. STILL REQUIRED after migration
-  // 130, and for a changed reason worth writing down, because the obvious read
-  // is that keeping the row makes this guard unnecessary. It does not: the
-  // membership row now SURVIVES, so a sole Owner's trip keeps an Owner who is
-  // a placeholder and can never sign in. `trips.delete` (Owner-only) is just
-  // as unsatisfiable as it was when the row vanished — the orphan mode moved
-  // from "zero Owners" to "an Owner nobody can act as", which is the same dead
-  // end. The guard is shared with `ghostCrew.remove` — see
-  // `server/lib/ownerGuard.ts` for why it lives in application code rather
-  // than a DB trigger.
-  // -----------------------------------------------------------------------
+  /**
+   * Deletes the caller's own login; it takes no id. The database does the rest as the login goes (migration 004).
+   * It refuses a crew's only admin, but Supabase's admin API drops the reason, so that is asked first, and again
+   * after a failure in case it became true in between.
+   */
   deleteMe: authedProcedure.mutation(async ({ ctx }) => {
-    const blockers = await findOrphanBlockers(ctx.supabase, ctx.user.id);
-    if (blockers.length > 0) {
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: orphanRefusalMessage(blockers),
-      });
-    }
-
-    const admin = createAdminClient();
-    const { error } = await admin.auth.admin.deleteUser(ctx.user.id);
+    refuseOnlyAdmin(await deletionPreview(ctx.supabase));
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new TRPCError({ code: "PRECONDITION_FAILED", message: DELETE_ACCOUNT_WORD.notHere });
+    const { error } = await createAdminClient().auth.admin.deleteUser(ctx.user.id);
     if (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: `Failed to delete account: ${error.message}`,
-      });
+      console.error(JSON.stringify({ tag: "query-failed", what: "account deletion", code: error.code, status: error.status }));
+      refuseOnlyAdmin(await deletionPreview(ctx.supabase));
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: DELETE_ACCOUNT_WORD.failed });
     }
     return { ok: true };
   }),
-
 });

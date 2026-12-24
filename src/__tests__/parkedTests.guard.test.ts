@@ -10,8 +10,8 @@ describe("the parked tests only get fewer", () => {
     expect({ vitest: part.vitest.length, e2e: part.e2e.length }).toEqual(part.count);
   });
 
-  it("never grows past the 183 and 18 it had after P1-24", () => {
-    expect(PARKED_VITEST.length).toBeLessThanOrEqual(183);
+  it("never grows past the 178 and 18 it had after P1-12", () => {
+    expect(PARKED_VITEST.length).toBeLessThanOrEqual(178);
     expect(PARKED_E2E.length).toBeLessThanOrEqual(18);
   });
 

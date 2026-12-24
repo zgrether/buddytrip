@@ -581,7 +581,7 @@ refreshes; the reads behind it are refused at once either way.
 - **A score is any whole number from -99,999 to 99,999**, so card games fit. v1 took 1 to 99.
 - **A read stops at 1,000 rows without saying so** (Supabase's `max_rows`), inside another table's rows too. 56 players
   over 18 holes is more. `play.ts` reads the rest in pages; anything else that reads a whole game's scores has to.
-- **The scoring tests that were parked** (P1-24). 10 stay for P1-12 and live scores. 33 moved to Phase 5, because they
+- **The scoring tests that were parked** (P1-24). 10 stay for P1-12 (done, 5 left) and live scores. 33 moved to Phase 5, because they
   are about cups, teams, points or a game type Phase 5 builds, or have a part that is. These 31 are deleted:
 
   | Parked test | Why it can go |
@@ -615,9 +615,11 @@ refreshes; the reads behind it are refused at once either way.
   | `inviteLink.readFails` | The same rule holds in `accessTo` and the routers. **Still needed, with the invite page** |
   | `tripMembers.roleGuard`, `.selfInsert.rls`, `.removeScoping` | Replaced: rows 19, 56, 57, 65, 67 and the catalogue's "people come and go through functions" |
   | `tripMembers.removeKeepsHistory` | Replaced for scores: row 57. **Still needed, with expenses:** a payer who leaves stays on the expense |
-  | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. Your own profile: `account.api.test.ts`. `users` keeps v1's search and account deletion |
+  | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. Your own profile: `account.api.test.ts`. `users` is deleted (P1-12): `users.search` asks a function the new database doesn't have, and goes with the trip screens that call it |
   | `notifications`, `pushSubscriptions.rls`, `irreversibleReadsFailClosed`, `middleware` | Replaced: `account.api.test.ts` and `live.guard.test.ts` (whose device it is). Deleted |
-  | `users.deleteMe.orphanGuard` | Row 70 passes a deleted login's trips on, so nothing blocks it. The rest is P1-12 |
+  | `users.deleteMe.orphanGuard` | Replaced: rows 70 and 82, `account.api.test.ts`. Only being a crew's only admin blocks it |
+  | `accountDeletePlaceholder`, `deletedAccountNoRelink` | Replaced: rows 22 and 81 to 84. Nothing links by email (row 12) |
+  | `userDeleteFks.coverage` | Replaced: the catalogue's "no key stops an account being deleted" |
 - **Settings fields** (`config`, `modifiers`, `bracket_config`, News blocks) are checked for buried person, team
   or group ids before the move (P1-27).
 - **One origin helper.** `siteUrl()` (`src/lib/siteUrl.ts`): `NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`,

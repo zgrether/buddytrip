@@ -58,6 +58,11 @@ async function catalogue(db: GuardDb) {
        AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey)) ORDER BY 1`);
   expect(unkeyed, "every id column has a foreign key, or a reason").toEqual(Object.keys(NO_KEY).sort());
 
+  expect(
+    await list(db, "SELECT conrelid::regclass, conname FROM pg_constraint WHERE contype = 'f' AND confrelid IN ('auth.users'::regclass, 'public.accounts'::regclass) AND confdeltype IN ('a', 'r') AND connamespace IN ('public'::regnamespace, 'private'::regnamespace)"),
+    "no key stops an account being deleted",
+  ).toEqual([]);
+
   // Every CHECK that lists words, against the library that owns the words.
   const checks: Record<string, string[]> = {};
   for (const { col, def } of await db.sql<{ col: string; def: string }>(`
@@ -173,6 +178,7 @@ describe("the catalogue", () => {
     { name: "a login spends the course count", mutate: run("GRANT EXECUTE ON FUNCTION record_api_call(text, integer) TO authenticated"), fails: "a login can't ask" },
     { name: "a function reads a setting", mutate: breakFunction("private.my_crew_ids()", "BEGIN RETURN QUERY", "BEGIN PERFORM current_setting('pmdf.x', true); RETURN QUERY"), fails: "no function reads a setting" },
     { name: "an id with no key", mutate: run("ALTER TABLE teams ADD COLUMN zebra_id uuid"), fails: "or a reason" },
+    { name: "a key that holds an account", mutate: run("ALTER TABLE teams ADD COLUMN made_by uuid REFERENCES accounts (id)"), fails: "no key stops an account" },
     { name: "a word only the database knows", mutate: run("ALTER TABLE games DROP CONSTRAINT games_status_check", "ALTER TABLE games ADD CONSTRAINT games_status_check CHECK (status IN ('pending','active','complete','canceled','paused'))"), fails: "is its library's" },
   ]);
 

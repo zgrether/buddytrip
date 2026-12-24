@@ -13,20 +13,15 @@
  * New database tests use `src/__tests__/db/`.
  */
 export const PARKED: Record<string, { count: { vitest: number; e2e: number }; vitest: readonly string[]; e2e: readonly string[] }> = {
-  /** Deleting an account (P1-12) and live scores (P1-17, P1-33). */
+  /** Live scores (P1-17, P1-33). */
   P1: {
-    count: { vitest: 10, e2e: 1 },
+    count: { vitest: 5, e2e: 1 },
     vitest: [
       "src/hooks/useRealtimeScoreEvents.contract.test.ts",
-      "src/server/lib/accountDeletePlaceholder.test.ts",
       "src/server/lib/broadcastAmplification.measure.test.ts",
       "src/server/lib/broadcastRegistry.schema.test.ts",
       "src/server/lib/broadcastScoreEvents.test.ts",
       "src/server/lib/broadcastTriggers.catalogue.test.ts",
-      "src/server/lib/deletedAccountNoRelink.test.ts",
-      "src/server/lib/userDeleteFks.coverage.test.ts",
-      "src/server/routers/users.deleteMe.orphanGuard.test.ts",
-      "src/server/routers/users.test.ts",
     ],
     e2e: [
       "e2e/handler-accumulation.spec.ts",

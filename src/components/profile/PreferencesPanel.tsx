@@ -18,6 +18,7 @@ import {
   isDeleteConfirmed,
   normalizeDeleteConfirmationInput,
 } from "@/lib/accountDeletionConfirm";
+import { DELETE_ACCOUNT_WORD, needsAdminWords } from "@/lib/vocabulary";
 import { useNotificationPreference } from "@/lib/useNotificationPreference";
 import {
   NOTIFICATION_TYPES,
@@ -1077,121 +1078,87 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
 function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [confirmText, setConfirmText] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-  // `isBlocked` is folded in below (defined after the query) — the button is
-  // disabled for a blocked account, but that is presentation only: the server
-  // refuses regardless (#957 §4.3, a disabled button is not the fix).
-  //
-  // Regression fix: the field displays uppercase via CSS only (`uppercase`
-  // class below) — that never touched the stored value, so a lowercase type-out
-  // (the mobile-keyboard default) rendered as "DELETE" but compared false
-  // forever. `normalizeDeleteConfirmationInput` keeps the stored value in sync
-  // with what's on screen; `isDeleteConfirmed` also trims a trailing space.
-  // See src/lib/accountDeletionConfirm.ts.
-  const canType = isDeleteConfirmed(confirmText) && status !== "loading";
-
-  // Permanently delete the account: server deletes the auth user (cascading /
-  // anonymizing their rows per migrations 025+027), then we sign out locally
-  // and land on the marketing page.
   const deleteMe = trpc.users.deleteMe.useMutation();
-  // #957 — state the blocker BEFORE the button rather than after a failed
-  // press. The server re-checks in `deleteMe` and is the authority; this is
-  // the courtesy on top of it, so a stale/absent read can never let a delete
-  // through that the server would refuse.
-  const { data: blockerInfo } = trpc.users.deletionBlockers.useQuery();
-  const blockedBy = blockerInfo?.blockers ?? [];
-  const isBlocked = blockedBy.length > 0;
-  const canDelete = canType && !isBlocked;
+  // Always asked again on opening: someone may have just been made an admin so this can go ahead. The server
+  // checks again in `deleteMe`.
+  const preview = trpc.users.deletionPreview.useQuery(undefined, { staleTime: 0, gcTime: 0 });
+  const [gone, setGone] = useState(false);
+  const busy = deleteMe.isPending || gone;
 
   const deleteAccount = async () => {
-    setStatus("loading");
-    setErrorMsg("");
     try {
       await deleteMe.mutateAsync();
-      const supabase = createClient();
-      await supabase.auth.signOut();
-      router.push("/?account-deleted=1");
-    } catch (err) {
-      setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Failed to delete account.");
+    } catch {
+      void preview.refetch();
+      return; // deleteMe.error says why
     }
+    setGone(true);
+    // The account is gone whatever happens here. Only this browser's session is left to clear.
+    try {
+      await createClient().auth.signOut({ scope: "local" });
+    } catch {}
+    router.push("/");
   };
 
+  const textStyle = { color: "var(--color-bt-text)" };
   return (
     <SheetShell title="Delete account" onClose={onClose}>
-      {/* The old copy claimed this removed "trips you own", which was never
-          true — trips SURVIVE the account (that is #957's whole bug). Saying so
-          accurately matters most on the screen where someone is deciding. */}
-      <p className="text-sm" style={{ color: "var(--color-bt-text)" }}>
-        This permanently removes your account and your personal data. It cannot
-        be undone.
-      </p>
-
-      {isBlocked && (
-        <div
-          data-testid="delete-account-blocked"
-          className="mt-3 rounded-lg p-3"
-          style={{
-            background: "var(--color-bt-card-raised)",
-            border: "1px solid var(--color-bt-danger)",
-          }}
-        >
-          <p className="text-sm font-semibold" style={{ color: "var(--color-bt-danger)" }}>
-            You can&rsquo;t delete your account yet
+      {preview.isPending ? (
+        <p className="text-sm" style={{ color: "var(--color-bt-text-dim)" }}>Loading…</p>
+      ) : !preview.data ? (
+        <>
+          <p className="text-sm" style={textStyle}>{preview.error?.message}</p>
+          <button
+            type="button"
+            onClick={() => void preview.refetch()}
+            className="mt-4 w-full rounded-lg py-2.5 text-sm font-semibold"
+            style={{ background: "var(--color-bt-card-raised)", border: "1px solid var(--color-bt-border)", color: "var(--color-bt-text)" }}
+          >
+            Try again
+          </button>
+        </>
+      ) : preview.data.needsAdmin.length > 0 ? (
+        <p data-testid="delete-account-blocked" className="text-sm" style={textStyle}>
+          {needsAdminWords(preview.data.needsAdmin.map((c) => c.name))}
+        </p>
+      ) : (
+        <>
+          <div data-testid="delete-account-what" className="flex flex-col gap-2 text-sm" style={textStyle}>
+            <p>{DELETE_ACCOUNT_WORD.confirm}</p>
+            {preview.data.crewsGo.length > 0 && <p>{DELETE_ACCOUNT_WORD.crewsGo(preview.data.crewsGo.map((c) => c.name))}</p>}
+            {preview.data.gamesGo > 0 && <p>{DELETE_ACCOUNT_WORD.gamesGo(preview.data.gamesGo)}</p>}
+          </div>
+          <p className="mt-3 text-xs" style={{ color: "var(--color-bt-text-dim)" }}>
+            Type <strong style={{ color: "var(--color-bt-danger)" }}>DELETE</strong> below to confirm.
           </p>
-          <p className="mt-1.5 text-xs" style={{ color: "var(--color-bt-text)" }}>
-            {blockerInfo?.message}
-          </p>
-          <ul className="mt-2 flex flex-col gap-1">
-            {blockedBy.map((b) => (
-              <li key={b.tripId} className="text-xs" style={{ color: "var(--color-bt-text-dim)" }}>
-                <span style={{ color: "var(--color-bt-text)" }}>{b.title}</span>
-                {" — "}
-                {b.hasTransferTarget
-                  ? "transfer ownership to another member"
-                  : "no one eligible to take it over; delete the trip instead"}
-              </li>
-            ))}
-          </ul>
-        </div>
+          <input
+            type="text"
+            aria-label="Type DELETE to confirm"
+            value={confirmText}
+            // Stored in capitals, not only shown in them, or a phone's lowercase never matches (accountDeletionConfirm.ts).
+            onChange={(e) => setConfirmText(normalizeDeleteConfirmationInput(e.target.value))}
+            autoFocus
+            className="mt-2 w-full rounded-lg px-3 py-2.5 text-base uppercase tracking-wider outline-none"
+            style={{
+              background: "var(--color-bt-card-raised)",
+              border: "1px solid var(--color-bt-border)",
+              color: "var(--color-bt-text)",
+            }}
+          />
+          {deleteMe.error && (
+            <p className="mt-2 text-xs" style={{ color: "var(--color-bt-danger)" }}>{deleteMe.error.message}</p>
+          )}
+          <button
+            type="button"
+            disabled={!isDeleteConfirmed(confirmText) || busy}
+            onClick={deleteAccount}
+            className="mt-4 w-full rounded-lg py-2.5 text-sm font-semibold transition-opacity disabled:opacity-30"
+            style={{ background: "var(--color-bt-danger)", color: "#ffffff" }}
+          >
+            {busy ? "Working…" : "Permanently delete"}
+          </button>
+        </>
       )}
-      <p
-        className="mt-3 text-xs"
-        style={{ color: "var(--color-bt-text-dim)" }}
-      >
-        Type <strong style={{ color: "var(--color-bt-danger)" }}>DELETE</strong> below to confirm.
-      </p>
-      <input
-        type="text"
-        value={confirmText}
-        onChange={(e) => setConfirmText(normalizeDeleteConfirmationInput(e.target.value))}
-        autoFocus
-        // The `uppercase` class below is COSMETIC ONLY — it paints the text
-        // uppercase but does not touch `value`. `normalizeDeleteConfirmationInput`
-        // above is what's authoritative: it keeps `confirmText` itself uppercase,
-        // which is what `isDeleteConfirmed` compares. This class used to be the
-        // ONLY uppercasing, which was the bug — don't drop the JS normalization
-        // and lean on this class alone again.
-        className="mt-2 w-full rounded-lg px-3 py-2.5 text-sm uppercase tracking-wider outline-none"
-        style={{
-          background: "var(--color-bt-card-raised)",
-          border: "1px solid var(--color-bt-border)",
-          color: "var(--color-bt-text)",
-        }}
-      />
-      {status === "error" && (
-        <p className="mt-2 text-xs" style={{ color: "var(--color-bt-danger)" }}>{errorMsg}</p>
-      )}
-      <button
-        type="button"
-        disabled={!canDelete}
-        onClick={deleteAccount}
-        className="mt-4 w-full rounded-lg py-2.5 text-sm font-semibold transition-opacity disabled:opacity-30"
-        style={{ background: "var(--color-bt-danger)", color: "#ffffff" }}
-      >
-        {status === "loading" ? "Working…" : "Permanently delete"}
-      </button>
     </SheetShell>
   );
 }
