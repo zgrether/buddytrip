@@ -11,6 +11,26 @@ and `realtime` schemas, and the checks in B15 passed against it. **Not run again
 `realtime.messages` policy (B13) and `realtime.send`'s behaviour are unconfirmed until P1-33 runs them on the
 local stack._
 
+**Built (P1-08, 23 Dec 2026).** The schema is now `supabase/migrations/20261223230000_001_baseline.sql`. This file
+is the design it was built from, kept for its reasons; change the schema with a migration, not here. It has run on
+Supabase itself, with the platform's default grants on, and `src/__tests__/db/` holds section 16's tests. What the
+migration does differently:
+
+- **Plain unique constraints** on `score_entries`, `game_results` and `team_members`, not partial indexes: the API's
+  upsert can't name a partial one (42P10). `team_members` also has `keep_keys`, and its key columns in the UPDATE
+  grant, for the same upsert.
+- **The platform's default grants on tables and sequences are revoked**, not only those on functions.
+- **`games.competition_format`** is `head_to_head`, `matches` or `bracket`: what the app writes today.
+- **`accounts.avatar_mark` has its CHECK**, and nine foreign keys that had no index have one.
+- **Triggers find a changed game with `= ANY (ARRAY(…))`, not a join.** At 20,000 games, a write of about 100 or
+  more scores read the whole `games` table (row 34's test found it).
+- **Appendix C's tables are in:** pick'em, bracket, `push_send_log`, `api_usage_daily`, and the re-credit function.
+  A pick'em slate stays hidden from players until picks open, as in v1. A seat with picks can't be deleted alone,
+  so P1-25 must not remove one by editing the pairings. `push_send_log` has no foreign keys, so the record of what
+  was sent outlives the game.
+- **Not in it:** v1's functions that save a result, a pick'em sheet or a game's setup. They come with the code
+  that calls them (P1-24, P1-25).
+
 Rules for every block:
 
 - Ids are `uuid` (D20). Stored choices are names with a CHECK (D42); each CHECK's list is generated from its

@@ -43,8 +43,7 @@ D-number is the spec for what doesn't exist yet. A PR that has to depart from a 
 ## Stack and environments
 
 Next.js 15 (App Router) · React · TypeScript · Tailwind v4 · tRPC v11 · TanStack Query v5 · Supabase (Postgres,
-Auth, Realtime) · Zod · Vitest · Playwright · Vercel. Node 24 (Vercel today; the repo and CI move to it in
-Phase 1, per the spec).
+Auth, Realtime) · Zod · Vitest · Playwright · Vercel. Node 24 everywhere (`.nvmrc`).
 
 | | Rebuild (`main`) | v1 (`v1`, frozen) |
 |---|---|---|
@@ -161,7 +160,8 @@ on the Board in a phase does. The PM Claude triages and Zach rules.
 - **Never edit an applied migration**; write a new one. A migration that reverses an earlier one cites it and
   says why.
 - **Every table states its grants and turns on RLS in the migration that creates it**, named per table. The
-  PMDF project grants nothing to new tables by default, the same as CI's database.
+  PMDF project gives new tables TRUNCATE, REFERENCES, TRIGGER and MAINTAIN by default; the baseline takes that away,
+  `roles.sql` gives CI's database the same start, and `catalogue.guard.test.ts` checks nothing is left.
 - **Never raise a refusal with SQLSTATE 40001** from a function PostgREST serves: it retries until timeout. Use
   55000 for "stale, review again".
 - **Ids are UUIDs** (D20). People link to `auth.users` through `accounts`; see the spec.
@@ -245,8 +245,10 @@ it red. Write the refused arm against a fresh connection where state could leak.
 ## Local environment
 
 - **In a cloud thread, use Node 24.** The cloud environment defaults to Node 22; put `/opt/node24/bin` first on
-  `PATH` in the same command as `node` or `npm` (`export PATH=/opt/node24/bin:$PATH && npm ci`). Docker is there,
-  so `npx supabase start` runs the local stack. The environment holds no Supabase or Vercel keys, on purpose.
+  `PATH` in the same command as `node` or `npm` (`export PATH=/opt/node24/bin:$PATH && npm ci`). Start the
+  local stack with `scripts/start-local-supabase.sh` (plain `npx supabase start` fails there; the script says why).
+  `reset` rebuilds the database, `seed` adds the local test data. The environment holds no Supabase or Vercel
+  keys, on purpose.
 - **You may not have the database you think you have.** Tests run against the local stack, never PMDF or v1
   production; the test setup aborts on a non-local URL (`ALLOW_REMOTE_TEST_DB=1` is the explicit override).
   Slowness is the tell.

@@ -127,7 +127,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       # --ignore-scripts skips the `supabase` npm package's postinstall, which
       # downloads the CLI binary from GitHub releases and intermittently
@@ -160,7 +160,7 @@ jobs:
       # Supabase started here — NOT the shared prod project. `supabase start` boots
       # the full stack (Docker is preinstalled on ubuntu-latest) and applies every
       # migration in supabase/migrations/. Seed is disabled in config.toml, so the
-      # placeholder dev seed.sql never runs. This is what unshares CI from prod: no
+      # tests start from an empty database (a test loads seed.sql on its own copy). This is what unshares CI from prod: no
       # more churn on the prod IO budget, no cross-branch `db push` deadlock.
       # `-x`: start only what the suite actually uses. Seven containers and ~1GB
       # off every run of both gating jobs.
@@ -188,11 +188,9 @@ jobs:
       - name: Start local Supabase (applies migrations)
         if: needs.changes.outputs.code == 'true'
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
-      # #1440: this database must be built WITHOUT the automatic Data API grants,
-      # as every database will be from 2026-10-30 (supabase/roles.sql revokes them
-      # before the migrations run). Read it back rather than trust it: if the CLI
-      # ever stopped running roles.sql, the old grants would return and every run
-      # would stay green while testing nothing. The count is printed from the
+      # #1440: roles.sql gives this database the same automatic table grants the
+      # PMDF project has, and the baseline must take them away before it creates a
+      # table. Read it back rather than trust it. The count is printed from the
       # query itself, and an empty result (psql failed) fails the step too.
       - name: Check new tables get no automatic grants (#1440)
         if: needs.changes.outputs.code == 'true'
@@ -263,7 +261,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
         if: needs.changes.outputs.code == 'true'
@@ -277,11 +275,9 @@ jobs:
       - name: Start local Supabase (applies migrations)
         if: needs.changes.outputs.code == 'true'
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
-      # #1440: this database must be built WITHOUT the automatic Data API grants,
-      # as every database will be from 2026-10-30 (supabase/roles.sql revokes them
-      # before the migrations run). Read it back rather than trust it: if the CLI
-      # ever stopped running roles.sql, the old grants would return and every run
-      # would stay green while testing nothing. The count is printed from the
+      # #1440: roles.sql gives this database the same automatic table grants the
+      # PMDF project has, and the baseline must take them away before it creates a
+      # table. Read it back rather than trust it. The count is printed from the
       # query itself, and an empty result (psql failed) fails the step too.
       - name: Check new tables get no automatic grants (#1440)
         if: needs.changes.outputs.code == 'true'

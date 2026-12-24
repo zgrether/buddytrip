@@ -1,212 +1,164 @@
--- BuddyTrip — Local dev seed
+-- Local test data: eight logins and two crews, with a bit of everything a screen has to draw.
 --
--- This file is for LOCAL development only (supabase start) — it is never run
--- against prod. It uses \set placeholders for the two local auth UUIDs.
+--   scripts/start-local-supabase.sh seed      rebuilds the local database, then loads this
 --
--- Prod was reset on 2026-06-06 (final pre-launch wipe): all user/trip-scoped
--- data tables truncated, reference tables kept (catalog_ideas, golf_courses,
--- game_type_templates), and the 6 real auth-backed users recreated — Zach's two
--- accounts (zgrether@gmail.com, zgrethphoto@gmail.com) + the 4 shared CI test
--- users (test-owner/planner/member/outsider@buddytrip.app). No BBMI trip data
--- has been seeded yet — that's a deliberate later step.
+-- Local only. The passwords are in this file, so never run it on a hosted project. The automated tests don't
+-- use it: they make what they need, and share only the first four logins (global-setup.ts makes them too).
 --
--- Rewritten 2026-05-17 during pre-launch cleanup. The previous seed
--- referenced 30+ CC-generated test users and was tied to the old
--- pre-reset database. After the post-cleanup reset, the only real auth
--- users are Zach's account + one manual test account.
+-- Every login's password is BuddyTripTest2026!
 --
--- Before running this file:
---   1. Sign up Zach's account via the live app (real Google OAuth flow)
---   2. Sign up one secondary test account (e.g. an alias)
---   3. Pull the two auth user UUIDs from auth.users:
---        SELECT id, email FROM auth.users;
---   4. Replace OWNER_ID and CREW_ID below with the actual UUIDs
---   5. Run: psql $DATABASE_URL -f supabase/seed.sql
+--   test-owner@     Test Owner     admin of The Usual Crew
+--   test-planner@   Test Planner   organizes its trip and its series; not an admin
+--   test-member@    Test Member    plays in everything, runs nothing
+--   test-outsider@  Test Outsider  has a crew of their own, and asks to join this one
+--   brad@ marcus@ jeremy@          players (Jeremy is on no trip and in no competition)
+--   dana@                          an admin who isn't on the trip
+-- (all @buddytrip.app)
 --
--- This seed creates ONE trip with a locked destination and:
---   - destination locked to a real place
---   - a date window
---   - 2 confirmed + 1 unconfirmed schedule items (to test the
---     TripSummaryModal Schedule CountRow fix from Phase 2 Task 1)
---   - 2 lodging items
---   - 1 competition with 2 teams + 1 round
---
--- ~30 rows total. NO test-* users, NO CC-generated UUIDs.
---
--- The catalog_ideas table is seeded independently via
--- supabase/seed_catalog.sql (run manually).
+-- It goes in the way the app would put it there: through the app's functions where there is one, and as the
+-- person who would do it, so the triggers fill in who made what.
 
+\set ON_ERROR_STOP on
 BEGIN;
-SET CONSTRAINTS ALL DEFERRED;
 
--- ═══════════════════════════════════════════════════════════════
--- REPLACE THESE TWO IDs with real auth.users.id values before running
--- ═══════════════════════════════════════════════════════════════
-\set owner_id    '''REPLACE_WITH_ZACH_AUTH_UUID'''
-\set crew_id     '''REPLACE_WITH_TEST_AUTH_UUID'''
+-- ── Logins ─────────────────────────────────────────────────────────────────
+INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_user_meta_data, raw_app_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change, email_change_token_new)
+SELECT '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+       v.login || '@buddytrip.app', extensions.crypt('BuddyTripTest2026!', extensions.gen_salt('bf')), now(),
+       jsonb_build_object('name', v.name), '{"provider":"email","providers":["email"]}', now(), now(), '', '', '', ''
+  FROM (VALUES ('test-owner', 'Test Owner'), ('test-planner', 'Test Planner'), ('test-member', 'Test Member'),
+               ('test-outsider', 'Test Outsider'), ('brad', 'Brad Gallagher'), ('marcus', 'Marcus Thornton'),
+               ('jeremy', 'Jeremy Maddox'), ('dana', 'Dana Whitfield-Ramirez')) AS v (login, name);
+INSERT INTO auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+SELECT u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), 'email', now(), now()
+  FROM auth.users u;
 
--- ═══════════════════════════════════════════════════════════════
--- 1. USERS — public.users mirror of the two auth users
---    (handle_new_user trigger normally does this on signup, but
---     re-asserting it here makes the seed self-contained.)
--- ═══════════════════════════════════════════════════════════════
+-- ── Helpers, gone when this ends ───────────────────────────────────────────
+CREATE FUNCTION pg_temp.login(p_login text) RETURNS uuid LANGUAGE sql AS $$
+  SELECT id FROM auth.users WHERE email = p_login || '@buddytrip.app';
+$$;
+-- Whoever the next statements are by.
+CREATE FUNCTION pg_temp.be(p_login text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.login(p_login), 'role', 'authenticated')::text, true);
+$$;
+CREATE FUNCTION pg_temp.person(p_crew uuid, p_name text) RETURNS uuid LANGUAGE sql AS $$
+  SELECT id FROM public.people WHERE crew_id = p_crew AND name = p_name;
+$$;
+-- A round: holes 1 to p_holes for everyone in the game, 3 to 6 strokes, the same every time.
+CREATE FUNCTION pg_temp.score(p_game uuid, p_holes integer) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO public.score_entries (game_id, player_id, unit_label, value)
+  SELECT p_game, s.id, h::text, 3 + (h * 7 + s.n * 5) % 4
+    FROM (SELECT id, row_number() OVER (ORDER BY seat) AS n FROM public.game_players WHERE game_id = p_game) s,
+         generate_series(1, p_holes) h;
+$$;
 
-INSERT INTO users (id, name, email, created_at) VALUES
-  (:owner_id, 'Zach Grether', 'zgrether@gmail.com',  now()),
-  (:crew_id,  'Test Crew',    'test@buddytrip.app',  now())
-ON CONFLICT (id) DO NOTHING;
+DO $$
+DECLARE
+  crew uuid; other uuid; trip uuid; cup uuid; cup_stage uuid; series uuid; series_stage uuid;
+  blue uuid; red uuid; kid uuid; g uuid; link uuid;
+  owner uuid; planner uuid; mem uuid; brad uuid; marcus uuid; jeremy uuid; dana uuid; pat uuid; sam uuid; gone uuid;
+BEGIN
+  -- ── The crew: two admins, five members, one invited, one suggested, one who left ──
+  PERFORM pg_temp.be('test-owner');
+  crew := public.create_crew('The Usual Crew', 'green', 'golf');
+  INSERT INTO public.people (crew_id, account_id, name, state, role)
+  SELECT crew, a.id, a.display_name, 'member', CASE WHEN a.display_name LIKE 'Dana%' THEN 'admin' ELSE 'member' END
+    FROM public.accounts a WHERE a.display_name NOT IN ('Test Owner', 'Test Outsider');
+  owner := pg_temp.person(crew, 'Test Owner');       planner := pg_temp.person(crew, 'Test Planner');
+  mem := pg_temp.person(crew, 'Test Member');        brad := pg_temp.person(crew, 'Brad Gallagher');
+  marcus := pg_temp.person(crew, 'Marcus Thornton'); jeremy := pg_temp.person(crew, 'Jeremy Maddox');
+  dana := pg_temp.person(crew, 'Dana Whitfield-Ramirez');
+  pat := public.add_person(crew, 'Pat Oyelaran', 'pat@example.com');
+  gone := public.add_person(crew, 'Chris Weller', 'chris@example.com');
+  INSERT INTO public.invites (crew_id, kind, person_id) VALUES (crew, 'person', pat);
+  INSERT INTO public.invites (crew_id, kind) VALUES (crew, 'crew_link') RETURNING token INTO link;
+  PERFORM pg_temp.be('test-member');
+  sam := public.suggest_person(crew, 'Sam Ito', 'sam@example.com');
+  PERFORM pg_temp.be('test-outsider');
+  other := public.create_crew('Someone Else''s Crew', 'purple', 'dice-5');
+  PERFORM public.request_to_join(link);
 
--- ═══════════════════════════════════════════════════════════════
--- 2. ONE TRIP with a locked destination (derives as "upcoming")
--- ═══════════════════════════════════════════════════════════════
--- A locked destination (locked_destination_at set) is what moves a trip out
--- of the idea phase; from there its status is purely date-driven.
+  -- ── A trip, its cup and its games ──
+  PERFORM pg_temp.be('test-planner');
+  trip := public.create_trip(crew, 'Bandon Dunes');
+  UPDATE public.trips SET destination = 'Bandon, OR', start_date = current_date - 1, end_date = current_date + 2 WHERE id = trip;
+  INSERT INTO public.trip_people (trip_id, person_id, crew_id, invited_at)
+  VALUES (trip, owner, crew, now()), (trip, mem, crew, now()), (trip, brad, crew, now()), (trip, marcus, crew, now()),
+         (trip, pat, crew, now()), (trip, gone, crew, now()),
+         (trip, sam, crew, NULL);                                       -- a draft, waiting on the crew's admin
+  cup := public.create_competition(crew, 'The Bandon Cup', 'cup', 'head_to_head', trip);
+  UPDATE public.competitions SET tagline = 'Bring the trophy home', status = 'active', opened_at = now() WHERE id = cup;
+  SELECT id INTO cup_stage FROM public.competition_stages WHERE competition_id = cup;
+  INSERT INTO public.teams (competition_id, name, short_name, color) VALUES (cup, 'The Usual Suspects', 'SUS', 'blue') RETURNING id INTO blue;
+  INSERT INTO public.teams (competition_id, name, short_name, color) VALUES (cup, 'Not Golfing, Just Vibing', 'VIB', 'red') RETURNING id INTO red;
+  INSERT INTO public.competition_names (competition_id, name) VALUES (cup, 'Uncle Rob') RETURNING id INTO kid;
+  INSERT INTO public.team_members (competition_id, person_id, competition_name_id, team_id, is_captain, sort_order)
+  VALUES (cup, owner, NULL, blue, true, 0), (cup, brad, NULL, blue, false, 1), (cup, gone, NULL, blue, false, 2),
+         (cup, planner, NULL, red, true, 0), (cup, mem, NULL, red, false, 1), (cup, NULL, kid, red, false, 2);
 
-INSERT INTO trips (
-  id, title, description,
-  locked_destination_title, locked_destination_location, locked_destination_at,
-  start_date, end_date,
-  activities, golf_courses,
-  comparison_mode, poll_mode, itinerary_enabled, travel_plans_crew_visible,
-  created_at, updated_at
-) VALUES (
-  'seed-trip-bbmi-2027',
-  'BBMI 2027',
-  'Annual Brad-and-Brothers Mostly Invitational. Bandon Dunes edition.',
-  'Bandon Dunes',
-  'Bandon, OR',
-  now(),
-  '2027-09-15', '2027-09-19',
-  ARRAY['Golf', 'Hiking']::text[],
-  ARRAY['Bandon Dunes', 'Pacific Dunes']::text[],
-  false, false, true, true,
-  now(), now()
-)
-ON CONFLICT (id) DO NOTHING;
+  -- Yesterday: finished, with results and a credited roster.
+  INSERT INTO public.games (crew_id, trip_id, competition_id, stage_id, game_type_id, name, points_total, display_order, scheduled_at)
+  VALUES (crew, trip, cup, cup_stage, 'gtt_stroke_play', 'Pacific Dunes', 6, 0, now() - interval '1 day') RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, person_id, competition_name_id, seat)
+  VALUES (g, owner, NULL, 0), (g, mem, NULL, 1), (g, gone, NULL, 2), (g, NULL, kid, 3);
+  UPDATE public.games SET status = 'active', scoring_enabled = true WHERE id = g;
+  PERFORM pg_temp.score(g, 18);
+  INSERT INTO public.game_results (game_id, player_id, value_kind, raw_score, position)
+  SELECT g, s.player_id, 'rank', sum(s.value), rank() OVER (ORDER BY sum(s.value))
+    FROM public.score_entries s WHERE s.game_id = g GROUP BY s.player_id;
+  UPDATE public.games SET status = 'complete', finished_at = now() - interval '20 hours' WHERE id = g;
 
--- ═══════════════════════════════════════════════════════════════
--- 3. TRIP MEMBERS — owner + 1 crew member
--- ═══════════════════════════════════════════════════════════════
+  -- Today: live, through nine.
+  INSERT INTO public.games (crew_id, trip_id, competition_id, stage_id, game_type_id, name, points_total, display_order, scheduled_at)
+  VALUES (crew, trip, cup, cup_stage, 'gtt_stroke_play', 'Old Macdonald', 6, 1, now()) RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, person_id, seat) VALUES (g, owner, 0), (g, planner, 1), (g, mem, 2), (g, brad, 3);
+  UPDATE public.games SET status = 'active', scoring_enabled = true WHERE id = g;
+  PERFORM pg_temp.score(g, 9);
 
-INSERT INTO trip_members (id, trip_id, user_id, role, joined_at, travel_shared) VALUES
-  ('seed-tm-owner', 'seed-trip-bbmi-2027', :owner_id, 'owner',  now(), true),
-  ('seed-tm-crew',  'seed-trip-bbmi-2027', :crew_id,  'member', now(), true)
-ON CONFLICT (id) DO NOTHING;
+  -- Tomorrow: a match, not started. And one nobody has decided on yet.
+  INSERT INTO public.games (crew_id, trip_id, competition_id, stage_id, game_type_id, name, points_total, display_order, scheduled_at)
+  VALUES (crew, trip, cup, cup_stage, 'gtt_match_play', 'Sheep Ranch', 2, 2, now() + interval '1 day') RETURNING id INTO g;
+  WITH a AS (INSERT INTO public.game_players (game_id, person_id, seat) VALUES (g, owner, 0) RETURNING id),
+       b AS (INSERT INTO public.game_players (game_id, person_id, seat) VALUES (g, planner, 1) RETURNING id)
+  INSERT INTO public.game_matches (game_id, match_number, side_a_player_id, side_b_player_id) SELECT g, 1, a.id, b.id FROM a, b;
+  INSERT INTO public.games (crew_id, trip_id, competition_id, stage_id, name, display_order)
+  VALUES (crew, trip, cup, cup_stage, 'Last day', 3);
 
--- ═══════════════════════════════════════════════════════════════
--- 4. DATE POLL with one window (locked)
--- ═══════════════════════════════════════════════════════════════
+  -- Just for fun, on the trip, started by someone who organizes nothing.
+  PERFORM pg_temp.be('test-member');
+  INSERT INTO public.games (crew_id, trip_id, game_type_id, name) VALUES (crew, trip, 'gtt_generic_card', 'Euchre') RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, person_id, seat) VALUES (g, mem, 0), (g, brad, 1), (g, marcus, 2), (g, pat, 3);
 
-INSERT INTO date_polls (trip_id, open, notify_sent, locked_window_id, created_at)
-  VALUES ('seed-trip-bbmi-2027', false, true, 'seed-dw-bbmi', now())
-  ON CONFLICT (trip_id) DO NOTHING;
+  -- ── A series the crew plays at home ──
+  PERFORM pg_temp.be('test-planner');
+  series := public.create_competition(crew, 'Thursday Nights', 'series', 'series');
+  UPDATE public.competitions SET status = 'active', opened_at = now() WHERE id = series;
+  SELECT id INTO series_stage FROM public.competition_stages WHERE competition_id = series;
+  INSERT INTO public.competition_people (competition_id, person_id, crew_id) VALUES (series, owner, crew), (series, mem, crew), (series, marcus, crew);
+  INSERT INTO public.games (crew_id, competition_id, stage_id, game_type_id, name) VALUES (crew, series, series_stage, 'gtt_generic_card', 'Week 1') RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, person_id, seat) VALUES (g, planner, 0), (g, mem, 1), (g, marcus, 2);
+  -- And one still being planned: its people see only that it exists.
+  PERFORM public.create_competition(crew, 'Next Year''s Cup', 'cup', 'standings');
 
-INSERT INTO date_windows (id, trip_id, start_date, end_date, created_at) VALUES
-  ('seed-dw-bbmi', 'seed-trip-bbmi-2027', '2027-09-15', '2027-09-19', now())
-ON CONFLICT (id) DO NOTHING;
+  -- ── A crew game, with a name typed in, and a game in no crew ──
+  PERFORM pg_temp.be('jeremy');
+  INSERT INTO public.games (crew_id, game_type_id, name) VALUES (crew, 'gtt_generic_yard', 'Cornhole') RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, person_id, name, seat) VALUES (g, jeremy, NULL, 0), (g, dana, NULL, 1), (g, NULL, 'The neighbor', 2);
+  PERFORM pg_temp.be('test-member');
+  INSERT INTO public.games (owner_account_id, game_type_id, name) VALUES (pg_temp.login('test-member'), 'gtt_stroke_play', 'Muni, after work') RETURNING id INTO g;
+  INSERT INTO public.game_players (game_id, account_id, name, seat) VALUES (g, pg_temp.login('test-member'), 'Test Member', 0), (g, NULL, 'Kim', 1);
+  UPDATE public.games SET status = 'active', scoring_enabled = true WHERE id = g;
+  PERFORM pg_temp.score(g, 4);
 
--- ═══════════════════════════════════════════════════════════════
--- 5. SCHEDULE ITEMS — 2 confirmed + 1 unconfirmed
---    (Used to validate the TripSummaryModal Schedule CountRow fix.)
--- ═══════════════════════════════════════════════════════════════
-
-INSERT INTO schedule_items (
-  id, trip_id, title, item_type, scheduled_date, scheduled_time,
-  is_confirmed, sort_order, created_by, created_at
-) VALUES
-  (gen_random_uuid(), 'seed-trip-bbmi-2027', 'Pacific Dunes Round 1', 'golf', '2027-09-16', '08:30:00', true,  0, :owner_id, now()),
-  (gen_random_uuid(), 'seed-trip-bbmi-2027', 'Old Macdonald Round 2', 'golf', '2027-09-17', '09:00:00', true,  1, :owner_id, now()),
-  (gen_random_uuid(), 'seed-trip-bbmi-2027', 'Sheep Ranch (TBD)',     'golf', '2027-09-18', NULL,       false, 2, :owner_id, now())
-ON CONFLICT (id) DO NOTHING;
-
--- ═══════════════════════════════════════════════════════════════
--- 6. LODGING — 2 items
--- ═══════════════════════════════════════════════════════════════
-
-INSERT INTO logistics_items (
-  id, trip_id, type, title, link, sleeps, address,
-  check_in_date, check_out_date, check_in_time, check_out_time,
-  sort_order, is_confirmed, created_by, created_at
-) VALUES
-  (gen_random_uuid(), 'seed-trip-bbmi-2027', 'lodging', 'Lily Pond Cottage',
-    'https://www.bandondunesgolf.com/stay', '8', '57744 Round Lake Dr, Bandon, OR 97411',
-    '2027-09-15', '2027-09-19', '15:00', '11:00', 0, true,  :owner_id, now()),
-  (gen_random_uuid(), 'seed-trip-bbmi-2027', 'lodging', 'Inn at Bandon Dunes',
-    'https://www.bandondunesgolf.com/stay', '6', '57744 Round Lake Dr, Bandon, OR 97411',
-    '2027-09-15', '2027-09-19', '15:00', '11:00', 1, false, :owner_id, now())
-ON CONFLICT (id) DO NOTHING;
-
--- ═══════════════════════════════════════════════════════════════
--- 7. COMPETITION — 2 teams + 1 event (one round)
--- ═══════════════════════════════════════════════════════════════
-
-INSERT INTO competitions (id, trip_id, name, tagline, status, scoreboard_style, created_at, updated_at)
-  VALUES ('seed-comp-bbmi', 'seed-trip-bbmi-2027', 'BBMI Cup', 'Bring the trophy home', 'upcoming', 'leaderboard', now(), now())
-  ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO teams (id, competition_id, name, short_name, color, color_dim, created_at) VALUES
-  ('seed-team-blue', 'seed-comp-bbmi', 'Team Blue', 'BLU', '#3b82f6', '#1e3a8a', now()),
-  ('seed-team-red',  'seed-comp-bbmi', 'Team Red',  'RED', '#ef4444', '#7f1d1d', now())
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO team_assignments (competition_id, user_id, team_id, assigned_at) VALUES
-  ('seed-comp-bbmi', :owner_id, 'seed-team-blue', now()),
-  ('seed-comp-bbmi', :crew_id,  'seed-team-red',  now())
-ON CONFLICT DO NOTHING;
-
-INSERT INTO events (
-  id, competition_id, type, title, scoring_format,
-  is_practice, points_available, day, status, sort_order, created_at, updated_at
-) VALUES
-  ('seed-event-r1', 'seed-comp-bbmi', 'GOLF', 'Day 1 Scramble', 'scramble',
-    false, 10, 1, 'upcoming', 0, now(), now())
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO event_point_distributions (id, event_id, position, label, points) VALUES
-  (gen_random_uuid()::text, 'seed-event-r1', 1, '1st Place', 6),
-  (gen_random_uuid()::text, 'seed-event-r1', 2, '2nd Place', 4)
-ON CONFLICT DO NOTHING;
-
--- ═══════════════════════════════════════════════════════════════
--- 8. NEWS — canonical pinned post (every block type) + a plain one
--- ═══════════════════════════════════════════════════════════════
--- Blocks are an ordered JSONB stack of the six closed types (see
--- src/lib/news.ts). Both posts are owner-authored — only Owner/Planner can
--- post (RLS), so a member-authored seed would misrepresent the model. The
--- per-team / per-mention `color` values are content data (team identity
--- colors), not UI tokens, so hex here is intentional. Dollar-quoted to dodge
--- apostrophe escaping.
-
-INSERT INTO news_posts (id, trip_id, author_id, blocks, pinned, created_at) VALUES
-  ('seed-news-welcome', 'seed-trip-bbmi-2027', :owner_id, $json$[
-    { "type": "callout", "text": "Read this before you pack. Yes, all of it." },
-    { "type": "text", "text": "Gentlemen. Year 19. Some of you weren't legally allowed to drink at year one. Let that sink in." },
-    { "type": "text", "segments": ["Everything lives in the app now — scores, schedule, trash talk. ", { "mention": { "name": "Zach", "initials": "ZG", "color": "#2dd4bf" } }, " built it, so route the bug reports to him, not me."] },
-    { "type": "crew", "label": "Captains", "people": [
-      { "name": "Brad", "initials": "BG", "color": "#3b82f6" },
-      { "name": "Buddy", "initials": "BB", "color": "#2dd4bf" },
-      { "name": "Zach", "initials": "ZG", "color": "#a855f7" },
-      { "name": "Mike", "initials": "MS", "color": "#d97706" }
-    ] },
-    { "type": "text", "text": "Without further whining from me, here's the draw:" },
-    { "type": "teams", "teams": [
-      { "name": "The Usual Suspects", "color": "#3b82f6", "players": ["Brad G", "Tyler L", "JD S", "Rob D"] },
-      { "name": "Buddy's Last Stand", "color": "#2dd4bf", "players": ["Buddy B", "Bill G", "Charlie P", "BJ D"] },
-      { "name": "Not Golfing, Just Vibing", "color": "#a855f7", "players": ["Zach G", "John R", "Jeremy M", "Marcus T"] },
-      { "name": "Former Breeders II", "color": "#d97706", "players": ["Mike S", "Dave K", "Chris W", "Pat O"] }
-    ] },
-    { "type": "steps", "steps": [
-      { "label": "Scores", "body": "enter your own after each hole. Forget, and your captain does it. Publicly." },
-      { "label": "Leaderboard", "body": "live all week — tap the trophy from anywhere." },
-      { "label": "Schedule", "body": "tee times and dinners are in Agenda. Don't ask me when dinner is." }
-    ] },
-    { "type": "media", "kind": "video", "title": "BBMI 2024 — The Annual Recap", "meta": "Charlie Piper · 8 min · YouTube", "src": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
-    { "type": "text", "dim": true, "text": "May the best team win. May the worst team engrave something." }
-  ]$json$::jsonb, true, now() - interval '2 days'),
-  ('seed-news-recap', 'seed-trip-bbmi-2027', :owner_id, $json$[
-    { "type": "text", "text": "Recap's rendering now — should be up tonight. The back nine is… something." },
-    { "type": "media", "kind": "photo", "ph": "18th green · 2024" }
-  ]$json$::jsonb, false, now() - interval '5 hours')
-ON CONFLICT (id) DO NOTHING;
+  -- Chris leaves after the first round: the name stays on its results.
+  PERFORM pg_temp.be('test-owner');
+  PERFORM public.remove_person(gone);
+END $$;
 
 COMMIT;
+
+SELECT (SELECT count(*) FROM auth.users) AS logins, (SELECT count(*) FROM public.crews) AS crews,
+       (SELECT count(*) FROM public.people) AS people, (SELECT count(*) FROM public.games) AS games,
+       (SELECT count(*) FROM public.score_entries) AS scores;
