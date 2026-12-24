@@ -16,7 +16,7 @@ async function fillEveryTable(db: GuardDb, w: World) {
   await db.sql("INSERT INTO app_admins VALUES ($1)", [w.ann.id]);
   await db.sql("INSERT INTO account_settings (account_id) VALUES ($1) ON CONFLICT DO NOTHING", [w.ann.id]);
   await db.as(w.ann, "SELECT register_push('https://push.test/ann', 'k', 'a')");
-  await db.as(w.ann, "SELECT record_api_call('golf', 5)");
+  await db.service("SELECT record_api_call('golf', 5)");
   await db.sql("INSERT INTO courses (name, par, handicap_index, source) VALUES ('C', '[]', '[]', 'manual')");
   await db.sql("INSERT INTO push_send_log (trigger, type_key) VALUES ('t', 't')");
   const name = id();

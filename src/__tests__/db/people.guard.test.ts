@@ -150,6 +150,8 @@ describe("leaving, and deleting", () => {
       expect(await remove(w.ann, lou), "an admin removes an invited person").toBe("accepted");
       expect(await db.sql("SELECT 1 FROM people WHERE id = $1", [lou]), "with no results the row goes").toEqual([]);
       const s = await seat(db, w.crewGame, { person_id: w.p.ivy });
+      await goLive(db, w.crewGame);
+      await db.as(w.cat, SCORE, [w.crewGame, s, "1", 4]);
       expect(await remove(w.ann, w.p.ivy), "one with results is removed too").toBe("accepted");
       expect(await db.sql("SELECT name, state FROM people WHERE id = $1", [w.p.ivy]), "but stays by name").toEqual([{ name: "Ivy", state: "former" }]);
       expect(await db.one("SELECT count(*) FROM person_contacts WHERE person_id = $1", [w.p.ivy])).toBe(0);

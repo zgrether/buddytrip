@@ -245,11 +245,15 @@ describe("small functions", () => {
     "the course service's daily count stops at the limit",
     async (db) => {
       const eve = await db.login("Eve");
-      const call = () => db.oneAs(eve, "SELECT record_api_call('golf', 2)");
+      const call = async () => (await db.service("SELECT record_api_call('golf', 2) AS n")).rows[0].n;
+      expect(await refusal(db.as(eve, "SELECT record_api_call('golf', 2)")), "no login uses up the day").toBe("42501");
       expect([await call(), await call(), await call()], "two calls, then no more").toEqual([1, 2, -1]);
       expect(await refusal(db.as(eve, "UPDATE api_usage_daily SET count = 0")), "no login resets it").toBe("42501");
     },
-    [{ name: "no limit", mutate: breakFunction("public.record_api_call(text,integer)", "u.count < p_limit", "true"), fails: "then no more" }],
+    [
+      { name: "no limit", mutate: breakFunction("public.record_api_call(text,integer)", "u.count < p_limit", "true"), fails: "then no more" },
+      { name: "any login counts", mutate: run("GRANT EXECUTE ON FUNCTION public.record_api_call(text, integer) TO authenticated"), fails: "no login uses up the day" },
+    ],
   );
 
   rule(

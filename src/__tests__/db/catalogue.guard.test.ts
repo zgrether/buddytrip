@@ -18,7 +18,6 @@ const NOT_ABOUT_A_CONTAINER = [
   "public.accept_invite(uuid)", // an invite's token
   "public.create_crew(text,text,text)",
   "public.invite_preview(uuid)", // an invite's token
-  "public.record_api_call(text,integer)",
   "public.register_push(text,text,text,text)",
   "public.request_to_join(uuid)", // a link's token
 ];
@@ -50,7 +49,7 @@ async function catalogue(db: GuardDb) {
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.proname <> 'invite_preview' AND has_function_privilege('anon', p.oid, 'EXECUTE')`), "signed out runs only invite_preview").toEqual([]);
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosrc LIKE '%pmdf.%'`), "no function reads a setting").toEqual([]);
 
-  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'claim_events', 'write_standings', 'purge_crew', 'enqueue') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
+  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'claim_events', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
 
   const unkeyed = await list(db, `
     SELECT c.relname || '.' || a.attname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -120,6 +119,10 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.person_invite(uuid)", `'${w.p.ivy}'`],
     ["public.invite_sent(uuid,uuid)", `'${w.p.ivy}', '${id()}'`],
     ["public.remove_person(uuid)", `'${w.p.gus}'`],
+    ["public.game_scores_key(uuid)", `'${g}'`],
+    ["public.save_game_setup(uuid,integer,jsonb)", `'${g}', 0, '{}'`],
+    ["public.finish_game(uuid,integer,text,jsonb,jsonb)", `'${g}', 0, '', '[]', '[]'`],
+    ["public.reset_game(uuid)", `'${g}'`],
     ["public.delete_trip(uuid)", `'${spare.trip}'`],
     ["public.delete_competition(uuid)", `'${spare.comp}'`],
     ["public.delete_game(uuid)", `'${spare.game}'`],
@@ -166,6 +169,7 @@ describe("the catalogue", () => {
     { name: "a client inserts people", mutate: run("GRANT INSERT (name) ON people TO authenticated"), fails: "people come and go through functions" },
     { name: "a definer function with no search_path", mutate: run("ALTER FUNCTION delete_trip(uuid) RESET search_path"), fails: "pins its search_path" },
     { name: "a login asks about any address", mutate: run("GRANT EXECUTE ON FUNCTION email_has_account(uuid, uuid, text) TO authenticated"), fails: "a login can't ask" },
+    { name: "a login spends the course count", mutate: run("GRANT EXECUTE ON FUNCTION record_api_call(text, integer) TO authenticated"), fails: "a login can't ask" },
     { name: "a function reads a setting", mutate: breakFunction("private.my_crew_ids()", "BEGIN RETURN QUERY", "BEGIN PERFORM current_setting('pmdf.x', true); RETURN QUERY"), fails: "no function reads a setting" },
     { name: "an id with no key", mutate: run("ALTER TABLE teams ADD COLUMN zebra_id uuid"), fails: "or a reason" },
     { name: "a word only the database knows", mutate: run("ALTER TABLE games DROP CONSTRAINT games_status_check", "ALTER TABLE games ADD CONSTRAINT games_status_check CHECK (status IN ('pending','active','complete','canceled','paused'))"), fails: "is its library's" },
