@@ -162,12 +162,12 @@ describe("leaving, and deleting", () => {
     },
     [
       { name: "a NULL login fails open", mutate: breakFunction("public.remove_person(uuid)", "COALESCE(p.account_id = (SELECT auth.uid()), false)", "p.account_id = (SELECT auth.uid())"), fails: "nor someone with no login" },
-      { name: "results don't matter", mutate: breakFunction("public.remove_person(uuid)", "IF p.state <> 'member' AND NOT v_has_results THEN", "IF p.state <> 'member' THEN"), fails: "one with results is removed too" },
+      { name: "results don't matter", mutate: breakFunction("private.person_leaves(uuid)", "IF p.state <> 'member' AND NOT v_has_results THEN", "IF p.state <> 'member' THEN"), fails: "one with results is removed too" },
       {
         name: "the login stays",
         mutate: async (db) => {
           await db.sql("ALTER TABLE people DROP CONSTRAINT people_invited_no_account");
-          await db.mutateFunction("public.remove_person(uuid)", "SET account_id = NULL, state", "SET state");
+          await db.mutateFunction("private.person_leaves(uuid)", "SET account_id = NULL, state", "SET state");
         },
         fails: "the login comes off",
       },

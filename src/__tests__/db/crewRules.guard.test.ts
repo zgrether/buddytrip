@@ -178,7 +178,7 @@ describe("two at the same moment", () => {
     },
     [
       { name: "admins don't wait", mutate: breakFunction("private.keep_one_admin()", "PERFORM 1 FROM public.crews c WHERE c.id = OLD.crew_id FOR NO KEY UPDATE;", "NULL;"), fails: "the second of two last admins" },
-      { name: "leaving doesn't wait", mutate: breakFunction("public.remove_person(uuid)", "PERFORM 1 FROM public.crews c WHERE c.id = p.crew_id FOR NO KEY UPDATE;", ""), fails: "both members leaving deletes the crew" },
+      { name: "leaving doesn't wait", mutate: breakFunction("private.person_leaves(uuid)", "PERFORM 1 FROM public.crews c WHERE c.id = p.crew_id FOR NO KEY UPDATE;", ""), fails: "both members leaving deletes the crew" },
       { name: "organizers don't wait", mutate: breakFunction("private.keep_trip_organizer(uuid,uuid,boolean)", " FOR NO KEY UPDATE OF x", ""), fails: "the second of two last organizers" },
     ],
   );

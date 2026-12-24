@@ -50,7 +50,7 @@ describe("being in a crew, a trip, a competition", () => {
         name: "the login stays on the row",
         mutate: async (db) => {
           await db.sql("ALTER TABLE people DROP CONSTRAINT people_invited_no_account");
-          await db.mutateFunction("public.remove_person(uuid)", "SET account_id = NULL, state", "SET state");
+          await db.mutateFunction("private.person_leaves(uuid)", "SET account_id = NULL, state", "SET state");
         },
         fails: "the login is off the row",
       },
