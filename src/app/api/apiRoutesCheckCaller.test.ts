@@ -20,8 +20,6 @@ let session: Session = "signed-in";
 
 vi.mock("@/lib/supabase-server", () => ({
   createClient: async () => ({
-    // The golf routes take today's cap with this client; under the cap here.
-    rpc: async () => ({ data: 1, error: null }),
     auth: {
       getClaims: async () => {
         if (session === "signed-in") return { data: { claims: { sub: "user-1" } }, error: null };
@@ -35,6 +33,9 @@ vi.mock("@/lib/supabase-server", () => ({
     },
   }),
 }));
+
+// The golf routes take today's cap with the server's own key; under the cap here.
+vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: () => ({ rpc: async () => ({ data: 1, error: null }) }) }));
 
 import { POST as placesPOST, GET as placesGET } from "./places/route";
 import { GET as golfSearchGET } from "./golf-courses/search/route";

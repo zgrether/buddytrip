@@ -7,7 +7,7 @@ import { NextRequest } from "next/server";
  *
  * It used to be a separate tRPC call the app was trusted to make first, so a
  * request straight to the route spent the key without counting. The session
- * and the counter are faked at `@/lib/supabase-server`, so the real gate and
+ * is faked at `@/lib/supabase-server` and the counter at `@/lib/supabase-admin`, so the real gate and
  * the real `takeGolfApiCall` run; `record_api_call`'s own atomicity is tested
  * against the database in `courses.test.ts`.
  *
@@ -19,13 +19,15 @@ const rpc = vi.fn((..._args: unknown[]) => counter());
 
 vi.mock("@/lib/supabase-server", () => ({
   createClient: async () => ({
-    rpc: (...args: unknown[]) => rpc(...args),
+    rpc: () => { throw new Error("the count is the server's to take, not the login's (#1742)"); },
     auth: {
       getClaims: async () => ({ data: { claims: { sub: "user-1" } }, error: null }),
       getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }),
     },
   }),
 }));
+
+vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: () => ({ rpc: (...args: unknown[]) => rpc(...args) }) }));
 
 import { GET as searchGET } from "./search/route";
 import { GET as courseGET } from "./[courseId]/route";
