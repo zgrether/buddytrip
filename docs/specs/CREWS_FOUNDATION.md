@@ -128,6 +128,9 @@ SQL: Appendix B, B2 and B3.
   see or do in the crew ends with that write, because every grant is found through a person row (section 5).
   An invited person with results becomes `former` the same way, their email gone. An invited or Suggested
   person with no results is deleted: that is how an admin removes a wrong or duplicate entry (D46 (6)).
+- **Taken off a trip or out of Who's in, or leaving the crew** (D49, #1745, built with P5-02): seats and results
+  in played games stay on their name and their team keeps those points; seats in unplayed games are removed,
+  and they come off their team from then on. Never a placeholder.
 - **Retired by D46:** the admin merge (`merge_people`, D22), taking a game out of your own history
   (`leave_game`, `people.split_from`, D45 (3)), and the `placeholder` state with its email trigger. Moving
   results from a name, or from a wrong entry, onto a crew member is Later (D46 (9)).
