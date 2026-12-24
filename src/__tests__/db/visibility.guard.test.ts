@@ -52,6 +52,8 @@ async function volume(db: GuardDb) {
   const w = await world(db);
   const small = await db.oneAs<string>(w.ann, "SELECT create_crew('Small')");
   await db.sql("INSERT INTO crews (name) SELECT 'Other ' || n FROM generate_series(1, 500) n");
+  // A vacuumed table answers from its index alone, and the counter below doesn't count that.
+  await db.sql("ALTER TABLE games SET (autovacuum_enabled = false)");
   await db.sql("ALTER TABLE games DISABLE TRIGGER USER");
   const fill = "INSERT INTO games (crew_id, game_type_id, name) SELECT $1, 'gtt_stroke_play', 'G' || n FROM generate_series(1, $2::int) n";
   await db.sql(fill, [w.crew, 5000]);
