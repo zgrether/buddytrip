@@ -39,36 +39,58 @@ output anywhere; paste nothing else from v1.
 
 ## Setting up (once)
 
-Everything local lives in `.move/`, which git ignores.
+The commands here are for Windows PowerShell, from the repo's folder, with Docker Desktop running. Everything
+local lives in `.move\`, which git ignores.
 
-1. `.move/exclude.json`: the test accounts to leave behind, by v1 id.
+1. **The test accounts to leave behind**, by v1 id, in `.move\exclude.json`:
    ```json
    { "accounts": ["<v1 user id>", "<v1 user id>"] }
    ```
-2. `.move/env`: four lines. v1's connection string is Supabase's, under Connect, for the BuddyTrip project.
+2. **Supabase's CA certificate.** One file covers every project and the pooler. Download it from the dashboard
+   (Database, Settings, SSL Configuration, Download certificate), or:
+   ```powershell
+   Invoke-WebRequest https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt -OutFile .move\prod-ca-2021.crt
    ```
-   MOVE_V1_DB_URL=postgresql://...
+3. **v1's connection string: the Session pooler one.** In the BuddyTrip project, Connect, then Session pooler
+   (its host ends in `.pooler.supabase.com`, its port is 5432 and its user is `postgres.nezhuwyfirrbmyojpiyx`). The Direct
+   connection string needs IPv6, which most home networks don't have. If the database password has characters
+   such as `@`, `:`, `/` or `#`, they go in percent-encoded (`@` is `%40`).
+4. **`.move\env`**, five lines:
+   ```
+   MOVE_V1_DB_URL=<the Session pooler string, with the password filled in>
+   MOVE_SUPABASE_CA=.move/prod-ca-2021.crt
    MOVE_TARGET_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
    MOVE_TARGET_API_URL=http://127.0.0.1:54321
    MOVE_TARGET_SERVICE_KEY=<SERVICE_ROLE_KEY from `npx supabase status -o env`>
    ```
 
-The script refuses a target that is not the local stack unless the command says `--target=pmdf`, refuses any
-target that is v1, and refuses to run with v1 and the target as one database.
+**Every connection that leaves your machine is encrypted and checked.** For any host that is not local the
+script always uses TLS and verifies the server against that certificate and the host's name, whatever the
+connection string says. Without `MOVE_SUPABASE_CA` it refuses to run. (Supabase's string as copied asks for no
+TLS, and Supabase accepts a plain connection, so this is not left to the string.) The local stack is plain.
+
+The script also refuses a target that is not the local stack unless the command says `--target=pmdf`, refuses
+any target that is v1, and refuses to run with v1 and the target as one database.
 
 ## A rehearsal (local stack only)
 
 Until the cutover, previews and test agents read PMDF, so real emails never go there (spec, question 5).
 
-```bash
-scripts/start-local-supabase.sh reset                       # an empty new database
+**Every command needs the local stack running, `plan` included:** `plan` reads the list of icons the new app
+accepts from the new database, so it can stop on one that would be refused.
+
+```powershell
+npx supabase start                                          # the local stack
+npx supabase db reset                                       # an empty new database
 node --env-file=.move/env scripts/move/move.mjs plan        # counts only; fix every STOP before going on
 node --env-file=.move/env scripts/move/move.mjs apply       # ends with "all checks passed"
 node --env-file=.move/env scripts/move/move.mjs apply       # again: 0 created, every count 0
-scripts/start-local-supabase.sh reset                       # ALWAYS: the local database now holds real emails
+npx supabase db reset                                       # ALWAYS: the local database now holds real emails
 ```
 
-**A rehearsal is not over until that last reset has run.**
+`plan` alone changes nothing in either database, so it needs no reset after it. **A rehearsal that ran `apply`
+is not over until that last reset has run.** (On a Mac, Linux or a cloud thread,
+`scripts/start-local-supabase.sh reset` does the start and the reset.)
 
 ## The checks (`verify`, and the end of `apply`)
 
@@ -81,8 +103,9 @@ scripts/start-local-supabase.sh reset                       # ALWAYS: the local 
 
 ## The cutover (P7-07, P7-11)
 
-Zach runs it, after PMDF has been reset to the baseline. The same commands with PMDF's connection string, API
-URL and service role key in the environment, and `--target=pmdf` on each. Take the key out of `.move/env`
+Zach runs it, after PMDF has been reset to the baseline. The same commands with PMDF's Session pooler string,
+API URL (https) and service role key in the environment, and `--target=pmdf` on each. PMDF is reached over
+verified TLS too. Take the key out of `.move/env`
 afterwards.
 
 ## What part 1 leaves for part 2

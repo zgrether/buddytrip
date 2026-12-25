@@ -17,6 +17,23 @@ const V1_REF = "nezhuwyfirrbmyojpiyx";
 const PMDF_REF = "rvmzwmvrdurzoblqplll";
 const LOCAL = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
+/**
+ * How to open a database. The local stack is plain. Anything else is always TLS, checked against Supabase's CA
+ * certificate and the host's name, whatever the connection string says: `pg` leaves TLS off for Supabase's
+ * string as copied, and Supabase accepts that. Without the certificate there is no run.
+ */
+export function pgConfig(url, env, read = readFileSync) {
+  const u = new URL(url);
+  if (LOCAL.has(u.hostname)) return { connectionString: url };
+  const file = env.MOVE_SUPABASE_CA;
+  if (!file) throw new Error(`REFUSING: ${u.hostname} is not local and MOVE_SUPABASE_CA is not set. It is the path of Supabase's CA certificate (docs/ops/MOVE.md)`);
+  const ca = read(file, "utf8");
+  if (!ca.includes("-----BEGIN CERTIFICATE-----")) throw new Error(`REFUSING: ${file} is not a certificate`);
+  // An ssl setting in the string would win over the one given here, so none is left in it.
+  for (const key of [...u.searchParams.keys()]) if (/^ssl|^uselibpqcompat$/i.test(key)) u.searchParams.delete(key);
+  return { connectionString: u.toString(), ssl: { ca, rejectUnauthorized: true } };
+}
+
 /** Where the run reads and writes. Throws rather than guess: the wrong target here is real people's data. */
 export function resolveTargets(env, args) {
   const need = (k) => { if (!env[k]) throw new Error(`${k} is not set`); return env[k]; };
@@ -25,8 +42,9 @@ export function resolveTargets(env, args) {
   if (v1 === db) throw new Error("REFUSING: v1 and the target are the same database");
   for (const [label, value] of [["MOVE_TARGET_DB_URL", db], ["MOVE_TARGET_API_URL", api]]) {
     if (value.includes(V1_REF)) throw new Error(`REFUSING: ${label} points at v1`);
-    const host = new URL(value).hostname;
+    const { hostname: host, protocol } = new URL(value);
     if (LOCAL.has(host)) continue;
+    if (label === "MOVE_TARGET_API_URL" && protocol !== "https:") throw new Error(`REFUSING: ${label} is not local and not https`);
     if (!args.includes("--target=pmdf")) throw new Error(`REFUSING: ${label} is not the local stack. The cutover run says --target=pmdf`);
     if (!value.includes(PMDF_REF)) throw new Error(`REFUSING: ${label} is neither the local stack nor PMDF`);
   }
@@ -57,8 +75,8 @@ async function main(args) {
   if (!existsSync(excludeFile)) throw new Error(`${excludeFile} is missing. It lists the test accounts to leave behind: {"accounts": ["<v1 id>"]}`);
   const exclude = new Set(JSON.parse(readFileSync(excludeFile, "utf8")).accounts);
 
-  const v1 = new pg.Client({ connectionString: t.v1 });
-  const target = new pg.Client({ connectionString: t.db });
+  const v1 = new pg.Client(pgConfig(t.v1, process.env));
+  const target = new pg.Client(pgConfig(t.db, process.env));
   await v1.connect();
   await target.connect();
   try {

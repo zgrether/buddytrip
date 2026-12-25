@@ -1,10 +1,16 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import tls from "node:tls";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { databaseUrl } from "../../src/__tests__/db/guardTemplate";
 import { PERSON_MARKS } from "../../src/lib/storedNames";
 import { applyPlan, moveLogins, readMarks, readV1, verify } from "./db.mjs";
-import { resolveTargets } from "./move.mjs";
+import { pgConfig, resolveTargets } from "./move.mjs";
 import { buildPlan, CREWS, DROPPED_ICONS, personId, uuidV5 } from "./plan.mjs";
 
 /**
@@ -216,6 +222,109 @@ describe("where it may run", () => {
     expect(() => resolveTargets({ ...env, MOVE_TARGET_API_URL: "https://other.supabase.co" }, ["--target=pmdf"])).toThrow("neither the local stack nor PMDF");
     expect(() => resolveTargets({ ...env, MOVE_V1_DB_URL: env.MOVE_TARGET_DB_URL }, [])).toThrow("the same database");
     expect(() => resolveTargets({ ...env, MOVE_TARGET_SERVICE_KEY: "" }, [])).toThrow("MOVE_TARGET_SERVICE_KEY is not set");
+    expect(() => resolveTargets({ ...env, ...pmdf, MOVE_TARGET_API_URL: "http://rvmzwmvrdurzoblqplll.supabase.co" }, ["--target=pmdf"])).toThrow("not local and not https");
+  });
+});
+
+/**
+ * Any database that is not on this machine is reached over TLS, checked against the CA certificate, or not at
+ * all. The server here is a stand-in that speaks the first step of Postgres's protocol on 127.0.0.2, which is
+ * this machine but not a host the script counts as local.
+ */
+describe("connections that leave this machine", () => {
+  const HOST = "127.0.0.2";
+  const SSL_REQUEST = 80877103;
+  const dir = mkdtempSync(join(tmpdir(), "move-tls-"));
+  const file = (name: string) => join(dir, name);
+  const openssl = (...args: string[]) => execFileSync("openssl", args, { cwd: dir, stdio: "pipe" });
+  const hasOpenssl = (() => { try { execFileSync("openssl", ["version"], { stdio: "pipe" }); return true; } catch { return false; } })();
+  let server: net.Server;
+  const sockets = new Set<net.Socket>();
+  let port: number;
+  let mode: "refuse" | "right" | "wrong-name" | "unknown-ca";
+  let seen: { first: number | null; secured: boolean };
+
+  beforeAll(async () => {
+    if (hasOpenssl) {
+      const ca = (name: string) => openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", `/CN=${name}`, "-keyout", `${name}.key`, "-out", `${name}.crt`);
+      const leaf = (name: string, signer: string, san: string) => {
+        openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", `/CN=${name}`, "-keyout", `${name}.key`, "-out", `${name}.csr`);
+        writeFileSync(file(`${name}.ext`), `subjectAltName=${san}\n`);
+        openssl("x509", "-req", "-in", `${name}.csr`, "-CA", `${signer}.crt`, "-CAkey", `${signer}.key`, "-CAcreateserial", "-days", "2", "-extfile", `${name}.ext`, "-out", `${name}.crt`);
+      };
+      ca("ca"); ca("other-ca");
+      leaf("right", "ca", `IP:${HOST}`);
+      leaf("wrong-name", "ca", "DNS:elsewhere.example");
+      leaf("unknown-ca", "other-ca", `IP:${HOST}`);
+    } else writeFileSync(file("ca.crt"), "-----BEGIN CERTIFICATE-----\n");
+    server = net.createServer((socket) => {
+      sockets.add(socket);
+      socket.on("error", () => {});
+      socket.once("data", (data) => {
+        seen.first = data.readInt32BE(4);
+        if (seen.first !== SSL_REQUEST || mode === "refuse") return void socket.end("N");
+        socket.write("S");
+        const secure = new tls.TLSSocket(socket, {
+          isServer: true,
+          secureContext: tls.createSecureContext({ key: readFileSync(file(`${mode}.key`)), cert: readFileSync(file(`${mode}.crt`)) }),
+        });
+        secure.on("error", () => {});
+        secure.on("secure", () => { seen.secured = true; secure.end(); });
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, HOST, done));
+    port = (server.address() as net.AddressInfo).port;
+  });
+  afterAll(async () => {
+    for (const socket of sockets) socket.destroy();
+    await new Promise((done) => server.close(done));
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const env = () => ({ MOVE_SUPABASE_CA: file("ca.crt") });
+  // The string as Supabase hands it out, and one that asks for no TLS: both must end up the same.
+  const urls = () => [`postgresql://u:p@${HOST}:${port}/postgres`, `postgresql://u:p@${HOST}:${port}/postgres?sslmode=disable&ssl=false`];
+  const attempt = async (as: typeof mode, url: string) => {
+    mode = as;
+    seen = { first: null, secured: false };
+    const client = new pg.Client(pgConfig(url, env()));
+    client.on("error", () => {});
+    const error: Error = await client.connect().then(() => new Error("connected"), (e) => e);
+    await client.end().catch(() => {});
+    return error.message;
+  };
+
+  it("the local stack is plain; anything else carries the certificate and checks it", () => {
+    expect(pgConfig("postgresql://postgres:postgres@127.0.0.1:54322/postgres", {})).toEqual({ connectionString: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" });
+    const far = pgConfig("postgresql://postgres.ref:p%40ss@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=disable", env());
+    expect(far.ssl).toEqual({ ca: readFileSync(file("ca.crt"), "utf8"), rejectUnauthorized: true });
+    expect(far.connectionString).toBe("postgresql://postgres.ref:p%40ss@aws-0-us-east-1.pooler.supabase.com:5432/postgres");
+  });
+
+  it("refuses to run without the certificate", () => {
+    const far = "postgresql://u:p@aws-0-us-east-1.pooler.supabase.com:5432/postgres";
+    expect(() => pgConfig(far, {})).toThrow("is not local and MOVE_SUPABASE_CA is not set");
+    expect(() => pgConfig(far, { MOVE_SUPABASE_CA: file("missing.crt") })).toThrow(/ENOENT/);
+    expect(() => pgConfig(far, env(), () => "not a certificate")).toThrow("is not a certificate");
+  });
+
+  it("asks for TLS first whatever the string says, and never goes on without it", async () => {
+    for (const url of urls()) {
+      expect(await attempt("refuse", url)).toBe("The server does not support SSL connections");
+      expect(seen).toEqual({ first: SSL_REQUEST, secured: false });
+    }
+  });
+
+  it.skipIf(!hasOpenssl)("goes on only when the certificate is from the CA and for this host", async () => {
+    for (const url of urls()) {
+      expect(await attempt("unknown-ca", url)).toMatch(/self-signed certificate in certificate chain|unable to verify the first certificate/);
+      expect(seen.secured).toBe(false);
+      expect(await attempt("wrong-name", url)).toMatch(/does not match certificate's altnames/);
+      expect(seen.secured).toBe(false);
+      // The right certificate: TLS is agreed, and only then does the stand-in hang up.
+      expect(await attempt("right", url)).not.toMatch(/certificate|SSL/);
+      expect(seen).toEqual({ first: SSL_REQUEST, secured: true });
+    }
   });
 });
 
