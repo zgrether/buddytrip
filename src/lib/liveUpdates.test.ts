@@ -1,0 +1,108 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { __resetInvalidationCoalescer, COALESCE_WINDOW_MS } from "./invalidationCoalescer";
+import { gameChange, gameListener, signalListener, type GameCache } from "./liveUpdates";
+import type { PlayedGame } from "./playedGame";
+
+const game = {
+  status: "active", scoringEnabled: true, correctionsOpen: false, startedAt: null,
+  scores: [{ unitId: "ann", label: "1", value: 4 }, { unitId: "bob", label: "1", value: 5 }],
+} as unknown as PlayedGame & { startedAt: string | null };
+const cell = (playerId: string | null, unit: string, value: number | null, playGroupId: string | null = null) => ({ playerId, playGroupId, unit, value });
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  __resetInvalidationCoalescer();
+  vi.useRealTimers();
+});
+
+describe("a game's message", () => {
+  it("sets, corrects and clears the cells it names, and no others", () => {
+    const change = gameChange({ kind: "scores", cells: [cell("ann", "1", 3), cell("bob", "1", null), cell("ann", "2", 0), cell(null, "1", 6, "group")] })!;
+    expect(change(game).scores).toEqual([
+      { unitId: "ann", label: "1", value: 3 }, { unitId: "ann", label: "2", value: 0 }, { unitId: "group", label: "1", value: 6 },
+    ]);
+    expect(game.scores).toHaveLength(2);
+  });
+  it("says where the game is now", () => {
+    const change = gameChange({ kind: "game", status: "complete", scoringEnabled: true, correctionsOpen: true, startedAt: "2026-12-24" })!;
+    expect(change(game)).toMatchObject({ status: "complete", correctionsOpen: true, startedAt: "2026-12-24", scores: game.scores });
+  });
+  it.each([["refetch", null], ["outcomes", undefined], ["results", undefined], ["config", undefined], ["something new", undefined], ["scores", null]])("%s only says to look again", (kind, cells) => {
+    expect(gameChange({ kind, cells })).toBeNull();
+  });
+});
+
+describe("a game on screen", () => {
+  const cache = (fetching = false) => ({ update: vi.fn(), fetching: () => fetching, refetch: vi.fn() }) satisfies GameCache;
+  const SCORES = { kind: "scores", cells: [cell("ann", "1", 3)] };
+  const settle = () => vi.advanceTimersByTime(COALESCE_WINDOW_MS);
+
+  it("takes scores from the message and reads nothing", () => {
+    const c = cache();
+    gameListener("g", c).onMessage(SCORES);
+    settle();
+    expect([c.update.mock.calls.length, c.refetch.mock.calls.length]).toEqual([1, 0]);
+  });
+  it("reads again when a score arrives during a read, which may have missed it", () => {
+    const c = cache(true);
+    gameListener("g", c).onMessage(SCORES);
+    settle();
+    expect(c.refetch, "not until that read is in").not.toHaveBeenCalled();
+    c.fetching = () => false;
+    settle();
+    expect([c.update.mock.calls.length, c.refetch.mock.calls.length]).toEqual([1, 1]);
+  });
+  it("reads once for everything a finish sends", () => {
+    const c = cache();
+    const l = gameListener("g", c);
+    for (const kind of ["results", "matches", "config"]) l.onMessage({ kind });
+    l.onMessage({ kind: "game", status: "complete" });
+    settle();
+    expect(c.refetch).toHaveBeenCalledOnce();
+  });
+  it("reads at once on waking, and just after joining", () => {
+    const c = cache();
+    const l = gameListener("g", c);
+    l.onCatchUp("woke");
+    expect(c.refetch).toHaveBeenCalledTimes(1);
+    l.onCatchUp("joined");
+    expect(c.refetch, "the first read isn't interrupted").toHaveBeenCalledTimes(1);
+    settle();
+    expect(c.refetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+it("a change during the first, slow read is on screen in the end", async () => {
+  const queries = new QueryClient();
+  const queryKey = ["game"];
+  let stored = 4;
+  const read = vi.fn(async () => {
+    const answer = stored; // answered before the change, and slow to arrive
+    await new Promise((r) => setTimeout(r, 3 * COALESCE_WINDOW_MS));
+    return answer;
+  });
+  const stop = new QueryObserver(queries, { queryKey, queryFn: read, staleTime: Infinity }).subscribe(() => {});
+  const l = gameListener("g", {
+    update: () => {},
+    fetching: () => queries.isFetching({ queryKey }) > 0,
+    refetch: () => void queries.invalidateQueries({ queryKey }),
+  });
+  stored = 5;
+  l.onCatchUp("joined");
+  await vi.advanceTimersByTimeAsync(10 * COALESCE_WINDOW_MS);
+  expect(queries.getQueryData(queryKey)).toBe(5);
+  expect(read).toHaveBeenCalledTimes(2);
+  stop();
+  queries.clear();
+});
+
+it("a signal is looked at once by name, and joining looks at everything", () => {
+  const refetch = vi.fn();
+  const l = signalListener("crew:1", refetch);
+  for (let i = 0; i < 5; i++) l.onMessage({ kind: "people" });
+  l.onMessage({ kind: "game_added" });
+  l.onCatchUp("joined");
+  vi.advanceTimersByTime(COALESCE_WINDOW_MS);
+  expect(refetch.mock.calls).toEqual([["people"], ["game_added"], [null]]);
+});

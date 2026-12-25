@@ -522,9 +522,19 @@ SQL: Appendix B, B13.
 - The topic strings are a two-sided contract with the hooks; a test subscribes with a real client (section 16).
 - No public topic remains in Phase 1. If one is added it keeps rule #20 (signal only).
 
-**Unconfirmed, for P1-33:** how long Realtime keeps a join decision before asking the policy again. Until that
-is measured, assume someone removed from a game keeps a channel they had already joined until their token
-refreshes; the reads behind it are refused at once either way.
+**In the app** (P1-33). A screen calls the hook for what it shows (`src/hooks/useLive.ts`) and reads with `LIVE_QUERY`:
+`useLiveGame`, `useLiveCrew`, `useLiveHome`; `useLiveCompetition` hands its messages to the board (Phase 5).
+`src/lib/liveChannel.ts` shares and closes the channels; `src/lib/liveUpdates.ts` says what a message does. Scores are
+written into the cached `play.get`; everything else reads again, at most once every two seconds. Opening a screen reads
+twice: once to show it, and once after joining, for what changed in between. A join that is refused or closed is tried
+three more times (after 2, 10 and 30 seconds) and then when the screen is looked at again; supabase-js alone would try a
+refused one every ten seconds for as long as the screen is open. v1's `useRealtimeScoreEvents` goes with its screens
+(Phase 5).
+
+**How long a join lasts** (measured 24 Dec, local stack): Realtime asks the policy when someone joins and again when their
+token is replaced. Someone removed from a crew went on receiving its messages on their old token for as long as we
+watched (32 seconds), and was cut off within 1.5 seconds of a new one. A token lasts an hour unless the project says otherwise. The reads
+behind the messages are refused at once.
 
 ---
 
@@ -795,6 +805,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 22 | Deleting a login (D20) | the person stays, by name, `former`; their scores stay; the login's Home rows go | drop the `detach_people` trigger: the delete must then fail on the CHECK, never succeed with a `member` row and no login |
 | 23 | Started | the first score sets `started_at`; deleting the last clears it; finishing sets it; no client UPDATE can | make `clear_started` a no-op |
 | 24 | One message per game per statement (P1-17) | a 3-row insert writes one row to `realtime.messages` for the game's topic, carrying 3 cells; a 288-row delete writes one, `refetch` | swap in a row-level trigger |
+| 24c | Every table that can hold a score sends (#1432) | each of `BROADCAST_TABLES` has a trigger that sends on insert, update and delete | drop one |
 | 25 | One compute per stage (P1-18) | two score statements leave one queued `standings_compute`; nothing goes to the competition's topic until `write_standings` | drop the `ON CONFLICT` |
 | 26 | The worker's doors | a client is refused `write_standings`, `claim_events` and any read of `events`; the service role is not | grant `write_standings` to `authenticated` |
 | 27 | Listening | a member may join `game:`, `crew:` and their own `account:`; an outsider none; nobody another login's `account:`; a malformed topic is refused. Then with a real client on the local stack: the join is refused, not merely silent | make the `game` arm of `can_listen` `true` |
@@ -864,6 +875,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 91 | A deleted crew's things leave Home, and come back with it | gone for everyone, told once each; a change meanwhile brings nothing back; restored, the same list | don't watch it; count them anyway |
 | 92 | Joining while it changes | someone joins a competition while it is renamed: their row has the new name | don't lock the competition |
 | 93 | The database calls the worker only when something is due (P1-21) | something due, or a claim left five minutes: one call, with the secret, and the bypass when there is one; being worked on, waiting on that, not due yet, or nowhere to call: none. Done events go after a week; dead ones stay | always call; count a waiting one; forget a left claim; prune everything |
+| 94 | Live, end to end (P1-33) | with a real connection and the screens' own code: another person's scores reach an open game and match a fresh read; the crew's, Home's and a competition's topics arrive; an outsider's join is refused and says so; after a dropped connection it joins again and catches up (`src/server/lib/live.api.test.ts`) | (none: the topic and event names are written in SQL and in the app, and this fails if they part) |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

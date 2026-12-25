@@ -11,11 +11,9 @@
  *    (`GameTypeDefinition.scoreTables: readonly BroadcastTable[]`), so `tsc`
  *    refuses a format naming a table that is not here — a new format's new
  *    score table has to be added HERE, and then the two checks below apply;
- *  - `broadcastRegistry.schema.test.ts` asserts this list EQUALS the tables that
- *    actually carry a broadcast trigger in the migrated schema
- *    (`_broadcast_triggers()`, migration 192), in both directions, with no
- *    allowlist. A table listed here without a trigger — the shape skins had
- *    until 192 — fails; so does a trigger nobody listed.
+ *  - row 24c of `src/__tests__/db/live.guard.test.ts` asserts that each table here
+ *    sends on insert, update and delete in the migrated schema. A table listed
+ *    here without a trigger — the shape skins had until 192 — fails.
  *
  * Why this exists: the handler's invalidation list was patched one key at a time
  * after someone noticed a stale screen (bracketDraw, then matches.listByGame),

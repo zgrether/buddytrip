@@ -13,20 +13,6 @@
  * New database tests use `src/__tests__/db/`.
  */
 export const PARKED: Record<string, { count: { vitest: number; e2e: number }; vitest: readonly string[]; e2e: readonly string[] }> = {
-  /** Live scores (P1-17, P1-33). */
-  P1: {
-    count: { vitest: 5, e2e: 1 },
-    vitest: [
-      "src/hooks/useRealtimeScoreEvents.contract.test.ts",
-      "src/server/lib/broadcastAmplification.measure.test.ts",
-      "src/server/lib/broadcastRegistry.schema.test.ts",
-      "src/server/lib/broadcastScoreEvents.test.ts",
-      "src/server/lib/broadcastTriggers.catalogue.test.ts",
-    ],
-    e2e: [
-      "e2e/handler-accumulation.spec.ts",
-    ],
-  },
   /** Invites, signing in and Contact us. */
   P3: {
     count: { vitest: 4, e2e: 1 },
