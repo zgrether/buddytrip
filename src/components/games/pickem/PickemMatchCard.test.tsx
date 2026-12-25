@@ -92,7 +92,7 @@ describe("a side that never picked — NOT a clinch", () => {
    * difference is actionable rather than pedantic: a clinched match is decided,
    * while this one is decided because nobody entered.
    *
-   * Live, this read "CLINCHED · Merling is safe — only 0 in play against a 17
+   * Live, this read "CLINCHED · Mingler is safe — only 0 in play against a 17
    * lead" with nine games still to play, which reads as a broken app rather than
    * an opponent who never picked.
    *

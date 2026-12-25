@@ -37,5 +37,3 @@ Last reviewed: 25 Dec 2026.
 ## Known and accepted
 
 - **PostCSS inside Next 15** (one high advisory) is fixed only by Next 16. It runs at build time on our own CSS.
-- **`v1` (bbmi.app) stays on Next 15.5.12** with its advisories, by Zach's choice on 25 Dec 2026: it has no active users
-  and is retired at cutover. Its data is guarded by the database's access rules, not by middleware.

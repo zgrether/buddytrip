@@ -715,7 +715,7 @@ function BlockFields({
               <input
                 value={block.meta ?? ""}
                 onChange={(e) => onChange({ ...block, meta: e.target.value })}
-                placeholder="Meta — e.g. Charlie Piper · 8 min (optional)"
+                placeholder="Meta — e.g. Charlie Cook · 8 min (optional)"
                 style={inputStyle}
               />
             </>

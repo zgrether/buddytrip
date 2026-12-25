@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MATCH_LEVEL_WORD } from "@/lib/vocabulary";
 
 /**
- * "Matt Facchine def. JD Shumpert · 3&2" — the green band under a decided match.
+ * "Matt Fachince def. JD Shepturm · 3&2" — the green band under a decided match.
  *
  * ── It was never a component, and pick'em would have been the third copy ───
  *

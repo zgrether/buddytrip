@@ -29,8 +29,8 @@ const B_TINT = "#f97316";
 const match = (): MatchGroupData => ({
   matchId: "m1",
   label: "Match 1",
-  a: { id: "pA", name: "Bud Banks", color: A_TINT },
-  b: { id: "pB", name: "Rob Drupp", color: B_TINT },
+  a: { id: "pA", name: "Bad Bunks", color: A_TINT },
+  b: { id: "pB", name: "Rub Dropp", color: B_TINT },
   strokesA: 0,
   strokesB: 0,
   leftColor: A_TINT,

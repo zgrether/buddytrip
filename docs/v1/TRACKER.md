@@ -242,7 +242,7 @@ R1's shape has changed under it — see §2. What remains:
   Sub-note (2026-08-30, BBMI 2026 nickname investigation): `trip_members.nickname` is trip-scoped, so a
   guest→real-account conversion loses the placeholder's name (it lived only on the deleted ghost `users`
   row) and every later trip starts that person's nickname over at `null` — happened live with "Llama"
-  (Jason Schumacher) and would recur on BBMI 2027 unless fixed by hand each time. The Circle pivot is the
+  (Jason Schacherum) and would recur on BBMI 2027 unless fixed by hand each time. The Circle pivot is the
   structural fix: move nickname onto a circle-membership row instead of `trip_members`, set once per crew,
   inherited by every trip/thread that points back to the circle. Don't build the circle-scoped version now
   — Circle-compatibility (§4) means the interim conversion-carryover fix (spawned as a background task

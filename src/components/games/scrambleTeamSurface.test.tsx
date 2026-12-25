@@ -26,8 +26,8 @@ const base: FoursomeGroupView = {
   teeLabel: null,
   thru: null,
   players: [
-    { id: "p1", name: "Bud Banks", teamColor: TEAM },
-    { id: "p2", name: "Rob Drupp", teamColor: TEAM },
+    { id: "p1", name: "Bad Bunks", teamColor: TEAM },
+    { id: "p2", name: "Rub Dropp", teamColor: TEAM },
   ],
   mine: false,
 };
@@ -46,8 +46,8 @@ describe("the group tile on a scramble game", () => {
     // something to tell apart, and there is not.
     expect(team).not.toContain("border-radius:50%");
     // Names stay — they are the point of listing the roster at all.
-    expect(team).toContain("Bud Banks");
-    expect(team).toContain("Rob Drupp");
+    expect(team).toContain("Bad Bunks");
+    expect(team).toContain("Rub Dropp");
   });
 
   it("EVERY OTHER FORMAT IS UNTOUCHED — neutral card, dots kept", () => {

@@ -36,7 +36,7 @@ import type { Participant } from "@/components/games/types";
 // case is the one that already worked everywhere by accident.
 const WTH: RosterTeam = { id: "t-wth", color: "#e11d48", players: [{ id: "frank" }, { id: "steve" }] };
 const TA: RosterTeam = { id: "t-ta", color: "#f59e0b", players: [{ id: "taj" }] };
-const DH: RosterTeam = { id: "t-dh", color: "#22c55e", players: [{ id: "merling" }] };
+const DH: RosterTeam = { id: "t-dh", color: "#22c55e", players: [{ id: "mingler" }] };
 /** The picker's display bucket for everyone on no team — NOT a team. */
 const CREW: RosterTeam = {
   id: UNASSIGNED_TEAM_ID,
@@ -65,7 +65,7 @@ describe("teamColorByUser", () => {
     expect(m.get("taj")).toBe(TA.color);
     // The third team is the case a `teams.length === 2` gate would drop, and
     // the reason this resolver deliberately has no such gate.
-    expect(m.get("merling")).toBe(DH.color);
+    expect(m.get("mingler")).toBe(DH.color);
   });
 
   it("excludes the unassigned bucket — teamless is ABSENT, not dim grey", () => {
@@ -84,7 +84,7 @@ describe("teamColorByUser", () => {
 });
 
 describe("the leaderboard paints a player their team's colour", () => {
-  const IDS = ["frank", "taj", "merling", "nomad"];
+  const IDS = ["frank", "taj", "mingler", "nomad"];
 
   function boardHtml(teams: RosterTeam[]) {
     const people = fieldParticipants(IDS, teams);
@@ -107,7 +107,7 @@ describe("the leaderboard paints a player their team's colour", () => {
   it("does NOT paint them the identity palette that produced the reported bug", () => {
     const { people } = boardHtml(SECTIONS);
     // The defect was `PLAYER_COLORS[i % 4]` — teal/blue/amber/purple, unrelated
-    // to the competition. Frank, Taj and Merling are all on teams, so none of
+    // to the competition. Frank, Taj and Mingler are all on teams, so none of
     // them may take a palette colour.
     //
     // Asserted on the resolved participant rather than the markup because
@@ -116,7 +116,7 @@ describe("the leaderboard paints a player their team's colour", () => {
     // the broken build for Taj. The collision is deliberate — it is the exact
     // coincidence that makes a naive assertion useless.
     expect(people.find((p) => p.id === "frank")!.color).toBe(WTH.color);
-    expect(people.find((p) => p.id === "merling")!.color).toBe(DH.color);
+    expect(people.find((p) => p.id === "mingler")!.color).toBe(DH.color);
     expect(people.find((p) => p.id === "taj")!.color).toBe(TA.color);
     expect(PLAYER_COLORS).not.toContain(WTH.color);
     expect(PLAYER_COLORS).not.toContain(DH.color);
@@ -137,7 +137,7 @@ describe("the leaderboard paints a player their team's colour", () => {
 
 describe("the group tiles paint the same colour as the board", () => {
   it("a player's dot is their team's colour, from the one shared source", () => {
-    const ids = ["frank", "taj", "merling"];
+    const ids = ["frank", "taj", "mingler"];
     const people = fieldParticipants(ids, SECTIONS);
     // `groupViews` derives the tile players from `fieldParticipants` — this
     // mirrors that derivation, which is what makes the two surfaces agree by

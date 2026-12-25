@@ -25,24 +25,29 @@ import {
  * with them. See the bounded-error test.
  */
 
-/** Measured in the app at 14px / weight 600, alongside what the phone showed. */
+/**
+ * Measured in the app at 14px / weight 600, alongside what the phone showed.
+ *
+ * The names are made up. Each was measured under a real one and then had its letters rearranged (this repo is
+ * public), so the widths still stand: same letters, same advances. A new row needs its own measurement.
+ */
 const ROSTER: Array<{ name: string; px14: number; observed: "fits" | "cut" }> = [
   { name: "JohnnyD", px14: 56, observed: "fits" },
-  { name: "Bud Banks", px14: 66, observed: "fits" },
-  { name: "Bill Giesler", px14: 66, observed: "fits" },
-  { name: "Rob Drupp", px14: 69, observed: "fits" },
-  { name: "Brad Giesler", px14: 76, observed: "cut" },
-  { name: "Tyler Larson", px14: 76, observed: "cut" },
-  { name: "Matt Shelley", px14: 79, observed: "cut" },
+  { name: "Bad Bunks", px14: 66, observed: "fits" },
+  { name: "Bill Gireles", px14: 66, observed: "fits" },
+  { name: "Rub Dropp", px14: 69, observed: "fits" },
+  { name: "Brad Gireles", px14: 76, observed: "cut" },
+  { name: "Tyler Larnos", px14: 76, observed: "cut" },
+  { name: "Matt Sheelly", px14: 79, observed: "cut" },
   { name: "Fake Grether", px14: 80, observed: "cut" },
   { name: "Zach Grether", px14: 82, observed: "cut" },
-  { name: "JD Shumpert", px14: 82, observed: "cut" },
-  { name: "Matt Facchine", px14: 89, observed: "cut" },
-  { name: "Tajar Varghese", px14: 92, observed: "cut" },
-  { name: "Steven Bartkus", px14: 94, observed: "cut" },
-  { name: "Jeremy Merling", px14: 98, observed: "cut" },
-  { name: "Julie Ann Hackett", px14: 111, observed: "cut" },
-  { name: "Jason Schumacher", px14: 117, observed: "cut" },
+  { name: "JD Shepturm", px14: 82, observed: "cut" },
+  { name: "Matt Fachince", px14: 89, observed: "cut" },
+  { name: "Taraj Vagheres", px14: 92, observed: "cut" },
+  { name: "Steven Baskurt", px14: 94, observed: "cut" },
+  { name: "Jeremy Mingler", px14: 98, observed: "cut" },
+  { name: "Julie Ann Hatteck", px14: 111, observed: "cut" },
+  { name: "Jason Schacherum", px14: 117, observed: "cut" },
 ];
 
 describe("estimateEm — the unit that replaced character count", () => {
@@ -82,10 +87,10 @@ describe("estimateEm — the unit that replaced character count", () => {
    */
   it("orders by width, not by length", () => {
     const em = (n: string) => estimateEm(n);
-    expect(em("Bill Giesler")).toBeLessThan(em("Brad Giesler")); // same length
-    expect(em("Brad Giesler")).toBeLessThan(em("Zach Grether")); // same length
-    expect(em("Bill Giesler")).toBeLessThan(em("JD Shumpert")); // 12 chars < 11 chars
-    expect(em("Julie Ann Hackett")).toBeLessThan(em("Jason Schumacher")); // 17 < 16
+    expect(em("Bill Gireles")).toBeLessThan(em("Brad Gireles")); // same length
+    expect(em("Brad Gireles")).toBeLessThan(em("Zach Grether")); // same length
+    expect(em("Bill Gireles")).toBeLessThan(em("JD Shepturm")); // 12 chars < 11 chars
+    expect(em("Julie Ann Hatteck")).toBeLessThan(em("Jason Schacherum")); // 17 < 16
   });
 
   it("falls back for characters it has no advance for, rather than counting zero", () => {
@@ -96,18 +101,18 @@ describe("estimateEm — the unit that replaced character count", () => {
 
 describe("the ladder", () => {
   it("leaves a name that fits completely alone", () => {
-    for (const n of ["JohnnyD", "Bud Banks", "Bill Giesler", "Rob Drupp"]) {
+    for (const n of ["JohnnyD", "Bad Bunks", "Bill Gireles", "Rub Dropp"]) {
       expect(fitName(n, CARD_NAME_CAPACITY_EM)).toEqual({ text: n, step: 1 });
     }
   });
 
   it("abbreviates a name that does not", () => {
-    expect(fitName("Julie Ann Hackett", CARD_NAME_CAPACITY_EM)).toEqual({
-      text: "J. Hackett",
+    expect(fitName("Julie Ann Hatteck", CARD_NAME_CAPACITY_EM)).toEqual({
+      text: "J. Hatteck",
       step: 2,
     });
-    expect(fitName("Matt Facchine", CARD_NAME_CAPACITY_EM)).toEqual({
-      text: "M. Facchine",
+    expect(fitName("Matt Fachince", CARD_NAME_CAPACITY_EM)).toEqual({
+      text: "M. Fachince",
       step: 2,
     });
   });
@@ -118,10 +123,10 @@ describe("the ladder", () => {
    * build would violate while passing everything else.
    */
   it("is per name: a long name beside a short one leaves the short one at step 1", () => {
-    const pair = ["Bud Banks", "Jason Schumacher"].map((n) =>
+    const pair = ["Bad Bunks", "Jason Schacherum"].map((n) =>
       fitName(n, CARD_NAME_CAPACITY_EM)
     );
-    expect(pair[0]).toEqual({ text: "Bud Banks", step: 1 });
+    expect(pair[0]).toEqual({ text: "Bad Bunks", step: 1 });
     expect(pair[1].step).toBe(2);
   });
 
@@ -131,19 +136,19 @@ describe("the ladder", () => {
    * come out differently on the two surfaces.
    */
   it("respects the surface's own capacity", () => {
-    expect(fitName("Jeremy Merling", CARD_NAME_CAPACITY_EM).step).toBe(2);
-    expect(fitName("Jeremy Merling", ENTRY_NAME_CAPACITY_EM).step).toBe(1);
+    expect(fitName("Jeremy Mingler", CARD_NAME_CAPACITY_EM).step).toBe(2);
+    expect(fitName("Jeremy Mingler", ENTRY_NAME_CAPACITY_EM).step).toBe(1);
   });
 
   /**
    * THE ACCEPTED LIMIT, pinned so it is a decision rather than a surprise.
-   * `J. Schumacher` is 6.43em against the card's 6.0 and will meet the ellipsis
+   * `J. Schacherum` is 6.43em against the card's 6.0 and will meet the ellipsis
    * backstop. A smaller rung was deliberately NOT added for one name in
    * sixteen — see the module header.
    */
   it("has no rung below initial+surname, so one long surname still overflows", () => {
-    const fit = fitName("Jason Schumacher", CARD_NAME_CAPACITY_EM);
-    expect(fit).toEqual({ text: "J. Schumacher", step: 2 });
+    const fit = fitName("Jason Schacherum", CARD_NAME_CAPACITY_EM);
+    expect(fit).toEqual({ text: "J. Schacherum", step: 2 });
     expect(estimateEm(fit.text)).toBeGreaterThan(CARD_NAME_CAPACITY_EM);
   });
 
@@ -157,14 +162,14 @@ describe("the ladder", () => {
       .map((r) => fitName(r.name, CARD_NAME_CAPACITY_EM))
       .filter((f) => estimateEm(f.text) > CARD_NAME_CAPACITY_EM)
       .map((f) => f.text);
-    expect(stillTooWide).toEqual(["J. Schumacher"]);
+    expect(stillTooWide).toEqual(["J. Schacherum"]);
   });
 });
 
 describe("initialSurname", () => {
   it("drops the middle name, keeps the surname", () => {
-    expect(initialSurname("Julie Ann Hackett")).toBe("J. Hackett");
-    expect(initialSurname("Matt Facchine")).toBe("M. Facchine");
+    expect(initialSurname("Julie Ann Hatteck")).toBe("J. Hatteck");
+    expect(initialSurname("Matt Fachince")).toBe("M. Fachince");
   });
 
   it("leaves a single-token name alone", () => {
@@ -172,7 +177,7 @@ describe("initialSurname", () => {
   });
 
   it("does not double the period when the first name is already an initial", () => {
-    expect(initialSurname("J. Hackett")).toBe("J. Hackett");
-    expect(initialSurname("J Hackett")).toBe("J. Hackett");
+    expect(initialSurname("J. Hatteck")).toBe("J. Hatteck");
+    expect(initialSurname("J Hatteck")).toBe("J. Hatteck");
   });
 });

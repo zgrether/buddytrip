@@ -2271,7 +2271,7 @@ export const gamesRouter = router({
          * needed nine hand-written strings. They do not. Each `RAISE EXCEPTION`
          * already carries a written-for-humans sentence AFTER the colon, and
          * some carry detail no rewrite could recover: DUPLICATE_PARTICIPANT
-         * interpolates the player's NAME and the match numbers ("Merling is on
+         * interpolates the player's NAME and the match numbers ("Mingler is on
          * both sides of Match 3"), and FINAL_LOCKED names which thing is frozen
          * — the course, the matchups, the groupings, the handicaps.
          *
