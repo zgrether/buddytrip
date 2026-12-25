@@ -27,7 +27,8 @@ fi
 
 if [ ! -e /proc/net/if_inet6 ] && [ "$(uname)" = Linux ]; then
   export SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io
-  TAG=$($SUPABASE services 2>/dev/null | sed -n 's/.*supabase\/realtime[ |]*\(v[0-9.]*\).*/\1/p' | head -1)
+  # The CLI prints JSON to an agent, so ask for the table this sed reads.
+  TAG=$($SUPABASE services --agent no 2>/dev/null | sed -n 's/.*supabase\/realtime[ |]*\(v[0-9.]*\).*/\1/p' | head -1)
   IMAGE="supabase/realtime:$TAG"
   if [ "$(docker image inspect -f '{{index .Config.Labels "pmdf.ipv4"}}' "$IMAGE" 2>/dev/null)" != yes ]; then
     docker pull -q "$IMAGE"
