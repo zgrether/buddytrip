@@ -1,0 +1,31 @@
+# Weekly, one pull request for every patch and minor update together. Major versions are not
+# opened here: they are decided at the stack review (docs/ops/STACK.md), because a major can
+# change how we write code and needs a reason, not just a release.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 3
+    groups:
+      patch-and-minor:
+        update-types: [patch, minor]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Held in package.json "overrides" until the stack refresh moves them on purpose.
+      - dependency-name: vite
+      - dependency-name: eslint-plugin-react-hooks
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
