@@ -21,6 +21,9 @@ const LOCAL = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
  * How to open a database. The local stack is plain. Anything else is always TLS, checked against Supabase's CA
  * certificate and the host's name, whatever the connection string says: `pg` leaves TLS off for Supabase's
  * string as copied, and Supabase accepts that. Without the certificate there is no run.
+ * @param {string} url
+ * @param {Record<string, string | undefined>} env
+ * @param {(file: string, encoding: "utf8") => string} [read]
  */
 export function pgConfig(url, env, read = readFileSync) {
   const u = new URL(url);
