@@ -6,6 +6,8 @@ import { ghostCrewRouter } from "./routers/ghostCrew";
 import { invitesRouter } from "./routers/invites";
 import { crewsRouter } from "./routers/crews";
 import { peopleRouter } from "./routers/people";
+import { homeRouter } from "./routers/home";
+import { listsRouter } from "./routers/lists";
 import { crewInvitesRouter } from "./routers/crewInvites";
 import { organizersRouter } from "./routers/organizers";
 import { ideasRouter } from "./routers/ideas";
@@ -38,6 +40,8 @@ import { pickemRouter } from "./routers/pickem";
 export const appRouter = router({
   crews: crewsRouter,
   people: peopleRouter,
+  home: homeRouter,
+  lists: listsRouter,
   crewInvites: crewInvitesRouter,
   organizers: organizersRouter,
   users: usersRouter,

@@ -4,6 +4,7 @@ import { CREW_ROLES, PERSON_STATES, type CrewRole, type PersonMark, type PersonS
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, dbRefusal, doneOrThrow } from "../lib/dbRefusal";
+import { pageOf, rowsAfter } from "../lib/keyset";
 import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
 
@@ -32,9 +33,6 @@ interface PersonRow {
   contacts: { email: string }[];
 }
 
-/** A value inside a PostgREST filter, quoted so a name with a comma or a bracket stays a name. */
-const quoted = (value: string) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
-
 export const peopleRouter = router({
   /**
    * One state's people by name, a page at a time. `email` is there for the crew's admins and null for everyone
@@ -54,18 +52,17 @@ export const peopleRouter = router({
       await requireAccess(ctx, "crew", input.crewId, "see");
       let query = ctx.supabase.from("people").select(PERSON).eq("crew_id", input.crewId).eq("state", input.state);
       if (input.cursor) {
-        const after = quoted(input.cursor.name);
-        query = query.or(`name.gt.${after},and(name.eq.${after},id.gt.${input.cursor.id})`);
+        // `gte` says nothing the `or` doesn't; it is what lets the index start at the cursor.
+        query = query.gte("name", input.cursor.name).or(rowsAfter("name", "up", { value: input.cursor.name, id: input.cursor.id }));
       }
       const rows = rowsOrThrow(
         await query.order("name").order("id").limit(input.limit + 1).overrideTypes<PersonRow[], { merge: false }>(),
         "people",
       );
-      const page = rows.slice(0, input.limit);
-      const last = page.at(-1);
+      const { page, next } = pageOf(rows, input.limit, (p) => p.name);
       return {
         people: page.map(({ contacts, ...p }) => ({ ...p, email: contacts[0]?.email ?? null })),
-        nextCursor: rows.length > input.limit && last ? { name: last.name, id: last.id } : null,
+        nextCursor: next && { name: next.value, id: next.id },
       };
     }),
 

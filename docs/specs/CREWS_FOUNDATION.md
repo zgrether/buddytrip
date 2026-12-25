@@ -467,11 +467,20 @@ SQL: Appendix B, B9 (tables) and B12 (triggers).
 | Work after a commit | Best-effort by construction (CLAUDE.md). Every `realtime.send` in a trigger is inside a handler that swallows its failure; the queue is written inside the commit, so nothing that must happen is left to after it | all |
 | Failed reads | Read through the `rowOrThrow` family before any write (CLAUDE.md) | all |
 
-**The worker.** The request that wrote an event pokes the worker route after it responds (best-effort), and a
-schedule runs it every minute as the backstop. It claims again until nothing is left, because an event waits while
-another with its key is being worked on. The worker holds the service role, so it runs only where that key
-is set (question 5 decides whether previews have one). The schedule is
-`pg_cron` with `pg_net` in the database (Zach, 24 Dec), and the key is on Production only, so previews have no worker.
+**The worker** (`src/server/lib/worker.ts`; setup in `docs/ops/WORKER.md`). A request that queued something someone is
+waiting for runs it after it responds (`nudgeWorker`, best-effort). The backstop is `pg_cron`, which looks once a minute
+and calls `/api/worker` through `pg_net` only when something is due (Zach, 24 Dec; migration 006), so idle costs nothing.
+It claims again until nothing is left, because an event waits while another with its key is being worked on. It holds the
+service role, so it runs on Production only: a preview queues events and does none of them.
+**For P5-04:** `standings_compute` ends with nothing written until the calculation is in. The stages to work out first are
+those whose `standings_computed_at` is null; queue one compute for each in P5-04's migration.
+
+**Reading them.** `home.get` takes the reader's own date and makes three short reads of `home_items` side by side: open
+games, events not over yet, the last 20 finished games. What goes in Current, Coming up and Recent is
+`src/lib/home.ts`. Your games (P4) is not a page of `home_items`, which holds only games that stand alone. The other
+lists are in `src/server/routers/lists.ts` and `people.list`, all paged by `src/server/lib/keyset.ts`. Measured with
+5,000 games in one crew: a page of games takes 4 to 7 ms, first page or 4,000 rows down, nearly all of it the access
+answer (`visible_game_ids`), which does grow with the games someone can see; Home's reads take under 8 ms each.
 
 **Measured** (P1-19, 24 Dec, local stack): a 200-person competition's change that shows on Home adds about 33 ms and
 200 messages. Putting 200 people in at once is 200 messages and about 26 ms; before migration 005 it was 40,600 and
@@ -854,6 +863,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 90 | What is on Home | a trip and its competition are one row; a draft sees nothing until invited; canceled, taken out, or gone from the crew: the row goes, and nobody else's does; a detached competition gets its own row and its trip is a trip again | tell drafts; keep what is gone; forget the trip; don't watch leaving |
 | 91 | A deleted crew's things leave Home, and come back with it | gone for everyone, told once each; a change meanwhile brings nothing back; restored, the same list | don't watch it; count them anyway |
 | 92 | Joining while it changes | someone joins a competition while it is renamed: their row has the new name | don't lock the competition |
+| 93 | The database calls the worker only when something is due (P1-21) | something due, or a claim left five minutes: one call, with the secret, and the bypass when there is one; being worked on, waiting on that, not due yet, or nowhere to call: none. Done events go after a week; dead ones stay | always call; count a waiting one; forget a left claim; prune everything |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

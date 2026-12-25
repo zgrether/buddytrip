@@ -1,0 +1,94 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase-admin";
+import type { EVENT_KINDS } from "@/lib/storedNames";
+import { afterResponse } from "./afterResponse";
+import { answerOrThrow } from "./dbRefusal";
+
+/**
+ * The worker (P1-21): does what the database queued in `events`. It runs with the service role, so only where
+ * that key is set, which is Production.
+ *
+ * Two things start it. The schedule in the database calls `/api/worker` when something is due (migration 006),
+ * and `nudgeWorker` runs it after the response of a request that queued something someone is waiting for.
+ */
+
+interface WorkerEvent {
+  id: number;
+  kind: (typeof EVENT_KINDS)[number];
+  payload: Record<string, string>;
+  status: "claimed" | "dead";
+  attempts: number;
+  last_error: string | null;
+}
+type Handler = (admin: SupabaseClient, event: WorkerEvent) => Promise<void>;
+
+const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
+  /** Deletes a crew for good, 30 days on. One that was brought back is left alone: `purge_crew` checks. */
+  crew_purge: async (admin, { payload }) => {
+    const { error } = await admin.rpc("purge_crew", { p_crew_id: payload.crewId });
+    if (error) throw new Error(error.message);
+  },
+  /**
+   * P5-04 puts the calculation here: work out the stage's rows, then `write_standings` with this event's id and
+   * attempt. Until then an event ends with nothing written, and the stage's `standings_computed_at` stays null,
+   * which is how P5-04 finds the stages to work out first.
+   */
+  standings_compute: async () => {},
+};
+
+const BATCH = 10;
+/** Stop claiming here, so that the last batch ends inside the route's 60 seconds. */
+const CLAIM_FOR_MS = 35_000;
+
+export interface WorkerRun {
+  done: number;
+  failed: number;
+  dead: number;
+}
+
+/** Works until nothing is due. An event can wait on another with its key, so an empty claim is the only end. */
+export async function runWorker(admin: SupabaseClient = createAdminClient(), handlers = HANDLERS): Promise<WorkerRun> {
+  const run: WorkerRun = { done: 0, failed: 0, dead: 0 };
+  const stopAt = Date.now() + CLAIM_FOR_MS;
+  while (Date.now() < stopAt) {
+    const events: WorkerEvent[] = answerOrThrow(await admin.rpc("claim_events", { p_limit: BATCH }), "events");
+    if (events.length === 0) break;
+    await Promise.all(events.map(async (event) => { run[await work(admin, handlers, event)]++; }));
+  }
+  return run;
+}
+
+async function work(admin: SupabaseClient, handlers: typeof HANDLERS, event: WorkerEvent): Promise<keyof WorkerRun> {
+  const name = `${event.kind} ${event.id}`;
+  // Claimed five times and never ended: the worker died on it each time.
+  if (event.status === "dead") {
+    console.error(`[worker] ${name} given up: ${event.last_error ?? "it never finished"}`);
+    return "dead";
+  }
+  let error: string | null = null;
+  try {
+    const handler = handlers[event.kind];
+    if (!handler) throw new Error(`nothing handles ${event.kind}`);
+    await handler(admin, event);
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  const ended = await admin.rpc("finish_event", { p_event_id: event.id, p_attempt: event.attempts, p_error: error });
+  // Not ended: its claim runs out in five minutes and it goes again. The rest of the batch carries on.
+  if (ended.error) error = `not ended: ${ended.error.message}`;
+  if (error === null) return "done";
+  console.error(`[worker] ${name} failed (try ${event.attempts}): ${error}`);
+  return ended.data === "dead" ? "dead" : "failed";
+}
+
+/** After the response, do what this request queued. Never fails the request; the schedule is the backstop. */
+export async function nudgeWorker(): Promise<void> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  await afterResponse(async () => {
+    try {
+      await runWorker();
+    } catch (e) {
+      console.error("[worker] nudge failed:", e);
+    }
+  });
+}

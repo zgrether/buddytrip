@@ -5,7 +5,7 @@
 | [`design/`](design/README.md) | The redesign: decisions by D-number (`REDESIGN_PLAN.md`), brand, tokens, type, the parts library (`canvas/ds.py`), glyphs, logo, marks; `history/` for how the brand was decided |
 | `specs/` | Build specs for Claude Code, one per phase (`CREWS_FOUNDATION.md` is Phase 1) |
 | `audits/` | The audits the rebuild is built on: scale, reachability, the data move (each with the brief it was run from) |
-| `ops/` | How the domain, auth redirects and email are wired; the worker; the watch list of scale and cost limits |
+| `ops/` | How the domain, auth redirects, email and the worker are wired; the watch list of scale and cost limits |
 | [`v1/`](v1/README.md) | How v1 works: references its code still points at. Delete each as the rebuild replaces that code |
 | `HANDOFF.md` | For a Claude picking up the project: who does what, where the truth is, how the work moves |
 | `LESSONS.md` | v1's full rulebook, kept for its stories; `CLAUDE.md` governs |

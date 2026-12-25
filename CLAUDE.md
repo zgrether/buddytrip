@@ -34,6 +34,7 @@ design fix before reaching for more capacity.
 | Words on screen | `src/lib/vocabulary.ts`, and the table under Words below |
 | Audits the rebuild rests on (scale, reachability, the data move) | `docs/audits/` |
 | Domain, auth redirects, email | `docs/ops/DOMAIN_AND_EMAIL.md` |
+| The worker (queued events) and its schedule | `docs/ops/WORKER.md` |
 | How v1 works, for porting | `docs/v1/` (references, not rules; delete each as its code is replaced) |
 | Old incidents and v1 mechanics | `docs/LESSONS.md` (grep it; don't read it end to end) |
 

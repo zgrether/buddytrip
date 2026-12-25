@@ -43,6 +43,8 @@ comments say why; section 16 of the spec has its tests (rows 63 to 71).
 names its event) and `detach_account`, adds `finish_event`, queues a compute for everything the standings are worked out
 from, and swaps the `home_sync_*` functions for one `home_refresh` that runs once per statement. `home_items` gains
 `thing`, and one unique index in place of three. Rows 86 to 92.
+`20261224210000_006_worker_schedule.sql` (P1-21) turns on `pg_cron` and `pg_net` and adds `call_worker` and `prune_events`.
+Row 93.
 
 Rules for every block:
 
