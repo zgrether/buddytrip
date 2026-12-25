@@ -25,6 +25,7 @@ Last reviewed: 25 Dec 2026.
 | @tabler/icons-react | 3 | v1 only, 4 files | | Goes as the rebuild replaces those screens |
 | @dnd-kit core/sortable | 6 / 10 | v1 reordering | No releases since Dec 2024; the author moved to `@dnd-kit/react` | Decide when the reorder screens are rebuilt |
 | next-themes | 0.4 | Light and dark | No releases since Mar 2025 | Check with Next 16 |
+| GitHub Actions | majors in the workflows | CI and the migrations workflow | per action | Check for new majors at each review: Dependabot doesn't open them |
 
 ## Held back on purpose
 
@@ -34,8 +35,13 @@ Last reviewed: 25 Dec 2026.
 - **eslint-plugin-react-hooks 7.0.1.** 7.1 adds rules (`refs`, `set-state-in-effect` and others) that flag 47 places in
   v1 code. The rebuild's code should meet them, so the refresh turns them on.
 
+Dependabot also leaves `@supabase/ssr` minors to the review: it is 0.x, so a minor can break, and it carries the
+sign-in cookies.
+
 ## Known and accepted
 
+- **`src/middleware.ts` keeps its name through Next 16**, which calls it `proxy.ts` and warns about the old name.
+  `proxy.ts` always runs on Node, and this file runs on nearly every request, so the move is its own task: #1771.
 - **PostCSS inside Next 15** (one high advisory) is fixed only by Next 16. It runs at build time on our own CSS.
 - **`v1` (bbmi.app) stays on Next 15.5.12** with its advisories, by Zach's choice on 25 Dec 2026: it has no active users
   and is retired at cutover. Its data is guarded by the database's access rules, not by middleware.
