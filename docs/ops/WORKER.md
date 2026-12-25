@@ -12,7 +12,7 @@ Once a minute `pg_cron` looks in the database for something due. Only when there
 1. **Make a secret.** Any long random string. On Windows, in PowerShell:
    `[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')`
 2. **Vercel, project `pmdf`, Settings, Environment Variables:** add `WORKER_SECRET` with that value, for Production
-   only. `SUPABASE_SERVICE_ROLE_KEY` is already there.
+   only. `SUPABASE_SERVICE_ROLE_KEY` has to be there too, with PMDF's secret key (`sb_secret_…`).
 3. **Vercel, project `pmdf`, Settings, Deployment Protection, Protection Bypass for Automation:** add a secret and copy
    it. It lets the database's call past Vercel's sign-in, and is needed only until launch.
 4. **Redeploy Production.** A new variable reaches only new deployments. Merging a PR does it.
@@ -47,6 +47,8 @@ select status_code, error_msg, created from net._http_response order by created 
   redeployed since it was added.
 - **401 or a redirect with a page in it:** Vercel's sign-in stopped the call. Check `worker_bypass`.
 - **500:** look in Vercel's logs for `[worker]`.
+  "You can't do that here" there means `SUPABASE_SERVICE_ROLE_KEY` on Vercel is the publishable key. It has to be the
+  one under Secret keys in Supabase (`sb_secret_…`), and Production redeployed after the change.
 
 An event that failed five times is `dead` and stays in the table until someone looks: `select * from events where
 status = 'dead'`.

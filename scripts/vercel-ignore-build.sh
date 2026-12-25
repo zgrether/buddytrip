@@ -21,6 +21,12 @@ fi
 
 BASE="${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}"
 
+# The same commit again is someone pressing Redeploy, which is how a changed environment variable goes live.
+if [ "$(git rev-parse "$BASE" 2>/dev/null)" = "$(git rev-parse HEAD)" ]; then
+  echo "Redeploy of the same commit: building"
+  exit 1
+fi
+
 git diff --quiet "$BASE" HEAD -- . \
   ':(exclude)docs' ':(exclude)supabase' ':(exclude)e2e' ':(exclude).github' ':(exclude)scripts' \
   ':(exclude)src/__tests__' ':(exclude)*.md' \
