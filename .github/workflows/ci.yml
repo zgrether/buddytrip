@@ -185,6 +185,12 @@ jobs:
       # did NOT fix it (Realtime still never answers the channel join). It is
       # here purely because it is free, and it should not have died on that
       # branch.
+      # Linux hands out 32768-60999 to outgoing connections, and Supabase listens on
+      # 5432x. An image download that happened to get 54322 stopped the database
+      # starting ("address already in use"). Reserved ports are never handed out.
+      - name: Keep the Supabase ports free
+        if: needs.changes.outputs.code == 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start local Supabase (applies migrations)
         if: needs.changes.outputs.code == 'true'
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
@@ -272,6 +278,10 @@ jobs:
       # Same trimmed set as the `test` job above — see the reasoning there, and
       # note `storage-api` is deliberately NOT excluded: the app uploads lodging
       # photos to it, and this job drives the real app in a browser.
+      # Same reason as in the `test` job above.
+      - name: Keep the Supabase ports free
+        if: needs.changes.outputs.code == 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start local Supabase (applies migrations)
         if: needs.changes.outputs.code == 'true'
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
