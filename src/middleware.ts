@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isObviouslyBogusPath } from "@/lib/botPaths";
 import { safeNextPath } from "@/lib/nextPath";
@@ -10,6 +10,8 @@ import {
   AUTH_SLOW_MS,
 } from "@/lib/middlewareAuthTimeout";
 import { resolveMiddlewareUser } from "@/lib/middlewareUser";
+
+type CookieToWrite = Parameters<SetAllCookies>[0][number];
 
 export async function middleware(request: NextRequest) {
   // Credential scanners, 404'd at the edge BEFORE anything else. They were being
@@ -33,7 +35,15 @@ export async function middleware(request: NextRequest) {
   // The database's own call, with a secret the route checks. It has no session to look for or refresh.
   if (request.nextUrl.pathname === "/api/worker") return NextResponse.next();
 
-  let supabaseResponse = NextResponse.next({ request });
+  // What the auth client asked to write, sent with WHICHEVER reply this request ends in. The headers say
+  // "don't cache this": a cached reply with a session cookie in it would sign the next reader in as someone else.
+  const sessionCookies = new Map<string, CookieToWrite>();
+  const sessionHeaders = new Headers();
+  const withSession = (response: NextResponse) => {
+    sessionCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    sessionHeaders.forEach((value, name) => response.headers.set(name, value));
+    return response;
+  };
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -43,14 +53,13 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
+        // Can run more than once, and only the first call carries the headers, so both accumulate.
+        setAll(cookiesToSet, headers) {
+          cookiesToSet.forEach((cookie) => {
+            request.cookies.set(cookie.name, cookie.value);
+            sessionCookies.set(cookie.name, cookie);
+          });
+          Object.entries(headers).forEach(([name, value]) => sessionHeaders.set(name, value));
         },
       },
     }
@@ -101,7 +110,7 @@ export async function middleware(request: NextRequest) {
         errorKind: errorKindOf(resolved.error),
       })
     );
-    return supabaseResponse;
+    return withSession(NextResponse.next({ request }));
   }
 
   // A slow-but-successful call is logged too: the latency DISTRIBUTION is what
@@ -167,14 +176,10 @@ export async function middleware(request: NextRequest) {
       };
       // Carry over anything setAll wrote. On a definitively dead session
       // getClaims() → failed refresh → _removeSession() → SIGNED_OUT → setAll writes cookie
-      // DELETIONS onto supabaseResponse; the old redirect discarded them, so the
+      // DELETIONS; the old redirect discarded them, so the
       // browser kept re-sending a known-dead token on every request. (A rotated
       // -cookie refresh can't land here — a successful refresh returns a user.)
-      const res = NextResponse.json(body, { status: 401 });
-      supabaseResponse.cookies.getAll().forEach((cookie) => {
-        res.cookies.set(cookie);
-      });
-      return res;
+      return withSession(NextResponse.json(body, { status: 401 }));
     }
 
     // Carry WHERE THEY WERE GOING across the bounce. Without this, every deep
@@ -195,7 +200,7 @@ export async function middleware(request: NextRequest) {
     url.search = "";
     // "/" is where login lands anyway, so a next of "/" is pure URL noise.
     if (intended !== "/") url.searchParams.set("next", intended);
-    return NextResponse.redirect(url);
+    return withSession(NextResponse.redirect(url));
   }
 
   // Redirect authenticated users away from /login — honoring `?next=` so a deep
@@ -209,10 +214,11 @@ export async function middleware(request: NextRequest) {
     url.search = "";
     url.hash = "";
     url.pathname = "/";
-    return NextResponse.redirect(requested ? new URL(requested, request.nextUrl.origin) : url);
+    // A session refreshed on this very request goes with it: the browser's old refresh token is already spent.
+    return withSession(NextResponse.redirect(requested ? new URL(requested, request.nextUrl.origin) : url));
   }
 
-  return supabaseResponse;
+  return withSession(NextResponse.next({ request }));
 }
 
 export const config = {

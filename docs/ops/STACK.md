@@ -14,11 +14,11 @@ Last reviewed: 25 Dec 2026.
 | TypeScript | 5.9 | Types across client, server and tests | Only the latest line gets fixes | 6.0 in the stack refresh, then 7 (native, about 10x faster) |
 | ESLint | 9 | Lint gate in CI | npm marks 9 deprecated | 10 with Next 16 |
 | Tailwind | 4 | Styling, tokens from `BRAND_TOKENS.md` | current | none |
-| tRPC | 11 | Typed API between app and server | current | none |
+| tRPC | 11 | Typed API between app and server | `@trpc/react-query` gets bug fixes only and goes in tRPC 12 | Move to `@trpc/tanstack-react-query` before 12 |
 | TanStack Query | 5 | Client cache under tRPC | current | none |
 | Zod | 4 | Input validation | current | none |
 | Supabase (supabase-js, CLI 2) | 2 | Postgres, auth, realtime | current | CLI 3 at a review; CI pins the CLI in `ci.yml` |
-| @supabase/ssr | 0.9 | Auth cookies in Next | 0.x, so minors can break | 0.12 in the stack refresh |
+| @supabase/ssr | 0.12 | Auth cookies in Next | 0.x, so minors can break | none |
 | Vitest | 4 | Unit and database tests | current | 5 at a review |
 | Playwright | 1.x | Browser tests | current | none |
 | lucide-react | 0.577 | The rebuild's icon set (`ds.icon`) | 1.x is current | 1.x before Phase 2 screens |
