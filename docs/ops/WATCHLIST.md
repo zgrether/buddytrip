@@ -1,0 +1,58 @@
+# Watch list
+
+Every decision that bets on scale or cost gets a row here, with three numbers: where it is **now**, when to
+**investigate** the alternative, and when it **hurts** (people notice, or the bill jumps). Investigate sits
+well below hurts, so there is time to change course. The admin page shows each row as a gauge (P4-09); until
+then, read the numbers by hand from the source given.
+
+**Adding a row is part of the PR that makes the decision.** Fill in "now" from the load test (P1-28) or the
+first real week of use; until then it says "not measured yet".
+
+Plan limits checked 25 Dec 2026 against Supabase's and Vercel's own pages. Plans change: recheck a limit before
+acting on it.
+
+## The worker (pg_cron calls `/api/worker`) · P1-21, `docs/ops/WORKER.md`
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| How long a due job waits to be claimed (95th percentile) | `events`: `claimed_at - run_after` | not measured yet | 2 min | 5 min (a cup board visibly behind its scores) | A hosted job service (Inngest, Trigger.dev, QStash); the queue table and handlers stay |
+| How long one worker run takes | Vercel logs, `[worker]` | not measured yet | 30 s | 60 s (Vercel stops the run) | Smaller batches, or the hosted service |
+| Jobs given up on | `events` where `status = 'dead'` | 0 | any that aren't explained | several a week | Usually a bug or an outside service: read `last_error` |
+
+## Live updates (Supabase Realtime, private channels) · D26, P1-33
+
+Pro plan limits: 500 concurrent connections, 500 messages a second, 5 million messages a month included, then
+$2.50 per million; peak connections past 500 are $10 per 1,000. With Supabase's spend cap on, the 500
+connections is a hard limit (a phone past it can't join); with it off, the limit is 10,000 and the extra is
+billed. Which one PMDF has is unconfirmed.
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Peak connections at once | Supabase → Reports → Realtime | not measured yet | 250 | 500 | Spend cap off and pay per 1,000, or close channels for screens in the background |
+| Messages a month | Supabase → Usage | not measured yet | 2.5 million | 5 million (billed past it) | Fewer messages per save (batch them), or accept the $2.50 per million |
+| Messages from one save, at its worst | the load test (P1-28); 005 fixed the 40,600 case | not measured yet | 200 | 500 (a save that alone hits the per-second limit) | Batch Home updates per save |
+
+## The database (Micro compute) · P1-03
+
+Micro: 2 shared cores, 1 GB memory, 60 direct connections, 200 pooler clients, 10 GB recommended database size.
+The Pro plan includes 8 GB of disk; more is billed per GB.
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Peak CPU | Supabase → Reports → Database | not measured yet | 60% sustained | 90% sustained (slow saves) | Find the slow query first; then Small compute ($15 a month) |
+| Connections in use at peak | Supabase → Reports → Database | not measured yet | 40 of 60 direct, or 120 of 200 pooler | the limit (requests wait or fail; the 2026-09 stall) | Check for leaked or unpooled connections; then a larger compute |
+| Database size | Supabase → Reports → Database | not measured yet | 5 GB | 8 GB (billed past it) and 10 GB (Micro's recommended most) | Prune old events and logs; then a larger compute |
+
+## Vercel · `scripts/vercel-ignore-build.sh`, P1-36
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Spend against the $20 monthly credit | Vercel → Billing | $7.34 for the team on 24 Dec, mostly builds | $15 | $20 (on-demand billing starts) | Fewer builds, then a cheaper build machine |
+| CDN requests a month | Vercel → Usage → CDN Requests | 405 (24 Dec) | half of the included amount | the included amount (10 million on the usage page on 24 Dec; the 3 Feb 2027 Flat Rate move may change it, P1-36) | Cache more, poll less |
+
+## Reads that grow with history · P1-22
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Server time for one page of a crew's games, at the biggest crew | the load test; `crews.api.test.ts` | 4–7 ms at 5,000 games, locally (24 Dec) | 100 ms | 500 ms (lists feel slow) | Check the query plan and indexes; then a summary table |
+| Score save, round trip on a phone (95th percentile) | Vercel → Observability | not measured yet | 300 ms | 1 s (entering scores feels laggy) | Find what the save waits on: every follow-up step belongs to the worker |

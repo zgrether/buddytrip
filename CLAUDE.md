@@ -240,6 +240,8 @@ it red. Write the refused arm against a fresh connection where state could leak.
   anything that grows with the years (games, results, trips, members) is paged. Each score write refetches
   for every viewer, so cost is writes × viewers: watch it if events get spectators.
 - **No new paid service, add-on or plan change without Zach's OK and the monthly number.**
+- **A decision that bets on scale or cost adds a row to `docs/ops/WATCHLIST.md` in the same PR:** what to
+  measure, where the number comes from, when to investigate, when it hurts, and what we'd move to.
 - **Measure before optimizing, and measure the thing itself** (a component by its braces, not a line range).
   A number that decides an architecture question is produced twice, by different means.
 
