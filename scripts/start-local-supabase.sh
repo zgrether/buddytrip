@@ -5,12 +5,11 @@
 #   scripts/start-local-supabase.sh reset      the same, rebuilding the database from the migrations
 #   scripts/start-local-supabase.sh seed       a rebuilt database, with the test data in supabase/seed.sql
 #
-# On a laptop with Docker running this is `npx supabase start` plus .env.test. A cloud container needs three
+# On a laptop with Docker running this is `npx supabase start` plus .env.test. A cloud container needs two
 # more things, each done only when it is missing:
 #   1. Docker is installed but not running.
-#   2. The CLI's default registry (public.ecr.aws) is not reachable there; Docker Hub holds the same images.
-#   3. The container has no IPv6, and the Realtime image listens on IPv6 only (it dies with `eafnosupport`).
-#      Its image is rebuilt under the same tag, listening on IPv4.
+#   2. The CLI's default registry (public.ecr.aws) is not reachable there; Docker Hub holds the same images. A
+#      container without IPv6 is how we tell we're in one.
 # It also turns off Kong's upstream keepalive, as CI does (assertKongReuseOff.ts says why).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,14 +26,6 @@ fi
 
 if [ ! -e /proc/net/if_inet6 ] && [ "$(uname)" = Linux ]; then
   export SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io
-  TAG=$($SUPABASE services 2>/dev/null | sed -n 's/.*supabase\/realtime[ |]*\(v[0-9.]*\).*/\1/p' | head -1)
-  IMAGE="supabase/realtime:$TAG"
-  if [ "$(docker image inspect -f '{{index .Config.Labels "pmdf.ipv4"}}' "$IMAGE" 2>/dev/null)" != yes ]; then
-    docker pull -q "$IMAGE"
-    printf '%s\n' "FROM $IMAGE" 'USER root' \
-      'RUN sed -i "s/socket_opts: \[:inet6\]/socket_opts: []/" /app/releases/*/runtime.exs && grep -q "socket_opts: \[\]" /app/releases/*/runtime.exs' \
-      'LABEL pmdf.ipv4=yes' | DOCKER_BUILDKIT=0 docker build -q -t "$IMAGE" -
-  fi
 fi
 
 $SUPABASE start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor >/dev/null

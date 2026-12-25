@@ -2,8 +2,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # No branch filter, so a stacked PR (base = another feature branch) is tested too. With one, it ran nothing and
+  # showed only Vercel's green checks (#1270).
   pull_request:
-    branches: [main]
 # A new commit on the same ref supersedes the in-flight run — cancel it instead of
 # letting both compete for (sometimes scarce) hosted runners. Keyed by ref so PR
 # branches and main are independent; a canceled run just re-runs on the new SHA.
@@ -98,8 +99,8 @@ jobs:
     outputs:
       code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.app == 'true' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           predicate-quantifier: every
@@ -122,9 +123,9 @@ jobs:
     # defect, worse: the check never reports at all.)
     needs: [changes]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version-file: .nvmrc
@@ -150,7 +151,7 @@ jobs:
       # exemption list, which is blocked on the open marketing-CSS question.
       - run: npx eslint --max-warnings 0
         if: needs.changes.outputs.code == 'true'
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: needs.changes.outputs.code == 'true'
         with:
           # Pinned (not `latest`): `latest` resolves the newest release from a
@@ -262,16 +263,16 @@ jobs:
     timeout-minutes: 25
     needs: [changes, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
         if: needs.changes.outputs.code == 'true'
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: needs.changes.outputs.code == 'true'
         with:
           version: 2.78.1
@@ -310,7 +311,7 @@ jobs:
       - name: Cache Playwright browser
         if: needs.changes.outputs.code == 'true'
         id: pw-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -334,7 +335,7 @@ jobs:
       # `retried` is written by e2e/retryReporter.ts.
       - name: Upload report on failure or retry
         if: ${{ needs.changes.outputs.code == 'true' && (failure() || (steps.e2e.outputs.retried != '' && steps.e2e.outputs.retried != '0')) }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

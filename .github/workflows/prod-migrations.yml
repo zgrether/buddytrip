@@ -75,12 +75,12 @@ jobs:
           fi
           echo "Ref OK: $GITHUB_REF"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Only the CLI is needed. No `npm ci`, no `setup-node`, and deliberately no
       # `supabase start` — `migration list` and `db push` talk to the remote
       # only, so there is no local stack and no Docker in this job.
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
 

@@ -21,6 +21,9 @@ updates:
       # Held in package.json "overrides" until the stack refresh moves them on purpose.
       - dependency-name: vite
       - dependency-name: eslint-plugin-react-hooks
+      # 0.x: a minor can break, and this one carries the sign-in cookies.
+      - dependency-name: "@supabase/ssr"
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     target-branch: main
@@ -29,3 +32,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    # The workflows name each action by its major alone (`@v7`), so patches arrive by themselves and
+    # this opens nothing. The stack review checks the majors.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
