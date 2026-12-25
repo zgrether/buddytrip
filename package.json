@@ -55,5 +55,9 @@
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "vite": "7.3.1",
+    "eslint-plugin-react-hooks": "7.0.1"
   }
 }

@@ -20,8 +20,16 @@ const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const users: AuthData = JSON.parse(readFileSync(resolve(__dirname, "../../../.test-auth.json"), "utf8"));
 const auth = { persistSession: false, autoRefreshToken: false };
 const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth });
+/** Every connection opened, so a test can drop one without reaching into supabase-js. */
+const opened: WebSocket[] = [];
+class KeptWebSocket extends WebSocket {
+  constructor(url: string | URL, protocols?: string | string[]) {
+    super(url, protocols);
+    opened.push(this);
+  }
+}
 const client = (u: SharedUser) =>
-  createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth, accessToken: async () => u.access_token });
+  createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth, accessToken: async () => u.access_token, realtime: { transport: KeptWebSocket } });
 const as = (u: SharedUser) => createCallerFactory(appRouter)({ supabase: client(u), user: { id: u.id, email: u.email }, membershipCache: new Map() });
 const [ann, bob] = [as(users.owner), as(users.planner)];
 
@@ -123,7 +131,7 @@ describe("a real connection", () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     const { gameId, a } = await newGame();
     const { heard, onCatchUp } = await hear(users.planner, "game", gameId);
-    (socket.realtime as unknown as { conn: { close: () => void } }).conn.close();
+    opened.at(-1)!.close();
     await ann.play.setScore({ gameId, playerId: a, label: "1", value: 2 });
     await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(2), 15_000);
     await ann.play.setScore({ gameId, playerId: a, label: "2", value: 3 });
