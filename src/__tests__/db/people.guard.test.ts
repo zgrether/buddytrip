@@ -1,6 +1,6 @@
 import { describe, expect } from "vitest";
 import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
-import { goLive, id, member, newGame, SCORE, seat, world, type World } from "./world";
+import { goLive, id, member, newGame, SCORE, seat, world, writeStandings, type World } from "./world";
 
 /** Section 16: who gets into a crew and how, names, and what deleting takes with it. */
 
@@ -425,7 +425,7 @@ describe("names", () => {
       const team_of = (s: string) => db.one("SELECT credited_team_id FROM game_results WHERE player_id = $1", [s]);
       expect([await team_of(kidSeat), await team_of(w.seat[g].bob)], "its result is its team's, the one beside it his own").toEqual([w.red, w.blue]);
       expect(await db.one("SELECT count(*) FROM game_credited_roster WHERE game_id = $1 AND competition_name_id = $2", [g, kid]), "it is on the credited roster").toBe(1);
-      await db.service("SELECT write_standings($1, $2)", [w.stage, JSON.stringify([{ competition_name_id: kid, position: 1, points: 3 }])]);
+      await writeStandings(db, w.stage, [{ competition_name_id: kid, position: 1, points: 3 }]);
       expect(await db.rowsAs(w.cat, "SELECT competition_name_id, points FROM competition_standings WHERE stage_id = $1", [w.stage]), "and can stand in the standings").toEqual([{ competition_name_id: kid, points: 3 }]);
       expect(await db.one("SELECT count(*) FROM people WHERE name = 'Kid'"), "it is not in the crew").toBe(0);
     },
