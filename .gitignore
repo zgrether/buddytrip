@@ -72,3 +72,6 @@ e2e/.auth/
 
 # Python bytecode (docs/design/canvas generators)
 __pycache__/
+
+# the move script's local files: test accounts to leave behind, who was skipped, connection strings (P1-26)
+/.move/
