@@ -475,6 +475,13 @@ service role, so it runs on Production only: a preview queues events and does no
 **For P5-04:** `standings_compute` ends with nothing written until the calculation is in. The stages to work out first are
 those whose `standings_computed_at` is null; queue one compute for each in P5-04's migration.
 
+**Reading them.** `home.get` takes the reader's own date and makes three short reads of `home_items` side by side: open
+games, events not over yet, the last 20 finished games. What goes in Current, Coming up and Recent is
+`src/lib/home.ts`. Your games (P4) is not a page of `home_items`, which holds only games that stand alone. The other
+lists are in `src/server/routers/lists.ts` and `people.list`, all paged by `src/server/lib/keyset.ts`. Measured with
+5,000 games in one crew: a page of games takes 4 to 7 ms, first page or 4,000 rows down, nearly all of it the access
+answer (`visible_game_ids`), which does grow with the games someone can see; Home's reads take under 8 ms each.
+
 **Measured** (P1-19, 24 Dec, local stack): a 200-person competition's change that shows on Home adds about 33 ms and
 200 messages. Putting 200 people in at once is 200 messages and about 26 ms; before migration 005 it was 40,600 and
 6.6 seconds, because Home was rewritten once per person.
