@@ -713,6 +713,8 @@ On the seeded volume (`scripts/load/seed-bulk.sql`, rebuilt for the new schema) 
   (the scratch run: 31 ms against 4 to 7 for the delete). None may grow with the crew's history; what ratio
   is acceptable is a discussion, not a number this spec sets.
 
+The local results, and how to run it, are in `docs/audits/LOAD_TEST.md`.
+
 Any bottleneck found is a discussion with Zach, not a reflex (plan principles): the report gives the design change
 and what more capacity would buy.
 
