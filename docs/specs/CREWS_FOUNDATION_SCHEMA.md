@@ -45,6 +45,9 @@ from, and swaps the `home_sync_*` functions for one `home_refresh` that runs onc
 `thing`, and one unique index in place of three. Rows 86 to 92.
 `20261224210000_006_worker_schedule.sql` (P1-21) turns on `pg_cron` and `pg_net` and adds `call_worker` and `prune_events`.
 Row 93.
+`20261226200000_007_invite_emails.sql` (P1-37) adds `private.invite_sends`, `person_contacts.send_state`, `queue_invites`,
+`invite_to_send`, `end_invite_send` and `postpone_event`, and replaces `person_invite`, `contact_corrected` and
+`prune_events`. Rows 95 to 99.
 
 Rules for every block:
 

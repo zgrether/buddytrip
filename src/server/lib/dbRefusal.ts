@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { CREW_REFUSAL_WORD, GAME_REFUSAL_WORD, lastOrganizerWords, NO_ACCESS_WORD } from "@/lib/vocabulary";
+import { CREW_REFUSAL_WORD, GAME_REFUSAL_WORD, inviteNoteLinkWords, lastOrganizerWords, NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { rowOrThrow } from "./rowOrThrow";
 
 interface DbError {
@@ -19,6 +19,7 @@ export function dbRefusal(error: DbError): TRPCError | null {
   if (error.code === "42501") return new TRPCError({ code: "FORBIDDEN", message: NO_ACCESS_WORD });
   if (error.code !== "55000" || !error.hint) return null;
   if (error.hint === "last_organizer") return new TRPCError({ code: "CONFLICT", message: lastOrganizerWords(error.details ?? "It") });
+  if (error.hint === "invite_note_link") return new TRPCError({ code: "CONFLICT", message: inviteNoteLinkWords(error.details ?? "the link") });
   const words = WORDS[error.hint];
   return words ? new TRPCError({ code: "CONFLICT", message: words }) : null;
 }

@@ -65,6 +65,8 @@ export const PICKEM_ROLL_UPS = ["team_totals", "individual_matches"] as const;
 export const BRACKET_SIDES = ["main", "lower", "final", "consolation"] as const;
 
 export const INVITE_KINDS = ["person", "crew_link"] as const;
+/** An invite email to someone. None: nothing is on its way, and nothing went wrong. */
+export const INVITE_SEND_STATES = ["sending", "failed"] as const;
 export const HOME_ITEM_KINDS = ["game", "competition", "trip"] as const;
 export const EVENT_KINDS = ["standings_compute", "push_send", "email_send", "crew_purge"] as const;
 export const EVENT_STATUSES = ["queued", "claimed", "done", "dead"] as const;
@@ -113,6 +115,7 @@ export const STORED_NAME_COLUMNS: Record<string, readonly string[]> = {
   "pickem_picks.pick": PICK_SIDES,
   "bracket_matches.bracket": BRACKET_SIDES,
   "invites.kind": INVITE_KINDS,
+  "person_contacts.send_state": INVITE_SEND_STATES,
   "home_items.kind": HOME_ITEM_KINDS,
   "events.kind": EVENT_KINDS,
   "events.status": EVENT_STATUSES,

@@ -121,6 +121,16 @@ SQL: Appendix B, B2 and B3.
 - **Inviting** (migration 002): `person_invite(person)` gives the person's live link or makes one;
   `invite_sent(person, token)` records each sending (`invited_at`, `invite_count`). Correcting the email revokes
   the link that went to the old address and sets them back to "pending invite".
+- **Emailing an invite** (P1-37, migration 007; Zach, 26 Dec): our server asks (`queue_invites`, service role only, so
+  a preview, which shares the database and has no such key, can't), and the worker sends. **Once a day per address per
+  crew**, by the address and not the person, so changing an email back and forth or removing and adding someone doesn't
+  get round it; **50 a day per admin**; a send that failed counts for neither. The day is the last 24 hours. **The
+  inviter's note is plain text, 500 characters, with no web link**, and a refusal names the bit that reads as one. The
+  worker reads the address and the link as it sends (`invite_to_send`) and sends nothing to someone who joined, was
+  removed or had their email corrected, or for a crew that was archived or deleted. It records how it went
+  (`end_invite_send`): only an email that was sent makes someone "invited Dec 17"; copying a link doesn't.
+  `person_contacts.send_state` is `sending` or `failed`, for admins. The mail service's daily limit waits
+  (`postpone_event`) without using up a try.
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
 - **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's
@@ -883,6 +893,11 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 92 | Joining while it changes | someone joins a competition while it is renamed: their row has the new name | don't lock the competition |
 | 93 | The database calls the worker only when something is due (P1-21) | something due, or a claim left five minutes: one call, with the secret, and the bypass when there is one; being worked on, waiting on that, not due yet, or nowhere to call: none. Done events go after a week; dead ones stay | always call; count a waiting one; forget a left claim; prune everything |
 | 94 | Live, end to end (P1-33) | with a real connection and the screens' own code: another person's scores reach an open game and match a fresh read; the crew's, Home's and a competition's topics arrive; an outsider's join is refused and says so; after a dropped connection it joins again and catches up (`src/server/lib/live.api.test.ts`) | (none: the topic and event names are written in SQL and in the app, and this fails if they part) |
+| 95 | Who may have an invite emailed (P1-37) | our server, for an admin of that crew while it is open, and for its invited people only; not a browser, a member or an outsider. The queue holds no address | let a browser ask; any member; an admin of anything; anybody; another crew's people; an archived crew |
+| 96 | How often | once a day per address per crew, 50 a day per admin across crews, and two asks at once are counted one after the other. A corrected address is another one, and changing it back, or removing and adding them, isn't; a failed one doesn't count | count by person; forget the old address; count across crews; ignore one on its way; count failures; a shorter day; no limit; per crew; between admins; don't hold the count |
+| 97 | The note is plain text with no web link | `https://`, `www.`, a bare `evil.com`, a wide dot and an email address are refused, naming the bit; times, prices and "..." aren't | only `http`; don't normalize; any dot; check nothing |
+| 98 | What goes in the email, and when it doesn't go | what it says, read as it is sent; recorded by whoever holds the event; one already sent isn't sent twice; joined, removed, corrected, archived, or its inviter no longer an admin: not sent, and it doesn't count | any claim; record nothing; send twice; send in each of those cases |
+| 99 | One that fails says so, and one that must wait does | refused, five tries, or a worker that stopped each time: failed, and open screens hear; a wait doesn't use up a try and is a day at most; what ended goes after two days | show nothing; tell nobody; miss the last try; keep it after a correction; use up the try; any attempt; no cap; prune what waits |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -894,7 +909,7 @@ green on plain PostgreSQL and false on Supabase).
 - every table in `public` has RLS on, and a stated grant (`migrationGrants.guard.test.ts`, carried);
 - no policy is `FOR ALL`; every UPDATE policy has a `WITH CHECK`;
 - no function in `public` or `private` is executable by `anon` or `PUBLIC`, except `invite_preview`; none of
-  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`) is
+  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`, and 007's four) is
   executable by `authenticated`; every function `authenticated` can execute is in a list in the test, so a new
   one is a decision; every `SECURITY DEFINER` function sets `search_path = ''`. Run with Supabase's default
   function grants on;

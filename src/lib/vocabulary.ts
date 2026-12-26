@@ -543,6 +543,7 @@ export const CREW_REFUSAL_WORD = {
   person_not_invited: "Only someone who hasn't joined can be invited.",
   invite_not_valid: "This invite doesn't work any more. Ask for a new one.",
   invite_used: "This invite was already used.",
+  invite_note_long: "That note is too long. Keep it to 500 characters.",
   already_in_crew: "You're already in this crew.",
 } as const;
 
@@ -576,6 +577,9 @@ export const FINISH_REFUSAL_WORD = {
 
 /** The last organizer of a trip or competition, stepping down or leaving (D47). `name` is the trip's or cup's. */
 export const lastOrganizerWords = (name: string) => `${name} needs an organizer. Make someone else one first.`;
+
+/** An inviter's note with a web link in it. `link` is the bit that reads as one: it may be a missing space. */
+export const inviteNoteLinkWords = (link: string) => `Your note can't have a web link. Take out "${link}", or add a space after its period.`;
 
 const listOfNames = new Intl.ListFormat("en-US", { type: "conjunction" });
 

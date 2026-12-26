@@ -208,6 +208,9 @@ const WORKER = {
   finish_event: "SELECT finish_event(0, 1)",
   claim_events: "SELECT * FROM claim_events(1)",
   purge_crew: "SELECT purge_crew(gen_random_uuid())",
+  invite_to_send: "SELECT invite_to_send(0, 1)",
+  end_invite_send: "SELECT end_invite_send(0, 1, 'sent')",
+  postpone_event: "SELECT postpone_event(0, 1, now(), '')",
 };
 
 describe("the worker's doors", () => {

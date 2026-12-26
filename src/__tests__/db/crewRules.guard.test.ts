@@ -38,7 +38,7 @@ describe("invites", () => {
       expect(await accept(db, await db.login("Ivy Right"), next), "a new one works").toBe("accepted");
     },
     [
-      { name: "every tap makes a link", mutate: breakFunction("public.person_invite(uuid)", "IF v_token IS NULL THEN", "IF true THEN"), fails: "asked twice, one link" },
+      { name: "every tap makes a link", mutate: breakFunction("private.invite_link(uuid,uuid,uuid)", "IF v_token IS NULL THEN", "IF true THEN"), fails: "asked twice, one link" },
       { name: "members get links", mutate: breakFunction("public.person_invite(uuid)", "NOT private.is_crew_admin(p.crew_id)", "false"), fails: "a member gets no link" },
       { name: "members record sendings", mutate: breakFunction("public.invite_sent(uuid,uuid)", "OR NOT private.is_crew_admin(p.crew_id)", ""), fails: "and records nothing" },
       { name: "a dead link counts as sent", mutate: breakFunction("public.invite_sent(uuid,uuid)", " AND i.revoked_at IS NULL", ""), fails: "a sending that crossed" },
