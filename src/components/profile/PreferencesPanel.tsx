@@ -521,7 +521,7 @@ function SettingsRow({
   onClick?: () => void;
   lastRow?: boolean;
 }) {
-  const Tag: keyof JSX.IntrinsicElements = onClick ? "button" : "div";
+  const Tag: keyof React.JSX.IntrinsicElements = onClick ? "button" : "div";
   const interactive = !!onClick;
   const borderStyle: React.CSSProperties = {
     borderBottom: lastRow ? undefined : "0.5px solid var(--color-bt-border)",

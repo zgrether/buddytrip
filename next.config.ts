@@ -58,11 +58,14 @@ const nextConfig: NextConfig = {
    * hence this. Inert unless `NEXT_DIST_DIR` is set.
    */
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // With `experimental.agentUpgrade` below: don't let `next dev` write an AGENTS.md into the repo root.
+  agentRules: false,
   env: {
     NEXT_PUBLIC_BUILD_DATE: buildDate,
     NEXT_PUBLIC_BUILD_SHA: buildSha,
   },
   experimental: {
+    agentUpgrade: false,
     // ── Structure/State separation — kill the per-navigation SERVER re-resolve ──
     //
     // The Live face route (/trips/[id]/leaderboard) is a Server Component that

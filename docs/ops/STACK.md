@@ -9,10 +9,10 @@ Last reviewed: 25 Dec 2026.
 | Piece | Version | Why we use it | Support ends | Next step |
 |---|---|---|---|---|
 | Node | 24.x | Vercel's runtime; current LTS | Apr 2028 | none |
-| Next.js | 15.5 | The app framework, on Vercel | Security releases end 31 Jan 2027 | Move to 16 (stack refresh, Phase 1) |
-| React | 18.3 | Next's UI library | No releases since Apr 2024 | Move to 19 with Next 16 |
+| Next.js | 16.5 | The app framework, on Vercel | current | `proxy.ts` (#1771) |
+| React | 19.3 | Next's UI library. Pages run the copy inside Next; unit tests run this one, so keep them on the same minor | current | none |
 | TypeScript | 5.9 | Types across client, server and tests | Only the latest line gets fixes | 6.0 in the stack refresh, then 7 (native, about 10x faster) |
-| ESLint | 9 | Lint gate in CI | npm marks 9 deprecated | 10 with Next 16 |
+| ESLint | 9 | Lint gate in CI | npm marks 9 deprecated | 10 in the stack refresh |
 | Tailwind | 4 | Styling, tokens from `BRAND_TOKENS.md` | current | none |
 | tRPC | 11 | Typed API between app and server | `@trpc/react-query` gets bug fixes only and goes in tRPC 12 | Move to `@trpc/tanstack-react-query` before 12 |
 | TanStack Query | 5 | Client cache under tRPC | current | none |
@@ -24,7 +24,7 @@ Last reviewed: 25 Dec 2026.
 | lucide-react | 0.577 | The rebuild's icon set (`ds.icon`) | 1.x is current | 1.x before Phase 2 screens |
 | @tabler/icons-react | 3 | v1 only, 4 files | | Goes as the rebuild replaces those screens |
 | @dnd-kit core/sortable | 6 / 10 | v1 reordering | No releases since Dec 2024; the author moved to `@dnd-kit/react` | Decide when the reorder screens are rebuilt |
-| next-themes | 0.4 | Light and dark | No releases since Mar 2025 | Check with Next 16 |
+| next-themes | 0.4 | Light and dark | No releases since Mar 2025; works with Next 16 | none |
 | GitHub Actions | majors in the workflows | CI and the migrations workflow | per action | Check for new majors at each review: Dependabot doesn't open them |
 
 ## Held back on purpose
@@ -42,4 +42,6 @@ sign-in cookies.
 
 - **`src/middleware.ts` keeps its name through Next 16**, which calls it `proxy.ts` and warns about the old name.
   `proxy.ts` always runs on Node, and this file runs on nearly every request, so the move is its own task: #1771.
-- **PostCSS inside Next 15** (one high advisory) is fixed only by Next 16. It runs at build time on our own CSS.
+- **Next 16 sends about 30 kB more JavaScript per page than 15 did** (27 to 36 kB gzipped, 26 Dec 2026). It is Next's
+  rewritten router and its React, not our code, and no setting takes it out: turning off the router's three new options
+  saves 0.3 kB. Moving between pages makes the same requests as before.
