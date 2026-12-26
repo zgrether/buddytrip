@@ -78,6 +78,7 @@ describe("an invite email", () => {
       expect(part).toContain("Come play!");
       expect(part).not.toContain("evil.com");
     }
+    expect(mail.attachments).toMatchObject([{ contentId: "logo" }]);
     expect(options.idempotencyKey).toMatch(/^invite\/[0-9a-f-]{36}$/);
     expect(await invited(crewId)).toMatchObject([{ invited_at: expect.any(String), invite_count: 1, sendState: null }]);
 
