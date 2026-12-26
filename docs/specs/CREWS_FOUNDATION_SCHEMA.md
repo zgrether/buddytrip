@@ -48,6 +48,8 @@ Row 93.
 `20261226200000_007_invite_emails.sql` (P1-37) adds `private.invite_sends`, `person_contacts.send_state`, `queue_invites`,
 `invite_to_send`, `end_invite_send` and `postpone_event`, and replaces `person_invite`, `contact_corrected` and
 `prune_events`. Rows 95 to 99.
+`20261226220000_008_open_crews.sql` (P1-13) replaces `crew_events` with one that pages and counts, adds
+`crew_event_people` and `shared_names`, and drops `invite_sent`. Rows 100 to 102.
 
 Rules for every block:
 
