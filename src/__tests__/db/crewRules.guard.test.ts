@@ -17,22 +17,18 @@ describe("invites", () => {
     async (db) => {
       const w = await world(db);
       const state = () => db.sql("SELECT invited_at IS NOT NULL AS sent, invite_count AS times FROM people WHERE id = $1", [w.p.ivy]);
-      const sent = (l: Login, token: string) => db.oneAs(l, "SELECT invite_sent($1, $2)", [w.p.ivy, token]);
       const old = await invite(db, w.ann, w.p.ivy);
       expect(await invite(db, w.fay, w.p.ivy), "asked twice, one link").toBe(old);
       expect(await state(), "making the link sends nothing").toEqual([{ sent: false, times: 0 }]);
       expect(await refusal(db.as(w.dan, "SELECT person_invite($1)", [w.p.ivy])), "a member gets no link").toBe("42501");
-      expect(await refusal(sent(w.dan, old)), "and records nothing").toBe("42501");
       expect(await refusal(db.as(w.ann, "SELECT person_invite($1)", [w.p.cat])), "nobody who joined is invited").toBe("55000 person_not_invited");
-      expect(await sent(w.ann, old)).toBe(true);
-      expect(await sent(w.ann, old)).toBe(true);
-      expect(await state(), "each sending is recorded").toEqual([{ sent: true, times: 2 }]);
+      expect(await refusal(db.as(w.ann, "UPDATE people SET invited_at = now() WHERE id = $1", [w.p.ivy])), "nobody says they sent one: the worker does (row 98)").toBe("42501");
+      await db.sql("UPDATE people SET invited_at = now(), invite_count = 2 WHERE id = $1", [w.p.ivy]);
 
       await db.as(w.ann, "UPDATE person_contacts SET email = ' IVY@guard.test' WHERE person_id = $1", [w.p.ivy]);
       expect(await state(), "the same address again changes nothing").toEqual([{ sent: true, times: 2 }]);
       await db.as(w.ann, "UPDATE person_contacts SET email = 'ivy.right@guard.test' WHERE person_id = $1", [w.p.ivy]);
       expect(await state(), "a corrected address hasn't been invited").toEqual([{ sent: false, times: 0 }]);
-      expect(await sent(w.ann, old), "a sending that crossed with it doesn't count").toBe(false);
       expect(await accept(db, await db.login("Wrong"), old), "the old link is dead").toBe("55000 invite_not_valid");
       const next = await invite(db, w.ann, w.p.ivy);
       expect(await accept(db, await db.login("Ivy Right"), next), "a new one works").toBe("accepted");
@@ -40,9 +36,8 @@ describe("invites", () => {
     [
       { name: "every tap makes a link", mutate: breakFunction("private.invite_link(uuid,uuid,uuid)", "IF v_token IS NULL THEN", "IF true THEN"), fails: "asked twice, one link" },
       { name: "members get links", mutate: breakFunction("public.person_invite(uuid)", "NOT private.is_crew_admin(p.crew_id)", "false"), fails: "a member gets no link" },
-      { name: "members record sendings", mutate: breakFunction("public.invite_sent(uuid,uuid)", "OR NOT private.is_crew_admin(p.crew_id)", ""), fails: "and records nothing" },
-      { name: "a dead link counts as sent", mutate: breakFunction("public.invite_sent(uuid,uuid)", " AND i.revoked_at IS NULL", ""), fails: "a sending that crossed" },
-      { name: "correcting ends nothing", mutate: breakFunction("private.contact_corrected()", "SET revoked_at = now()", "SET revoked_at = NULL"), fails: "a sending that crossed" },
+      { name: "an admin's browser records a sending", mutate: run("GRANT UPDATE (invited_at) ON people TO authenticated"), fails: "nobody says they sent one" },
+      { name: "correcting ends nothing", mutate: breakFunction("private.contact_corrected()", "SET revoked_at = now()", "SET revoked_at = NULL"), fails: "the old link is dead" },
       { name: "correcting isn't noticed", mutate: noop("private.contact_corrected()", "RETURN NULL"), fails: "a corrected address hasn't been invited" },
     ],
   );

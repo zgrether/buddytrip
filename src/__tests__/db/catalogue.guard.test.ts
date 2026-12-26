@@ -90,6 +90,7 @@ async function answersAboutTheCaller(db: GuardDb) {
   await goLive(db, g);
   await db.sql("UPDATE team_members SET is_captain = true WHERE person_id = $1", [w.p.cat]);
   const sam = await db.oneAs<string>(w.dan, "SELECT suggest_person($1, 'Sam', 'sam@guard.test')", [w.crew]);
+  await db.as(w.ann, "SELECT add_person($1, 'Dan', 'dan.too@guard.test')", [w.crew]);
   const spare = { trip: await db.oneAs<string>(w.ann, "SELECT create_trip($1, 'S')", [w.crew]), comp: await db.oneAs<string>(w.ann, "SELECT create_competition($1, 'S', 'cup', 'head_to_head')", [w.crew]), game: await newGame(db, w.ann, { crew_id: w.crew }) };
 
   // The caller's own sets: a call with no argument.
@@ -114,7 +115,9 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["private.pickem_picks_open(uuid)", `'${pick}'`],
     ["private.can_pick_for(uuid,uuid)", `'${pick}', '${annSeat}'`],
     ["public.my_access(text,uuid)", `'competition', '${w.comp}'`],
-    ["public.crew_events(uuid)", `'${w.crew}'`],
+    ["public.crew_events(uuid,date,uuid,integer)", `'${w.crew}'`],
+    ["public.crew_event_people(uuid,text,uuid,integer)", `'${w.comp}'`],
+    ["public.shared_names(uuid,text[])", `'${w.crew}', '{Dan}'`],
     ["public.recredit_fingerprints(uuid)", `'${w.comp}'`],
     ["public.recredit_games(uuid,uuid,uuid,uuid,jsonb)", `'${w.comp}', '${w.p.cat}', NULL, '${w.red}', '[]'`],
     ["public.create_trip(uuid,text)", `'${w.crew}', 'T'`],
@@ -123,7 +126,6 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.suggest_person(uuid,text,text)", `'${w.crew}', 'Sug', 'sug@guard.test'`],
     ["public.review_suggested(uuid,boolean)", `'${sam}', true`],
     ["public.person_invite(uuid)", `'${w.p.ivy}'`],
-    ["public.invite_sent(uuid,uuid)", `'${w.p.ivy}', '${id()}'`],
     ["public.remove_person(uuid)", `'${w.p.gus}'`],
     ["public.game_scores_key(uuid)", `'${g}'`],
     ["public.save_game_setup(uuid,integer,jsonb)", `'${g}', 0, '{}'`],

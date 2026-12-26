@@ -345,9 +345,9 @@ describe("leaving, and deleting", () => {
       const w = await world(db);
       const events = (l: Login) => db.rowsAs(l, "SELECT kind, name, organizers, people, has_results FROM crew_events($1) ORDER BY name", [w.crew]);
       expect(await events(w.fay), "an admin sees names, not insides").toEqual([
-        { kind: "competition", name: "Crew Cup", organizers: ["Bob"], people: ["Ann", "Bob", "Cat"], has_results: false },
-        { kind: "trip", name: "The Trip", organizers: ["Bob"], people: ["Ann", "Bob", "Cat", "Gus"], has_results: false },
-        { kind: "competition", name: "Trip Cup", organizers: ["Bob"], people: [], has_results: false },
+        { kind: "competition", name: "Crew Cup", organizers: ["Bob"], people: 3, has_results: false },
+        { kind: "trip", name: "The Trip", organizers: ["Bob"], people: 4, has_results: false },
+        { kind: "competition", name: "Trip Cup", organizers: ["Bob"], people: 0, has_results: false },
       ]);
       expect(await refusal(events(w.dan)), "a member is refused").toBe("42501");
       const trip = (t: string) => refusal(db.as(w.fay, "SELECT delete_trip($1)", [t]));
@@ -363,7 +363,7 @@ describe("leaving, and deleting", () => {
       expect([await trip(w.trip), await comp(w.comp)], "a played one of either stays").toEqual(["55000 trip_started", "55000 competition_started"]);
     },
     [
-      { name: "anyone gets the list", mutate: breakFunction("public.crew_events(uuid)", "IF NOT private.is_crew_admin(p_crew_id) THEN", "IF false THEN"), fails: "a member is refused" },
+      { name: "anyone gets the list", mutate: breakFunction("public.crew_events(uuid,date,uuid,integer)", "IF NOT private.is_crew_admin(p_crew_id) THEN", "IF false THEN"), fails: "a member is refused" },
       { name: "an admin can't delete a trip", mutate: breakFunction("public.delete_trip(uuid)", "OR private.is_crew_admin", "OR false AND private.is_crew_admin"), fails: "and a trip" },
       { name: "an admin can't delete a competition", mutate: breakFunction("public.delete_competition(uuid)", "OR private.is_crew_admin", "OR false AND private.is_crew_admin"), fails: "deletes a competition" },
       { name: "the guard isn't told", mutate: breakFunction("public.delete_competition(uuid)", "PERFORM private.signal_on('deleting_competition', p_competition_id);", ""), fails: "deletes a competition" },
@@ -447,7 +447,7 @@ describe("names", () => {
       const rename = (l: Login) => changed(db.as(l, "UPDATE competition_names SET name = 'New' WHERE id = $1", [free]));
       expect(await rename(w.cat), "a game's organizer doesn't rename one").toBe(0);
       expect(await rename(w.bob), "the competition's does").toBe(1);
-      expect((await db.rowsAs<{ people: string[] }>(w.fay, "SELECT people FROM crew_events($1) WHERE id = $2", [w.crew, w.comp]))[0].people, "the admin's list has the names").toEqual(["Ann", "Bob", "Cat", "New", "Rostered", "Seated"]);
+      expect((await db.rowsAs<{ name: string }>(w.fay, "SELECT name FROM crew_event_people($1)", [w.comp])).map((r) => r.name), "the admin's list has the names").toEqual(["Ann", "Bob", "Cat", "New", "Rostered", "Seated"]);
       await seat(db, w.compGame, { competition_name_id: seated });
       await db.as(w.bob, "INSERT INTO team_members (competition_id, competition_name_id, team_id) VALUES ($1, $2, $3)", [w.comp, rostered, w.red]);
       const g2 = await newGame(db, w.bob, { crew_id: w.crew, competition_id: w.comp, stage_id: w.stage });
