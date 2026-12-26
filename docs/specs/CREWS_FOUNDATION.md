@@ -655,8 +655,9 @@ behind the messages are refused at once.
   | `users.deleteMe.orphanGuard` | Replaced: rows 70 and 82, `account.api.test.ts`. Only being a crew's only admin blocks it |
   | `accountDeletePlaceholder`, `deletedAccountNoRelink` | Replaced: rows 22 and 81 to 84. Nothing links by email (row 12) |
   | `userDeleteFks.coverage` | Replaced: the catalogue's "no key stops an account being deleted" |
-- **Settings fields** (`config`, `modifiers`, `bracket_config`, News blocks) are checked for buried person, team
-  or group ids before the move (P1-27).
+- **Settings fields hold no ids** (P1-27): migration 009 refuses one in `games.config`, `modifiers`,
+  `bracket_config` and `competition_stages.config`. Ids buried elsewhere, News blocks and re-credit history among
+  them, are re-mapped by the move (`docs/ops/MOVE.md`).
 - **One origin helper.** `siteUrl()` (`src/lib/siteUrl.ts`): `NEXT_PUBLIC_SITE_URL`, then `https://` + `VERCEL_URL`,
   then localhost. Every reader calls it, and a test fails a second one.
   The new Vercel project sets `NEXT_PUBLIC_SITE_URL` for Production only, so a preview's links and API calls
