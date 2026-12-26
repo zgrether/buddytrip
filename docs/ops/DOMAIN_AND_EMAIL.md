@@ -3,6 +3,8 @@
 > **22 Dec 2026:** this describes v1 (bbmi.app). The rebuild has no domain yet: it runs at
 > `pmdf-omega.vercel.app`, with Supabase auth URLs set for that address (P1-04). The steps under "moving to a
 > new domain" are the ones to follow when PMDF gets its own.
+>
+> **26 Dec 2026 (P1-37):** the table of email settings in section 2 is the rebuild's. v1's are on its own branch.
 
 How BuddyTrip's public domain, auth redirects, and email sending are wired —
 and **exactly what to change to move to a new domain.**
@@ -47,15 +49,24 @@ Two **separate** email paths share one Resend account + one verified domain:
 | Path | Sent by | Emails | Sender controlled by |
 |------|---------|--------|----------------------|
 | **A. Auth** | **Supabase** (not app code) | signup confirmation, password reset, magic link | **Supabase → Auth → SMTP → Sender email** |
-| **B. App** | `src/lib/email.ts` (Resend API) | trip invites, beta feedback | `RESEND_FROM` env var |
+| **B. App** | `src/lib/email.ts` (Resend API) | crew invites (through the worker, `WORKER.md`), beta feedback | `RESEND_FROM` env var |
 
 ### Env vars (app path B)
+All four are for **Production only**. Outside Production the app never calls Resend, whatever is set.
+
 | Var | Value | Notes |
 |-----|-------|-------|
-| `RESEND_API_KEY` | (secret) | Resend key `buddytrip-dev`. "Sending access" is sufficient. |
-| `RESEND_FROM` | `BuddyTrip <noreply@bbmi.app>` | **Required in prod/preview.** Missing → send throws loudly (no silent fallback to Resend's sandbox, which only delivers to the account owner). Missing in dev → warning + skip. |
-| `RESEND_DEV_TO_EMAIL` | your inbox | **Dev guardrail:** in `NODE_ENV=development`, ALL app email is rerouted here so local testing never reaches real users. Ignored in prod. |
-| `FEEDBACK_TO_EMAIL` | founder inbox | Destination for in-app beta feedback. |
+| `RESEND_API_KEY` | (secret) | Resend key `pmdf`. "Sending access" is sufficient. |
+| `RESEND_FROM` | `Put Me Down For <onboarding@resend.dev>` | Resend's test sender, until we own a domain. Resend delivers it only to the address on the Resend account. Missing: the send fails and is retried. |
+| `EMAIL_ONLY_TO` | the address on the Resend account | Who may be emailed: addresses with commas between them, or `everyone` at launch. **Missing: nobody.** It covers every email the app sends. |
+| `FEEDBACK_TO_EMAIL` | founder inbox | Destination for in-app beta feedback. It has to be in `EMAIL_ONLY_TO` too. |
+
+**At launch,** once the new invite page works (P3-07) and #1782 is done: verify the domain in Resend, change `RESEND_FROM`
+to an address on it, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.
+
+**Names in an email.** Mail apps make a link of anything shaped like an address, so every name goes through `nameInEmail`
+(`src/lib/nameInEmail.ts`), which takes the shape apart ("evil. com") and shortens it to 40 characters. The inviter's note
+can't have a link at all: `queue_invites` refuses it.
 
 ### Supabase custom SMTP (auth path A)
 Supabase → Project Settings → Authentication → SMTP Settings:
@@ -101,7 +112,7 @@ Do these in order. Steps 1–5 are dashboards/DNS; step 6 is docs only.
 3. **Vercel:**
    - Add `newdomain.com` to the project's Domains.
    - Set `NEXT_PUBLIC_SITE_URL=https://newdomain.com` for **Production + Preview**.
-   - Set `RESEND_FROM=BuddyTrip <noreply@newdomain.com>`.
+   - Set `RESEND_FROM=Put Me Down For <invites@newdomain.com>`.
    - **Redeploy** (env changes only apply to new deployments).
 4. **Supabase → Auth → URL Configuration:**
    - Site URL → `https://newdomain.com`
@@ -132,5 +143,5 @@ Do these in order. Steps 1–5 are dashboards/DNS; step 6 is docs only.
 | Auth-email sender | Supabase → Auth → SMTP → Sender email |
 | Auth redirect allowlist + Site URL | Supabase → Auth → URL Configuration |
 | Domain verification + DNS records | Resend → Domains, applied at the DNS host |
-| Dev email safety redirect | `RESEND_DEV_TO_EMAIL` (`.env.local`) |
+| Who may be emailed | `EMAIL_ONLY_TO` (Vercel env, Production only) |
 | Code that reads the origin | `email.ts`, `providers.tsx`, `trpc.ts`, `layout.tsx`; callback + login use the request origin |

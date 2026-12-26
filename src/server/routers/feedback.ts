@@ -51,7 +51,7 @@ export const feedbackRouter = router({
           .single();
 
         const { sendFeedback } = await import("@/lib/email");
-        await sendFeedback({
+        const delivered = await sendFeedback({
           category: input.category,
           message: input.message,
           replyTo: input.replyTo ?? null,
@@ -63,7 +63,7 @@ export const feedbackRouter = router({
           reporterName: profile?.name ?? null,
           reporterEmail: profile?.email ?? null,
         });
-        return { delivered: true as const };
+        return { delivered };
       } catch (err) {
         console.error("[feedback.send] failed", err);
         // Surface as a soft failure so the client can show a different

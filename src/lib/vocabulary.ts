@@ -581,6 +581,17 @@ export const lastOrganizerWords = (name: string) => `${name} needs an organizer.
 /** An inviter's note with a web link in it. `link` is the bit that reads as one: it may be a missing space. */
 export const inviteNoteLinkWords = (link: string) => `Your note can't have a web link. Take out "${link}", or add a space after its period.`;
 
+/** What an admin is told about each person they asked to invite by email. */
+export const INVITE_SEND_WORD = {
+  queued: "Sending",
+  sent_today: "This address had an invite in the last day. Try again tomorrow.",
+  daily_limit: "You've sent 50 invites in the last day. Try again tomorrow.",
+  not_invited: CREW_REFUSAL_WORD.person_not_invited,
+  held: "Invite emails aren't on yet. Send them their link instead.",
+} as const;
+export type InviteSendResult = keyof typeof INVITE_SEND_WORD;
+export const INVITES_NOT_HERE_WORD = "Invites can't be emailed from this preview. Use the live app.";
+
 const listOfNames = new Intl.ListFormat("en-US", { type: "conjunction" });
 
 /** A crew's only admin, deleting their account (D16). */

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { CREW_ROLES, PERSON_STATES, type CrewRole, type PersonMark, type PersonState } from "@/lib/storedNames";
+import { CREW_ROLES, PERSON_STATES, type CrewRole, type InviteSendState, type PersonMark, type PersonState } from "@/lib/storedNames";
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, dbRefusal, doneOrThrow } from "../lib/dbRefusal";
@@ -16,7 +16,7 @@ const email = z.string().max(320);
 const person = z.object({ personId: z.uuid() });
 
 const PERSON = `id, name, state, role, invited_at, invite_count, suggested_by, left_at,
-  account:accounts(id, avatar_mark, avatar_url), contacts:person_contacts(email)` as const;
+  account:accounts(id, avatar_mark, avatar_url), contacts:person_contacts(email, send_state)` as const;
 
 interface PersonRow {
   id: string;
@@ -30,13 +30,13 @@ interface PersonRow {
   /** The face on their login. Null for someone who hasn't joined. */
   account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null;
   /** One at most; the API returns a list because the key to it has two columns. */
-  contacts: { email: string }[];
+  contacts: { email: string; send_state: InviteSendState | null }[];
 }
 
 export const peopleRouter = router({
   /**
-   * One state's people by name, a page at a time. `email` is there for the crew's admins and null for everyone
-   * else (D16): that is the policy on `person_contacts`, not a filter here. A member's own address is on their
+   * One state's people by name, a page at a time. `email`, and `sendState` (an invite on its way, or one that
+   * failed), are there for the crew's admins and null for everyone else (D16): that is the policy on `person_contacts`, not a filter here. A member's own address is on their
    * login, and nobody sees it.
    */
   list: authedProcedure
@@ -61,7 +61,7 @@ export const peopleRouter = router({
       );
       const { page, next } = pageOf(rows, input.limit, (p) => p.name);
       return {
-        people: page.map(({ contacts, ...p }) => ({ ...p, email: contacts[0]?.email ?? null })),
+        people: page.map(({ contacts, ...p }) => ({ ...p, email: contacts[0]?.email ?? null, sendState: contacts[0]?.send_state ?? null })),
         nextCursor: next && { name: next.value, id: next.id },
       };
     }),

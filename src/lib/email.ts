@@ -1,41 +1,87 @@
 import { Resend } from "resend";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { siteUrl } from "@/lib/siteUrl";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+/**
+ * Every email the app sends goes through `sendEmail`, and nothing else may import the mail service
+ * (`email.guard.test.ts`). Two locks keep it from reaching someone by accident:
+ *
+ *   1. Outside Production it never calls the mail service. A preview has real people's addresses in front of it.
+ *   2. Production sends only to the addresses in `EMAIL_ONLY_TO`, and to nobody when that isn't set. At launch it
+ *      becomes `everyone`.
+ */
+export interface Email {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  replyTo?: string;
+}
+export type EmailOutcome =
+  | { outcome: "sent" }
+  /** Not to be sent from here: one of the two locks. */
+  | { outcome: "held" }
+  /** The mail service won't take it, now or later. */
+  | { outcome: "refused"; why: string }
+  /** It will take it then. */
+  | { outcome: "wait"; until: Date; why: string };
 
-const DEV_TO_EMAIL = process.env.RESEND_DEV_TO_EMAIL;
+export const onProduction = () => process.env.VERCEL_ENV === "production";
+
+/** Whether an email to this address would go out. */
+export function mayEmail(address: string): boolean {
+  if (!onProduction()) return false;
+  const only = (process.env.EMAIL_ONLY_TO ?? "").toLowerCase().split(",").map((a) => a.trim()).filter(Boolean);
+  return only.includes("everyone") || only.includes(address.trim().toLowerCase());
+}
+
+const TIMEOUT_MS = 10_000;
+
+/**
+ * Throws when it may work on another try. The mail service remembers `idempotencyKey` for 24 hours and sends one
+ * email for it, so a try that was cut off after sending can go again.
+ */
+export async function sendEmail(email: Email, idempotencyKey?: string): Promise<EmailOutcome> {
+  if (!mayEmail(email.to)) return { outcome: "held" };
+  const { RESEND_API_KEY: key, RESEND_FROM: from } = process.env;
+  if (!key || !from) throw new Error(`${key ? "RESEND_FROM" : "RESEND_API_KEY"} is not set`);
+  const { error } = await new Resend(key).emails.send(
+    { from, ...email },
+    // Handed on to `fetch`, though the type doesn't say so. The test holds it.
+    { idempotencyKey, signal: AbortSignal.timeout(TIMEOUT_MS) } as { idempotencyKey?: string },
+  );
+  if (!error) return { outcome: "sent" };
+  // Its message can quote an address, and this ends up in `events`, which holds none.
+  const why = `${error.name}: ${error.message.replace(/\S+@\S+/g, "[address]")}`;
+  switch (error.name) {
+    // This key went out already, with other words in it (a name changed between two tries).
+    case "invalid_idempotent_request":
+      return { outcome: "sent" };
+    case "daily_quota_exceeded":
+    case "monthly_quota_exceeded":
+      return { outcome: "wait", until: nextQuotaDay(), why };
+    case "rate_limit_exceeded":
+    case "concurrent_idempotent_requests":
+      return { outcome: "wait", until: new Date(Date.now() + 60_000), why };
+  }
+  if (error.statusCode === 422) return { outcome: "refused", why };
+  throw new Error(why);
+}
+
+/** The daily limit starts over at midnight UTC. */
+function nextQuotaDay(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 5));
+}
+
+/** v1's emails, sent while someone waits: one that didn't go is an error to their callers. */
+async function sendNow(email: Email): Promise<void> {
+  const result = await sendEmail(email);
+  if (result.outcome !== "sent") throw new Error(`the email wasn't sent: ${result.outcome}`);
+}
 
 /** For the links in an email. */
 const BASE_URL = siteUrl();
-
-/**
- * Resolves the FROM address at send time — not at import time — so a missing
- * var fails the send, not the module load (any feature that doesn't touch email
- * keeps working in dev even without RESEND_FROM set).
- *
- * - prod / preview (NODE_ENV !== "development"): throws. There is no safe
- *   fallback — the Resend sandbox sender (onboarding@resend.dev) only delivers
- *   to the account owner, so silently using it is worse than failing loudly.
- * - dev: warns and returns null → caller skips the send gracefully.
- */
-function requireFrom(): string | null {
-  const from = process.env.RESEND_FROM;
-  if (from) return from;
-  if (process.env.NODE_ENV !== "development") {
-    throw new Error(
-      "RESEND_FROM is not set — refusing to send mail to avoid silent misroute"
-    );
-  }
-  console.warn("[email] RESEND_FROM is not set; email send skipped in development");
-  return null;
-}
-
-function resolveRecipient(toEmail: string): string {
-  if (process.env.NODE_ENV === "development" && DEV_TO_EMAIL) {
-    return DEV_TO_EMAIL;
-  }
-  return toEmail;
-}
 
 // ── Email for existing BuddyTrip users (already have an account) ────────
 
@@ -52,13 +98,10 @@ export async function sendInviteExistingUser({
   tripName: string;
   tripId: string;
 }) {
-  const from = requireFrom();
-  if (from === null) return;
   const tripUrl = `${BASE_URL}/trips/${tripId}`;
 
-  return resend.emails.send({
-    from,
-    to: resolveRecipient(toEmail),
+  return sendNow({
+    to: toEmail,
     subject: `${inviterName} added you to ${tripName}`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
@@ -112,9 +155,6 @@ export async function sendInvitationBlast({
    */
   token?: string | null;
 }) {
-  const from = requireFrom();
-  if (from === null) return;
-
   // Per-RECIPIENT, not per-send: one blast to sixteen people legitimately
   // produces both link types, because the split is on whether THAT person has
   // an account.
@@ -148,9 +188,8 @@ export async function sendInvitationBlast({
     ? "Tap below to create your free account &mdash; once that&apos;s done, you&apos;ll land straight on the trip."
     : "Tap below to check it out &mdash; see what&apos;s planned so far.";
 
-  return resend.emails.send({
-    from,
-    to: resolveRecipient(toEmail),
+  return sendNow({
+    to: toEmail,
     subject: `${ownerName} invited you to ${tripTitle}`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
@@ -177,23 +216,12 @@ export async function sendInvitationBlast({
 // pipeline. Missing config (no API key, no destination) is reported as a
 // thrown error so the caller can decide whether to log it.
 
-const FEEDBACK_TO_EMAIL = process.env.FEEDBACK_TO_EMAIL;
-
 const FEEDBACK_CATEGORY_LABEL: Record<string, string> = {
   bug: "Bug",
   idea: "Idea",
   confusing: "Confusing",
   love: "Love it",
 };
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 export async function sendFeedback({
   category,
@@ -219,13 +247,9 @@ export async function sendFeedback({
   build?: string | null;
   reporterName?: string | null;
   reporterEmail?: string | null;
-}) {
-  if (!FEEDBACK_TO_EMAIL) {
-    throw new Error("FEEDBACK_TO_EMAIL not configured");
-  }
-
-  const from = requireFrom();
-  if (from === null) return;
+}): Promise<boolean> {
+  const to = process.env.FEEDBACK_TO_EMAIL;
+  if (!to) throw new Error("FEEDBACK_TO_EMAIL not configured");
 
   const label = FEEDBACK_CATEGORY_LABEL[category] ?? category;
   const subject = `[BuddyTrip beta] ${label}: ${message.slice(0, 60).replace(/\s+/g, " ")}`;
@@ -247,9 +271,8 @@ export async function sendFeedback({
     )
     .join("");
 
-  return resend.emails.send({
-    from,
-    to: FEEDBACK_TO_EMAIL,
+  const { outcome } = await sendEmail({
+    to,
     // Drop replyTo into the email headers so hitting Reply in the inbox
     // goes straight back to the user (instead of the noreply sender).
     replyTo: replyTo || undefined,
@@ -262,6 +285,9 @@ export async function sendFeedback({
       </div>
     `,
   });
+  if (outcome === "held") return false; // a preview, or an inbox EMAIL_ONLY_TO leaves out
+  if (outcome !== "sent") throw new Error(`feedback wasn't sent: ${outcome}`);
+  return true;
 }
 
 // ── Email for new users (no BuddyTrip account yet) ─────────────────────
@@ -277,13 +303,10 @@ export async function sendInviteNewUser({
   tripName: string;
   token: string;
 }) {
-  const from = requireFrom();
-  if (from === null) return;
   const inviteUrl = `${BASE_URL}/invite?token=${token}`;
 
-  return resend.emails.send({
-    from,
-    to: resolveRecipient(toEmail),
+  return sendNow({
+    to: toEmail,
     subject: `${inviterName} invited you to join ${tripName} on BuddyTrip`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
