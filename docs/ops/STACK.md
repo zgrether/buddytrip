@@ -17,7 +17,7 @@ Last reviewed: 26 Dec 2026, at the end of the stack refresh.
 | tRPC | 11 | Typed API between app and server | `@trpc/react-query` gets bug fixes only and goes in tRPC 12 | Move to `@trpc/tanstack-react-query` before 12 |
 | TanStack Query | 5 | Client cache under tRPC | current | none |
 | Zod | 4 | Input validation | current | none |
-| Supabase (supabase-js, CLI 2) | 2 | Postgres, auth, realtime | current | CLI 3 at a review; CI pins the CLI in `ci.yml` |
+| Supabase (supabase-js, CLI 2) | 2 | Postgres, auth, realtime | current | CLI 3 at a review. The CLI picks the Postgres the tests run on: when `package-lock.json` moves it, move the pins in `ci.yml` (two) and `prod-migrations.yml` too (#1751) |
 | @supabase/ssr | 0.12 | Auth cookies in Next | 0.x, so minors can break | none |
 | Vitest | 4 | Unit and database tests | current | 5 at a review |
 | Playwright | 1.x | Browser tests | current | none |
