@@ -309,9 +309,9 @@ describe("all or nothing", () => {
       expect(await state(m.g)).toEqual(fresh);
     },
     [
-      { name: "anyone resets", mutate: breakFunction("public.reset_game(uuid)", " AND private.can_manage_game(x.id)", ""), fails: "a player doesn't" },
-      { name: "it runs as the caller", mutate: run("ALTER FUNCTION reset_game(uuid) SECURITY INVOKER"), fails: "finished or not" },
-      { name: "holes are forgotten", mutate: breakFunction("public.reset_game(uuid)", "DELETE FROM public.match_hole_outcomes WHERE game_id = p_game_id;", ""), fails: "no holes" },
+      { name: "anyone resets", mutate: breakFunction("public.reset_game(uuid,timestamptz)", " AND private.can_manage_game(x.id)", ""), fails: "a player doesn't" },
+      { name: "it runs as the caller", mutate: run("ALTER FUNCTION reset_game(uuid, timestamptz) SECURITY INVOKER"), fails: "finished or not" },
+      { name: "holes are forgotten", mutate: breakFunction("public.reset_game(uuid,timestamptz)", "DELETE FROM public.match_hole_outcomes WHERE game_id = p_game_id AND entered_at <= v_at;", ""), fails: "no holes" },
     ],
   );
 });
