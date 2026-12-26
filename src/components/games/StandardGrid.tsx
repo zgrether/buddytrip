@@ -242,7 +242,7 @@ export function CountPill({ value, color }: { value: number; color: string }) {
  *
  * 124 was never reachable by this column's content. Measured in the browser at
  * the label's shipped type (11px / 600), the widest abbreviated roster name —
- * `J. Schumacher` — is 70.5px, and the cell's chrome is 34px, so this column
+ * `J. Schacherum` — is 70.5px, and the cell's chrome is 34px, so this column
  * tops out at ~105.
  *
  * The ceiling is 110 rather than 105 because `OutcomeScorecard`'s lead rows
@@ -264,8 +264,8 @@ export function CountPill({ value, color }: { value: number; color: string }) {
  *
  * Only the `25vw` term moves a 375px phone, at a flat **30px of column per
  * hole**. The column sits on a cliff: after the label change exactly ONE name of
- * fifteen clips (`J. Schumacher`, the same limit the match card accepts), and
- * the second-widest (`J. Shumpert`, 58.9px) has **0.85px of headroom**. So:
+ * fifteen clips (`J. Schacherum`, the same limit the match card accepts), and
+ * the second-widest (`J. Shepturm`, 58.9px) has **0.85px of headroom**. So:
  *
  *     column    holes    names clipping
  *     93.75      9.38     1/15     <- shipped
@@ -343,7 +343,7 @@ export function ScorecardLabelCell({
    * WHAT KIND OF NAME THIS IS, which decides how it may be shortened.
    *
    * `person` (the default, so every existing caller is untouched) runs the name
-   * ladder: too long collapses to initial-plus-surname, because "J. Larson" is
+   * ladder: too long collapses to initial-plus-surname, because "J. Larnos" is
    * still recognisably a person and golfers read it without thinking.
    *
    * `team` does NOT. `fitName` is first-name/last-name logic, and applied to

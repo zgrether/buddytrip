@@ -16,8 +16,8 @@ const units: ScoreUnit[] = Array.from({ length: 18 }, (_, i) => ({
 }));
 const A_COLOR = "#22c55e";
 const participants: Participant[] = [
-  { id: "pA", name: "Bud Banks", color: A_COLOR },
-  { id: "pB", name: "Rob Drupp", color: "#f97316" },
+  { id: "pA", name: "Bad Bunks", color: A_COLOR },
+  { id: "pB", name: "Rub Dropp", color: "#f97316" },
 ];
 
 const render = (marks: Array<HoleMark | null>) =>

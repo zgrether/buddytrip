@@ -19,17 +19,17 @@ const units: ScoreUnit[] = Array.from({ length: 18 }, (_, i) => ({
   par: 4,
 }));
 const participants: Participant[] = [
-  { id: "pgA", name: "Bud Banks", color: "#22c55e" },
-  { id: "pgB", name: "Rob Drupp", color: "#f97316" },
+  { id: "pgA", name: "Bad Bunks", color: "#22c55e" },
+  { id: "pgB", name: "Rub Dropp", color: "#f97316" },
 ];
 
 describe("the stroke scorecard's result line", () => {
   it("renders the sentence when the caller supplies one", () => {
     const html = renderToStaticMarkup(
-      <StandardGrid units={units} participants={participants} values={{}} resultLine="Bud Banks def. Rob Drupp — 3&2" />
+      <StandardGrid units={units} participants={participants} values={{}} resultLine="Bad Bunks def. Rub Dropp — 3&2" />
     );
     expect(html).toContain("scorecard-result-line");
-    expect(html).toContain("Bud Banks def. Rob Drupp — 3&amp;2");
+    expect(html).toContain("Bad Bunks def. Rub Dropp — 3&amp;2");
   });
 
   /**
@@ -57,11 +57,11 @@ describe("the stroke scorecard's result line", () => {
 });
 
 describe("matchDefeatText — one sentence, four surfaces, two separators", () => {
-  const w = { name: "Bud Banks" };
-  const l = { name: "Rob Drupp" };
+  const w = { name: "Bad Bunks" };
+  const l = { name: "Rub Dropp" };
 
   it("names the winner, the loser and the margin", () => {
-    expect(matchDefeatText(w, l, "3&2")).toBe("Bud Banks def. Rob Drupp · 3&2");
+    expect(matchDefeatText(w, l, "3&2")).toBe("Bad Bunks def. Rub Dropp · 3&2");
   });
 
   /**

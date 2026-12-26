@@ -26,7 +26,7 @@ import type { ScoredSlateGame, ScoredPick } from "./pickemScoring";
  * The defect needed a specific coincidence — a decided match whose remaining game
  * is one both sides picked the same way — and a hand-made fixture is exactly where
  * that coincidence gets designed out. These are the real sixteen games and the real
- * sixteen sheets, so the case is present because it happened, not because someone
+ * sixteen sheets (names rearranged: this repo is public), so the case is present because it happened, not because someone
  * thought to write it.
  *
  * ── What this fails against ───────────────────────────────────────────────
@@ -45,34 +45,34 @@ const MULT = "1111111111111222";
 
 /** One char per slate game, display order: the pick each player submitted. */
 const SHEETS: Record<string, string> = {
-  "Benjamin Dames": "hhaaaahhaaahhhhh",
-  "Bill Giesler": "hhhaaahhahahhaah",
-  "Bobby steiner": "hhhahahhahahhahh",
-  "Brad Giesler": "haahaahahhaahahh",
-  "Bud Banks": "hhahaahhaaahhahh",
-  "Charlie Piper": "hhhaaahaahahhhhh",
-  "Jason Schumacher": "hhhhaahhaaahaaah",
-  "JD Shumpert": "hhhaaahaaahhhaah",
-  "Jeremy Merling": "hhhaaahaaahhhaha",
+  "Benjamin Medas": "hhaaaahhaaahhhhh",
+  "Bill Gireles": "hhhaaahhahahhaah",
+  "Bobby nesteir": "hhhahahhahahhahh",
+  "Brad Gireles": "haahaahahhaahahh",
+  "Bad Bunks": "hhahaahhaaahhahh",
+  "Charlie Pepir": "hhhaaahaahahhhhh",
+  "Jason Schacherum": "hhhhaahhaaahaaah",
+  "JD Shepturm": "hhhaaahaaahhhaah",
+  "Jeremy Mingler": "hhhaaahaaahhhaha",
   JohnnyD: "hhhhhhhhhhhhhhhh",
-  "Matt Facchine": "haaaaahaahahhhhh",
-  "Matt Shelley": "hhahaaaahhahaahh",
-  "Rob Drupp": "hhahaaaaahahahhh",
-  "Tajar Varghese": "aaahhaahahhhaaah",
-  "Tyler Larson": "ahhhaahaaaahahhh",
+  "Matt Fachince": "haaaaahaahahhhhh",
+  "Matt Sheelly": "hhahaaaahhahaahh",
+  "Rub Dropp": "hhahaaaaahahahhh",
+  "Taraj Vagheres": "aaahhaahahhhaaah",
+  "Tyler Larnos": "ahhhaahaaaahahhh",
   Zach: "hhaaahhaahhhhahh",
 };
 
 /** `game_matches.side_a` / `side_b`, in match_number order. */
 const MATCHES: [string, string][] = [
-  ["Brad Giesler", "Matt Shelley"],
-  ["JohnnyD", "JD Shumpert"],
-  ["Rob Drupp", "Tajar Varghese"],
-  ["Zach", "Tyler Larson"],
-  ["Charlie Piper", "Jeremy Merling"],
-  ["Bill Giesler", "Bud Banks"],
-  ["Bobby steiner", "Jason Schumacher"],
-  ["Benjamin Dames", "Matt Facchine"],
+  ["Brad Gireles", "Matt Sheelly"],
+  ["JohnnyD", "JD Shepturm"],
+  ["Rub Dropp", "Taraj Vagheres"],
+  ["Zach", "Tyler Larnos"],
+  ["Charlie Pepir", "Jeremy Mingler"],
+  ["Bill Gireles", "Bad Bunks"],
+  ["Bobby nesteir", "Jason Schacherum"],
+  ["Benjamin Medas", "Matt Fachince"],
 ];
 
 /**
@@ -81,14 +81,14 @@ const MATCHES: [string, string][] = [
  * after which no unplayed unit carried a stake for the trailing side.
  */
 const EXPECTED: Record<string, { leader: string | null; margin: string | null; thru: number }> = {
-  "Brad Giesler": { leader: null, margin: null, thru: 15 }, // level 7-7, still live
-  JohnnyD: { leader: "JD Shumpert", margin: null, thru: 15 },
-  "Rob Drupp": { leader: "Tajar Varghese", margin: "3&2", thru: 14 },
+  "Brad Gireles": { leader: null, margin: null, thru: 15 }, // level 7-7, still live
+  JohnnyD: { leader: "JD Shepturm", margin: null, thru: 15 },
+  "Rub Dropp": { leader: "Taraj Vagheres", margin: "3&2", thru: 14 },
   Zach: { leader: "Zach", margin: "1&2", thru: 14 },
-  "Charlie Piper": { leader: "Jeremy Merling", margin: "2&1", thru: 15 },
-  "Bill Giesler": { leader: "Bill Giesler", margin: "3&6", thru: 10 },
-  "Bobby steiner": { leader: "Bobby steiner", margin: null, thru: 15 },
-  "Benjamin Dames": { leader: "Matt Facchine", margin: "2&8", thru: 8 },
+  "Charlie Pepir": { leader: "Jeremy Mingler", margin: "2&1", thru: 15 },
+  "Bill Gireles": { leader: "Bill Gireles", margin: "3&6", thru: 10 },
+  "Bobby nesteir": { leader: "Bobby nesteir", margin: null, thru: 15 },
+  "Benjamin Medas": { leader: "Matt Fachince", margin: "2&8", thru: 8 },
 };
 
 const expand = (c: string) => (c === "a" ? "away" : c === "h" ? "home" : null);
@@ -140,7 +140,7 @@ describe("pick'em: the card and the head-to-head agree", () => {
    * 9-8; the card gave it to Tyler, who won the FIRST game, by closing there.
    */
   it("Grether v Tyler reads Grether 1&2 thru 14, not Tyler at thru 1", () => {
-    const { standing, card } = derive("Zach", "Tyler Larson");
+    const { standing, card } = derive("Zach", "Tyler Larnos");
     expect({ a: standing.aTotal, b: standing.bTotal }).toEqual({ a: 9, b: 8 });
     expect(card.leader).toBe("A");
     expect(card.margin).toBe("1&2");

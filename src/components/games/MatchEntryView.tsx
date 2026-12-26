@@ -742,8 +742,8 @@ function PlayerRow({
            *
            * This row used to ladder `player.name` — which for a 2v2 is the
            * JOINED side label. `initialSurname` takes the first token's initial
-           * and the LAST token, so "JD Shumpert & Tyler Larson" came out as
-           * "J. Larson" and "Matt Facchine & Fake Grether" as "M. Grether":
+           * and the LAST token, so "JD Shepturm & Tyler Larnos" came out as
+           * "J. Larnos" and "Matt Fachince & Fake Grether" as "M. Grether":
            * one player's initial welded to the other's surname, naming a person
            * who does not exist, on the surface whose whole job is telling the
            * two sides apart.

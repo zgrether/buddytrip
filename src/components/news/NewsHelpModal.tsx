@@ -80,7 +80,7 @@ const CATALOG: CatalogEntry[] = [
     name: "Media",
     icon: ImageIcon,
     desc: "Paste a YouTube/Vimeo link for a video card, or an image/GIF link to show it inline. Recaps, course photos, hype clips.",
-    demo: { type: "media", kind: "video", title: "BBMI 2024 — The Annual Recap", meta: "Charlie Piper · 8 min" },
+    demo: { type: "media", kind: "video", title: "BBMI 2024 — The Annual Recap", meta: "Charlie Cook · 8 min" },
   },
   {
     name: "Steps",

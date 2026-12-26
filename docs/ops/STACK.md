@@ -43,5 +43,3 @@ sign-in cookies.
 - **`src/middleware.ts` keeps its name through Next 16**, which calls it `proxy.ts` and warns about the old name.
   `proxy.ts` always runs on Node, and this file runs on nearly every request, so the move is its own task: #1771.
 - **PostCSS inside Next 15** (one high advisory) is fixed only by Next 16. It runs at build time on our own CSS.
-- **`v1` (bbmi.app) stays on Next 15.5.12** with its advisories, by Zach's choice on 25 Dec 2026: it has no active users
-  and is retired at cutover. Its data is guarded by the database's access rules, not by middleware.

@@ -13,11 +13,11 @@ import type { ScoreUnit, Participant } from "./types";
  */
 
 const units: ScoreUnit[] = Array.from({ length: 3 }, (_, i) => ({ label: String(i + 1), par: 4 }));
-const a: Participant = { id: "pgA", name: "JD Shumpert", color: "#3b82f6" };
-const b: Participant = { id: "pgB", name: "Tyler Larson", color: "#ef4444" };
+const a: Participant = { id: "pgA", name: "JD Shepturm", color: "#3b82f6" };
+const b: Participant = { id: "pgB", name: "Tyler Larnos", color: "#ef4444" };
 const aPlayers = [
-  { id: "p1", name: "JD Shumpert", teamColor: "#3b82f6" },
-  { id: "p2", name: "Matt Facchine", teamColor: "#3b82f6" },
+  { id: "p1", name: "JD Shepturm", teamColor: "#3b82f6" },
+  { id: "p2", name: "Matt Fachince", teamColor: "#3b82f6" },
 ];
 
 /** Every laddered label in a document, with its dot colour — the label cell's
@@ -77,9 +77,9 @@ describe("both scorecards render the SAME row label", () => {
       <OutcomeScorecard units={units} a={a} b={b} outcomes={[]} leftColor="#3b82f6" rightColor="#ef4444" />
     );
     // Both abbreviate: this column.s capacity (5.35em) is far tighter than score
-    // entry.s, and "JD Shumpert" is 5.85em. The ladder firing here is correct.
-    expect(html).toContain(">J. Shumpert<");
-    expect(html).toContain(">T. Larson<");
+    // entry.s, and "JD Shepturm" is 5.85em. The ladder firing here is correct.
+    expect(html).toContain(">J. Shepturm<");
+    expect(html).toContain(">T. Larnos<");
     expect([...html.matchAll(/border-radius:50%;background:#3b82f6/g)]).toHaveLength(1);
     expect([...html.matchAll(/border-radius:50%;background:#ef4444/g)]).toHaveLength(1);
   });

@@ -11,7 +11,7 @@ import { StrokeKeypad } from "./StrokeKeypad";
  */
 
 const base = {
-  participantName: "JD Shumpert & Tyler Larson",
+  participantName: "JD Shepturm & Tyler Larnos",
   value: null,
   onCommit: () => {},
   onClear: () => {},

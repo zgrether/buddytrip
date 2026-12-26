@@ -20,28 +20,28 @@ import type { ScoreUnit } from "./types";
  * calibrated is a question for a phone.
  */
 
-const LONG = "Julie Ann Hackett"; // 7.9em — abbreviates on the narrow surfaces
-const SHORT_A = "Bud Banks"; // 4.7em — fits everywhere
-const SHORT_B = "Rob Drupp"; // 5.0em — fits everywhere
+const LONG = "Julie Ann Hatteck"; // 7.9em — abbreviates on the narrow surfaces
+const SHORT_A = "Bad Bunks"; // 4.7em — fits everywhere
+const SHORT_B = "Rub Dropp"; // 5.0em — fits everywhere
 const VERY_LONG = "Bartholomew Fotheringay"; // 11.8em — over even score entry's capacity
 
-/** A real 2v2 from the trip roster — the pairing that produced "J. Larson". */
+/** A real 2v2 from the trip roster — the pairing that produced "J. Larnos". */
 const DOUBLES: MatchGroupData[] = [
   {
     matchId: "m1",
     label: "Match 1",
-    a: { id: "pgA", name: "JD Shumpert & Tyler Larson", color: "#22c55e" },
-    b: { id: "pgB", name: "Matt Facchine & Fake Grether", color: "#f97316" },
+    a: { id: "pgA", name: "JD Shepturm & Tyler Larnos", color: "#22c55e" },
+    b: { id: "pgB", name: "Matt Fachince & Fake Grether", color: "#f97316" },
     // teamColor is set on EVERY entry because `sidePlayersOf` cannot produce one
     // without it (`teamColorOf(u) ?? colorOf.get(u) ?? PLAYER_COLORS[0]`).
     // Omitting it renders the neutral fallback — a path the app never takes, and
     // a fixture that would miss the colour being dropped.
     aPlayers: [
-      { id: "p1", name: "JD Shumpert", teamColor: "#22c55e" },
-      { id: "p2", name: "Tyler Larson", teamColor: "#22c55e" },
+      { id: "p1", name: "JD Shepturm", teamColor: "#22c55e" },
+      { id: "p2", name: "Tyler Larnos", teamColor: "#22c55e" },
     ],
     bPlayers: [
-      { id: "p3", name: "Matt Facchine", teamColor: "#f97316" },
+      { id: "p3", name: "Matt Fachince", teamColor: "#f97316" },
       { id: "p4", name: "Fake Grether", teamColor: "#f97316" },
     ],
     strokesA: 0,
@@ -70,7 +70,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
       />
     );
     expect(html).toContain(SHORT_A); // fits — left alone
-    expect(html).toContain("J. Hackett"); // does not — abbreviated
+    expect(html).toContain("J. Hatteck"); // does not — abbreviated
     expect(html).not.toContain(LONG);
     expect(html).not.toContain("…"); // the ellipsis backstop must not be reached
 
@@ -139,8 +139,8 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
    * is the joined "R & B" label. Laddering THAT ran `initialSurname` over two
    * people: first token's initial + last token, so
    *
-   *     "JD Shumpert & Tyler Larson"   -> "J. Larson"
-   *     "Matt Facchine & Fake Grether" -> "M. Grether"
+   *     "JD Shepturm & Tyler Larnos"   -> "J. Larnos"
+   *     "Matt Fachince & Fake Grether" -> "M. Grether"
    *
    * Neither person exists. This shipped in #1288 and was found on a phone, not
    * by any test here — the surfaces that render per player (the match card, the
@@ -165,9 +165,9 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      * THE FABRICATIONS, BY NAME. Document-wide absence is the right scope here
      * and is immune to the nested-`MatchCard` problem below: these strings are
      * wrong ANYWHERE they appear, and nothing legitimate can emit them —
-     * "Tyler Larson" alone abbreviates to "T. Larson", never "J. Larson".
+     * "Tyler Larnos" alone abbreviates to "T. Larnos", never "J. Larnos".
      */
-    expect(html).not.toContain("J. Larson");
+    expect(html).not.toContain("J. Larnos");
     expect(html).not.toContain("M. Grether");
 
     /**
@@ -180,7 +180,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      *
      * The joined label ITSELF is fine and deliberately still on the screen: the
      * avatar's `aria-label` names the side, and the keypad footer says
-     * "JD Shumpert & Tyler Larson — Enter score", which is the correct way to
+     * "JD Shepturm & Tyler Larnos — Enter score", which is the correct way to
      * say WHICH SIDE this score is for. A blanket "the joined label must not
      * appear" assertion failed on both of those, and it was the assertion that
      * was wrong, not the markup.
@@ -193,14 +193,14 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      * AND THE ROWS MUST ACTUALLY SAY IT — anchored to the ROW, because
      * `MatchEntryView` renders a `MatchCard` inside itself and that card renders
      * these same four names correctly from the same arrays. A document-wide
-     * `toContain("JD Shumpert")` passes against a row rendering nothing at all;
+     * `toContain("JD Shepturm")` passes against a row rendering nothing at all;
      * this is the fifth substring-corollary instance recorded in CLAUDE.md, and
      * it is the same component pair that produced it.
      *
      * Entry's clamp floor is 15px — the card's is 13px — so the style anchor
      * alone separates the two.
      */
-    for (const n of ["JD Shumpert", "Tyler Larson", "Matt Facchine", "Fake Grether"]) {
+    for (const n of ["JD Shepturm", "Tyler Larnos", "Matt Fachince", "Fake Grether"]) {
       expect(
         html,
         `${n} is missing from the score-entry ROW (the nested MatchCard does not count)`
@@ -241,13 +241,13 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      * side-level avatar can only ever produce the JOINED label, so these four
      * strings are unreachable without one disk per player.
      */
-    for (const n of ["JD Shumpert", "Tyler Larson", "Matt Facchine", "Fake Grether"]) {
+    for (const n of ["JD Shepturm", "Tyler Larnos", "Matt Fachince", "Fake Grether"]) {
       expect(html, `${n} has no avatar of their own`).toContain(`aria-label="${n} initials"`);
     }
 
     /** And the side-level disk it replaces must be gone, not merely joined by them. */
-    expect(html).not.toContain('aria-label="JD Shumpert &amp; Tyler Larson initials"');
-    expect(html).not.toContain('aria-label="Matt Facchine &amp; Fake Grether initials"');
+    expect(html).not.toContain('aria-label="JD Shepturm &amp; Tyler Larnos initials"');
+    expect(html).not.toContain('aria-label="Matt Fachince &amp; Fake Grether initials"');
 
     /** Four players, four disks — counted, so an extra side-level one fails too. */
     expect([...html.matchAll(/aria-label="[^"]* initials"/g)]).toHaveLength(4);
@@ -262,11 +262,11 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      * play_group id and can never equal a user id — so a doubles player never
      * saw "(you)" on their own row. Asked per player, it has an answer.
      *
-     * `meId` is "p2" = Tyler Larson, so the marker belongs to HIM and to nobody
+     * `meId` is "p2" = Tyler Larnos, so the marker belongs to HIM and to nobody
      * else on the row — asserting only that "(you)" appears somewhere would pass
      * against a build that put it on every name.
      */
-    expect(html).toMatch(/Tyler Larson<span[^>]*> \(you\)<\/span>/);
+    expect(html).toMatch(/Tyler Larnos<span[^>]*> \(you\)<\/span>/);
     expect([...html.matchAll(/\(you\)/g)]).toHaveLength(1);
   });
 
@@ -277,8 +277,8 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
       {
         matchId: "m1",
         label: "Match 1",
-        a: { id: "u1", name: "Bud Banks", color: "#22c55e" },
-        b: { id: "u2", name: "Rob Drupp", color: "#f97316" },
+        a: { id: "u1", name: "Bad Bunks", color: "#22c55e" },
+        b: { id: "u2", name: "Rub Dropp", color: "#f97316" },
         strokesA: 0,
         strokesB: 0,
       },
@@ -286,7 +286,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
     const html = renderToStaticMarkup(
       <MatchEntryView gameName="Stress" units={units} matches={singles} values={{}} onChange={() => {}} currentHole={1} />
     );
-    expect(html).toContain('aria-label="Bud Banks initials"');
+    expect(html).toContain('aria-label="Bad Bunks initials"');
     expect([...html.matchAll(/aria-label="[^"]* initials"/g)]).toHaveLength(2); // one per side
   });
 
@@ -299,7 +299,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
    */
   it("pads the row vertically whether or not it is stacked", () => {
     const singles: MatchGroupData[] = [
-      { matchId: "m1", label: "Match 1", a: { id: "u1", name: "Bud Banks", color: "#22c55e" }, b: { id: "u2", name: "Rob Drupp", color: "#f97316" }, strokesA: 0, strokesB: 0 },
+      { matchId: "m1", label: "Match 1", a: { id: "u1", name: "Bad Bunks", color: "#22c55e" }, b: { id: "u2", name: "Rub Dropp", color: "#f97316" }, strokesA: 0, strokesB: 0 },
     ];
     for (const [shape, matches] of [["2v2", DOUBLES], ["1v1", singles]] as const) {
       const html = renderToStaticMarkup(
@@ -325,7 +325,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
         participants={[
           {
             id: "pgA",
-            name: "JD Shumpert & Tyler Larson",
+            name: "JD Shepturm & Tyler Larnos",
             // The SIDE's colour is deliberately a value neither player carries.
             // An earlier fixture gave the side and both players the same colour,
             // so a build drawing ONE dot in the side's colour rendered
@@ -334,8 +334,8 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
             // through to each player's own identity colour.
             color: "#111111",
             players: [
-              { id: "p1", name: "JD Shumpert", teamColor: "#3b82f6" },
-              { id: "p2", name: "Tyler Larson", teamColor: "#a855f7" },
+              { id: "p1", name: "JD Shepturm", teamColor: "#3b82f6" },
+              { id: "p2", name: "Tyler Larnos", teamColor: "#a855f7" },
             ],
           },
         ]}
@@ -347,7 +347,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      *  entry row there is no legitimate use of it here — no avatar aria-label,
      *  no keypad footer — so the whole document is the right scope. */
     expect(html).not.toContain("&amp;");
-    expect(html).not.toContain("Shumpert &");
+    expect(html).not.toContain("Shepturm &");
 
     /**
      * Both people, each on its own line — and both ABBREVIATED, because this
@@ -356,9 +356,9 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
      * capacity is per surface, and the label's job is identification, not
      * completeness.
      */
-    expect(html).toContain(">J. Shumpert<");
-    expect(html).toContain(">T. Larson<");
-    expect(html).not.toContain("JD Shumpert");
+    expect(html).toContain(">J. Shepturm<");
+    expect(html).toContain(">T. Larnos<");
+    expect(html).not.toContain("JD Shepturm");
 
     /**
      * ONE DOT PER PLAYER, IN THAT PLAYER'S OWN COLOUR. Each player's colour
@@ -376,11 +376,11 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
     const html = renderToStaticMarkup(
       <StandardGrid
         units={units}
-        participants={[{ id: "u1", name: "Bud Banks", color: "#22c55e" }]}
+        participants={[{ id: "u1", name: "Bad Bunks", color: "#22c55e" }]}
         values={{}}
       />
     );
-    expect(html).toContain(">Bud Banks<");
+    expect(html).toContain(">Bad Bunks<");
     expect([...html.matchAll(/border-radius:50%;background:#22c55e/g)]).toHaveLength(1);
   });
 
@@ -397,7 +397,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
     const html = renderToStaticMarkup(
       <StandardGrid
         units={units}
-        participants={[{ id: "u1", name: "Bud Banks", color: "#22c55e" }]}
+        participants={[{ id: "u1", name: "Bad Bunks", color: "#22c55e" }]}
         values={{}}
       />
     );
@@ -421,7 +421,7 @@ describe("a name too wide for its slot is ABBREVIATED, not truncated", () => {
       />
     );
     expect(html).toContain(SHORT_A);
-    expect(html).toContain("J. Hackett");
+    expect(html).toContain("J. Hatteck");
     expect(html).not.toContain(LONG);
   });
 });
@@ -430,7 +430,7 @@ describe("sizes are keyed to the VIEWPORT, not to the name", () => {
   /**
    * The rule this replaced scaled text by NAME LENGTH, which put the largest
    * font in the narrowest cell: "Zach Grether" (12 chars) rendered 100px into
-   * an 85px slot and truncated, while "Bill Giesler" — also 12 characters, also
+   * an 85px slot and truncated, while "Bill Gireles" — also 12 characters, also
    * 17px — measured 81px and fit.
    *
    * Every name on a surface must now render at the SAME size; only the screen
@@ -448,7 +448,7 @@ describe("sizes are keyed to the VIEWPORT, not to the name", () => {
         ]}
         bPlayers={[
           { id: "p3", name: SHORT_B },
-          { id: "p4", name: "Jason Schumacher" },
+          { id: "p4", name: "Jason Schacherum" },
         ]}
         results={[]}
       />

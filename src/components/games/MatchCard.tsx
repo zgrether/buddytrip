@@ -51,7 +51,7 @@ const NEU_HALF = "var(--color-bt-match-halved)";
  * Was a flat 17px, which on a 375px phone put the LARGEST font in the
  * NARROWEST cell — "Zach Grether" (12 chars, so the old length ladder left it
  * at step 1) rendered 100px wide into an 85px slot and truncated, while
- * "Bill Giesler" at the same 12 characters and the same 17px measured 81px and
+ * "Bill Gireles" at the same 12 characters and the same 17px measured 81px and
  * fit. The ladder was contributing nothing there; the viewport was the missing
  * input.
  *
@@ -70,7 +70,7 @@ const NAME_FONT = "clamp(13px, 3.7vw, 17px)";
  * the names was a fixed pixel value: two 56px margin chips, a 40px centre, two
  * 3px bars, and 10px of padding on each side of each name cell. 198px of
  * furniture before a single letter renders, leaving `(375 − 198) / 2 = 88px`
- * per name — at which "Matt Facchine" (89px at 14px) truncates.
+ * per name — at which "Matt Fachince" (89px at 14px) truncates.
  *
  * Measured against the real font stack rather than guessed:
  *

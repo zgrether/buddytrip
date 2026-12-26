@@ -45,7 +45,7 @@ function tagWithTestId(markup: string, testId: string): string {
 }
 
 const readingMarkup = () =>
-  renderToStaticMarkup(<PickemReadingHeader name="Brad Giesler" onBack={() => {}} />);
+  renderToStaticMarkup(<PickemReadingHeader name="Brad Gireles" onBack={() => {}} />);
 
 const row: BoardRow = {
   slateGameId: "g1",
@@ -131,7 +131,7 @@ describe("PickemBackHeader — one component, both sub-screens", () => {
     expect(tagWithTestId(h2h, "pickem-board-back")).toContain('aria-label="All matches"');
 
     // Titles and the counter survive the move into a shared shell.
-    expect(reading).toContain("Brad Giesler");
+    expect(reading).toContain("Brad Gireles");
     expect(reading).toContain("s picks");
     expect(h2h).toContain("Charlie");
     expect(h2h).toContain("Match ");

@@ -23,7 +23,7 @@ const CREW: TravelPerson[] = [
   p("m4", "Rob Ellis", "09:30", "flying"),
   p("m5", "Jason Pike", "09:30", "flying"),
   p("m6", "JD Marks", "10:00", "driving"),
-  p("m7", "Tajar Osei", "11:46", "flying"),
+  p("m7", "Taraj Osei", "11:46", "flying"),
   p("m8", "Mike Doyle", "12:15", "flying"),
   p("m9", "Dan Rhodes", "13:00", "driving"),
   p("m10", "Luke Ferris", "13:00", "driving"),

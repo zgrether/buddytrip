@@ -437,7 +437,7 @@ _blocked = f'<span style="{t("sub", M["light"]["quiet"])}">4 tee times · <b sty
 _hole_setting = (f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("bodyStrong")}; font-size: 14px">How many holes</span>'
                  f'<span style="{t("sub", M["light"]["quiet"])}">16, 17 and 18</span></span>{stepper(3)}')
 _tees = (tee_section('8:30', tee_match_row(1, 'Rob', 'Tyler', ORG, BLU, strokes=('b', 2)) + tee_match_row(2, 'Charlie', 'Matt', ORG, BLU), '4 players')
-         + tee_section('8:40', tee_match_row(3, ['Grether', 'Bill'], ['Taj', 'Merling'], ORG, BLU), '4 players')
+         + tee_section('8:40', tee_match_row(3, ['Grether', 'Bill'], ['Taj', 'Mingler'], ORG, BLU), '4 players')
          + tee_section('8:50', '', 'No matches yet'))
 _on_band = lambda html: f'<div style="width: 390px; border-radius: 12px; overflow: hidden">{html}</div>'
 settings_parts = (

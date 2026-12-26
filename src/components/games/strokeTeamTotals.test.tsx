@@ -105,16 +105,16 @@ describe("the roll-up setting", () => {
 });
 
 describe("the live team pipeline", () => {
-  const TEAM_OF = { frank: "t-wth", steve: "t-wth", taj: "t-ta", merling: "t-dh" };
+  const TEAM_OF = { frank: "t-wth", steve: "t-wth", taj: "t-ta", mingler: "t-dh" };
 
   it("ranks three teams on their players' combined net strokes, lowest first", () => {
     const rows = liveTeamRows(
-      ["frank", "steve", "taj", "merling"],
+      ["frank", "steve", "taj", "mingler"],
       [
         ...gross("frank", 4, 4, 4), // 12
         ...gross("steve", 5, 5, 5), // 15  → WTH 27
         ...gross("taj", 6, 6, 6), //   18  → TA 18
-        ...gross("merling", 5, 5, 4), // 14 → DH 14
+        ...gross("mingler", 5, 5, 4), // 14 → DH 14
       ],
       TEAM_OF,
       null
@@ -138,8 +138,8 @@ describe("the live team pipeline", () => {
      * differ.
      */
     const rows = liveTeamRows(
-      ["frank", "steve", "taj", "merling"],
-      gross("merling", 5, 5, 5), // only DH has played
+      ["frank", "steve", "taj", "mingler"],
+      gross("mingler", 5, 5, 5), // only DH has played
       TEAM_OF,
       null
     );
@@ -151,12 +151,12 @@ describe("the live team pipeline", () => {
     // The same disagreement the individual board turns on, at team scale:
     // WTH plays steady bogeys, DH takes two pars and a blow-up.
     const rows = liveTeamRows(
-      ["frank", "merling"],
-      [...gross("frank", 5, 5, 5), ...gross("merling", 4, 4, 12)],
-      { frank: "t-wth", merling: "t-dh" },
+      ["frank", "mingler"],
+      [...gross("frank", 5, 5, 5), ...gross("mingler", 4, 4, 12)],
+      { frank: "t-wth", mingler: "t-dh" },
       BBMI
     );
-    // frank: 2+2+2 = 6 pts (to-par +3). merling: 4+4+0 = 8 pts (to-par +8).
+    // frank: 2+2+2 = 6 pts (to-par +3). mingler: 4+4+0 = 8 pts (to-par +8).
     expect(rows.map((r) => [r.teamId, r.total, r.position])).toEqual([
       ["t-dh", 8, 1],
       ["t-wth", 6, 2],
@@ -164,9 +164,9 @@ describe("the live team pipeline", () => {
     // And the traditional reading of the same cards puts them the other way —
     // which is what makes the case above evidence rather than a coincidence.
     const traditional = liveTeamRows(
-      ["frank", "merling"],
-      [...gross("frank", 5, 5, 5), ...gross("merling", 4, 4, 12)],
-      { frank: "t-wth", merling: "t-dh" },
+      ["frank", "mingler"],
+      [...gross("frank", 5, 5, 5), ...gross("mingler", 4, 4, 12)],
+      { frank: "t-wth", mingler: "t-dh" },
       null
     );
     expect(traditional.map((r) => r.teamId)).toEqual(["t-wth", "t-dh"]);

@@ -4,7 +4,7 @@
  * ── The rule ───────────────────────────────────────────────────────────────
  *
  *   1. Full name.
- *   2. Initial + surname — "Julie Ann Hackett" → "J. Hackett".
+ *   2. Initial + surname — "Julie Ann Hatteck" → "J. Hatteck".
  *   3. The `truncate` ellipsis, as a backstop that should almost never fire.
  *
  * Applied PER NAME, so a long name beside a short one does not drag the short
@@ -34,10 +34,10 @@
  *
  * Measured in the app, at 14px, weight 600:
  *
- *   Bill Giesler     12 chars    81px    fits
- *   Brad Giesler     12 chars    93px    CUT
+ *   Bill Gireles     12 chars    81px    fits
+ *   Brad Gireles     12 chars    93px    CUT
  *   Zach Grether     12 chars   100px    CUT
- *   JD Shumpert      11 chars   100px    CUT
+ *   JD Shepturm      11 chars   100px    CUT
  *
  * Same length, same rung, nineteen pixels apart — and an ELEVEN-character name
  * wider than a twelve. `l i t t` are half the width of `m w c h`. Sorted by
@@ -48,15 +48,15 @@
  * ── How wrong the estimate is, measured — and it is biased the SAFE way ───
  *
  * Summing per-character advances is what `measureText` does, so for a string
- * with no kerning pairs the estimate is EXACT — `Bill Giesler`, `Brad Giesler`,
- * `Matt Shelley`, `Bud Banks` all matched to 0.0px.
+ * with no kerning pairs the estimate is EXACT — `Bill Gireles`, `Brad Gireles`,
+ * `Matt Sheelly`, `Bad Bunks` all matched to 0.0px.
  *
  * But this stack DOES kern, which an earlier version of this comment claimed it
  * did not, on the strength of seven names that happened to contain no kerning
  * pairs. Measured across the real roster plus deliberate `Ta`/`Va` cases:
  *
- *     worst OVER-estimate    +3.4%   ("T. Varghese", "Toby Vance")
- *     worst UNDER-estimate   −0.5%   ("JD Shumpert")
+ *     worst OVER-estimate    +3.4%   ("T. Vagheres", "Toby Vance")
+ *     worst UNDER-estimate   −0.5%   ("JD Shepturm")
  *
  * **Over-estimating is the safe direction** — it abbreviates a shade early,
  * where under-estimating truncates. The bias is strongly that way because
@@ -147,7 +147,7 @@ export const CARD_NAME_CAPACITY_EM = 6.0;
  * It first shipped with the tee row's `letterSpacing: 0.02em`, and two of four
  * names on screen were clipped. The advance table above sums GLYPH ADVANCES and
  * has no tracking term, so it under-reported this surface by ~0.02em per
- * character — measured, `J. Shumpert` rendered 61.4px where the table predicted
+ * character — measured, `J. Shepturm` rendered 61.4px where the table predicted
  * 59.1. That is the one direction the estimate must never be wrong in: it reads
  * narrow, so names the ladder thinks fit get truncated instead.
  *
@@ -158,10 +158,10 @@ export const CARD_NAME_CAPACITY_EM = 6.0;
  *
  * Measured after, at 11px / weight 600 / no tracking:
  *
- *     J. Schumacher   70.5px   CLIPS — the accepted limit, same as the card
- *     J. Shumpert     58.9px   fits, 0.85px to spare
- *     M. Facchine     58.6px   fits
- *     T. Varghese     56.2px   fits
+ *     J. Schacherum   70.5px   CLIPS — the accepted limit, same as the card
+ *     J. Shepturm     58.9px   fits, 0.85px to spare
+ *     M. Fachince     58.6px   fits
+ *     T. Vagheres     56.2px   fits
  *
  * **Move this and `NAME_W` together.** They are two halves of one measurement,
  * and changing the column without changing this silently either clips names or
@@ -184,7 +184,7 @@ export interface FittedName {
 }
 
 /**
- * "Julie Ann Hackett" → "J. Hackett". First initial plus the LAST token, so a
+ * "Julie Ann Hatteck" → "J. Hatteck". First initial plus the LAST token, so a
  * middle name is dropped rather than kept — a middle name is the cheapest thing
  * on the row to lose and the surname is what people are called by.
  *
@@ -205,7 +205,7 @@ export function initialSurname(name: string): string {
  * Pick the rung for one name, against a surface's capacity in `em`.
  *
  * Deliberately has NO rung below "initial + surname". One name in sixteen from
- * the real trip roster (`Jason Schumacher` → `J. Schumacher`, 6.43em) still
+ * the real trip roster (`Jason Schacherum` → `J. Schacherum`, 6.43em) still
  * exceeds the card's capacity and will meet the ellipsis. Adding a smaller-size
  * rung to rescue a single case would make every other name's outcome harder to
  * reason about, for a result — abbreviated and clipped by a few pixels — that
