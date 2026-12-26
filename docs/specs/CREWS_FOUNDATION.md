@@ -665,6 +665,13 @@ behind the messages are refused at once.
   excluded test accounts and names is written locally and never committed (no personal data in reports).
 - **Checks the script must pass:** counts per crew against v1; every person reference resolves; a rerun is a
   no-op. Part 2 (games, scores, results, checked by recomputing every result against v1) is Phase 7.
+- **Ruled on the Phase 0 report** (Zach, 25 Dec; built in `scripts/move/`, run from `docs/ops/MOVE.md`): logins are
+  built here, and P7-07 is the production run. A login keeps its id, its password and v1's confirmed state; the
+  move never confirms an email. An account on no carried trip is not moved. Logins are their own step before
+  the transaction, and a rerun finishes a run that stopped after it. The script stops unless BBMI has exactly 2
+  admins and Clemson exactly 1. Crew ids are fixed and a person's id is worked out from the crew and their v1
+  id, so ids never change between runs and part 2 needs no saved map. A rehearsal ends by resetting the local
+  database, because it holds real emails.
 
 ---
 
