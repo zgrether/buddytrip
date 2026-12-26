@@ -126,7 +126,8 @@ async function round() {
   // ── scorers ──
   let running = true;
   let saved = 0;
-  const save = async (s, input) => {
+  const save = async (s, cell) => {
+    const input = { ...cell, enteredAt: new Date().toISOString() }; // a retry sends the first try's time (migration 010)
     const key = cellKey(input.gameId, input.playerId, input.label);
     sentAt.set(`${key}|${input.value}`, performance.now());
     for (let tries = 0; ; tries++) {
