@@ -72,6 +72,15 @@ export interface GameScore {
   unitId: string;
   label: string;
   value: number | null;
+  /** When it was entered. The next entry for the cell has to be later (P1-28). */
+  at?: string;
+}
+/** An empty cell someone emptied, and when. With no unit it is the whole game's reset. It is never a score. */
+export interface ClearedCell {
+  /** A player's id, a group's or a match's. */
+  unitId: string | null;
+  label: string | null;
+  at: string;
 }
 export interface PlayedGame {
   id: string;
@@ -91,8 +100,9 @@ export interface PlayedGame {
   groups: GameGroup[];
   matches: GameMatch[];
   scores: GameScore[];
-  holes: { matchId: string; hole: number; result: HoleOutcomeResult }[];
-  skins: { groupId: string; hole: number; result: "won" | "tied"; winnerId: string | null }[];
+  holes: { matchId: string; hole: number; result: HoleOutcomeResult; at?: string }[];
+  skins: { groupId: string; hole: number; result: "won" | "tied"; winnerId: string | null; at?: string }[];
+  clears?: ClearedCell[];
 }
 
 /** A finishing order entered by hand, best first. Tied players share a place. */

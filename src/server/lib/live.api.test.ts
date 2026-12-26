@@ -62,6 +62,9 @@ async function hear(u: SharedUser, scope: LiveScope, id: string) {
   const kind = (name: string) => vi.waitFor(() => expect(heard.map((m) => m.kind)).toContain(name), 10_000);
   return { heard, kind, onCatchUp };
 }
+/** A tap's time. Two taps never share one. */
+let lastTap = 0;
+const tap = () => new Date((lastTap = Math.max(Date.now(), lastTap + 1))).toISOString();
 async function newGame() {
   const [gameId, a, b] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
   await ann.play.start({ gameId, crewId, gameTypeId: "gtt_generic_card", setup: { players: [{ id: a, personId: annP }, { id: b, personId: bobP }] } });
@@ -73,14 +76,15 @@ describe("a real connection", () => {
     const { gameId, a, b } = await newGame();
     const { heard, kind } = await hear(users.planner, "game", gameId);
     let shown = await bob.play.get({ gameId });
-    await ann.play.setScore({ gameId, playerId: a, label: "1", value: 7 });
-    await ann.play.setScore({ gameId, playerId: b, label: "1", value: -3 });
-    await ann.play.setScore({ gameId, playerId: a, label: "1", value: 8 });
-    await ann.play.clearScore({ gameId, playerId: b, label: "1" });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 7 });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: b, label: "1", value: -3 });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 8 });
+    await ann.play.clearScore({ gameId, enteredAt: tap(), playerId: b, label: "1" });
     await vi.waitFor(() => expect(heard.filter((m) => m.kind === "scores")).toHaveLength(4), 10_000);
     for (const m of heard) shown = gameChange(m)?.(shown) ?? shown;
-    expect(shown.scores).toEqual([{ unitId: a, label: "1", value: 8 }]);
-    expect(shown.scores).toEqual((await bob.play.get({ gameId })).scores);
+    expect(shown.scores).toEqual([{ unitId: a, label: "1", value: 8, at: expect.any(String) }]);
+    const read = await bob.play.get({ gameId });
+    expect({ scores: shown.scores, clears: shown.clears }).toEqual({ scores: read.scores, clears: read.clears });
     await ann.play.finish({ gameId, placements: [{ playerId: a, position: 1 }, { playerId: b, position: 2 }] });
     await kind("results");
     await kind("game");
@@ -120,7 +124,7 @@ describe("a real connection", () => {
     const onCatchUp = vi.fn();
     stops.push(listen(liveTopic("game", gameId), { onMessage, onCatchUp }));
     await vi.waitFor(() => expect(said.mock.calls.flat().join()).toMatch(/not live .*Unauthorized/), 10_000);
-    await ann.play.setScore({ gameId, playerId: a, label: "1", value: 1 });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 1 });
     await new Promise((r) => setTimeout(r, 500));
     expect(onMessage).not.toHaveBeenCalled();
     expect(onCatchUp).not.toHaveBeenCalled();
@@ -132,9 +136,9 @@ describe("a real connection", () => {
     const { gameId, a } = await newGame();
     const { heard, onCatchUp } = await hear(users.planner, "game", gameId);
     opened.at(-1)!.close();
-    await ann.play.setScore({ gameId, playerId: a, label: "1", value: 2 });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 2 });
     await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(2), 15_000);
-    await ann.play.setScore({ gameId, playerId: a, label: "2", value: 3 });
+    await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "2", value: 3 });
     await vi.waitFor(() => expect(heard.some((m) => JSON.stringify(m).includes('"unit":"2"'))).toBe(true), 10_000);
     said.mockRestore();
   });

@@ -1,6 +1,6 @@
 import { coalesceInvalidation } from "./invalidationCoalescer";
 import type { LiveListener, LiveMessage } from "./liveChannel";
-import type { GameScore, PlayedGame } from "./playedGame";
+import type { ClearedCell, GameScore, PlayedGame } from "./playedGame";
 import { GAME_STATUSES, type GameStatus } from "./storedNames";
 
 /**
@@ -20,6 +20,8 @@ interface Cell {
   unit: string;
   /** Null: cleared. */
   value: number | null;
+  /** When it was entered or cleared. */
+  at: string;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Cell {
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
   if (message.kind === "scores" && Array.isArray(message.cells)) {
     const cells = message.cells as Cell[];
-    return (game) => ({ ...game, scores: withCells(game.scores, cells) });
+    return (game) => ({ ...game, ...withCells(game, cells) });
   }
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
@@ -44,16 +46,26 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   return null;
 }
 
-function withCells(scores: GameScore[], cells: Cell[]): GameScore[] {
-  const key = (unitId: string, label: string) => `${unitId}|${label}`;
-  const next = new Map(scores.map((s) => [key(s.unitId, s.label), s]));
-  for (const { playerId, playGroupId, unit, value } of cells) {
+/** A message older than what is shown changes nothing: a read may have brought the newer entry first. */
+function withCells(game: PlayedGame, cells: Cell[]): Pick<PlayedGame, "scores" | "clears"> {
+  const key = (unitId: string | null, label: string | null) => `${unitId}|${label}`;
+  const scores = new Map<string, GameScore>(game.scores.map((s) => [key(s.unitId, s.label), s]));
+  const clears = new Map<string, ClearedCell>((game.clears ?? []).map((c) => [key(c.unitId, c.label), c]));
+  const time = (at: string | undefined) => (at ? Date.parse(at) : -Infinity);
+  for (const { playerId, playGroupId, unit, value, at } of cells) {
     const unitId = playerId ?? playGroupId;
     if (!unitId) continue;
-    if (value === null) next.delete(key(unitId, unit));
-    else next.set(key(unitId, unit), { unitId, label: unit, value });
+    const k = key(unitId, unit);
+    if (time(at) < Math.max(time(scores.get(k)?.at), time(clears.get(k)?.at))) continue;
+    if (value === null) {
+      scores.delete(k);
+      clears.set(k, { unitId, label: unit, at });
+    } else {
+      scores.set(k, { unitId, label: unit, value, at });
+      clears.delete(k);
+    }
   }
-  return [...next.values()];
+  return { scores: [...scores.values()], clears: [...clears.values()] };
 }
 
 /**
