@@ -4,7 +4,7 @@ Every major choice, with the reason we hold it and when its support ends. Patch 
 Dependabot (`.github/dependabot.yml`). Major versions need a reason and are decided at the stack review, every two
 months: read this page, check each support date and advisory, and update it in the same PR as any change.
 
-Last reviewed: 25 Dec 2026.
+Last reviewed: 26 Dec 2026, at the end of the stack refresh.
 
 | Piece | Version | Why we use it | Support ends | Next step |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Last reviewed: 25 Dec 2026.
 | @supabase/ssr | 0.12 | Auth cookies in Next | 0.x, so minors can break | none |
 | Vitest | 4 | Unit and database tests | current | 5 at a review |
 | Playwright | 1.x | Browser tests | current | none |
-| lucide-react | 0.577 | The rebuild's icon set (`ds.icon`) | 1.x is current | 1.x before Phase 2 screens |
+| lucide-react | 1.96 | The rebuild's icon set (`ds.icon`) | current | Copy the redrawn icons to `docs/design/icons` with any update |
 | @tabler/icons-react | 3 | v1 only, 4 files | | Goes as the rebuild replaces those screens |
 | @dnd-kit core/sortable | 6 / 10 | v1 reordering | No releases since Dec 2024; the author moved to `@dnd-kit/react` | Decide when the reorder screens are rebuilt |
 | next-themes | 0.4 | Light and dark | No releases since Mar 2025; works with Next 16 | none |
