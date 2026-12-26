@@ -240,7 +240,7 @@ describe("the rule: a timeout must never sign anyone out", () => {
       .filter((l) => !l.trim().startsWith("//"))
       .join("\n");
 
-    expect(branch).toContain("return supabaseResponse");
+    expect(branch).toContain("return withSession(NextResponse.next({ request }));");
     expect(branch).not.toContain("NextResponse.redirect");
     expect(branch).not.toContain("NextResponse.json");
     expect(branch).not.toContain("401");

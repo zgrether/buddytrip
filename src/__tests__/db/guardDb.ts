@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Client, types as pgTypes, type QueryResult } from "pg";
-import { afterAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { databaseUrl, GUARD_PREFIX, TEMPLATE } from "./guardTemplate";
 
 /**
@@ -210,28 +210,28 @@ export interface Mutant {
  * the assertion the mutant names. The mutants run every time, so the day a test can no longer fail, it says so.
  */
 export function rule(name: string, arms: (db: GuardDb) => Promise<void>, mutants: Mutant[]): void {
-  const open: GuardDb[] = [];
-  afterAll(() => Promise.all(open.map((db) => db.drop())).then(() => {}));
-  const make = async () => {
+  // Dropped as each test ends, not when the file does: files run side by side, and Postgres has 97 connections.
+  const onItsOwn = async (work: (db: GuardDb) => Promise<void>) => {
     const db = await GuardDb.create();
-    open.push(db);
-    return db;
+    try {
+      await work(db);
+    } finally {
+      await db.drop();
+    }
   };
-  it(name, async () => {
-    await arms(await make());
-  });
+  it(name, () => onItsOwn(arms));
   for (const m of mutants) {
-    it(`${name.split(":")[0]}: goes red when broken: ${m.name}`, async () => {
-      const db = await make();
-      await m.mutate(db);
-      let failure = "every assertion passed";
-      try {
-        await arms(db);
-      } catch (e) {
-        failure = (e as Error).message;
-      }
-      expect(failure, "the broken schema must fail this assertion").toContain(m.fails);
-    });
+    it(`${name.split(":")[0]}: goes red when broken: ${m.name}`, () =>
+      onItsOwn(async (db) => {
+        await m.mutate(db);
+        let failure = "every assertion passed";
+        try {
+          await arms(db);
+        } catch (e) {
+          failure = (e as Error).message;
+        }
+        expect(failure, "the broken schema must fail this assertion").toContain(m.fails);
+      }));
   }
 }
 

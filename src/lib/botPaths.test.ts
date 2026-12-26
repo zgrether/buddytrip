@@ -179,9 +179,7 @@ describe("middleware auth path is unchanged", () => {
     expect(MIDDLEWARE_SRC).toContain('data: { code: "UNAUTHORIZED", httpStatus: 401 }');
   });
 
-  it("still carries setAll's cookies onto the 401 (the dead-session deletion)", () => {
-    expect(MIDDLEWARE_SRC).toMatch(/supabaseResponse\.cookies\.getAll\(\)\.forEach/);
-  });
+  // That the 401 and the redirects carry the session's cookies is tested by running them: `src/middleware.test.ts`.
 
   it("the session is VERIFIED — getClaims(), never a bare getSession()", () => {
     // This guard was "getUser() — not getSession()". The invariant it protected
@@ -205,7 +203,7 @@ describe("middleware auth path is unchanged", () => {
   it("a real page route still 307s to /login", () => {
     expect(MIDDLEWARE_SRC).toMatch(/url\.pathname = "\/login";/);
     const loginAt = MIDDLEWARE_SRC.indexOf('url.pathname = "/login";');
-    const redirectAt = MIDDLEWARE_SRC.indexOf("return NextResponse.redirect(url);", loginAt);
+    const redirectAt = MIDDLEWARE_SRC.indexOf("return withSession(NextResponse.redirect(url));", loginAt);
     expect(loginAt).toBeGreaterThan(-1);
     expect(redirectAt).toBeGreaterThan(loginAt);
   });
