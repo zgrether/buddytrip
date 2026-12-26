@@ -3,8 +3,10 @@
 //   node --env-file=.env.test scripts/load/load.mjs --scorers 4 --watchers 20 --duration 60 --hole-every 20
 //   node --env-file=.env.test scripts/load/load.mjs --reads       (the pages, one at a time, 40 times each)
 //
-// LOCAL ONLY (lib.mjs refuses any other host). Needs the stack, seed-bulk.sql, and the app built and served at
-// LOAD_APP_URL (http://localhost:3210). docs/audits/LOAD_TEST.md has the commands.
+// Local, or the one throwaway copy lib.mjs names; it refuses any other database. Needs seed-bulk.sql, and the app built
+// for that database and served here at LOAD_APP_URL (http://localhost:3210). docs/audits/LOAD_TEST.md has the commands.
+// Against the copy only saves and reads are measured: a cloud thread can't hold the live connection, or reach the
+// database to count its messages, jobs and connections.
 //
 //   scorer   Every --hole-every seconds enters a foursome's hole, 4 scores about a second apart, with `play.setScore`.
 //            Four scorers to a game, as many games as that takes (up to 9). A real hole is about 12 minutes.
@@ -19,9 +21,9 @@
 // `docker stop supabase_rest_buddytrip`.
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
-import { ANON_KEY, assertLocal, CUP, crew, liveGame, liveSeat, signIn, summarize, SUPABASE_URL, trpcMutation, trpcQuery, userEmail } from "./lib.mjs";
+import { ANON_KEY, CUP, crew, liveGame, liveSeat, signIn, summarize, SUPABASE_URL, target, trpcMutation, trpcQuery, userEmail } from "./lib.mjs";
 
-assertLocal();
+const LOCAL = target() === "local";
 const arg = (name, dflt) => {
   const i = process.argv.indexOf(`--${name}`);
   return i === -1 ? dflt : process.argv[i + 1];
@@ -47,30 +49,30 @@ async function reads() {
     const session = await signIn(userEmail(n));
     const scans = () => sql("SELECT pg_stat_clear_snapshot(); SELECT string_agg(relname || ':' || seq_scan, ' ' ORDER BY relname) FROM pg_stat_user_tables WHERE relname IN ('games', 'home_items', 'score_entries')").split("\n").pop();
     await trpcQuery(session, path, input);
-    await sleep(1500); // the counters are written about once a second
-    const before = scans();
+    if (LOCAL) await sleep(1500); // the counters are written about once a second
+    const before = LOCAL && scans();
     const ms = [];
     for (let i = 0; i < 40; i++) {
       const r = await trpcQuery(session, path, input);
       if (!r.ok) throw new Error(`${what}: ${r.status} ${r.error}`);
       ms.push(r.ms);
     }
-    await sleep(1500);
-    console.log(what, JSON.stringify(summarize(ms)), before === scans() ? "no full scan" : `FULL SCANS ${before} -> ${scans()}`);
+    if (LOCAL) await sleep(1500);
+    console.log(what, JSON.stringify(summarize(ms)), !LOCAL ? "" : before === scans() ? "no full scan" : `FULL SCANS ${before} -> ${scans()}`);
   }
 }
 
 async function round() {
   const SCORERS = Number(arg("scorers", 4));
-  const WATCHERS = Number(arg("watchers", 20));
-  const BOARDS = Number(arg("boards", 0));
+  const WATCHERS = LOCAL ? Number(arg("watchers", 20)) : 0;
+  const BOARDS = LOCAL ? Number(arg("boards", 0)) : 0;
   const DURATION_S = Number(arg("duration", 60));
   const HOLE_EVERY_S = Number(arg("hole-every", 20));
   const GAMES = Math.min(9, Math.ceil(SCORERS / 4));
   const BAR = { errorRate: 0.01, writeP95: 1000, readP95: 2000, delivery: 0.99 };
   const stats = { writes: [], firstTryFailed: 0, lost: 0, status: {}, reads: [], readFailed: 0, messages: 0, delay: [], subscribeFailed: 0, connections: 0 };
   const games = Array.from({ length: GAMES }, (_, i) => liveGame(i + 1));
-  sql(`DELETE FROM score_entries WHERE game_id IN (${games.map((g) => `'${g}'`)}); DELETE FROM realtime.messages; DELETE FROM events`);
+  if (LOCAL) sql(`DELETE FROM score_entries WHERE game_id IN (${games.map((g) => `'${g}'`)}); DELETE FROM realtime.messages; DELETE FROM events`);
 
   const sessions = [];
   for (let n = 1; n <= Math.min(200, SCORERS + WATCHERS + BOARDS); n += 10) {
@@ -121,7 +123,7 @@ async function round() {
   };
   const all = [...Array.from({ length: WATCHERS }, (_, i) => () => watcher(i)), ...Array.from({ length: BOARDS }, (_, i) => () => join(session(SCORERS + WATCHERS + i), `competition:${CUP}`, () => {}))];
   for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map((f) => f()));
-  sql("DELETE FROM realtime.messages");
+  if (LOCAL) sql("DELETE FROM realtime.messages");
 
   // ── scorers ──
   let running = true;
@@ -155,7 +157,7 @@ async function round() {
     }
   };
   const sampler = (async () => {
-    while (running) {
+    while (LOCAL && running) {
       stats.connections = Math.max(stats.connections, Number(sql("SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend'")));
       await sleep(2000);
     }
@@ -167,9 +169,10 @@ async function round() {
   await sleep(2000);
 
   // ── what came of it ──
-  const topics = sql("SELECT split_part(topic, ':', 1) || ' ' || (payload ->> 'kind') || ' ' || count(*) FROM realtime.messages GROUP BY split_part(topic, ':', 1), payload ->> 'kind' ORDER BY 1").split("\n").filter(Boolean);
-  const scoreMessages = Number(sql("SELECT count(*) FROM realtime.messages WHERE payload ->> 'kind' = 'scores'"));
-  const jobs = sql("SELECT kind || ' ' || status || ' ' || count(*) FROM events GROUP BY kind, status").split("\n").filter(Boolean);
+  const rows = (q) => (LOCAL ? sql(q).split("\n").filter(Boolean) : []);
+  const topics = rows("SELECT split_part(topic, ':', 1) || ' ' || (payload ->> 'kind') || ' ' || count(*) FROM realtime.messages GROUP BY split_part(topic, ':', 1), payload ->> 'kind' ORDER BY 1");
+  const [scoreMessages] = rows("SELECT count(*) FROM realtime.messages WHERE payload ->> 'kind' = 'scores'").map(Number);
+  const jobs = rows("SELECT kind || ' ' || status || ' ' || count(*) FROM events GROUP BY kind, status");
   const fresh = new Map(await Promise.all(games.map(async (g) => [g, await readGame(session(0), g)])));
   const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
   const stale = copies.filter((c) => !same(c.cells, fresh.get(c.gameId))).length;
@@ -188,7 +191,7 @@ async function round() {
     stats.subscribeFailed && `${stats.subscribeFailed} could not join`,
     !(delivery >= BAR.delivery) && `delivered ${(delivery * 100).toFixed(1)}%`,
     stale && `${stale} watchers' copies differ from a fresh read`,
-    scoreMessages !== saved && `${scoreMessages} score messages for ${saved} saves`,
+    LOCAL && scoreMessages !== saved && `${scoreMessages} score messages for ${saved} saves`,
   ].filter(Boolean);
   console.log(JSON.stringify({
     scenario: { scorers: SCORERS, watchers: WATCHERS, boards: BOARDS, games: GAMES, durationS: DURATION_S, holeEveryS: HOLE_EVERY_S },

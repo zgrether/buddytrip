@@ -1,8 +1,7 @@
 // Shared helpers for the load test (P1-28, section 13 of docs/specs/CREWS_FOUNDATION.md).
 //
-// LOCAL ONLY. Every script calls assertLocal() first: it refuses any Supabase
-// URL or app URL that is not on this machine. There is no opt-out flag. To run
-// against a Supabase branch, change this file on purpose and say so in review.
+// Every script asks target() or assertLocal() first. They refuse any database that is not on this machine, except
+// the one throwaway copy named in COPY, and there is no flag to get past them.
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 
@@ -24,16 +23,30 @@ export const liveGame = (n) => id(4, 30_000 + n);
 export const liveSeat = (game, seat) => id(7, 3_000_000 + game * 16 + seat);
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+/** The throwaway copy's exact host, "<ref>.supabase.co", while there is one. Null again when it's deleted. */
+export const COPY = null;
+/** PMDF and v1's database. Refused even if COPY names one. */
+const NEVER = ["rvmzwmvrdurzoblqplll", "nezhuwyfirrbmyojpiyx"];
 
+/** Where these addresses lead: "local", "copy", or a refusal. */
+export function targetOf(supabaseUrl, appUrl, copy = COPY) {
+  if (!supabaseUrl || !appUrl) throw new Error("the Supabase URL or the app URL is not set");
+  const [db, app] = [new URL(supabaseUrl), new URL(appUrl)];
+  const refuse = (what, host) => new Error(`REFUSING: ${what} "${host}" is neither local nor the throwaway copy.`);
+  if (!LOCAL_HOSTS.has(app.hostname)) throw refuse("the app at", app.hostname);
+  if (LOCAL_HOSTS.has(db.hostname)) return "local";
+  if (NEVER.some((ref) => db.href.includes(ref)) || !copy || db.origin !== `https://${copy}`) throw refuse("the database at", db.host);
+  return "copy";
+}
+export function target() {
+  const where = targetOf(SUPABASE_URL, APP_URL);
+  if (!ANON_KEY) throw new Error("ANON_KEY is not set");
+  return where;
+}
+/** For the scripts that also need the database itself, or its service key. */
 export function assertLocal() {
-  for (const [label, value] of [["Supabase URL", SUPABASE_URL], ["app URL", APP_URL]]) {
-    if (!value) throw new Error(`${label} is not set`);
-    const host = new URL(value).hostname;
-    if (!LOCAL_HOSTS.has(host)) {
-      throw new Error(`REFUSING: ${label} host "${host}" is not local. These scripts never run against production.`);
-    }
-  }
-  if (!ANON_KEY || !SERVICE_KEY) throw new Error("ANON_KEY / SERVICE_ROLE_KEY are not set");
+  if (target() !== "local") throw new Error("REFUSING: this script only runs against a local database.");
+  if (!SERVICE_KEY) throw new Error("SERVICE_ROLE_KEY is not set");
 }
 
 export function admin() {

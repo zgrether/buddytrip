@@ -100,9 +100,16 @@ and its jobs wait five minutes.
 | 15 s | 60 s | **70 s** | stops at 10 s |
 | 19 s | **76 s** | **86 s** | stops at 10 s |
 
-**The proposed fix**, tried on a copy and not built: a job still going 48 seconds into the run is put back in the queue,
+**The proposed fix**, tried on a copy of the code and not built (it goes with P5-04, where the standings' start is chosen): a job still going 48 seconds into the run is put back in the queue,
 and taking or ending a job waits 10 seconds at most. No run can pass 58 seconds, a job that ran out of time goes again
 after 30 seconds instead of five minutes, and nothing changes while the database answers in a second.
+
+## On a throwaway copy
+
+`lib.mjs` names the copy's exact address while there is one (`COPY`), and refuses PMDF's and v1's whatever it says.
+`node scripts/load/copy-sql.mjs <folder>` writes the two files to paste into the copy's SQL editor: the data, and the
+database timings. Both refuse a database with real logins, and PMDF. Against the copy `load.mjs` measures saves and reads
+only: a cloud thread can't hold a live connection.
 
 ## Running it
 
