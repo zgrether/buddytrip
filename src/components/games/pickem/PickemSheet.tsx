@@ -428,7 +428,6 @@ export function PickemSheet({
     // deriving it — is impossible, because the fact being recorded is that a
     // value USED to be true.
     if (draftLostToLock({ wasEditable: wasEditable.current, editable, dirty })) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLostToLock(true);
     }
     wasEditable.current = editable;

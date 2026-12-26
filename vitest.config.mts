@@ -16,7 +16,7 @@ export default defineConfig({
   // Match the Next app's automatic JSX runtime so component .tsx files (which omit
   // `import React`) render under react-dom/server in tests (the row-pattern
   // primitives are the first such test).
-  esbuild: { jsx: "automatic" },
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",
     // Server-router tests run against the shared REMOTE Supabase project and do

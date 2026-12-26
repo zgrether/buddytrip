@@ -11,8 +11,8 @@ Last reviewed: 25 Dec 2026.
 | Node | 24.x | Vercel's runtime; current LTS | Apr 2028 | none |
 | Next.js | 16.5 | The app framework, on Vercel | current | `proxy.ts` (#1771) |
 | React | 19.3 | Next's UI library. Pages run the copy inside Next; unit tests run this one, so keep them on the same minor | current | none |
-| TypeScript | 5.9 | Types across client, server and tests | Only the latest line gets fixes | 6.0 in the stack refresh, then 7 (native, about 10x faster) |
-| ESLint | 9 | Lint gate in CI | npm marks 9 deprecated | 10 in the stack refresh |
+| TypeScript | 6.0 | Types across client, server and tests | 7 is current | 7 (native, about 10x faster) once typescript-eslint supports it |
+| ESLint | 10 | Lint gate in CI | current | none |
 | Tailwind | 4 | Styling, tokens from `BRAND_TOKENS.md` | current | none |
 | tRPC | 11 | Typed API between app and server | `@trpc/react-query` gets bug fixes only and goes in tRPC 12 | Move to `@trpc/tanstack-react-query` before 12 |
 | TanStack Query | 5 | Client cache under tRPC | current | none |
@@ -29,17 +29,17 @@ Last reviewed: 25 Dec 2026.
 
 ## Held back on purpose
 
-`package.json` `overrides` pins these until the stack refresh moves them deliberately:
+- **TypeScript stays on 6.** Next runs with 7, but typescript-eslint doesn't load it, so lint would stop working.
+- **17 v1 files skip four React lint rules** (`eslint.config.mjs` lists both). The list only shrinks, as the rebuild
+  replaces the files.
 
-- **vite 7.3.1.** Vitest 4.1 accepts Vite 8, which replaces the `esbuild` option in `vitest.config.mts`.
-- **eslint-plugin-react-hooks 7.0.1.** 7.1 adds rules (`refs`, `set-state-in-effect` and others) that flag 47 places in
-  v1 code. The rebuild's code should meet them, so the refresh turns them on.
-
-Dependabot also leaves `@supabase/ssr` minors to the review: it is 0.x, so a minor can break, and it carries the
+Dependabot leaves `@supabase/ssr` minors to the review: it is 0.x, so a minor can break, and it carries the
 sign-in cookies.
 
 ## Known and accepted
 
+- **`npm ci` warns that three lint plugins don't list ESLint 10** (`import`, `jsx-a11y`, `react`, all brought by
+  `eslint-config-next`). They run on it. The warnings end when the plugins update.
 - **`src/middleware.ts` keeps its name through Next 16**, which calls it `proxy.ts` and warns about the old name.
   `proxy.ts` always runs on Node, and this file runs on nearly every request, so the move is its own task: #1771.
 - **Next 16 sends about 30 kB more JavaScript per page than 15 did** (27 to 36 kB gzipped, 26 Dec 2026). It is Next's

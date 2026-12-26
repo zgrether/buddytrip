@@ -39,6 +39,35 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // v1 files that break the React rules eslint-plugin-react-hooks 7.1 brought in. The rebuild replaces them, so
+  // they skip these four rules and nothing else. Never add a file here: new code meets the rules.
+  {
+    files: [
+      "src/app/trips/*/components/AddScheduleItemSheet.tsx",
+      "src/app/trips/*/components/DatesSheet.tsx",
+      "src/app/trips/*/tabs/components/DatePollStackedCards.tsx",
+      "src/components/TripHeaderDock.tsx",
+      "src/components/UserMenu.tsx",
+      "src/components/competition/ClinchCelebration.tsx",
+      "src/components/competition/CompetitionFace.tsx",
+      "src/components/competition/CompetitionGamesPanel.tsx",
+      "src/components/games/MatchGameView.tsx",
+      "src/components/games/RackGameView.tsx",
+      "src/components/games/StrokeGameView.tsx",
+      "src/components/matchup/MatchupSearch.tsx",
+      "src/components/pwa/InstallBanner.tsx",
+      "src/components/shell/AppShell.tsx",
+      "src/hooks/useConfigDraft.ts",
+      "src/hooks/useDraftOutbox.ts",
+      "src/lib/useDevicePush.ts",
+    ],
+    rules: {
+      "react-hooks/immutability": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
