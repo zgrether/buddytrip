@@ -1,6 +1,7 @@
 # Load test (P1-28)
 
-Section 13 of `docs/specs/CREWS_FOUNDATION.md`, the worker in a busy round, and #673. Run 26 Dec 2026 **on a local
+Section 13 of `docs/specs/CREWS_FOUNDATION.md`, the worker in a busy round, and #673. Run 26 Dec 2026. Only the
+"Hosted" column and the section "On a throwaway copy" come from Supabase's own machines. **Everything else ran on a local
 machine**: the local Supabase stack and a production build of the app side by side on 4 processors, with migration 010
 in place. There is no network in these numbers and the processor isn't PMDF's, so read them for what grows and what
 breaks, not for how fast PMDF will be. With the database held to PMDF's 2 processors and 1 GB, the times stayed about
@@ -11,26 +12,40 @@ people.
 
 ## The database
 
-Milliseconds, the middle of 25 runs. "No rules" is the same statement with the access rules skipped.
+Milliseconds, the middle of 25 runs. "No rules" is the same statement with the access rules skipped. "Hosted" is the
+throwaway copy of PMDF on the same plan (Micro), the same volume and the same script, run by Zach in its SQL editor.
 
-| What | As a member | No rules |
-|---|---|---|
-| Every game I can see: 5,000-game crew / 408-game crew | 1.7 / 0.3 | |
-| One game's 288 scores: 5,000 / 408 | 1.8 / 0.5 | 0.1 |
-| 11 games' 3,168 scores: 408 | 1.6 | 0.9 |
-| One page of 30 games: 5,000 / 408 | 1.8 / 0.5 | 0.1 |
-| One score | 1.2 | 0.5 |
-| An organizer deletes 288 scores | 45 | 1.6 |
-| A player changes their own 18 | 13 | 2.1 |
-| An organizer changes 16 players | 10 | 2.6 |
-| A 200-person competition ends | 11 | 10 |
+| What | Local, as a member | Local, no rules | Hosted, as a member | Hosted, slowest | Hosted, no rules |
+|---|---|---|---|---|---|
+| Who I am: the membership lookup | | | 0.09 | 0.13 | 0.08 |
+| Every game I can see: 5,000-game crew | 1.7 | | 1.49 | 1.73 | 1.46 |
+| Every game I can see: 408-game crew | 0.3 | | 0.47 | 0.55 | 0.47 |
+| One game's 288 scores: 5,000 | 1.8 | 0.1 | 2.76 | 2.96 | 0.24 |
+| One game's 288 scores: 408 | 0.5 | 0.1 | 0.82 | 0.97 | 0.24 |
+| 11 games' 3,168 scores: 408 | 1.6 | 0.9 | 3.10 | 3.70 | 1.92 |
+| One page of 30 games: 5,000 | 1.8 | 0.1 | 2.60 | 2.67 | 0.17 |
+| One page of 30 games: 408 | 0.5 | 0.1 | 0.71 | 0.81 | 0.17 |
+| One score in a live cup game | 1.2 | 0.5 | 1.63 | 3.49 | 0.70 |
+| An organizer deletes 288 scores | 45 | 1.6 | 87.72 | 89.56 | 2.68 |
+| A player changes their own 18 | 13 | 2.1 | 21.71 | 23.08 | 3.82 |
+| An organizer changes 16 players | 10 | 2.6 | 15.99 | 19.13 | 3.26 |
+| A 200-person competition ends | 11 | 10 | 19.98 | 30.68 | 26.77 |
+| The same, with Home not told | | | 1.23 | 1.35 | 0.26 |
+
+- **The hosted database takes up to twice as long**, and nothing changes shape: no full scans, one message per save, 200
+  when the 200-person competition ends.
+- **The hosted numbers are from a second run.** The first showed 0 messages and 52 ms for the competition's end, instead
+  of 200 and 20 ms. `realtime.messages` is split into a table per day, Realtime makes those tables only when a device
+  connects, and none ever had. Every send failed, and `realtime.send` turns a failure into a warning, so the save still
+  worked. Joining one channel in the Realtime Inspector made the tables. **A database nobody has connected to measures
+  the failure, not the sending**: connect once before timing anything that sends.
 
 - **No statement reads all of `games`**, and Home reads its own rows through their index.
 - **The 2x bar passes for a large read (1.8x) and not for a small one.** Every read pays once for "which games can I see",
-  up to 1.7 ms in the largest crew, and beside a 0.1 ms read that is many times over. It is under 2 ms in all, and it
+  up to 1.7 ms in the largest crew, and beside a 0.1 ms read that is many times over. It is under 3 ms in all, hosted too, and it
   grows with a crew's history: about 0.3 ms per 1,000 games.
-- **Telling 200 people's Home adds 10 ms** to the save that ends their competition, and sends 200 messages.
-- **The bulk writes cost about 0.15 ms a row for the rules.** The delete is 28 times the bare one, and 45 ms.
+- **Telling 200 people's Home adds 10 ms** (19 hosted) to the save that ends their competition, and sends 200 messages.
+- **The bulk writes cost about 0.15 ms a row for the rules.** The delete is about 30 times the bare one: 45 ms, 88 hosted.
 
 ## Pages, whole request
 
@@ -65,8 +80,10 @@ to equal a fresh read.
 
 - **Sending the same score twice is safe**: one row, the same value.
 - **It did not come back under load here**: 0 failures in 1,984 saves with the gateway setting that caused it. It is a
-  race inside the local gateway, so that is not proof that it can't. PMDF's gateway is another program, and only a hosted
-  copy can say how it behaves.
+  race inside the local gateway, so that is not proof that it can't.
+- **Nor on Supabase's own gateway**, which is another program: 480 saves at 12 a second and 1,450 at 29 a second, sent to
+  the copy, and the database's API answered every one. They were anonymous, so each was refused at the table: this tests
+  the way in, where #673 failed, and not the save.
 - **A late older score could replace a newer one.** Migration 010 stops that.
 
 ## The worker
@@ -110,6 +127,26 @@ after 30 seconds instead of five minutes, and nothing changes while the database
 `node scripts/load/copy-sql.mjs <folder>` writes the two files to paste into the copy's SQL editor: the data, and the
 database timings. Both refuse a database with real logins, and PMDF. Against the copy `load.mjs` measures saves and reads
 only: a cloud thread can't hold a live connection.
+
+**Signed-in saves and reads weren't measured there.** The cloud thread's proxy adds the copy's key to each request and
+drops the person's sign-in token, so the copy sees everyone as anonymous. Processor load and connections during a round
+are missing for the same reason.
+
+## Live updates after a quiet spell
+
+Realtime stops listening to the database after about 10 minutes with nobody connected, and its tables run out after about
+three days. Checked locally with the app's own `listen`, for P2-10:
+
+| The first person to open a screen after | What happens |
+|---|---|
+| A few quiet days: no table for today | The join is refused after 5 s, and that attempt makes the tables. Joined at 6 s, refetched at 8 s, live from then on. Nothing is lost, but nothing arrives before 8 s |
+| 10 quiet minutes: the tables are there | Joined at once, listening 10 to 30 ms later (215 ms on the copy, from its log), refetched at 2 s. Nothing is lost |
+| The same, and Realtime is slow to start | Joined at once, refetched at 2 s, live at 5.3 s: the changes in between are missed until the next one to the same cell, the 5-minute backstop, or reopening the screen (#1801) |
+
+A message sent while there is no table for the day is lost for good, but nobody was connected to hear it.
+
+**Every page load joins 7 seconds late** (#1800): the first join goes out before the sign-in token and is refused. Waiting
+for the token, it took 15 ms in the same browser test.
 
 ## Running it
 

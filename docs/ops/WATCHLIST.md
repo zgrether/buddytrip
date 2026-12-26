@@ -8,7 +8,7 @@ then, read the numbers by hand from the source given.
 **Adding a row is part of the PR that makes the decision.** Fill in "now" from the load test (P1-28) or the
 first real week of use; until then it says "not measured yet". **"Local"** means the load test on a cloud thread's own
 machine, 26 Dec 2026 (`docs/audits/LOAD_TEST.md`): no network, and a faster processor than PMDF's. It shows what grows
-and what doesn't, not what PMDF will do.
+and what doesn't, not what PMDF will do. **"Copy"** means a throwaway copy of PMDF on Supabase, the same day.
 
 Plan limits checked 25 Dec 2026 against Supabase's and Vercel's own pages. Plans change: recheck a limit before
 acting on it.
@@ -40,7 +40,7 @@ million. Sending counts as a message, and so does each phone that receives it.
 |---|---|---|---|---|---|
 | Peak connections at once | Supabase → Reports → Realtime | not measured yet | 250 | 500 (billed past it, $10 per 1,000); 10,000 is where a phone can't join | Close channels for screens in the background, or accept the $10 |
 | Messages a month | Supabase → Usage | not measured yet | 2.5 million | 5 million (billed past it) | Fewer messages per save (batch them), or accept the $2.50 per million |
-| Messages from one save, at its worst | the load test (P1-28); 005 fixed the 40,600 case | 200, when a 200-person competition ends; a score sends 1 (local) | 1,000 | 2,500 (a save that alone hits the per-second limit) | Batch Home updates per save |
+| Messages from one save, at its worst | the load test (P1-28); 005 fixed the 40,600 case | 200, when a 200-person competition ends; a score sends 1 (local and copy) | 1,000 | 2,500 (a save that alone hits the per-second limit) | Batch Home updates per save |
 
 ## The database (Micro compute) · P1-03
 
@@ -64,5 +64,5 @@ The Pro plan includes 8 GB of disk; more is billed per GB.
 
 | Measure | Source | Now | Investigate | Hurts | Then |
 |---|---|---|---|---|---|
-| Server time for one page of a crew's games, at the biggest crew | the load test; `crews.api.test.ts` | 2 ms in the database, 22 ms for the whole request, at 5,000 games (local) | 100 ms | 500 ms (lists feel slow) | Check the query plan and indexes; then a summary table |
-| Score save, round trip on a phone (95th percentile) | Vercel → Observability | not measured yet on a phone; 38 ms with 30 people scoring and no network (local) | 300 ms | 1 s (entering scores feels laggy) | Find what the save waits on: every follow-up step belongs to the worker |
+| Server time for one page of a crew's games, at the biggest crew | the load test; `crews.api.test.ts` | 2.6 ms in the database (copy; 1.8 local), 22 ms for the whole request (local), at 5,000 games | 100 ms | 500 ms (lists feel slow) | Check the query plan and indexes; then a summary table |
+| Score save, round trip on a phone (95th percentile) | Vercel → Observability | not measured yet on a phone; 38 ms with 30 people scoring and no network (local); the database's part is 1.6 ms, 3.5 at most (copy) | 300 ms | 1 s (entering scores feels laggy) | Find what the save waits on: every follow-up step belongs to the worker |
