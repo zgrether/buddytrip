@@ -20,6 +20,7 @@ import { PwaEngagementTracker } from "@/components/pwa/PwaEngagementTracker";
 import { showToast } from "@/lib/toast";
 import { handleAuthExpiry, isUnauthorizedError } from "@/lib/authExpiry";
 import { isConnectivityError, mutationErrorMessage } from "@/lib/mutationErrors";
+import { pinHeaders } from "@/lib/apiFetch";
 
 /** In the browser a call goes to the page's own address. */
 const apiBase = () => (typeof window !== "undefined" ? "" : siteUrl());
@@ -115,10 +116,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
           true: httpLink({
             url: `${apiBase()}/api/trpc`,
             transformer: superjson,
+            headers: pinHeaders,
           }),
           false: httpBatchLink({
             url: `${apiBase()}/api/trpc`,
             transformer: superjson,
+            headers: pinHeaders,
           }),
         }),
       ],
