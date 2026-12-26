@@ -26,6 +26,12 @@ export function rowsAfter(column: string, direction: "up" | "down", last: After<
   return direction === "up" ? `${later},${column}.is.null` : later;
 }
 
+/** For `.ilike()`: the text anywhere in the column, and none of its characters a wildcard. */
+export function contains(text: string): string {
+  // PostgREST reads `*` as `%` and has no way to escape it, so it matches any one character.
+  return `%${text.replace(/[\\%_]/g, "\\$&").replace(/\*/g, "_")}%`;
+}
+
 /** Ask for one row more than the page, and this says whether there is another page. */
 export function pageOf<T extends { id: string }, V>(rows: T[], limit: number, value: (row: T) => V): { page: T[]; next: After<V> | null } {
   const page = rows.slice(0, limit);

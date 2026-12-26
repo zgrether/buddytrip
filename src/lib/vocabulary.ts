@@ -581,6 +581,12 @@ export const lastOrganizerWords = (name: string) => `${name} needs an organizer.
 /** An inviter's note with a web link in it. `link` is the bit that reads as one: it may be a missing space. */
 export const inviteNoteLinkWords = (link: string) => `Your note can't have a web link. Take out "${link}", or add a space after its period.`;
 
+/** To an admin who just added someone whose name is already in the crew (#1559). */
+export const sameNameAddedWords = (name: string) => `${name} is added. Someone else in this crew has that name too.`;
+
+/** Before the date on the line that tells two people with one name apart: "added Dec 26". */
+export const PERSON_DATE_WORD = { added: "added", invited: "invited", suggested: "suggested" } as const;
+
 /** What an admin is told about each person they asked to invite by email. */
 export const INVITE_SEND_WORD = {
   queued: "Sending",

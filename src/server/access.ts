@@ -19,7 +19,7 @@ export type AccessKind = (typeof ACCESS_KINDS)[number];
 /** `locked`: a competition still In planning, whose tile is all they get. Null: nothing, or no such thing. */
 export type Access = "manage" | "see" | "locked" | null;
 
-interface AccessContext {
+export interface AccessContext {
   supabase: SupabaseClient;
   /** Answers already asked for in this request; one batch of calls shares them. */
   accessCache?: Map<string, Promise<Access>>;

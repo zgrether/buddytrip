@@ -94,6 +94,56 @@ describe("people", () => {
     expect(new Set(seen).size).toBe(5);
   });
 
+  it("counts them all with the first page, and finds a name by any part of it", async () => {
+    const id = await newCrew("Searching");
+    const names = ["Bill Ames", "bill Yates", "100% Bill", "1000 Bill", "Jo_Ann", "JoxAnn", "Di\\Ann", "A*b, (c)", "Axxb, (c)", "Moe"];
+    for (const [i, name] of names.entries()) await ann.people.add({ crewId: id, name, email: `s${i}@router.test` });
+    const find = async (search: string, limit = 50) => {
+      const { people, total } = await ann.people.list({ crewId: id, state: "pending", search, limit });
+      return { names: people.map((p) => p.name).sort(), total };
+    };
+    expect((await find("")).total).toBe(10);
+    expect(await find(" BILL ")).toEqual({ names: ["100% Bill", "1000 Bill", "Bill Ames", "bill Yates"], total: 4 });
+    expect(await find("0% b")).toEqual({ names: ["100% Bill"], total: 1 });
+    expect(await find("o_a")).toEqual({ names: ["Jo_Ann"], total: 1 });
+    expect(await find("i\\a")).toEqual({ names: ["Di\\Ann"], total: 1 });
+    expect(await find("a*b, (")).toEqual({ names: ["A*b, (c)"], total: 1 });
+    expect(await find("nobody")).toEqual({ names: [], total: 0 });
+
+    const first = await ann.people.list({ crewId: id, state: "pending", search: "bill", limit: 3 });
+    expect([first.people.length, first.total]).toEqual([3, 4]);
+    const rest = await ann.people.list({ crewId: id, state: "pending", search: "bill", limit: 3, cursor: first.nextCursor });
+    expect([rest.people.length, rest.total, rest.nextCursor]).toEqual([1, null, null]);
+  });
+
+  it("two people with one name are both marked, and the admin who adds the second is told (#1559)", async () => {
+    const id = await newCrew("Two Bills");
+    expect((await ann.people.add({ crewId: id, name: "Bill", email: "b1@router.test" })).sameName).toBe(false);
+    const second = await ann.people.add({ crewId: id, name: "bill ", email: "b2@router.test" });
+    expect(second.sameName).toBe(true);
+    await ann.people.add({ crewId: id, name: "Billy", email: "b3@router.test" });
+    const marked = async () => {
+      const { people } = await ann.people.list({ crewId: id, state: "pending" });
+      return people.filter((p) => p.sameName).map((p) => p.email).sort();
+    };
+    expect(await marked()).toEqual(["b1@router.test", "b2@router.test"]);
+    await ann.people.remove({ personId: second.id });
+    expect(await marked()).toEqual([]);
+  });
+
+  it("an add whose name check fails is still an add", async () => {
+    const id = await newCrew("Check fails");
+    const ctx = context(users.owner);
+    const rpc = ctx.supabase.rpc.bind(ctx.supabase);
+    vi.spyOn(ctx.supabase, "rpc").mockImplementation(((fn: string, args: object) =>
+      fn === "shared_names" ? Promise.resolve({ data: null, error: { message: "down" } }) : rpc(fn, args)) as never);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const added = await createCallerFactory(appRouter)(ctx).people.add({ crewId: id, name: "Al", email: "al@router.test" });
+    quiet.mockRestore();
+    expect(added.sameName).toBeNull();
+    expect((await ann.people.list({ crewId: id, state: "pending" })).people.map((p) => p.id)).toEqual([added.id]);
+  });
+
   it("shows an invited person's email to admins only, and the crew to its members only", async () => {
     const { id } = await ann.people.add({ crewId, name: "Ivy", email: " Ivy@Router.test " });
     const ivy = async (who: typeof ann) => (await who.people.list({ crewId, state: "pending" })).people.find((p) => p.id === id);

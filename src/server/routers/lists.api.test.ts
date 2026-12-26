@@ -131,6 +131,29 @@ describe("the paged lists", () => {
     expect((await ann.lists.crewCompetitions({ crewId: own.id, status: "upcoming" })).competitions).toEqual([]);
   });
 
+  it("the admin's list: every trip and competition, hers or not, and who is in one when she opens it", async () => {
+    const own = await crew("Admin list crew");
+    const dates = [null, null, "2026-05-01", "2026-05-01", "2026-06-01"];
+    const [a, b, e, f] = await add("trips", dates.slice(0, 4).map((start_date) => ({ crew_id: own.id, name: "T", start_date })));
+    const [g] = await add("competitions", [{ crew_id: own.id, name: "C", kind: "cup", starts_on: dates[4] }]);
+    await must(admin.from("competition_people").insert({ competition_id: g, person_id: own.bobP, crew_id: own.id }));
+    await add("competition_names", ["Zed", "Abe"].map((name) => ({ competition_id: g, name })));
+    const ids = await walk<{ value: string | null; id: string }>(async (cursor) => {
+      const page = await ann.lists.crewEvents({ crewId: own.id, limit: 2, cursor });
+      return { ids: page.events.map((x) => x.id), nextCursor: page.nextCursor };
+    });
+    expect(ids).toEqual([...byId(a, b), g, ...byId(e, f)]);
+    expect((await ann.lists.crewEvents({ crewId: own.id })).events.find((x) => x.id === g)).toMatchObject({ kind: "competition", name: "C", people: 3, has_results: false });
+
+    const first = await ann.lists.crewEventPeople({ eventId: g, limit: 2 });
+    const rest = await ann.lists.crewEventPeople({ eventId: g, limit: 2, cursor: first.nextCursor });
+    expect([...first.people, ...rest.people].map((p) => p.name)).toEqual(["Abe", "Bob", "Zed"]);
+    expect(rest.nextCursor).toBeNull();
+    await expect(bob.lists.crewEvents({ crewId: own.id }), "a member").rejects.toMatchObject(FORBIDDEN);
+    await expect(bob.lists.crewEventPeople({ eventId: g }), "a member, though he is in it").rejects.toMatchObject(FORBIDDEN);
+    await expect(ann.lists.crewEventPeople({ eventId: randomUUID() }), "one that isn't there").rejects.toMatchObject(FORBIDDEN);
+  });
+
   it("open to the crew only", async () => {
     await expect(eve.lists.crewGames({ crewId: c.id, status: "complete" })).rejects.toMatchObject(FORBIDDEN);
     await expect(eve.lists.crewTrips({ crewId: c.id })).rejects.toMatchObject(FORBIDDEN);
