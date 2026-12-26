@@ -68,7 +68,7 @@ function usePlacesSearch(types?: string[]) {
   // as a dead field (the reported bug: no results in the deployed env where the
   // key isn't set).
   const [unavailable, setUnavailable] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const search = useCallback((q: string) => {
     setQuery(q);

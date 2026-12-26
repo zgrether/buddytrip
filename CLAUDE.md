@@ -43,7 +43,7 @@ D-number is the spec for what doesn't exist yet. A PR that has to depart from a 
 
 ## Stack and environments
 
-Next.js 15 (App Router) · React · TypeScript · Tailwind v4 · tRPC v11 · TanStack Query v5 · Supabase (Postgres,
+Next.js 16 (App Router) · React · TypeScript · Tailwind v4 · tRPC v11 · TanStack Query v5 · Supabase (Postgres,
 Auth, Realtime) · Zod · Vitest · Playwright · Vercel. Node 24 everywhere (`.nvmrc`).
 
 | | Rebuild (`main`) | v1 (`v1`, frozen) |

@@ -248,7 +248,7 @@ export function AddPropertySheet({
   // always type the fields by hand.
   const [metaLoading, setMetaLoading] = useState(false);
   const [metaFetchedFor, setMetaFetchedFor] = useState<string | null>(null);
-  const metaTimer = useRef<ReturnType<typeof setTimeout>>();
+  const metaTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     const trimmed = url.trim();
@@ -306,7 +306,7 @@ export function AddPropertySheet({
 
   // Address autocomplete
   const [addressDropdown, setAddressDropdown] = useState<PlacePrediction[]>([]);
-  const addressTimer = useRef<ReturnType<typeof setTimeout>>();
+  const addressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const handleAddressChange = (val: string) => {
     setAddress(val);

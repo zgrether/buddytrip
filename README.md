@@ -3,7 +3,7 @@
 A mobile-first scoreboard for crews who play together: golf, cards, any game, with trips, competitions and
 history. This is the rebuild of BuddyTrip; the frozen v1 app is on the `v1` branch and still serves bbmi.app.
 
-**Stack:** Next.js 15 (App Router) · React · TypeScript · Tailwind v4 · tRPC v11 · TanStack Query v5 · Supabase
+**Stack:** Next.js 16 (App Router) · React · TypeScript · Tailwind v4 · tRPC v11 · TanStack Query v5 · Supabase
 (Postgres, Auth, Realtime) · Zod · Vitest · Playwright · Vercel.
 
 ## Run it locally
