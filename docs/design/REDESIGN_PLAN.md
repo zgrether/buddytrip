@@ -241,6 +241,7 @@ notifications, sign-out, delete account. Plus **Help · Contact us** (needed by 
 | D48 | **Captains keep v1's team powers (Zach, 24 Dec, on #1746).** A team's captain can rename it (name, short name, color), reorder it, add someone from Who's in who is on no team, and take someone off it (never themselves); adding and taking off only before the competition has results. The competition's organizers can do all of it too. | ✓ Decided 2026-12-24 |
 | D49 | **Taken off a trip or out of Who's in: played games stay theirs (Zach, 24 Dec, on #1745).** They stay the same person (D46), so no placeholder: their seats and results in played games stay on their name, and their team keeps those points. Their seats in unplayed games go, and they come off their team from then on. Leaving the crew (`former`) works the same way. | ✓ Decided 2026-12-24 |
 | D50 | **What deleting an account leaves (Zach, 24 Dec, on the P1-12 Phase 0 report).** (1) **A deleted crew blocks nobody:** its only admin can delete their account while it waits for its purge, and it stays deleted. (2) **A game outside any crew is kept if another account is in it,** and passes to the one who has been in it longest; only a game where theirs was the only account goes. The rest stands: a crew's only admin names another first (D16), the person stays by name on their results (D20), and a crew nobody else has joined is deleted (D46). | ✓ Decided 2026-12-24 |
+| D51 | **Which games Phase 2 scores (Zach, 26 Dec, for `GAME_LOOP.md`).** Games where points are added up each round, and golf: enough to prove everything and launch. The other entry patterns in `SCORE_SHEET_PATTERNS.md` (went out, a fixed pool, bid and make, count by kind, fill a box) go near the top of the list of future features. | ✓ Decided 2026-12-26 |
 
 **D5 options (in place of Activity):**
 - **Events** — every competition, trip and (later) league you're in: upcoming, live, past.
@@ -385,7 +386,7 @@ them out. Each is cheap now and a migration later:
 - **Crews can end** (`archived_at`): out of the rail and the Crews list, history kept.
 - **Competitions have ordered stages** (D25): a competition holds one or more stages (standings, head to head, bracket, series), each game belongs to a stage, and a stage can take its field from the one before. Launch may offer one stage at a time; the schema must not.
 
-**Phase 2 — The everyday game loop.** Spec: `GAME_LOOP.md`. + → Game → Who's playing → score sheet
+**Phase 2 — The everyday game loop.** Spec: `GAME_LOOP.md`. *(26 Dec: the spec is current; where the text below differs, the spec wins.)* + → Game → Who's playing → score sheet
 → game over → finished-game screen → Your games → add a past game to a crew. Works with no
 account (local), "sign up to save" moves it to the account. Live updates on one private topic per live game (D26).
 Retires Quick Game.
