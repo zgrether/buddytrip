@@ -345,7 +345,6 @@ function NewsFeedScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Measuring the scroll container is exactly the "sync from an external
     // system" case the rule whitelists; the value comes from the DOM, not state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     update();
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
