@@ -212,6 +212,6 @@ describe("one decider", () => {
       const b = importedBindings(readFileSync(f, "utf8"));
       return SINGLE_ONLY.some((n) => b.has(n)) && DOUBLE_ONLY.some((n) => b.has(n));
     });
-    expect(knowsBoth.map((f) => path.relative(root, f)).sort()).toEqual(["lib/bracketFormat.ts"]);
+    expect(knowsBoth.map((f) => path.relative(root, f).split(path.sep).join("/")).sort()).toEqual(["lib/bracketFormat.ts"]);
   });
 });
