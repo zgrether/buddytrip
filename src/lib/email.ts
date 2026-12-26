@@ -10,12 +10,20 @@ import { siteUrl } from "@/lib/siteUrl";
  *   2. Production sends only to the addresses in `EMAIL_ONLY_TO`, and to nobody when that isn't set. At launch it
  *      becomes `everyone`.
  */
+/** An image inside the email. The HTML shows it as `cid:` and its `contentId`. `content` is base64. */
+export interface EmailAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
+  contentId: string;
+}
 export interface Email {
   to: string;
   subject: string;
   html: string;
   text?: string;
   replyTo?: string;
+  attachments?: EmailAttachment[];
 }
 export type EmailOutcome =
   | { outcome: "sent" }

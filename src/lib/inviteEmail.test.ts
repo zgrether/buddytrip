@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { EMAIL_LOGO_PNG } from "./emailLogo";
 import { EMAIL_COLORS, EMAIL_CREW_COLORS, inviteEmail, type InviteMail } from "./inviteEmail";
 
 const mail: InviteMail = {
@@ -21,7 +22,7 @@ describe("the invite email", () => {
     expect(subject).toBe("Linda Russo invited you to Mom, Dad & me");
     const words = seen(html).split("\n").map((l) => l.trim()).filter(Boolean);
     expect(words.slice(1)).toEqual([
-      "Put me down for", "joining Mom, Dad & me", "Hey Dad,", "Linda Russo invited you to Mom, Dad & me.",
+      "Joining Mom, Dad & me", "Hey Dad,", "Linda Russo invited you to Mom, Dad & me.",
       "Come play! We keep score of everything now.", "Linda", "Z", "Zach", "M", "Mom", "K", "Kate",
       "48 games played together. Your 12 as Dad come with you.", "Join Mom, Dad & me",
       "Sent to dad.r@home.test. Not expecting this? You can ignore it.",
@@ -53,9 +54,19 @@ describe("the invite email", () => {
 
   it("shows HTML in a name as text, and shortens a long one everywhere", () => {
     const { subject, html, text } = inviteEmail({ ...mail, crewName: `<img src=x onerror="a">${"y".repeat(60)}`, note: "<b>Hi</b>" });
-    expect(html).not.toMatch(/<img|<b>/);
+    expect(html).not.toMatch(/<img src=x|<b>/);
     expect(html).toContain("&lt;b&gt;Hi&lt;/b&gt;");
     for (const part of [subject, seen(html), text]) expect(part).not.toContain("y".repeat(40));
+  });
+
+  it("carries the logo inside it, reads without it, and loads nothing from anywhere", () => {
+    const { html, attachments } = inviteEmail(mail);
+    expect(html.match(/<img [^>]*>/g)).toEqual([expect.stringMatching(/^<img src="cid:logo" width="260" alt="Put Me Down For" /)]);
+    expect(attachments).toEqual([{ filename: "put-me-down-for.png", content: EMAIL_LOGO_PNG, contentType: "image/png", contentId: "logo" }]);
+    const file = readFileSync(resolve(__dirname, "../../docs/design/logo/png/logos/pmdf-wordmark-on-ink-1040.png"));
+    expect(file.equals(Buffer.from(EMAIL_LOGO_PNG, "base64"))).toBe(true);
+    expect(html.replaceAll(LINK, "")).not.toMatch(/https?:|@import|@font-face|<link|url\(/);
+    expect(html).not.toMatch(/Archivo|Caveat/);
   });
 
   it("uses the brand's own colors", () => {

@@ -116,6 +116,20 @@ describe("the time limit", () => {
   });
 });
 
+describe("an image inside the email", () => {
+  it("reaches the mail service with the id the HTML shows it by", async () => {
+    const { Resend } = await vi.importActual<typeof import("resend")>("resend");
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
+    const image = { filename: "l.png", content: "aGk=", contentType: "image/png", contentId: "logo" };
+    await sendEmail({ ...mail, attachments: [image] });
+    await new Resend("re_test").emails.send(mockSend.mock.calls[0][0]);
+    expect(JSON.parse(String(fetched.mock.calls[0][1]?.body)).attachments).toMatchObject([
+      { filename: "l.png", content: "aGk=", content_type: "image/png", content_id: "logo" },
+    ]);
+    fetched.mockRestore();
+  });
+});
+
 // ── The blast's link is chosen PER RECIPIENT ────────────────────────────────
 //
 // The bug this pins: every blast recipient used to get the raw `/trips/{uuid}`

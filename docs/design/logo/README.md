@@ -37,6 +37,7 @@ PNG exports in the zip:
 | `apple-touch-icon.png` | 180 | iPhone home screen |
 | `favicon.ico` | 16, 32, 48 | Browser tab |
 | `icon-1024.png` | 1024 | Master; social profile pictures |
+| `pmdf-wordmark-on-ink-1040.png` | 1040 x 125, on Ink | The invite email (`src/lib/emailLogo.ts` holds the same bytes) |
 | Logos | 1000 to 2400 wide, transparent | Email header, website, documents |
 
 ## Wiring them into the app (not done; for the rename)
