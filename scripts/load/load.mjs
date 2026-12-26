@@ -1,223 +1,200 @@
-// Load test: N people scoring one game, M people watching its cup board.
+// Load test: people scoring live games while others watch them, through the app's own procedures.
 //
-//   node scripts/load/load.mjs --scorers 4 --watchers 20 --duration 60 --hole-every 20
+//   node --env-file=.env.test scripts/load/load.mjs --scorers 4 --watchers 20 --duration 60 --hole-every 20
+//   node --env-file=.env.test scripts/load/load.mjs --reads       (the pages, one at a time, 40 times each)
 //
-// LOCAL ONLY (lib.mjs refuses any other host). Needs: the scratch stack, the app
-// served at LOAD_APP_URL, and seed-scaffold + seed-games run (one live game).
+// LOCAL ONLY (lib.mjs refuses any other host). Needs the stack, seed-bulk.sql, and the app built and served at
+// LOAD_APP_URL (http://localhost:3210). docs/audits/LOAD_TEST.md has the commands.
 //
-// What each virtual client does, and why it is shaped that way:
+//   scorer   Every --hole-every seconds enters a foursome's hole, 4 scores about a second apart, with `play.setScore`.
+//            Four scorers to a game, as many games as that takes (up to 9). A real hole is about 12 minutes.
+//            Like the app, a save that fails is sent again up to 4 times (0.5, 1, 2, 4 s): `failed` counts first
+//            tries that failed, `lost` the saves that never landed.
+//   watcher  Joins the game's private topic, reads the game once with `play.get`, and keeps it up to date from the
+//            messages, as `useLiveGame` does. Watcher i watches game i mod games. At the end its copy must equal a
+//            fresh read, cell for cell.
+//   board    With --boards n, that many more hold the competition's topic and the game list's page.
 //
-//   scorer   Every --hole-every seconds, enters 4 scores about a second apart
-//            (a foursome's hole, entered together: the clustered arrival shape
-//            src/lib/invalidationCoalescer.ts measured), through the app's own
-//            `scores.upsertEntry`. Real pace is one hole per ~12 minutes;
-//            --hole-every compresses it.
-//   watcher  Holds ONE Realtime socket subscribed to the board's broadcast topic
-//            (`competition_events:{id}`, event `score_changed`). On an event it
-//            starts a 2 s window, then refetches `competitions.leaderboard`
-//            once: what an open board does (useRealtimeScoreEvents +
-//            COALESCE_WINDOW_MS). With --watch game it refetches
-//            `scores.listByGame` instead, as an open game view does.
-//
-// Not modelled: the 20 s game-view polls, the 5 min board poll, chat, the other
-// nine Realtime topics a real tab joins, and browsers' HTTP batching.
-//
-// Verdict: exits 1 when the run breaches the bar below. A green run is only
-// evidence because a red one has been seen: SCALE_AUDIT.md records the run
-// against a stopped PostgREST, which must fail.
+// Exits 1 when the run breaches BAR. Break it on purpose before believing a pass: stop PostgREST mid-run with
+// `docker stop supabase_rest_buddytrip`.
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
-import {
-  assertLocal, admin, signIn, trpcQuery, trpcMutation, userEmail, summarize,
-  SUPABASE_URL, ANON_KEY, FOCUS_TRIP, FOCUS_COMP,
-} from "./lib.mjs";
+import { ANON_KEY, assertLocal, CUP, crew, liveGame, liveSeat, signIn, summarize, SUPABASE_URL, trpcMutation, trpcQuery, userEmail } from "./lib.mjs";
 
 assertLocal();
-
 const arg = (name, dflt) => {
   const i = process.argv.indexOf(`--${name}`);
   return i === -1 ? dflt : process.argv[i + 1];
 };
-const SCORERS = Number(arg("scorers", 4));
-const WATCHERS = Number(arg("watchers", 20));
-const DURATION_S = Number(arg("duration", 60));
-const HOLE_EVERY_S = Number(arg("hole-every", 20));
-const WATCH = arg("watch", "board"); // board | game
-const USERS = Number(arg("users", 40)); // distinct accounts to spread clients over
-const DB_CONTAINER = arg("db-container", null); // optional: sample Postgres from docker
-const BAR = { errorRate: 0.01, writeP95: 1000, readP95: 2000, delivery: 0.99 };
-const COALESCE_MS = 2000;
+const DB = arg("db-container", "supabase_db_buddytrip");
+const sql = (q) => execFileSync("docker", ["exec", DB, "psql", "-U", "postgres", "-X", "-q", "-At", "-c", q], { encoding: "utf8" }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const db = admin();
-const { data: live, error: liveErr } = await db
-  .from("games")
-  .select("id")
-  .eq("trip_id", FOCUS_TRIP)
-  .eq("scoring_enabled", true)
-  .neq("status", "complete")
-  .order("created_at", { ascending: false })
-  .limit(1)
-  .maybeSingle();
-if (liveErr || !live) throw new Error("no live game on the focus trip: run seed-games.mjs 0 1 0");
-const gameId = arg("game", live.id);
-const { data: parts } = await db.from("game_participants").select("user_id").eq("game_id", gameId);
-const players = parts.map((p) => p.user_id);
-
-// Sessions: owner scores (an Owner may score any player); watchers are Members.
-const owner = await signIn(userEmail(1));
-const memberSessions = [];
-for (let n = 2; n <= USERS; n++) memberSessions.push(await signIn(userEmail(n)));
-
-const sql = (q) => {
-  if (!DB_CONTAINER) return null;
-  try {
-    return execFileSync("docker", ["exec", DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-X", "-q", "-At", "-c", q], { encoding: "utf8" }).trim();
-  } catch {
-    return null;
-  }
-};
-
-const stats = {
-  writes: [], writeFail: 0, writeStatus: {},
-  reads: [], readFail: 0, readStatus: {},
-  eventsSeen: 0, subscribed: 0, subscribeFailed: 0, socketErrors: 0,
-  dbConnPeak: 0, realtimeConnPeak: 0,
-};
 const bump = (obj, k) => (obj[k] = (obj[k] ?? 0) + 1);
-let running = true;
-let broadcastsExpected = 0;
 
-// ── watchers ────────────────────────────────────────────────────────────────
-const clients = [];
-async function startWatcher(i) {
-  const session = memberSessions[i % memberSessions.length];
-  const client = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  await client.realtime.setAuth(session.accessToken);
-  clients.push(client);
-  let timer = null;
-  const refetch = async () => {
-    timer = null;
-    if (!running) return;
-    const r =
-      WATCH === "game"
-        ? await trpcQuery(session, "scores.listByGame", { tripId: FOCUS_TRIP, gameId })
-        : await trpcQuery(session, "competitions.leaderboard", { tripId: FOCUS_TRIP, competitionId: FOCUS_COMP });
+if (process.argv.includes("--reads")) await reads();
+else await round();
+
+async function reads() {
+  const today = new Date().toISOString().slice(0, 10);
+  const pages = [
+    ["Home, 5,000 finished games", 3, "home.get", { today }],
+    ["Home, one competition", 60, "home.get", { today }],
+    ["a crew's games, 5,000", 3, "lists.crewGames", { crewId: crew(5000), status: "complete", limit: 30 }],
+    ["a crew's games, 408", 150, "lists.crewGames", { crewId: crew(408), status: "complete", limit: 30 }],
+    ["one game, 288 scores", 3, "play.get", { gameId: "10ad0004-0000-4000-8000-000000010001" }],
+  ];
+  for (const [what, n, path, input] of pages) {
+    const session = await signIn(userEmail(n));
+    const scans = () => sql("SELECT pg_stat_clear_snapshot(); SELECT string_agg(relname || ':' || seq_scan, ' ' ORDER BY relname) FROM pg_stat_user_tables WHERE relname IN ('games', 'home_items', 'score_entries')").split("\n").pop();
+    await trpcQuery(session, path, input);
+    await sleep(1500); // the counters are written about once a second
+    const before = scans();
+    const ms = [];
+    for (let i = 0; i < 40; i++) {
+      const r = await trpcQuery(session, path, input);
+      if (!r.ok) throw new Error(`${what}: ${r.status} ${r.error}`);
+      ms.push(r.ms);
+    }
+    await sleep(1500);
+    console.log(what, JSON.stringify(summarize(ms)), before === scans() ? "no full scan" : `FULL SCANS ${before} -> ${scans()}`);
+  }
+}
+
+async function round() {
+  const SCORERS = Number(arg("scorers", 4));
+  const WATCHERS = Number(arg("watchers", 20));
+  const BOARDS = Number(arg("boards", 0));
+  const DURATION_S = Number(arg("duration", 60));
+  const HOLE_EVERY_S = Number(arg("hole-every", 20));
+  const GAMES = Math.min(9, Math.ceil(SCORERS / 4));
+  const BAR = { errorRate: 0.01, writeP95: 1000, readP95: 2000, delivery: 0.99 };
+  const stats = { writes: [], firstTryFailed: 0, lost: 0, status: {}, reads: [], readFailed: 0, messages: 0, delay: [], subscribeFailed: 0, connections: 0 };
+  const games = Array.from({ length: GAMES }, (_, i) => liveGame(i + 1));
+  sql(`DELETE FROM score_entries WHERE game_id IN (${games.map((g) => `'${g}'`)}); DELETE FROM realtime.messages; DELETE FROM events`);
+
+  const sessions = [];
+  for (let n = 1; n <= Math.min(200, SCORERS + WATCHERS + BOARDS); n += 10) {
+    sessions.push(...(await Promise.all(Array.from({ length: Math.min(10, SCORERS + WATCHERS + BOARDS - n + 1) }, (_, k) => signIn(userEmail(n + k))))));
+  }
+  const session = (i) => sessions[i % sessions.length];
+
+  // ── watchers ──
+  const clients = [];
+  const sentAt = new Map();
+  const cellKey = (g, p, u) => `${g}|${p}|${u}`;
+  const join = async (s, topic, onMessage) => {
+    const client = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    clients.push(client);
+    await client.realtime.setAuth(s.accessToken);
+    const joined = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), 15_000);
+      client.channel(topic, { config: { private: true } }).on("broadcast", { event: "changed" }, (m) => onMessage(m.payload)).subscribe((status) => {
+        if (!["SUBSCRIBED", "CHANNEL_ERROR", "TIMED_OUT"].includes(status)) return;
+        clearTimeout(timer);
+        resolve(status === "SUBSCRIBED");
+      });
+    });
+    if (!joined) stats.subscribeFailed++;
+  };
+  const readGame = async (s, gameId) => {
+    const r = await trpcQuery(s, "play.get", { gameId });
     if (r.ok) stats.reads.push(r.ms);
-    else {
-      stats.readFail++;
-      bump(stats.readStatus, r.status);
+    else stats.readFailed++;
+    return new Map((r.data?.scores ?? []).map((c) => [cellKey(gameId, c.unitId, c.label), c.value]));
+  };
+  const copies = [];
+  const watcher = async (i) => {
+    const [s, gameId] = [session(SCORERS + i), games[i % GAMES]];
+    const copy = { gameId, cells: new Map() };
+    await join(s, `game:${gameId}`, (m) => {
+      if (m.kind !== "scores") return;
+      stats.messages++;
+      for (const c of m.cells) {
+        const key = cellKey(gameId, c.playerId, c.unit);
+        copy.cells.set(key, c.value);
+        const sent = sentAt.get(`${key}|${c.value}`);
+        if (sent) stats.delay.push(performance.now() - sent);
+      }
+    });
+    copy.cells = await readGame(s, gameId);
+    copies.push(copy);
+  };
+  const all = [...Array.from({ length: WATCHERS }, (_, i) => () => watcher(i)), ...Array.from({ length: BOARDS }, (_, i) => () => join(session(SCORERS + WATCHERS + i), `competition:${CUP}`, () => {}))];
+  for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map((f) => f()));
+  sql("DELETE FROM realtime.messages");
+
+  // ── scorers ──
+  let running = true;
+  let saved = 0;
+  const save = async (s, input) => {
+    const key = cellKey(input.gameId, input.playerId, input.label);
+    sentAt.set(`${key}|${input.value}`, performance.now());
+    for (let tries = 0; ; tries++) {
+      const r = await trpcMutation(s, "play.setScore", input);
+      if (r.ok) return void (saved++, stats.writes.push(r.ms));
+      if (tries === 0) stats.firstTryFailed++;
+      bump(stats.status, `${r.status} ${r.error ?? ""}`.trim());
+      if (tries === 4) return void stats.lost++;
+      await sleep(500 * 2 ** tries);
     }
   };
-  await new Promise((resolve) => {
-    let settled = false;
-    client
-      .channel(`competition_events:${FOCUS_COMP}`)
-      .on("broadcast", { event: "score_changed" }, () => {
-        stats.eventsSeen++;
-        if (timer === null) timer = setTimeout(refetch, COALESCE_MS);
-      })
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          if (!settled) stats.subscribed++;
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          if (!settled) stats.subscribeFailed++;
-          else if (running) stats.socketErrors++;
-        } else return;
-        settled = true;
-        resolve();
-      });
-    setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        stats.subscribeFailed++;
-        resolve();
+  const scorer = async (i) => {
+    const [game, four] = [Math.floor(i / 4) % GAMES, i % 4];
+    await sleep((i * HOLE_EVERY_S * 1000) / SCORERS); // the groups spread over the interval
+    for (let n = 0; running; n++) {
+      const t0 = Date.now();
+      const saves = [];
+      for (let k = 1; k <= 4 && running; k++) {
+        // The second time round the course every value is another one.
+        saves.push(save(session(i), { gameId: games[game], playerId: liveSeat(game + 1, four * 4 + k), label: String((n % 18) + 1), value: 3 + Math.floor(n / 18) }));
+        await sleep(900);
       }
-    }, 15_000);
-  });
-}
-
-// ── scorers ─────────────────────────────────────────────────────────────────
-async function scorer(i) {
-  await sleep((i * HOLE_EVERY_S * 1000) / SCORERS); // spread groups across the hole interval
-  let hole = 0;
-  while (running) {
-    hole = (hole % 18) + 1;
-    for (let k = 0; k < 4 && running; k++) {
-      const participantId = players[(i * 4 + k) % players.length];
-      const r = await trpcMutation(owner, "scores.upsertEntry", {
-        tripId: FOCUS_TRIP, gameId, participantId, unitLabel: String(hole),
-        value: 3 + ((hole + k + i) % 5), participantType: "user",
-      });
-      if (r.ok) {
-        stats.writes.push(r.ms);
-        broadcastsExpected++;
-      } else {
-        stats.writeFail++;
-        bump(stats.writeStatus, r.status);
-      }
-      await sleep(900);
+      await Promise.all(saves);
+      await sleep(Math.max(0, HOLE_EVERY_S * 1000 - (Date.now() - t0)));
     }
-    await sleep(Math.max(0, HOLE_EVERY_S * 1000 - 4 * 900));
-  }
+  };
+  const sampler = (async () => {
+    while (running) {
+      stats.connections = Math.max(stats.connections, Number(sql("SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend'")));
+      await sleep(2000);
+    }
+  })();
+  const tasks = Array.from({ length: SCORERS }, (_, i) => scorer(i));
+  await sleep(DURATION_S * 1000);
+  running = false;
+  await Promise.all([...tasks, sampler]);
+  await sleep(2000);
+
+  // ── what came of it ──
+  const topics = sql("SELECT split_part(topic, ':', 1) || ' ' || (payload ->> 'kind') || ' ' || count(*) FROM realtime.messages GROUP BY split_part(topic, ':', 1), payload ->> 'kind' ORDER BY 1").split("\n").filter(Boolean);
+  const scoreMessages = Number(sql("SELECT count(*) FROM realtime.messages WHERE payload ->> 'kind' = 'scores'"));
+  const jobs = sql("SELECT kind || ' ' || status || ' ' || count(*) FROM events GROUP BY kind, status").split("\n").filter(Boolean);
+  const fresh = new Map(await Promise.all(games.map(async (g) => [g, await readGame(session(0), g)])));
+  const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+  const stale = copies.filter((c) => !same(c.cells, fresh.get(c.gameId))).length;
+  await Promise.all(clients.map((c) => c.removeAllChannels().catch(() => {})));
+
+  const [writes, read] = [summarize(stats.writes), summarize(stats.reads)];
+  const expected = copies.reduce((sum, c) => sum + Number(sql(`SELECT count(*) FROM realtime.messages WHERE topic = 'game:${c.gameId}' AND payload ->> 'kind' = 'scores'`)), 0);
+  const delivery = WATCHERS ? stats.messages / expected : 1;
+  const errorRate = (stats.firstTryFailed + stats.readFailed) / (saved + stats.lost + stats.reads.length + stats.readFailed);
+  const breaches = [
+    !saved && "nothing was saved",
+    errorRate > BAR.errorRate && `first tries failed: ${(errorRate * 100).toFixed(1)}%`,
+    stats.lost && `${stats.lost} saves lost`,
+    writes.p95 > BAR.writeP95 && `save p95 ${writes.p95} ms`,
+    read.p95 > BAR.readP95 && `read p95 ${read.p95} ms`,
+    stats.subscribeFailed && `${stats.subscribeFailed} could not join`,
+    !(delivery >= BAR.delivery) && `delivered ${(delivery * 100).toFixed(1)}%`,
+    stale && `${stale} watchers' copies differ from a fresh read`,
+    scoreMessages !== saved && `${scoreMessages} score messages for ${saved} saves`,
+  ].filter(Boolean);
+  console.log(JSON.stringify({
+    scenario: { scorers: SCORERS, watchers: WATCHERS, boards: BOARDS, games: GAMES, durationS: DURATION_S, holeEveryS: HOLE_EVERY_S },
+    saves: { ...writes, perSecond: +(saved / DURATION_S).toFixed(2), firstTryFailed: stats.firstTryFailed, lost: stats.lost, status: stats.status },
+    reads: { ...read, failed: stats.readFailed },
+    live: { delivered: +delivery.toFixed(4), msFromTapToWatcher: summarize(stats.delay), staleCopies: stale, topics, couldNotJoin: stats.subscribeFailed },
+    jobs, postgresConnectionsPeak: stats.connections, verdict: breaches.length ? "FAIL" : "PASS", breaches,
+  }, null, 1));
+  process.exit(breaches.length ? 1 : 0);
 }
-
-async function sampler() {
-  while (running) {
-    const c = sql("select count(*) from pg_stat_activity where datname = 'postgres' and backend_type = 'client backend'");
-    if (c) stats.dbConnPeak = Math.max(stats.dbConnPeak, Number(c));
-    await sleep(2000);
-  }
-}
-
-// ── run ─────────────────────────────────────────────────────────────────────
-const msgBefore = sql("select count(*) from realtime.messages");
-const t0 = Date.now();
-for (let i = 0; i < WATCHERS; i += 25) {
-  await Promise.all(Array.from({ length: Math.min(25, WATCHERS - i) }, (_, k) => startWatcher(i + k)));
-}
-const subscribeMs = Date.now() - t0;
-const tasks = [sampler(), ...Array.from({ length: SCORERS }, (_, i) => scorer(i))];
-await sleep(DURATION_S * 1000);
-running = false;
-await Promise.all(tasks);
-await sleep(COALESCE_MS + 3000); // let the last window and its refetch land
-const msgAfter = sql("select count(*) from realtime.messages");
-await Promise.all(clients.map((c) => c.removeAllChannels().catch(() => {})));
-
-const writes = summarize(stats.writes);
-const reads = summarize(stats.reads);
-const attempts = stats.writes.length + stats.writeFail + stats.reads.length + stats.readFail;
-const errorRate = attempts ? (stats.writeFail + stats.readFail) / attempts : 1;
-const expectedEvents = broadcastsExpected * stats.subscribed;
-const delivery = expectedEvents ? stats.eventsSeen / expectedEvents : 0;
-const breaches = [];
-if (stats.writes.length === 0) breaches.push("no score write succeeded");
-if (WATCHERS > 0 && stats.reads.length === 0) breaches.push("no watcher refetch succeeded");
-if (errorRate > BAR.errorRate) breaches.push(`error rate ${(errorRate * 100).toFixed(1)}% > ${BAR.errorRate * 100}%`);
-if (writes.p95 != null && writes.p95 > BAR.writeP95) breaches.push(`write p95 ${writes.p95}ms > ${BAR.writeP95}ms`);
-if (reads.p95 != null && reads.p95 > BAR.readP95) breaches.push(`watcher read p95 ${reads.p95}ms > ${BAR.readP95}ms`);
-if (stats.subscribeFailed > 0) breaches.push(`${stats.subscribeFailed} watcher(s) failed to subscribe`);
-if (WATCHERS > 0 && delivery < BAR.delivery) breaches.push(`broadcast delivery ${(delivery * 100).toFixed(1)}% < ${BAR.delivery * 100}%`);
-
-console.log(
-  JSON.stringify(
-    {
-      scenario: { scorers: SCORERS, watchers: WATCHERS, durationS: DURATION_S, holeEveryS: HOLE_EVERY_S, watch: WATCH, gameId },
-      writes: { ...writes, failed: stats.writeFail, status: stats.writeStatus, perSecond: +(stats.writes.length / DURATION_S).toFixed(2) },
-      watcherReads: { ...reads, failed: stats.readFail, status: stats.readStatus, perSecond: +(stats.reads.length / DURATION_S).toFixed(2) },
-      realtime: {
-        subscribed: stats.subscribed, subscribeFailed: stats.subscribeFailed, subscribeMs, socketErrors: stats.socketErrors,
-        eventsSeen: stats.eventsSeen, eventsExpected: expectedEvents, delivery: +delivery.toFixed(4),
-        broadcastRowsWritten: msgBefore != null && msgAfter != null ? Number(msgAfter) - Number(msgBefore) : null,
-      },
-      postgres: { clientConnectionsPeak: DB_CONTAINER ? stats.dbConnPeak : null },
-      errorRate: +errorRate.toFixed(4),
-      verdict: breaches.length ? "FAIL" : "PASS",
-      breaches,
-    },
-    null,
-    1
-  )
-);
-process.exit(breaches.length ? 1 : 0);

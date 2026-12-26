@@ -1,4 +1,4 @@
-// Shared helpers for the scale-audit load scripts (SCALE_AUDIT.md).
+// Shared helpers for the load test (P1-28, section 13 of docs/specs/CREWS_FOUNDATION.md).
 //
 // LOCAL ONLY. Every script calls assertLocal() first: it refuses any Supabase
 // URL or app URL that is not on this machine. There is no opt-out flag. To run
@@ -11,10 +11,17 @@ export const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env
 export const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SERVICE_ROLE_KEY;
 export const APP_URL = process.env.LOAD_APP_URL ?? "http://localhost:3210";
 
-export const PASSWORD = "BuddyTripLoad2026!"; // test value, local stack only
-export const FOCUS_TRIP = "load-focus-trip";
-export const FOCUS_COMP = "load-focus-comp";
-export const userEmail = (n) => `load-u${String(n).padStart(4, "0")}@load.test`;
+export const PASSWORD = "PmdfLoad2026!"; // test value, only on a database seed-bulk.sql filled
+export const userEmail = (n) => `load-${String(n).padStart(3, "0")}@load.test`;
+/** The fixed ids seed-bulk.sql makes. */
+const id = (kind, n) => `10ad${String(kind).padStart(4, "0")}-0000-4000-8000-${String(n).padStart(12, "0")}`;
+export const login = (n) => id(1, n);
+export const crew = (games) => id(2, games);
+export const CUP = id(5, 1);
+export const STAGE = id(6, 1);
+/** The cup's live games, 1 to 9, and their 16 seats each. */
+export const liveGame = (n) => id(4, 30_000 + n);
+export const liveSeat = (game, seat) => id(7, 3_000_000 + game * 16 + seat);
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
