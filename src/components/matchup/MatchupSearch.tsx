@@ -13,6 +13,7 @@ import {
   type MatchupTeam,
 } from "@/lib/matchupApi";
 import { TYPE_SCALE } from "@/lib/typeScale";
+import { apiFetch } from "@/lib/apiFetch";
 
 /**
  * Search a team, pick one of their games.
@@ -83,7 +84,7 @@ export function MatchupSearch({
       return;
     }
     setStatus("loading-index");
-    fetch(`/api/matchups/teams?league=${encodeURIComponent(leagueId)}`)
+    apiFetch(`/api/matchups/teams?league=${encodeURIComponent(leagueId)}`)
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])
       .then((teams: MatchupTeam[]) => {
@@ -111,7 +112,7 @@ export function MatchupSearch({
     setGames(null);
     setLoadingGames(true);
     setGamesFailed(false);
-    fetch(`/api/matchups/schedule?league=${encodeURIComponent(leagueId)}&teamId=${encodeURIComponent(t.id)}`)
+    apiFetch(`/api/matchups/schedule?league=${encodeURIComponent(leagueId)}&teamId=${encodeURIComponent(t.id)}`)
       .then((r) => {
         if (!r.ok) throw new Error(`schedule failed (${r.status})`);
         return r.json();

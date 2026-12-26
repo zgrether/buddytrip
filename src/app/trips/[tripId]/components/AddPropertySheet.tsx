@@ -12,6 +12,7 @@ import { DOMAIN_COLORS } from "@/lib/domainColors";
 import { parseLocalDate, toISODate } from "@/lib/dates";
 import { parseTime, toTime24 } from "@/lib/time";
 import { isLodgingUrl } from "@/lib/lodgingDomains";
+import { apiFetch } from "@/lib/apiFetch";
 
 // ── Platform detection (exported so parents can use it) ───────────────────
 
@@ -262,7 +263,7 @@ export function AddPropertySheet({
     metaTimer.current = setTimeout(async () => {
       setMetaLoading(true);
       try {
-        const res = await fetch("/api/lodging-meta", {
+        const res = await apiFetch("/api/lodging-meta", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: trimmed }),
@@ -315,7 +316,7 @@ export function AddPropertySheet({
     if (val.length < 2) return;
     addressTimer.current = setTimeout(async () => {
       try {
-        const res = await fetch("/api/places", {
+        const res = await apiFetch("/api/places", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: val }),
@@ -329,7 +330,7 @@ export function AddPropertySheet({
   const selectAddress = async (p: PlacePrediction) => {
     setAddressDropdown([]);
     try {
-      const res = await fetch(`/api/places?placeId=${encodeURIComponent(p.placeId)}`);
+      const res = await apiFetch(`/api/places?placeId=${encodeURIComponent(p.placeId)}`);
       const data: { address?: string } = await res.json();
       setAddress(data.address ?? p.fullText);
     } catch {

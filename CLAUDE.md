@@ -35,6 +35,7 @@ design fix before reaching for more capacity.
 | Audits the rebuild rests on (scale, reachability, the data move) | `docs/audits/` |
 | Domain, auth redirects, email | `docs/ops/DOMAIN_AND_EMAIL.md` |
 | The worker (queued events) and its schedule | `docs/ops/WORKER.md` |
+| Open tabs across a deploy, and cutting off a bad version | `docs/ops/DEPLOYS.md` |
 | How v1 works, for porting | `docs/v1/` (references, not rules; delete each as its code is replaced) |
 | Old incidents and v1 mechanics | `docs/LESSONS.md` (grep it; don't read it end to end) |
 
@@ -157,7 +158,8 @@ on the Board in a phase does. The PM Claude triages and Zach rules.
 - **Never apply migrations through the Supabase MCP tool** (it records the wrong version); read-only queries
   only.
 - **Order across a deploy:** an addition lands and is pushed before the code that reads it; a removal goes the
-  other way (stop using it, deploy, then drop it in a follow-up).
+  other way (stop using it, deploy, then drop it in a follow-up). **From launch** (not before), that follow-up also
+  waits 7 days: Skew Protection keeps an open tab on its old server that long (`docs/ops/DEPLOYS.md`).
 - **Never edit an applied migration**; write a new one. A migration that reverses an earlier one cites it and
   says why.
 - **Every table states its grants and turns on RLS in the migration that creates it**, named per table. The

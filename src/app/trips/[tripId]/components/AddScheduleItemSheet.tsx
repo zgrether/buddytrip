@@ -11,6 +11,7 @@ import { TimePicker } from "@/components/TimePicker";
 import { DOMAIN_COLORS } from "@/lib/domainColors";
 import { parseLocalDate, toISODate } from "@/lib/dates";
 import { parseTime, toTime24 } from "@/lib/time";
+import { apiFetch } from "@/lib/apiFetch";
 
 const GOLF_TYPES = ["golf_course"];
 
@@ -81,7 +82,7 @@ function usePlacesSearch(types?: string[]) {
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
       try {
-        const res = await fetch("/api/places", {
+        const res = await apiFetch("/api/places", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: q, types }),
@@ -251,7 +252,7 @@ export function AddScheduleItemSheet({
 
     // Fetch place details for address/GPS
     try {
-      const res = await fetch(`/api/places?placeId=${encodeURIComponent(prediction.placeId)}`);
+      const res = await apiFetch(`/api/places?placeId=${encodeURIComponent(prediction.placeId)}`);
       const details = await res.json();
       setSelectedCourse({
         placeId: prediction.placeId,
@@ -274,7 +275,7 @@ export function AddScheduleItemSheet({
     locationSearch.clear();
     setShowLocationSearch(false);
     try {
-      const res = await fetch(`/api/places?placeId=${encodeURIComponent(prediction.placeId)}`);
+      const res = await apiFetch(`/api/places?placeId=${encodeURIComponent(prediction.placeId)}`);
       const details = await res.json();
       setSelectedLocation({
         placeId: prediction.placeId,
