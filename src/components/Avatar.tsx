@@ -98,8 +98,8 @@ export type AvatarCollapse = "row" | "dense" | "chip";
  * statically, so the px values MUST stay literal here — they can't be built
  * from a runtime prop). The disk hides at/below the dot threshold; the dot is
  * hidden by default (so with no `@container` ancestor only the disk shows),
- * revealed in the band via `@max-[dot]:inline-flex`, then hidden again below
- * the drop threshold via `@max-[drop]:hidden` (narrower `@max` wins the cascade
+ * revealed in the band by an `inline-flex` max-width variant, then hidden again
+ * below the drop threshold by a `hidden` one (the narrower one wins the cascade
  * — verified in-browser). Below the drop threshold both are hidden = nothing.
  */
 const COLLAPSE_CLASSES: Record<AvatarCollapse, { disk: string; dot: string }> = {
@@ -201,7 +201,7 @@ export function Avatar({
     : { width: circle, height: circle };
 
   // Collapse tier classes (only applied when `collapse`): the disk gets a
-  // `@max-[…]:hidden` so it drops out under the dot threshold; the dot sibling
+  // container-width `hidden` variant so it drops out under the dot threshold; the dot sibling
   // (below) fills the band, then drops too. Empty otherwise → zero effect on
   // the 39 non-opted call sites (byte-identical render).
   const collapseClasses = collapse ? COLLAPSE_CLASSES[collapseAt] : null;

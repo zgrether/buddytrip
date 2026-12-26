@@ -28,11 +28,23 @@ if [ ! -e /proc/net/if_inet6 ] && [ "$(uname)" = Linux ]; then
   export SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io
 fi
 
-$SUPABASE start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor >/dev/null
+# Containers left from before a Docker restart come back on their own, and `supabase start` fails while they
+# are still starting.
+for _ in $(seq 60); do
+  docker ps -q --filter "name=_$PROJECT" --filter health=starting | grep -q . || break
+  sleep 2
+done
+
+# The CLI prints some errors on stdout, so keep it and show it if the start fails.
+if ! out=$($SUPABASE start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor); then
+  printf '%s\n' "$out" >&2; exit 1
+fi
 case "${1:-}" in reset | seed) $SUPABASE db reset >/dev/null ;; esac
 if [ "${1:-}" = seed ]; then docker exec -i "supabase_db_$PROJECT" psql -q -U postgres -d postgres <supabase/seed.sql; fi
 KONG=supabase_kong_$PROJECT
-docker exec -e KONG_UPSTREAM_KEEPALIVE_POOL_SIZE=0 "$KONG" kong reload >/dev/null 2>&1
+if ! reload=$(docker exec -e KONG_UPSTREAM_KEEPALIVE_POOL_SIZE=0 "$KONG" kong reload 2>&1); then
+  printf '%s\nCould not reload Kong. Run this again.\n' "$reload" >&2; exit 1
+fi
 
 $SUPABASE status -o env 2>/dev/null | sed -n \
   -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' \
