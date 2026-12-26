@@ -8,6 +8,7 @@ import {
 } from "@/lib/storedNames";
 import { requireAccess } from "../access";
 import { pageOf, rowsAfter } from "../lib/keyset";
+import { answerOrThrow } from "../lib/dbRefusal";
 import { rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
 
@@ -54,6 +55,23 @@ interface CompetitionRow {
   opened_at: string | null;
   starts_on: string | null;
   ends_on: string | null;
+}
+
+/** A trip or a competition as an admin who isn't on it sees it (D44). */
+interface CrewEventRow {
+  kind: "trip" | "competition";
+  id: string;
+  name: string;
+  /** These two are a competition's; null for a trip. */
+  competition_kind: CompetitionKind | null;
+  status: CompetitionStatus | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  trip_id: string | null;
+  organizers: string[];
+  /** For a competition on a trip, only the names it holds: the trip's row counts its people. */
+  people: number;
+  has_results: boolean;
 }
 
 export const listsRouter = router({
@@ -120,5 +138,40 @@ export const listsRouter = router({
       );
       const { page, next } = pageOf(rows, input.limit, (c) => c.starts_on);
       return { competitions: page, nextCursor: next };
+    }),
+
+  /** Every trip and competition in the crew, for its admins (D44): the ones without a date, then the latest first. */
+  crewEvents: authedProcedure
+    .input(z.object({ crewId: z.uuid(), cursor: after(day), limit }))
+    .query(async ({ ctx, input }) => {
+      await requireAccess(ctx, "crew", input.crewId, "manage");
+      const rows: CrewEventRow[] = answerOrThrow(
+        await ctx.supabase.rpc("crew_events", {
+          p_crew_id: input.crewId,
+          p_after_on: input.cursor?.value ?? null,
+          p_after_id: input.cursor?.id ?? null,
+          p_limit: input.limit + 1,
+        }),
+        "list",
+      );
+      const { page, next } = pageOf(rows, input.limit, (e) => e.starts_on);
+      return { events: page, nextCursor: next };
+    }),
+
+  /** Who is in one of them, by name. The function refuses anyone who isn't an admin of its crew. */
+  crewEventPeople: authedProcedure
+    .input(z.object({ eventId: z.uuid(), cursor: after(z.string()), limit }))
+    .query(async ({ ctx, input }) => {
+      const rows: { id: string; name: string }[] = answerOrThrow(
+        await ctx.supabase.rpc("crew_event_people", {
+          p_event_id: input.eventId,
+          p_after_name: input.cursor?.value ?? null,
+          p_after_id: input.cursor?.id ?? null,
+          p_limit: input.limit + 1,
+        }),
+        "people",
+      );
+      const { page, next } = pageOf(rows, input.limit, (p) => p.name);
+      return { people: page, nextCursor: next };
     }),
 });

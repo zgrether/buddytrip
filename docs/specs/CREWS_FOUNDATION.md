@@ -490,7 +490,10 @@ those whose `standings_computed_at` is null; queue one compute for each in P5-04
 **Reading them.** `home.get` takes the reader's own date and makes three short reads of `home_items` side by side: open
 games, events not over yet, the last 20 finished games. What goes in Current, Coming up and Recent is
 `src/lib/home.ts`. Your games (P4) is not a page of `home_items`, which holds only games that stand alone. The other
-lists are in `src/server/routers/lists.ts` and `people.list`, all paged by `src/server/lib/keyset.ts`. Measured with
+lists are in `src/server/routers/lists.ts` and `people.list`, all paged by `src/server/lib/keyset.ts`. `people.list`
+also searches by any part of a name, counts the matches with its first page, and marks each name someone else in the
+crew has too (`sameName`): such a row shows `sameNameLine` under it, "added Dec 26" or "invited Dec 17", and for an
+admin an invited person's email (#1559; Zach, 26 Dec). Measured with
 5,000 games in one crew: a page of games takes 4 to 7 ms, first page or 4,000 rows down, nearly all of it the access
 answer (`visible_game_ids`), which does grow with the games someone can see; Home's reads take under 8 ms each.
 
@@ -733,7 +736,8 @@ the code and the decisions, reports what it got wrong, and STOPs.
 
 **Open-crew guardrails** (P1-13, D14) are checked in every task, not built: nothing may rule out a join policy,
 invites with their own expiry and use limit (to the crew only for now, D45 (4)), paged member lists, or private
-contact details.
+contact details. What a crew of hundreds needs is built: the admin's list in pages (`lists.crewEvents`,
+`lists.crewEventPeople`), and a crew's people counted and searched (`people.list`).
 
 **DO NOT:**
 - touch `v1`, bbmi.app, or v1's Supabase project;

@@ -2,9 +2,9 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { CREW_ROLES, PERSON_STATES, type CrewRole, type InviteSendState, type PersonMark, type PersonState } from "@/lib/storedNames";
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
-import { requireAccess } from "../access";
+import { requireAccess, type AccessContext } from "../access";
 import { answerOrThrow, changedOrThrow, dbRefusal, doneOrThrow } from "../lib/dbRefusal";
-import { pageOf, rowsAfter } from "../lib/keyset";
+import { contains, pageOf, rowsAfter } from "../lib/keyset";
 import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
 
@@ -15,7 +15,7 @@ const name = z.string().trim().min(1).max(80);
 const email = z.string().max(320);
 const person = z.object({ personId: z.uuid() });
 
-const PERSON = `id, name, state, role, invited_at, invite_count, suggested_by, left_at,
+const PERSON = `id, name, state, role, created_at, invited_at, invite_count, suggested_by, left_at,
   account:accounts(id, avatar_mark, avatar_url), contacts:person_contacts(email, send_state)` as const;
 
 interface PersonRow {
@@ -23,6 +23,7 @@ interface PersonRow {
   name: string;
   state: PersonState;
   role: CrewRole;
+  created_at: string;
   invited_at: string | null;
   invite_count: number;
   suggested_by: string | null;
@@ -33,11 +34,23 @@ interface PersonRow {
   contacts: { email: string; send_state: InviteSendState | null }[];
 }
 
+/** Compared as `shared_names` compares them. */
+const plain = (n: string) => n.trim().toLowerCase();
+
+/** Which of these names more than one person in the crew has now (#1559). */
+async function sharedNames(ctx: AccessContext, crewId: string, names: string[]): Promise<Set<string>> {
+  if (names.length === 0) return new Set();
+  return new Set(rowsOrThrow<string>(await ctx.supabase.rpc("shared_names", { p_crew_id: crewId, p_names: names }), "names"));
+}
+
 export const peopleRouter = router({
   /**
    * One state's people by name, a page at a time. `email`, and `sendState` (an invite on its way, or one that
    * failed), are there for the crew's admins and null for everyone else (D16): that is the policy on `person_contacts`, not a filter here. A member's own address is on their
    * login, and nobody sees it.
+   *
+   * `total` counts everyone in the state who matches, and comes with the first page only. `sameName`: someone else
+   * in the crew has this name, so the row shows `sameNameLine` under it.
    */
   list: authedProcedure
     .input(
@@ -45,34 +58,46 @@ export const peopleRouter = router({
         crewId: z.uuid(),
         state: z.enum(PERSON_STATES).default("member"),
         cursor: z.object({ name: z.string(), id: z.uuid() }).nullish(),
+        search: z.string().trim().max(80).default(""),
         limit: z.number().int().min(1).max(100).default(50),
       }),
     )
     .query(async ({ ctx, input }) => {
       await requireAccess(ctx, "crew", input.crewId, "see");
-      let query = ctx.supabase.from("people").select(PERSON).eq("crew_id", input.crewId).eq("state", input.state);
+      let query = ctx.supabase.from("people").select(PERSON, input.cursor ? {} : { count: "exact" })
+        .eq("crew_id", input.crewId).eq("state", input.state);
+      if (input.search) query = query.ilike("name", contains(input.search));
       if (input.cursor) {
         // `gte` says nothing the `or` doesn't; it is what lets the index start at the cursor.
         query = query.gte("name", input.cursor.name).or(rowsAfter("name", "up", { value: input.cursor.name, id: input.cursor.id }));
       }
-      const rows = rowsOrThrow(
-        await query.order("name").order("id").limit(input.limit + 1).overrideTypes<PersonRow[], { merge: false }>(),
-        "people",
-      );
+      const result = await query.order("name").order("id").limit(input.limit + 1).overrideTypes<PersonRow[], { merge: false }>();
+      const rows = rowsOrThrow(result, "people");
       const { page, next } = pageOf(rows, input.limit, (p) => p.name);
+      const shared = await sharedNames(ctx, input.crewId, page.map((p) => p.name));
       return {
-        people: page.map(({ contacts, ...p }) => ({ ...p, email: contacts[0]?.email ?? null, sendState: contacts[0]?.send_state ?? null })),
+        total: input.cursor ? null : result.count,
+        people: page.map(({ contacts, ...p }) => ({
+          ...p,
+          email: contacts[0]?.email ?? null,
+          sendState: contacts[0]?.send_state ?? null,
+          sameName: shared.has(plain(p.name)),
+        })),
         nextCursor: next && { name: next.value, id: next.id },
       };
     }),
 
-  /** An admin adds someone: invited, and nothing is sent. */
+  /**
+   * An admin adds someone: invited, and nothing is sent. A second Bill is allowed; `sameName` says there is one, for
+   * `sameNameAddedWords`. They are already added by then, so when that can't be checked it is null and no error.
+   */
   add: authedProcedure.input(z.object({ crewId: z.uuid(), name, email })).mutation(async ({ ctx, input }) => {
     const id: string = answerOrThrow(
       await ctx.supabase.rpc("add_person", { p_crew_id: input.crewId, p_name: input.name, p_email: input.email }),
       "person",
     );
-    return { id };
+    const shared = await sharedNames(ctx, input.crewId, [input.name]).catch(() => null);
+    return { id, sameName: shared && shared.size > 0 };
   }),
 
   /** Any member suggests someone; an admin decides. */
