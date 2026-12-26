@@ -113,9 +113,17 @@ afterwards.
 - Trips, and who organizes each (v1's Organizers arrive as plain members here).
 - Game seats held by people with no email: `plan` prints the count. They become names (D46 (4), (5)).
 - Photos that live in v1's storage: `plan` prints the count. They stop loading when v1 is turned off (P7-08).
-- Ids inside JSON (P1-27). Each has to be re-mapped, and no foreign key will say if one is missed. Run
-  `scripts/move/buried-ids.sql` in the SQL editor of **v1's** project (read-only; paths and counts, no values) and
-  map what it lists. Known from the code: `game_recredits.before` and `after` (team ids), News blocks (members and a
-  competition; no table here until Phase 6), and `credited_roster`. In the new database `games.config`,
-  `modifiers`, `bracket_config` and `competition_stages.config` refuse an id (migration 009), so a v1 row that
-  holds one there must be cleaned as it moves.
+- Lodging photos (`logistics_items.image_urls`) are not counted or copied yet (#1792).
+- Ids inside JSON (P1-27). Each has to be re-mapped, and no foreign key will say if one is missed.
+  `scripts/move/buried-ids.sql` lists them (read-only; run it in the SQL editor of **v1's** project; paths and counts,
+  no values). Run it again before the cutover. What it found on 26 Dec 2026:
+
+  | v1 field | Holds | Rows | Where it goes |
+  |---|---|---|---|
+  | `game_matches.side_a`, `side_b` | people (58), placeholders (36), play groups (72) | | `side_a_player_id` or `side_a_group_id` (and `b`). A person or placeholder becomes their seat in that game |
+  | `games.credited_roster` | keys: people and placeholders; values: teams | 52 games, 771 entries | `game_credited_roster` rows. A placeholder with no email is a name |
+  | `game_recredits.before`, `after` | team ids | 1 | re-map the teams |
+  | `news_posts.blocks` | one mention of a placeholder | 1 | no table until Phase 6 |
+
+  `games.config`, `modifiers`, `bracket_config`, `points_distribution` and `scorecard_schema` held none, so
+  migration 009 refuses nothing v1 has today. Every team, person and play group id matched a row.
