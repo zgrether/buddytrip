@@ -194,7 +194,7 @@ describe.each(Object.entries(KINDS))("%s, late", (_, kind) => {
     expect(await set(four, true)).toMatchObject({ saved: true, value: null });
     const shown = await cat.play.get({ gameId });
     expect([shown.scores, shown.holes, shown.skins, shown.startedAt]).toEqual([[], [], [], null]);
-    expect(shown.clears).toMatchObject([{ unitId: null, label: null }]);
+    expect(shown.clears).toMatchObject([{ kind: null }]);
   });
   it("with a time from the future isn't saved, and says what time it is", async () => {
     const { gameId, set, clear } = await kind();

@@ -6,6 +6,7 @@ import type { PlayedGame } from "./playedGame";
 
 const game = {
   status: "active", scoringEnabled: true, correctionsOpen: false, startedAt: null,
+  holes: [], skins: [],
   scores: [{ unitId: "ann", label: "1", value: 4 }, { unitId: "bob", label: "1", value: 5 }],
 } as unknown as PlayedGame & { startedAt: string | null };
 const AT = "2026-12-24T10:00:00.5+00:00";
@@ -23,7 +24,7 @@ describe("a game's message", () => {
     expect(change(game).scores).toEqual([
       { unitId: "ann", label: "1", value: 3, at: AT }, { unitId: "ann", label: "2", value: 0, at: AT }, { unitId: "group", label: "1", value: 6, at: AT },
     ]);
-    expect(change(game).clears).toEqual([{ unitId: "bob", label: "1", at: AT }]);
+    expect(change(game).clears).toEqual([{ kind: "score", unitId: "bob", label: "1", at: AT }]);
     expect(game.scores).toHaveLength(2);
   });
   it("that is older than what is shown changes nothing, a clear included", () => {
@@ -34,6 +35,13 @@ describe("a game's message", () => {
     expect(hear(scored, "ann", "1", null, null, before)).toEqual(scored);
     const cleared = hear(scored, "ann", "1", null, null, after);
     expect(hear(cleared, "ann", "1", 3)).toEqual(cleared);
+  });
+  it("from before the game's reset doesn't draw a score again, and one from after it does", () => {
+    const reset = { ...game, scores: [], clears: [{ kind: null, at: "2026-12-24T10:00:01.25+00:00" }] };
+    const hear = (at: string) => gameChange({ kind: "scores", cells: [cell("ann", "1", 3, null, at)] })!(reset).scores;
+    expect(hear(AT)).toEqual([]);
+    expect(hear("2026-12-24T10:00:01.25+00:00")).toEqual([]);
+    expect(hear("2026-12-24T10:00:02+00:00")).toHaveLength(1);
   });
   it("says where the game is now", () => {
     const change = gameChange({ kind: "game", status: "complete", scoringEnabled: true, correctionsOpen: true, startedAt: "2026-12-24" })!;

@@ -1,6 +1,7 @@
+import { timeOf, withEntries } from "./entryOrder";
 import { coalesceInvalidation } from "./invalidationCoalescer";
 import type { LiveListener, LiveMessage } from "./liveChannel";
-import type { ClearedCell, GameScore, PlayedGame } from "./playedGame";
+import type { PlayedGame } from "./playedGame";
 import { GAME_STATUSES, type GameStatus } from "./storedNames";
 
 /**
@@ -31,7 +32,7 @@ interface Cell {
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
   if (message.kind === "scores" && Array.isArray(message.cells)) {
     const cells = message.cells as Cell[];
-    return (game) => ({ ...game, ...withCells(game, cells) });
+    return (game) => withCells(game, cells);
   }
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
@@ -46,27 +47,12 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   return null;
 }
 
-/** A message older than what is shown changes nothing: a read may have brought the newer entry first. */
-function withCells(game: PlayedGame, cells: Cell[]): Pick<PlayedGame, "scores" | "clears"> {
-  const key = (unitId: string | null, label: string | null) => `${unitId}|${label}`;
-  const scores = new Map<string, GameScore>(game.scores.map((s) => [key(s.unitId, s.label), s]));
-  const clears = new Map<string, ClearedCell>((game.clears ?? []).map((c) => [key(c.unitId, c.label), c]));
-  const time = (at: string | undefined) => (at ? Date.parse(at) : -Infinity);
-  for (const { playerId, playGroupId, unit, value, at } of cells) {
+/** A message older than what is shown, or than the game's reset, changes nothing: a read may have brought those first. */
+const withCells = <G extends PlayedGame>(game: G, cells: Cell[]): G =>
+  withEntries(game, cells.flatMap(({ playerId, playGroupId, unit, value, at }) => {
     const unitId = playerId ?? playGroupId;
-    if (!unitId) continue;
-    const k = key(unitId, unit);
-    if (time(at) < Math.max(time(scores.get(k)?.at), time(clears.get(k)?.at))) continue;
-    if (value === null) {
-      scores.delete(k);
-      clears.set(k, { unitId, label: unit, at });
-    } else {
-      scores.set(k, { unitId, label: unit, value, at });
-      clears.delete(k);
-    }
-  }
-  return { scores: [...scores.values()], clears: [...clears.values()] };
-}
+    return unitId ? [{ kind: "score" as const, unitId, label: unit, value, at: timeOf(at), said: at }] : [];
+  }));
 
 /**
  * Refetch, or wait for the read that is on its way and then refetch. That read may have been answered before the

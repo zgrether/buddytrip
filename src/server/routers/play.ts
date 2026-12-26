@@ -7,6 +7,7 @@ import {
   gameResult,
   matchStates,
   PLAYABLE_GAME_TYPES,
+  type ClearedCell,
   type GameMatch,
   type GamePlayer,
   type PlayedGame,
@@ -402,6 +403,14 @@ const toMatch = (m: GameRow["matches"][number]): GameMatch => ({
 const byMade = (a: { created_at: string; id: string }, b: { created_at: string; id: string }) =>
   a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
+function toClear(c: GameRow["clears"][number]): ClearedCell {
+  const at = c.cleared_at;
+  if (c.unit_label === null) return { kind: null, at };
+  if (c.match_id) return { kind: "hole", unitId: c.match_id, label: c.unit_label, at };
+  if (c.grouping_id) return { kind: "skin", unitId: c.grouping_id, label: c.unit_label, at };
+  return { kind: "score", unitId: (c.player_id ?? c.play_group_id)!, label: c.unit_label, at };
+}
+
 const toGame = (row: GameRow): PlayedGame => ({
   id: row.id, crewId: row.crew_id, tripId: row.trip_id, competitionId: row.competition_id, gameTypeId: row.game_type_id,
   name: row.name, status: row.status, scoringEnabled: row.scoring_enabled, correctionsOpen: row.corrections_open,
@@ -412,7 +421,7 @@ const toGame = (row: GameRow): PlayedGame => ({
   scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value, at: s.entered_at })),
   holes: row.holes.map((h) => ({ matchId: h.match_id, hole: h.hole_number, result: h.result, at: h.entered_at })),
   skins: row.skins.map((s) => ({ groupId: s.grouping_id, hole: s.hole_number, result: s.result, winnerId: s.winner_player_id, at: s.entered_at })),
-  clears: row.clears.map((c) => ({ unitId: c.player_id ?? c.play_group_id ?? c.match_id ?? c.grouping_id, label: c.unit_label, at: c.cleared_at })),
+  clears: row.clears.map(toClear),
 });
 
 /** The result to store, or why there is none. */

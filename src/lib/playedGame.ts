@@ -75,13 +75,11 @@ export interface GameScore {
   /** When it was entered. The next entry for the cell has to be later (P1-28). */
   at?: string;
 }
-/** An empty cell someone emptied, and when. With no unit it is the whole game's reset. It is never a score. */
-export interface ClearedCell {
-  /** A player's id, a group's or a match's. */
-  unitId: string | null;
-  label: string | null;
-  at: string;
-}
+/** An empty cell someone emptied, and when; or, with no kind, the whole game's reset. It is never a score. */
+export type ClearedCell =
+  /** `unitId` is a player's id or a group's, a match's, or a skins group's. */
+  | { kind: "score" | "hole" | "skin"; unitId: string; label: string; at: string }
+  | { kind: null; at: string };
 export interface PlayedGame {
   id: string;
   crewId: string | null;
