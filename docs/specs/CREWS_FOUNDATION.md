@@ -605,6 +605,12 @@ behind the messages are refused at once.
   current. The results are worked out on the server; `game_scores_key` says whether a score changed meanwhile.
   The locks bind a login. **A Phase 5 function that recomputes a finished game's results** (new points, a
   re-credit) runs as its owner or with the service key, and has to check who is asking itself.
+- **The newest entry in a cell wins, not the last to arrive** (P1-28, `20261226234500_010_late_entries.sql`). Scores, hole
+  winners and skins carry `entered_at`, the time of the tap, and the database drops a write that is no newer than what it
+  has: no error, no live message, no standings. A clear (`clear_entry`) and a reset (`reset_game`) carry a time too, kept in
+  `cleared_cells`, so what was entered before them can't come back. That table is not a score: nothing that asks whether a
+  game was played may read it. More than a minute ahead of the server is refused (`clock_ahead`). The rules bind a login's
+  own statement, as 003's do; anything that writes scores as its owner puts its own time on them.
 - **P1-24 carries what Phase 2's games need:** stroke play, match play, skins and the generic games, in a crew or in
   none. The `play` router (`src/server/routers/play.ts`) reads, starts, sets up, scores, finishes, reopens, resets and
   deletes one; `src/lib/playedGame.ts` works out its result and is safe to call from a screen too. It replaces v1's
@@ -908,6 +914,11 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 100 | The admin's list in pages (P1-13) | every trip and competition once, undated first and then the latest, with how many are in it; 100 a page at most; the names when one is opened, for admins only, and one that isn't there is refused like somebody else's | start over; skip ties; no limit; give anyone the names; answer for a missing one |
 | 101 | Two people with one name (#1559) | which of some names more than one current person has, whatever the capitals; nothing to an outsider; someone who left doesn't count | compare capitals; read as its owner; count former people |
 | 102 | An open crew still asks its admins (D14) | no login sets `join_policy`; with it `open`, someone on the crew link waits for an admin and sees nothing | let an admin set it; count someone waiting as in |
+| 103 | An older entry never replaces a newer one (P1-28) | scores, hole winners and skins: the older one arrives last, or both at once, and the newer stays, with no live message and nothing queued; the same entry twice is accepted twice; the stored one wins a tie; a save that sends no time counts as made now | drop the order, on each table; the last wins a tie; write the old row again; let a timeless save keep the old time |
+| 104 | A cleared cell is empty, and stays cleared | one score, cleared: the game hasn't started, its player and match can go, and the scores key is an empty game's; a late older score doesn't bring it back; an older clear leaves a newer score | forget clears, for each table; clear whatever is there; count a clear as played; let it hold the player |
+| 105 | A clear or a reset at the same moment as a score | whichever lands first, the newer one holds | no lock on the cell; no hold on the game |
+| 106 | A reset removes what came before it, once (#1795) | late older scores are refused; sent twice, it removes nothing new and leaves a later result; one asked for before the game was finished is refused | take everything; don't remember it; run it again; undo the finish |
+| 107 | An entry's time, and who may clear | more than a minute ahead is refused; a few seconds isn't; an outsider learns only no, and sees no clears; a player clears only their own | any time; anyone; tell an outsider; show everyone |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

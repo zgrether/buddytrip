@@ -23,6 +23,7 @@ async function fillEveryTable(db: GuardDb, w: World) {
   await db.as(w.bob, "INSERT INTO competition_names (id, competition_id, name) VALUES ($1, $2, 'Kid')", [name, w.comp]);
 
   const g = w.compGame;
+  await db.sql("INSERT INTO cleared_cells (game_id, cleared_at) VALUES ($1, now())", [g]);
   const s = w.seat[g];
   const [group, match, slate, ent] = [id(), id(), id(), id()];
   await goLive(db, g);
