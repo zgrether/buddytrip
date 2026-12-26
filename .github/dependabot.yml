@@ -18,9 +18,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Held in package.json "overrides" until the stack refresh moves them on purpose.
-      - dependency-name: vite
-      - dependency-name: eslint-plugin-react-hooks
       # 0.x: a minor can break, and this one carries the sign-in cookies.
       - dependency-name: "@supabase/ssr"
         update-types: ["version-update:semver-minor"]
