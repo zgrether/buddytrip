@@ -19,6 +19,15 @@ acting on it.
 | How long one worker run takes | Vercel logs, `[worker]` | not measured yet | 30 s | 60 s (Vercel stops the run) | Smaller batches, or the hosted service |
 | Jobs given up on | `events` where `status = 'dead'` | 0 | any that aren't explained | several a week | Usually a bug or an outside service: read `last_error` |
 
+## Emails (Resend, free plan) · P1-37, `docs/ops/DOMAIN_AND_EMAIL.md`
+
+100 emails a day and 3,000 a month, shared by everything on the Resend account: v1's emails too if both use one, and
+sign-up emails sent through it. Read through search results on 26 Dec 2026, not on Resend's own page.
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Emails sent in a day | Resend → Emails | 0 (none sent yet) | 50 | 100 (invites wait until midnight UTC) | Resend Pro, $20 a month for 50,000 with no daily limit: Zach's call |
+
 ## Live updates (Supabase Realtime, private channels) · D26, P1-33
 
 Pro plan limits: 500 concurrent connections, 500 messages a second, 5 million messages a month included, then

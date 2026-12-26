@@ -148,18 +148,15 @@ describe("the email check", () => {
 });
 
 describe("invites", () => {
-  it("one person's: sent, corrected, joined", async () => {
+  it("one person's: linked, corrected, joined", async () => {
     const id = await newCrew("Invites");
     const { id: personId } = await ann.people.add({ crewId: id, name: "Eve", email: "typo@router.test" });
-    const find = async () => (await ann.people.list({ crewId: id, state: "pending" })).people[0];
     const { token } = await ann.crewInvites.forPerson({ personId });
-    expect(await ann.crewInvites.markSent({ personId, token })).toEqual({ recorded: true });
-    expect((await find()).invited_at).not.toBeNull();
+    // Copying a link is not inviting them: only an email that was sent is.
+    expect((await ann.people.list({ crewId: id, state: "pending" })).people[0].invited_at).toBeNull();
     expect(await as().crewInvites.preview({ token })).toMatchObject({ status: "ok", kind: "person", crew_name: "Invites", person_name: "Eve" });
 
     await ann.people.correctEmail({ personId, email: users.outsider.email });
-    expect((await find()).invited_at).toBeNull();
-    expect(await ann.crewInvites.markSent({ personId, token })).toEqual({ recorded: false });
     await expect(eve.crewInvites.accept({ token })).rejects.toMatchObject(conflict("invite_not_valid"));
 
     const next = await ann.crewInvites.forPerson({ personId });

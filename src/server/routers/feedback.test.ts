@@ -3,7 +3,7 @@ import { TestContext, createAnonCaller } from "../../__tests__/helpers/test-setu
 import { sendFeedback } from "@/lib/email";
 
 vi.mock("@/lib/email", () => ({
-  sendFeedback: vi.fn().mockResolvedValue({ id: "mock-feedback-id" }),
+  sendFeedback: vi.fn().mockResolvedValue(true),
 }));
 
 let ctx: TestContext;

@@ -83,6 +83,7 @@ export type StageKind = (typeof STAGE_KINDS)[number];
 export type CompetitionStatus = (typeof COMPETITION_STATUSES)[number];
 export type GameStatus = (typeof GAME_STATUSES)[number];
 export type GameFormat = (typeof GAME_FORMATS)[number];
+export type InviteSendState = (typeof INVITE_SEND_STATES)[number];
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** `table.column` in the database, and the array its CHECK holds. */

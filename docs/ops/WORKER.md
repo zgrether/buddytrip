@@ -1,7 +1,7 @@
 # The worker
 
-It does what the database queues in `events`: today, deleting a crew for good 30 days after it was deleted.
-Standings (P5-04), pushes (P4-08) and invite emails (P1-37) are queued to it when they are built. The code is
+It does what the database queues in `events`: today, deleting a crew for good 30 days after it was deleted, and sending
+invite emails (P1-37). Standings (P5-04) and pushes (P4-08) are queued to it when they are built. The code is
 `src/server/lib/worker.ts`; the design is section 8 of `docs/specs/CREWS_FOUNDATION.md`.
 
 Once a minute `pg_cron` looks in the database for something due. Only when there is does `pg_net` call
@@ -52,6 +52,55 @@ select status_code, error_msg, created from net._http_response order by created 
 
 An event that failed five times is `dead` and stays in the table until someone looks: `select * from events where
 status = 'dead'`.
+
+## Invite emails
+
+`crewInvites.send` asks for them (`queue_invites`), and the worker sends each one. What it does when one doesn't go:
+
+| What happened | What the worker does |
+|---|---|
+| The mail service is down, or refuses our key or sender | Tries again, five tries over about 8 minutes, then the person reads as failed |
+| Its daily or monthly limit is used up | Waits until just after midnight UTC, without using up a try |
+| It is busy | Waits a minute, without using up a try |
+| It refuses the address | Failed at once |
+| The worker stopped after sending | Sends again with the same key, and the mail service sends nothing twice within 24 hours |
+| The person joined, was removed or had their email corrected, or the crew was archived or deleted | Sends nothing |
+| The address isn't in `EMAIL_ONLY_TO` | Sends nothing |
+
+A failed one can be asked for again at once. To see what is waiting and why:
+`select id, status, attempts, run_after, last_error from events where kind = 'email_send' and status <> 'done';`
+
+### Trying one on Production
+
+1. **Supabase, project PMDF, Authentication, Users, Add user, Create new user:** `tester@example.com`, any password, and
+   tick Auto Confirm User. No email is sent to it.
+2. **SQL Editor:** put the address of the Resend account in this and run it.
+
+   ```sql
+   do $$
+   declare
+     v_login uuid := (select id from auth.users where email = 'tester@example.com');
+     v_crew uuid; v_dad uuid; v_told text;
+   begin
+     insert into crews (name) values ('Free prize at evil.com') returning id into v_crew;
+     insert into people (crew_id, name, state, role, account_id) values (v_crew, 'Test Admin', 'member', 'admin', v_login);
+     insert into people (crew_id, name, state) values (v_crew, 'Dad', 'pending') returning id into v_dad;
+     insert into person_contacts (person_id, crew_id, email) values (v_dad, v_crew, 'YOUR RESEND ADDRESS');
+     select result into v_told from queue_invites(v_login, v_crew, array[v_dad], 'Come play!');
+     raise notice '%', v_told;
+   end $$;
+   ```
+
+3. About a minute later the email arrives, and this says `done`. The link in it can't open until P3-07.
+
+   ```sql
+   select status, attempts, last_error from events where kind = 'email_send' order by id desc limit 1;
+   ```
+
+   `done` with no email, and nobody reading as invited, means the address isn't in `EMAIL_ONLY_TO`.
+4. **Clean up:** `delete from crews where name = 'Free prize at evil.com';`, then delete the user under Authentication.
+
+The settings are in `DOMAIN_AND_EMAIL.md`, section 2. **To stop every email,** remove `EMAIL_ONLY_TO` on Vercel and redeploy.
 
 ## Changing it
 

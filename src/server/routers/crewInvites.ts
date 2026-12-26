@@ -1,12 +1,17 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { mayEmail, onProduction } from "@/lib/email";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { INVITES_NOT_HERE_WORD, type InviteSendResult } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, doneOrThrow } from "../lib/dbRefusal";
-import { maybeRowOrThrow } from "../lib/rowOrThrow";
+import { maybeRowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
+import { nudgeWorker } from "../lib/worker";
 import { authedProcedure, publicProcedure, router } from "../trpc";
 
 /**
  * Getting into a crew (D28 (4), D38, D45 (4)). A person's invite puts a login on someone already in the crew's
- * list; the crew link asks an admin. Nothing here sends an email. v1's `invites` router goes with the invite page (P3-07).
+ * list; the crew link asks an admin. v1's `invites` router goes with the invite page (P3-07).
  */
 
 const token = z.object({ token: z.uuid() });
@@ -21,14 +26,34 @@ export const crewInvitesRouter = router({
     return { token: made };
   }),
 
-  /** After it was sent. False when the link ended meanwhile, because their email was corrected. */
-  markSent: authedProcedure.input(token.extend({ personId: z.uuid() })).mutation(async ({ ctx, input }) => {
-    const recorded: boolean = answerOrThrow(
-      await ctx.supabase.rpc("invite_sent", { p_person_id: input.personId, p_token: input.token }),
-      "invite",
-    );
-    return { recorded };
-  }),
+  /**
+   * Asks for invites to be emailed, and answers for each person. The worker sends them, and only then does someone
+   * read as invited. Production alone can: a preview shares its database, and has no service role key.
+   */
+  send: authedProcedure
+    .input(crew.extend({ personIds: z.array(z.uuid()).min(1).max(100), note: z.string().max(5000).nullish() }))
+    .mutation(async ({ ctx, input }): Promise<{ personId: string; result: InviteSendResult }[]> => {
+      await requireAccess(ctx, "crew", input.crewId, "manage");
+      if (!onProduction() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: INVITES_NOT_HERE_WORD });
+      }
+      const contacts = rowsOrThrow(
+        await ctx.supabase.from("person_contacts").select("person_id, email").eq("crew_id", input.crewId).in("person_id", input.personIds),
+        "people",
+      );
+      const held = contacts.filter((c) => !mayEmail(c.email)).map((c) => c.person_id as string);
+      const asked: { person_id: string; result: InviteSendResult }[] = answerOrThrow(
+        await createAdminClient().rpc("queue_invites", {
+          p_asker: ctx.user.id,
+          p_crew_id: input.crewId,
+          p_person_ids: input.personIds.filter((id) => !held.includes(id)),
+          p_note: input.note ?? null,
+        }),
+        "invites",
+      );
+      if (asked.some((a) => a.result === "queued")) await nudgeWorker();
+      return [...asked.map((a) => ({ personId: a.person_id, result: a.result })), ...held.map((personId) => ({ personId, result: "held" as const }))];
+    }),
 
   /** The crew's link, or null when it has none that works. */
   crewLink: authedProcedure.input(crew).query(async ({ ctx, input }) => {

@@ -119,7 +119,7 @@ SQL: Appendix B, B2 and B3.
   member's suggestion is **never** refused for that: it goes through, and the admin is told on approving.
   A bad address is refused in words too.
 - **Inviting** (migration 002): `person_invite(person)` gives the person's live link or makes one;
-  `invite_sent(person, token)` records each sending (`invited_at`, `invite_count`). Correcting the email revokes
+  `invite_sent(person, token)` records each sending (`invited_at`, `invite_count`). Nothing calls it since P1-37; 008 takes it out. Correcting the email revokes
   the link that went to the old address and sets them back to "pending invite".
 - **Emailing an invite** (P1-37, migration 007; Zach, 26 Dec): our server asks (`queue_invites`, service role only, so
   a preview, which shares the database and has no such key, can't), and the worker sends. **Once a day per address per
@@ -130,7 +130,9 @@ SQL: Appendix B, B2 and B3.
   removed or had their email corrected, or for a crew that was archived or deleted. It records how it went
   (`end_invite_send`): only an email that was sent makes someone "invited Dec 17"; copying a link doesn't.
   `person_contacts.send_state` is `sending` or `failed`, for admins. The mail service's daily limit waits
-  (`postpone_event`) without using up a try.
+  (`postpone_event`) without using up a try. **No name in the email can become a link:** crew, inviter and member
+  names are taken apart where a mail app would link them ("evil. com") and shortened, in the subject, the HTML and the
+  plain text (`nameInEmail`).
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
 - **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.mock is hoisted before imports, so mockSend must be created via vi.hoisted
@@ -13,84 +15,106 @@ vi.mock("resend", () => ({
   },
 }));
 
-import { sendInviteNewUser, sendInviteExistingUser, sendInvitationBlast } from "./email";
+import { mayEmail, sendEmail, sendInvitationBlast } from "./email";
 
-describe("requireFrom guard", () => {
-  beforeEach(() => {
-    mockSend.mockClear();
-  });
+/** Production as it is at launch. Each test takes away what it is about. */
+const launched = () => {
+  mockSend.mockClear();
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("EMAIL_ONLY_TO", "everyone");
+  vi.stubEnv("RESEND_API_KEY", "re_test");
+  vi.stubEnv("RESEND_FROM", "Put Me Down For <onboarding@resend.dev>");
+};
+beforeEach(launched);
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+const mail = { to: "Dad@Home.test", subject: "S", html: "<p>H</p>", text: "T" };
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("throws in prod when RESEND_FROM is unset", async () => {
-    vi.stubEnv("RESEND_FROM", "");
-    vi.stubEnv("NODE_ENV", "production");
-
-    await expect(
-      sendInviteNewUser({ toEmail: "a@b.com", inviterName: "Z", tripName: "T", token: "tok" })
-    ).rejects.toThrow("RESEND_FROM is not set");
+describe("the locks", () => {
+  it.each(["preview", "development", ""])("sends nothing where VERCEL_ENV is %o, whatever else is set", async (env) => {
+    vi.stubEnv("VERCEL_ENV", env);
+    vi.stubEnv("NODE_ENV", "production"); // a preview is a production build too
+    expect(await sendEmail(mail)).toEqual({ outcome: "held" });
     expect(mockSend).not.toHaveBeenCalled();
   });
 
-  it("throws in preview (non-development) when RESEND_FROM is unset", async () => {
-    vi.stubEnv("RESEND_FROM", "");
-    vi.stubEnv("NODE_ENV", "preview");
-
-    await expect(
-      sendInviteExistingUser({
-        toEmail: "a@b.com",
-        toName: "A",
-        inviterName: "Z",
-        tripName: "T",
-        tripId: "trip1",
-      })
-    ).rejects.toThrow("RESEND_FROM is not set");
-    expect(mockSend).not.toHaveBeenCalled();
-  });
-
-  it("warns and skips in development when RESEND_FROM is unset", async () => {
-    vi.stubEnv("RESEND_FROM", "");
-    vi.stubEnv("NODE_ENV", "development");
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    await sendInviteNewUser({ toEmail: "a@b.com", inviterName: "Z", tripName: "T", token: "tok" });
-
-    expect(mockSend).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("RESEND_FROM"));
-    warnSpy.mockRestore();
-  });
-
-  it("sends with the configured FROM address when RESEND_FROM is set", async () => {
-    vi.stubEnv("RESEND_FROM", "BuddyTrip <noreply@bbmi.app>");
-    vi.stubEnv("NODE_ENV", "production");
-
-    await sendInviteNewUser({ toEmail: "a@b.com", inviterName: "Z", tripName: "T", token: "tok" });
-
+  it("on Production, sends to the listed addresses alone", async () => {
+    vi.stubEnv("EMAIL_ONLY_TO", " zach@home.test, dad@home.test ");
+    expect(await sendEmail(mail)).toEqual({ outcome: "sent" });
+    expect(await sendEmail({ ...mail, to: "mom@home.test" })).toEqual({ outcome: "held" });
+    expect(await sendEmail({ ...mail, to: "d@home.test" })).toEqual({ outcome: "held" });
     expect(mockSend).toHaveBeenCalledOnce();
-    expect(mockSend.mock.calls[0][0].from).toBe("BuddyTrip <noreply@bbmi.app>");
   });
 
-  it("guard covers all four senders — sendInvitationBlast throws in prod", async () => {
-    vi.stubEnv("RESEND_FROM", "");
-    vi.stubEnv("NODE_ENV", "production");
-
-    await expect(
-      sendInvitationBlast({
-        toEmail: "a@b.com",
-        toName: "A",
-        ownerName: "Z",
-        tripTitle: "T",
-        invitationMessage: "Hey",
-        tripId: "trip1",
-      })
-    ).rejects.toThrow("RESEND_FROM is not set");
+  it.each(["", " , "])("reaches nobody when the list is %o", (list) => {
+    vi.stubEnv("EMAIL_ONLY_TO", list);
+    expect(mayEmail(mail.to)).toBe(false);
+    expect(mayEmail("")).toBe(false);
   });
 
-
+  it("is the only door: nothing else imports the mail service or calls its address", () => {
+    const src = resolve(__dirname, "..");
+    const doors = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) => /["']resend["']|api\.resend\.com|smtp\.resend/.test(readFileSync(join(src, f), "utf8")));
+    expect(doors).toEqual([join("lib", "email.ts")]);
+  });
 });
 
+describe("sending", () => {
+  const answers = (name: string, statusCode: number, message = "no") =>
+    mockSend.mockResolvedValueOnce({ data: null, error: { name, statusCode, message } });
+
+  it("hands over the email, its key and a time limit", async () => {
+    await sendEmail(mail, "invite/1");
+    const [payload, options] = mockSend.mock.calls[0];
+    expect(payload).toEqual({ from: "Put Me Down For <onboarding@resend.dev>", ...mail });
+    expect(options).toEqual({ idempotencyKey: "invite/1", signal: expect.any(AbortSignal) });
+  });
+
+  it.each(["RESEND_FROM", "RESEND_API_KEY"])("fails loudly without %s", async (name) => {
+    vi.stubEnv(name, "");
+    await expect(sendEmail(mail)).rejects.toThrow(`${name} is not set`);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("waits for the next day when the quota is used up, and a minute when it is only busy", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T19:00:00Z") });
+    answers("daily_quota_exceeded", 429);
+    expect(await sendEmail(mail)).toMatchObject({ outcome: "wait", until: new Date("2027-01-01T00:05:00Z") });
+    answers("rate_limit_exceeded", 429);
+    expect(await sendEmail(mail)).toMatchObject({ outcome: "wait", until: new Date("2026-12-31T19:01:00Z") });
+  });
+
+  it("is refused for good when the address is no good, and quotes no address", async () => {
+    answers("validation_error", 422, "Invalid `to`: Dad@Home.test is not allowed");
+    expect(await sendEmail(mail)).toEqual({ outcome: "refused", why: "validation_error: Invalid `to`: [address] is not allowed" });
+  });
+
+  it("counts a key it has seen with other words as sent, and throws on the rest to go again", async () => {
+    answers("invalid_idempotent_request", 409);
+    expect(await sendEmail(mail, "invite/1")).toEqual({ outcome: "sent" });
+    answers("internal_server_error", 500);
+    await expect(sendEmail(mail)).rejects.toThrow("internal_server_error");
+    answers("validation_error", 403, "The home.test domain is not verified");
+    await expect(sendEmail(mail)).rejects.toThrow("not verified");
+  });
+});
+
+describe("the time limit", () => {
+  it("reaches the request itself, though the package's type doesn't mention it", async () => {
+    const { Resend } = await vi.importActual<typeof import("resend")>("resend");
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
+    const signal = AbortSignal.timeout(1000);
+    await new Resend("re_test").emails.send({ from: "a@home.test", to: "b@home.test", subject: "S", html: "H" }, { idempotencyKey: "k", signal } as object);
+    const [, sent] = fetched.mock.calls[0];
+    expect(sent?.signal).toBe(signal);
+    expect(new Headers(sent?.headers).get("Idempotency-Key")).toBe("k");
+    fetched.mockRestore();
+  });
+});
 
 // ── The blast's link is chosen PER RECIPIENT ────────────────────────────────
 //
@@ -100,16 +124,6 @@ describe("requireFrom guard", () => {
 // lets a signed-out reader be told the trip's name at all, which is why the fix
 // is a capability link and not a talkative `/trips/{uuid}`.
 describe("sendInvitationBlast — link selection", () => {
-  beforeEach(() => {
-    mockSend.mockClear();
-    vi.stubEnv("RESEND_FROM", "BuddyTrip <noreply@bbmi.app>");
-    vi.stubEnv("NODE_ENV", "production");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   const base = {
     toEmail: "a@b.com",
     toName: "A",
