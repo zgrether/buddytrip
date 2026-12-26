@@ -74,7 +74,7 @@ def t(role, color=INK):
 # ---------------------------------------------------------------- icons ------------------------------------
 def lu(paths, size=20, sw=2):
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>'
-# RULED (Zach, 11 Dec): every utility icon is the app's own lucide icon (lucide-react 0.577.0), read from
+# RULED (Zach, 11 Dec): every utility icon is the app's own lucide icon (lucide-react 1.96.0), read from
 # docs/design/icons/lucide. Never a hand-drawn stand-in: the keys below were approximations until 11 Dec.
 import os, re as _re
 ICONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icons', 'lucide') + '/'
