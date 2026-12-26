@@ -72,7 +72,14 @@ export interface GameScore {
   unitId: string;
   label: string;
   value: number | null;
+  /** When it was entered. The next entry for the cell has to be later (P1-28). */
+  at?: string;
 }
+/** An empty cell someone emptied, and when; or, with no kind, the whole game's reset. It is never a score. */
+export type ClearedCell =
+  /** `unitId` is a player's id or a group's, a match's, or a skins group's. */
+  | { kind: "score" | "hole" | "skin"; unitId: string; label: string; at: string }
+  | { kind: null; at: string };
 export interface PlayedGame {
   id: string;
   crewId: string | null;
@@ -91,8 +98,9 @@ export interface PlayedGame {
   groups: GameGroup[];
   matches: GameMatch[];
   scores: GameScore[];
-  holes: { matchId: string; hole: number; result: HoleOutcomeResult }[];
-  skins: { groupId: string; hole: number; result: "won" | "tied"; winnerId: string | null }[];
+  holes: { matchId: string; hole: number; result: HoleOutcomeResult; at?: string }[];
+  skins: { groupId: string; hole: number; result: "won" | "tied"; winnerId: string | null; at?: string }[];
+  clears?: ClearedCell[];
 }
 
 /** A finishing order entered by hand, best first. Tied players share a place. */

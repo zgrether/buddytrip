@@ -1,6 +1,7 @@
+import { timeOf, withEntries } from "./entryOrder";
 import { coalesceInvalidation } from "./invalidationCoalescer";
 import type { LiveListener, LiveMessage } from "./liveChannel";
-import type { GameScore, PlayedGame } from "./playedGame";
+import type { PlayedGame } from "./playedGame";
 import { GAME_STATUSES, type GameStatus } from "./storedNames";
 
 /**
@@ -20,6 +21,8 @@ interface Cell {
   unit: string;
   /** Null: cleared. */
   value: number | null;
+  /** When it was entered or cleared. */
+  at: string;
 }
 
 /**
@@ -29,7 +32,7 @@ interface Cell {
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
   if (message.kind === "scores" && Array.isArray(message.cells)) {
     const cells = message.cells as Cell[];
-    return (game) => ({ ...game, scores: withCells(game.scores, cells) });
+    return (game) => withCells(game, cells);
   }
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
@@ -44,17 +47,12 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   return null;
 }
 
-function withCells(scores: GameScore[], cells: Cell[]): GameScore[] {
-  const key = (unitId: string, label: string) => `${unitId}|${label}`;
-  const next = new Map(scores.map((s) => [key(s.unitId, s.label), s]));
-  for (const { playerId, playGroupId, unit, value } of cells) {
+/** A message older than what is shown, or than the game's reset, changes nothing: a read may have brought those first. */
+const withCells = <G extends PlayedGame>(game: G, cells: Cell[]): G =>
+  withEntries(game, cells.flatMap(({ playerId, playGroupId, unit, value, at }) => {
     const unitId = playerId ?? playGroupId;
-    if (!unitId) continue;
-    if (value === null) next.delete(key(unitId, unit));
-    else next.set(key(unitId, unit), { unitId, label: unit, value });
-  }
-  return [...next.values()];
-}
+    return unitId ? [{ kind: "score" as const, unitId, label: unit, value, at: timeOf(at), said: at }] : [];
+  }));
 
 /**
  * Refetch, or wait for the read that is on its way and then refetch. That read may have been answered before the

@@ -29,6 +29,9 @@ const as = (u?: SharedUser) =>
   });
 const [ann, bob, cat, eve] = [as(users.owner), as(users.planner), as(users.member), as(users.outsider)];
 const id = () => crypto.randomUUID();
+/** A tap's time. Two taps never share one. */
+let lastTap = 0;
+const tap = () => new Date((lastTap = Math.max(Date.now(), lastTap + 1))).toISOString();
 const says = (code: string, message: string) => ({ code, message });
 const FORBIDDEN = says("FORBIDDEN", NO_ACCESS_WORD);
 
@@ -90,7 +93,7 @@ describe("starting", () => {
     loose.push(gameId);
     await eve.play.start({ gameId, gameTypeId: "gtt_generic_card", setup: { players: [{ id: me, name: "Eve", isMe: true }, { id: pat, name: "Pat" }] } });
     expect(await eve.play.get({ gameId })).toMatchObject({ meId: me, crewId: null });
-    await eve.play.setScore({ gameId, playerId: pat, label: "R1", value: -40 });
+    await eve.play.setScore({ gameId, enteredAt: tap(), playerId: pat, label: "R1", value: -40 });
     await expect(ann.play.get({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await eve.play.finish({ gameId, placements: [{ playerId: pat, position: 1 }, { playerId: me, position: 2 }] });
     expect((await eve.play.get({ gameId })).status).toBe("complete");
@@ -102,13 +105,13 @@ describe("scores", () => {
     const { gameId, s } = await started("gtt_generic_card");
     const values = async () => (await cat.play.get({ gameId })).scores.map((x) => x.value);
     for (const value of [0, -25, 1510]) {
-      await cat.play.setScore({ gameId, playerId: s.cat, label: "1", value });
+      await cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value });
       expect(await values()).toEqual([value]);
     }
-    await cat.play.clearScore({ gameId, playerId: s.cat, label: "1" });
-    await cat.play.clearScore({ gameId, playerId: s.cat, label: "1" });
+    await cat.play.clearScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1" });
+    await cat.play.clearScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1" });
     expect(await values()).toEqual([]);
-    await expect(cat.play.setScore({ gameId, playerId: s.cat, label: "1", value: 100_000 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 100_000 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
   it("that can't be saved say why, and aren't sent again", async () => {
     const { gameId, s, version, players } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
@@ -117,18 +120,103 @@ describe("scores", () => {
       expect(isTerminalRefusal({ data: { code: e?.code } }), String(e)).toBe(true);
       return e.message;
     };
-    const catFor = (playerId: string) => cat.play.setScore({ gameId, playerId, label: "1", value: 4 });
+    const catFor = (playerId: string) => cat.play.setScore({ gameId, enteredAt: tap(), playerId, label: "1", value: 4 });
     expect(await refusal(catFor(s.bob))).toBe(SCORE_REFUSAL_WORD.notYours);
-    await bob.play.setScore({ gameId, playerId: s.bob, label: "1", value: 4 });
-    expect(await refusal(cat.play.clearScore({ gameId, playerId: s.bob, label: "1" }))).toBe(SCORE_REFUSAL_WORD.notYours);
-    expect(await refusal(eve.play.setScore({ gameId, playerId: s.cat, label: "1", value: 4 }))).toBe(NO_ACCESS_WORD);
+    await bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.bob, label: "1", value: 4 });
+    expect(await refusal(cat.play.clearScore({ gameId, enteredAt: tap(), playerId: s.bob, label: "1" }))).toBe(SCORE_REFUSAL_WORD.notYours);
+    expect(await refusal(eve.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 4 }))).toBe(NO_ACCESS_WORD);
     // Pat is taken out while the organizer's score for them is on its way.
     await bob.play.saveSetup({ gameId, version, setup: { players: players.slice(0, 2) } });
-    expect(await refusal(bob.play.setScore({ gameId, playerId: s.pat, label: "1", value: 4 }))).toBe(SCORE_REFUSAL_WORD.gone);
-    for (const label of ["1", "2", "3", "4"]) await catFor(s.cat).then(() => cat.play.setScore({ gameId, playerId: s.cat, label, value: 4 }));
+    expect(await refusal(bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.pat, label: "1", value: 4 }))).toBe(SCORE_REFUSAL_WORD.gone);
+    for (const label of ["1", "2", "3", "4"]) await catFor(s.cat).then(() => cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label, value: 4 }));
     await bob.play.finish({ gameId });
     expect(await refusal(catFor(s.cat))).toBe(SCORE_REFUSAL_WORD.finished);
   });
+});
+
+/** The three things a person enters, each with two values to tell apart. */
+const KINDS = {
+  "a score": async () => {
+    const { gameId, s } = await started("gtt_generic_card");
+    const at = { gameId, playerId: s.cat, label: "1" };
+    return { gameId, set: (enteredAt: string, first: boolean) => cat.play.setScore({ ...at, enteredAt, value: first ? 4 : 5 }), clear: (enteredAt: string) => cat.play.clearScore({ ...at, enteredAt }), first: 4 as unknown, second: 5 as unknown };
+  },
+  "a group's score": async () => {
+    const groupId = id();
+    const { gameId } = await started("gtt_generic_card", (p) => ({ groups: [{ id: groupId }], players: [{ id: p.cat, personId: catP, groupId }] }));
+    const at = { gameId, groupId, label: "R 1" };
+    return { gameId, set: (enteredAt: string, first: boolean) => bob.play.setScore({ ...at, enteredAt, value: first ? 4 : 5 }), clear: (enteredAt: string) => bob.play.clearScore({ ...at, enteredAt }), first: 4 as unknown, second: 5 as unknown };
+  },
+  "a hole's winner": async () => {
+    const matchId = id();
+    const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: FOUR, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
+    const at = { gameId, matchId, hole: 1 };
+    return { gameId, set: (enteredAt: string, first: boolean) => cat.play.setHole({ ...at, enteredAt, result: first ? "side_a" : "side_b" }), clear: (enteredAt: string) => cat.play.clearHole({ ...at, enteredAt }), first: "side_a" as unknown, second: "side_b" as unknown };
+  },
+  "a skin": async () => {
+    const groupId = id();
+    const { gameId, s } = await started("gtt_skins", (p) => ({ groups: [{ id: groupId }], players: [{ id: p.bob, personId: bobP, groupId }, { id: p.cat, personId: catP, groupId }] }));
+    const at = { gameId, groupId, hole: 1 };
+    return { gameId, set: (enteredAt: string, first: boolean) => cat.play.setSkin({ ...at, enteredAt, ...(first ? { result: "won" as const, winnerId: s.cat } : { result: "tied" as const }) }), clear: (enteredAt: string) => cat.play.clearSkin({ ...at, enteredAt }), first: { result: "won", winnerId: s.cat } as unknown, second: { result: "tied", winnerId: null } as unknown };
+  },
+};
+const same = (a: string, b: string) => expect(Date.parse(a)).toBe(Date.parse(b));
+
+describe.each(Object.entries(KINDS))("%s, late", (_, kind) => {
+  it("doesn't replace its correction, and is told what is there", async () => {
+    const { set, first, second } = await kind();
+    const [one, two] = [tap(), tap()];
+    expect(await set(two, false)).toMatchObject({ saved: true, value: second });
+    const late = await set(one, true);
+    expect(late).toMatchObject({ saved: true, value: second });
+    same((late as { at: string }).at, two);
+    expect(await set(tap(), true), "a new tap still does").toMatchObject({ value: first });
+  });
+  it("is saved both times when it is sent twice", async () => {
+    const { set, first } = await kind();
+    const one = tap();
+    expect(await set(one, true)).toMatchObject({ saved: true, value: first });
+    const again = await set(one, true);
+    expect(again).toMatchObject({ saved: true, value: first });
+    same((again as { at: string }).at, one);
+  });
+  it("doesn't bring back what was cleared or reset, and an old clear removes nothing newer", async () => {
+    const { gameId, set, clear, first } = await kind();
+    const [one, two, three, four] = [tap(), tap(), tap(), tap()];
+    expect(await set(one, true)).toMatchObject({ value: first });
+    const cleared = await clear(two);
+    expect(cleared).toMatchObject({ saved: true, value: null });
+    expect(await set(one, true)).toEqual(cleared);
+    expect(await clear(two), "sent twice").toEqual(cleared);
+    expect(await set(four, true)).toMatchObject({ value: first });
+    expect(await clear(three)).toMatchObject({ value: first });
+    await bob.play.reset({ gameId, enteredAt: tap() });
+    expect(await set(four, true)).toMatchObject({ saved: true, value: null });
+    const shown = await cat.play.get({ gameId });
+    expect([shown.scores, shown.holes, shown.skins, shown.startedAt]).toEqual([[], [], [], null]);
+    expect(shown.clears).toMatchObject([{ kind: null }]);
+  });
+  it("with a time from the future isn't saved, and says what time it is", async () => {
+    const { gameId, set, clear } = await kind();
+    const ahead = new Date(Date.now() + 120_000).toISOString();
+    for (const work of [set(ahead, true), clear(ahead), bob.play.reset({ gameId, enteredAt: ahead })]) {
+      const answer = await work;
+      expect(answer).toMatchObject({ saved: false, reason: "clockAhead" });
+      expect(Math.abs(Date.now() - Date.parse((answer as { serverTime: string }).serverTime))).toBeLessThan(10_000);
+    }
+    expect(await cat.play.get({ gameId })).toMatchObject({ scores: [], holes: [], skins: [], clears: [] });
+  });
+});
+
+it("a reset sent twice leaves what was entered in between", async () => {
+  const { gameId, s } = await started("gtt_generic_card");
+  const score = (label: string) => cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label, value: 4 });
+  await score("1");
+  const reset = tap();
+  await bob.play.reset({ gameId, enteredAt: reset });
+  await score("2");
+  expect(await bob.play.reset({ gameId, enteredAt: reset })).toEqual({ saved: true });
+  expect((await cat.play.get({ gameId })).scores).toMatchObject([{ label: "2", value: 4 }]);
 });
 
 describe("the setup", () => {
@@ -138,18 +226,18 @@ describe("the setup", () => {
     expect(next.version).toBeGreaterThan(version);
     await expect(ann.play.saveSetup({ gameId, version, setup: { name: "Old" } })).rejects.toMatchObject(says("CONFLICT", GAME_REFUSAL_WORD.setup_changed));
     await expect(cat.play.saveSetup({ gameId, version: next.version, setup: { name: "Mine" } })).rejects.toMatchObject(FORBIDDEN);
-    await cat.play.setScore({ gameId, playerId: s.cat, label: "1", value: 4 });
+    await cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 4 });
     await expect(bob.play.saveSetup({ gameId, version: next.version, setup: { players: [players[0]] } })).rejects.toMatchObject(says("CONFLICT", GAME_REFUSAL_WORD.game_has_scores));
     expect(await bob.play.get({ gameId })).toMatchObject({ name: "Sunday", version: next.version, players: [{ strokes: 3 }, { strokes: 3 }, { strokes: 3 }] });
   });
   it("can turn scoring off and on again, and the scores stay", async () => {
     const { gameId, s } = await started("gtt_stroke_play");
-    await cat.play.setScore({ gameId, playerId: s.cat, label: "1", value: 4 });
+    await cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 4 });
     const at = async () => (await bob.play.get({ gameId })).version;
     await bob.play.saveSetup({ gameId, version: await at(), setup: { scoring: false } });
-    await expect(cat.play.setScore({ gameId, playerId: s.cat, label: "1", value: 5 })).rejects.toMatchObject(says("FORBIDDEN", SCORE_REFUSAL_WORD.off));
+    await expect(cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 5 })).rejects.toMatchObject(says("FORBIDDEN", SCORE_REFUSAL_WORD.off));
     await bob.play.saveSetup({ gameId, version: await at(), setup: { scoring: true } });
-    expect((await cat.play.get({ gameId })).scores).toEqual([{ unitId: s.cat, label: "1", value: 4 }]);
+    expect((await cat.play.get({ gameId })).scores).toEqual([{ unitId: s.cat, label: "1", value: 4, at: expect.any(String) }]);
   });
   it("that names a player who isn't in it is refused whole", async () => {
     const { gameId, version, s } = await started("gtt_match_play", (p) => ({ matches: [{ id: id(), number: 1, aPlayerId: p.bob, bPlayerId: p.cat }] }));
@@ -169,11 +257,11 @@ describe("finishing", () => {
     const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
     await expect(bob.play.finish({ gameId })).rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.noRound));
     const round = async (playerId: string, value: number) => {
-      for (const label of ["1", "2", "3", "4"]) await bob.play.setScore({ gameId, playerId, label, value });
+      for (const label of ["1", "2", "3", "4"]) await bob.play.setScore({ gameId, enteredAt: tap(), playerId, label, value });
     };
     await round(s.bob, 5);
     await round(s.cat, 4);
-    await bob.play.setScore({ gameId, playerId: s.pat, label: "1", value: 1 });
+    await bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.pat, label: "1", value: 1 });
     await expect(cat.play.finish({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Cat", 16, 1], ["Bob", 20, 2]]);
@@ -185,8 +273,8 @@ describe("finishing", () => {
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Bob", 12, 1], ["Cat", 16, 2]]);
 
-    await expect(cat.play.reset({ gameId })).rejects.toMatchObject(FORBIDDEN);
-    await bob.play.reset({ gameId });
+    await expect(cat.play.reset({ gameId, enteredAt: tap() })).rejects.toMatchObject(FORBIDDEN);
+    await bob.play.reset({ gameId, enteredAt: tap() });
     expect(await bob.play.get({ gameId })).toMatchObject({ status: "active", startedAt: null, scores: [], results: [], players: [{}, {}, {}] });
     await bob.play.delete({ gameId });
     await expect(bob.play.get({ gameId })).rejects.toMatchObject(FORBIDDEN);
@@ -195,16 +283,16 @@ describe("finishing", () => {
     const matchId = id();
     const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: FOUR, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
     await expect(bob.play.finish({ gameId })).rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.noMatch));
-    await cat.play.setHole({ gameId, matchId, hole: 1, result: "side_a" });
-    await cat.play.clearHole({ gameId, matchId, hole: 1 });
-    for (const hole of [1, 2, 3]) await cat.play.setHole({ gameId, matchId, hole, result: "side_b" });
+    await cat.play.setHole({ gameId, enteredAt: tap(), matchId, hole: 1, result: "side_a" });
+    await cat.play.clearHole({ gameId, enteredAt: tap(), matchId, hole: 1 });
+    for (const hole of [1, 2, 3]) await cat.play.setHole({ gameId, enteredAt: tap(), matchId, hole, result: "side_b" });
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Cat", null, 1], ["Bob", null, 2]]);
     const { data } = await admin.from("game_matches").select("status, result, margin").eq("id", matchId).single();
     expect(data).toMatchObject({ status: "complete", result: "b_win" });
     // A correction may not leave a match undecided.
     await bob.play.reopen({ gameId });
-    for (const hole of [2, 3]) await bob.play.clearHole({ gameId, matchId, hole });
+    for (const hole of [2, 3]) await bob.play.clearHole({ gameId, enteredAt: tap(), matchId, hole });
     await expect(bob.play.finish({ gameId })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
   });
   it("skins, whose winner has to be in the group", async () => {
@@ -213,11 +301,11 @@ describe("finishing", () => {
       groups: [{ id: one }, { id: two }],
       players: [{ id: p.bob, personId: bobP, groupId: one }, { id: p.cat, personId: catP, groupId: one }, { id: p.pat, name: "Pat", groupId: two }],
     }));
-    await expect(bob.play.setSkin({ gameId, groupId: one, hole: 1, result: "won", winnerId: s.pat })).rejects.toMatchObject(says("BAD_REQUEST", SCORE_REFUSAL_WORD.notInGroup));
-    await cat.play.setSkin({ gameId, groupId: one, hole: 1, result: "tied" });
-    await cat.play.setSkin({ gameId, groupId: one, hole: 2, result: "won", winnerId: s.cat });
-    await cat.play.setSkin({ gameId, groupId: one, hole: 3, result: "won", winnerId: s.bob });
-    await cat.play.clearSkin({ gameId, groupId: one, hole: 3 });
+    await expect(bob.play.setSkin({ gameId, enteredAt: tap(), groupId: one, hole: 1, result: "won", winnerId: s.pat })).rejects.toMatchObject(says("BAD_REQUEST", SCORE_REFUSAL_WORD.notInGroup));
+    await cat.play.setSkin({ gameId, enteredAt: tap(), groupId: one, hole: 1, result: "tied" });
+    await cat.play.setSkin({ gameId, enteredAt: tap(), groupId: one, hole: 2, result: "won", winnerId: s.cat });
+    await cat.play.setSkin({ gameId, enteredAt: tap(), groupId: one, hole: 3, result: "won", winnerId: s.bob });
+    await cat.play.clearSkin({ gameId, enteredAt: tap(), groupId: one, hole: 3 });
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Cat", 2, 1], ["Bob", 0, 2]]);
   });
@@ -241,7 +329,7 @@ describe("finishing", () => {
   });
   it("saves nothing when the game can't be read", async () => {
     const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
-    for (const label of ["1", "2", "3", "4"]) await bob.play.setScore({ gameId, playerId: s.bob, label, value: 4 });
+    for (const label of ["1", "2", "3", "4"]) await bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.bob, label, value: 4 });
     const real = db(users.planner);
     const down = new Proxy(real, {
       get: (on, key) =>

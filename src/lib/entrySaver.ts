@@ -1,0 +1,288 @@
+import { cellKey, heldIn, resetAt, withEntries, type EntryKind, type EntryValue, type Held, type PhoneClock } from "./entryOrder";
+import type { PlayedGame } from "./playedGame";
+import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
+
+/**
+ * Getting one game's entries from this phone to the server (P1-28): scores, hole winners and skins, set or cleared.
+ *
+ *   - A tap gets its time once. Every resend, by backoff, Retry, reconnecting or reopening the app, sends that time.
+ *   - It is kept on the phone from the tap until the server answers for it, a clear like a score.
+ *   - Only the answer to a cell's latest entry settles the cell. An older one's says nothing about the newer.
+ *   - The answer is what the cell holds now, which may be someone else's newer entry. That is what is shown.
+ *
+ * `src/hooks/useEntrySaver.ts` is the React side.
+ */
+
+export interface EntryCell {
+  kind: EntryKind;
+  /** A player's id or a group's, a match's, or a skins group's. */
+  unitId: string;
+  label: string;
+  /** Whose score it is. Only a score needs it. */
+  owner?: "player" | "group";
+}
+export interface Entry extends EntryCell {
+  value: EntryValue | null;
+  at: number;
+}
+interface ClockAhead {
+  saved: false;
+  reason: "clockAhead";
+  serverTime: string;
+}
+export type EntryAnswer = { saved: true; value: EntryValue | null; at: string } | ClockAhead;
+export type ResetAnswer = { saved: true } | ClockAhead;
+
+interface Pending {
+  entry: Entry;
+  state: "saving" | "error";
+  /** Why the server will never take it, in its own words. */
+  refusal: string | null;
+  corrections: number;
+}
+
+export interface EntrySaverOptions {
+  gameId: string;
+  clock: PhoneClock;
+  /** `enteredAt` is ISO. Throws when it can't tell whether it was saved, or was refused. */
+  send: (entry: Entry, enteredAt: string) => Promise<EntryAnswer>;
+  sendReset: (enteredAt: string) => Promise<ResetAnswer>;
+  /** `localStorage`, or null where there is none. */
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  wait?: (ms: number) => Promise<void>;
+}
+
+/** What a screen needs to know about the entries that aren't saved, by `cellKey`. */
+export interface Unsaved {
+  status: Record<string, "saving" | "error">;
+  refusals: Record<string, string>;
+}
+
+const RETRIES = 4;
+const backoff = (tries: number) => 500 * 2 ** tries;
+const iso = (at: number) => new Date(at).toISOString();
+const storeKey = (gameId: string) => `pmdf.entries.v1:${gameId}`;
+
+/** The procedures an entry goes through, as the browser's tRPC client has them. */
+export interface EntryApi {
+  setScore: Call<{ value: number } & ScoreCell>;
+  clearScore: Call<ScoreCell>;
+  setHole: Call<{ result: HoleResult; matchId: string; hole: number }>;
+  clearHole: Call<{ matchId: string; hole: number }>;
+  setSkin: Call<SkinResult & { groupId: string; hole: number }>;
+  clearSkin: Call<{ groupId: string; hole: number }>;
+}
+type Call<I> = { mutate: (input: I & { gameId: string; enteredAt: string }) => Promise<EntryAnswer> };
+type ScoreCell = { label: string; playerId?: string; groupId?: string };
+type HoleResult = PlayedGame["holes"][number]["result"];
+type SkinResult = { result: "won" | "tied"; winnerId: string | null };
+
+export function sendEntry(play: EntryApi, gameId: string, { kind, unitId, label, owner, value }: Entry, enteredAt: string): Promise<EntryAnswer> {
+  if (kind === "score") {
+    const cell = { gameId, enteredAt, label, ...(owner === "group" ? { groupId: unitId } : { playerId: unitId }) };
+    return value === null ? play.clearScore.mutate(cell) : play.setScore.mutate({ ...cell, value: value as number });
+  }
+  if (kind === "hole") {
+    const cell = { gameId, enteredAt, matchId: unitId, hole: Number(label) };
+    return value === null ? play.clearHole.mutate(cell) : play.setHole.mutate({ ...cell, result: value as HoleResult });
+  }
+  const cell = { gameId, enteredAt, groupId: unitId, hole: Number(label) };
+  return value === null ? play.clearSkin.mutate(cell) : play.setSkin.mutate({ ...cell, ...(value as SkinResult) });
+}
+
+export type EntrySaver = ReturnType<typeof createEntrySaver>;
+
+export function createEntrySaver({ gameId, clock, send, sendReset, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
+  const pending = new Map<string, Pending>();
+  /** Answered, and maybe not in the copy of the game on screen yet. */
+  const settled = new Map<string, Held>();
+  let game: PlayedGame | null = null;
+  let resetDone = -Infinity;
+  /** A reset nobody answered. Asked for again, it is the same reset. */
+  let resetUnsure: number | null = null;
+  let run = 0; // 0 while stopped; a backoff from an earlier run ends itself
+  let runs = 0;
+  let unsaved: Unsaved = { status: {}, refusals: {} };
+  const listeners = new Set<() => void>();
+
+  const changed = () => {
+    unsaved = { status: {}, refusals: {} };
+    for (const [key, p] of pending) {
+      unsaved.status[key] = p.state;
+      if (p.refusal) unsaved.refusals[key] = p.refusal;
+    }
+    for (const l of listeners) l();
+  };
+
+  // ── the copy kept on the phone; a full or missing store never stops a score ──
+  const stored = (): Record<string, Entry> => {
+    try {
+      const all = JSON.parse(storage?.getItem(storeKey(gameId)) ?? "{}") as Record<string, Entry>;
+      return Object.fromEntries(Object.entries(all).filter(([key, e]) => Number.isFinite(e?.at) && cellKey(e) === key));
+    } catch {
+      return {};
+    }
+  };
+  const store = (change: (all: Record<string, Entry>) => void) => {
+    try {
+      const all = stored();
+      change(all);
+      if (Object.keys(all).length) storage?.setItem(storeKey(gameId), JSON.stringify(all));
+      else storage?.removeItem(storeKey(gameId));
+    } catch {}
+  };
+  const keep = (e: Entry) => store((all) => void (all[cellKey(e)] = e));
+  /** Never a newer entry's copy, which another tab may have made. */
+  const drop = (e: Entry) => store((all) => void (all[cellKey(e)]?.at === e.at && delete all[cellKey(e)]));
+
+  /** The newest thing this phone knows of a cell. */
+  const latest = (key: string) =>
+    Math.max(game ? (heldIn(game).get(key)?.at ?? -Infinity) : -Infinity, game ? resetAt(game) : -Infinity, resetDone, settled.get(key)?.at ?? -Infinity);
+
+  function place(entry: Entry, corrections = 0) {
+    const p: Pending = { entry, state: "saving", refusal: null, corrections };
+    pending.set(cellKey(entry), p);
+    keep(entry);
+    void deliver(p);
+  }
+
+  async function deliver(p: Pending) {
+    const mine = run;
+    const key = cellKey(p.entry);
+    const current = () => pending.get(key) === p;
+    for (let tries = 0; ; tries++) {
+      let answer: EntryAnswer;
+      try {
+        answer = await send(p.entry, iso(p.entry.at));
+      } catch (error) {
+        if (!current()) return;
+        if (isTerminalRefusal(error)) {
+          drop(p.entry);
+          Object.assign(p, { state: "error", refusal: refusalMessage(error) ?? "" });
+          return changed();
+        }
+        if (tries === RETRIES) {
+          p.state = "error";
+          return changed();
+        }
+        await wait(backoff(tries));
+        if (!current() || mine !== run) return;
+        continue;
+      }
+      if (!answer.saved) {
+        if (mine !== run) return; // stopped: whoever starts next sends it again
+        if (!current()) return clock.sync(answer.serverTime);
+        clock.correct(answer.serverTime);
+        return restamp(p);
+      }
+      if (!current()) return;
+      pending.delete(key);
+      settled.set(key, { ...p.entry, value: answer.value, at: Date.parse(answer.at), said: answer.at });
+      drop(p.entry);
+      return changed();
+    }
+  }
+
+  /** This phone's clock was ahead. Every entry it stamped with a time still to come gets a new one, in the same order. */
+  function restamp(refused?: Pending) {
+    if (refused?.corrections === RETRIES) {
+      refused.state = "error";
+      return changed();
+    }
+    const now = clock.now();
+    const wrong = [...pending.values()].filter((p) => p === refused || (p.entry.at > now && !p.refusal)).sort((a, b) => a.entry.at - b.entry.at);
+    for (const p of wrong) place({ ...p.entry, at: clock.stamp(latest(cellKey(p.entry))) }, p.corrections + 1);
+    changed();
+  }
+
+  const resend = (p: Pending) => {
+    Object.assign(p, { state: "saving", refusal: null });
+    void deliver(p);
+  };
+
+  return {
+    /** The game as the server last said it is. Call it with each new copy. */
+    see(next: PlayedGame & { serverTime?: string }) {
+      game = next;
+      if (next.serverTime) clock.sync(next.serverTime);
+      const held = heldIn(next);
+      const reset = resetAt(next);
+      for (const [key, s] of settled) if (s.at <= Math.max(reset, held.get(key)?.at ?? -Infinity)) settled.delete(key);
+      if (resetUnsure !== null && reset >= resetUnsure) resetUnsure = null;
+    },
+    /** The game with this phone's own entries on it. */
+    show: <G extends PlayedGame>(g: G): G => withEntries(g, [...settled.values(), ...[...pending.values()].map((p) => p.entry)], resetDone),
+
+    /** A tap: the one place an entry gets its time. A null value clears the cell. */
+    enter(cell: EntryCell, value: EntryValue | null) {
+      const key = cellKey(cell);
+      place({ ...cell, value, at: clock.stamp(Math.max(latest(key), pending.get(key)?.entry.at ?? -Infinity)) });
+      changed();
+    },
+    retry(key: string) {
+      const p = pending.get(key);
+      if (p?.state !== "error") return;
+      resend(p);
+      changed();
+    },
+    /** The network may be back. What the server refused stays refused. */
+    retryAll() {
+      const failed = [...pending.values()].filter((p) => p.state === "error" && p.refusal === null);
+      failed.forEach(resend);
+      if (failed.length) changed();
+    },
+
+    /** Stamped later than everything on this screen. Throws if it was refused, or nobody answered. */
+    async reset() {
+      const newest = () => {
+        const times = [...(game ? heldIn(game).values() : []), ...settled.values(), ...[...pending.values()].map((p) => p.entry)].map((h) => h.at);
+        return times.reduce((a, b) => Math.max(a, b), Math.max(game ? resetAt(game) : -Infinity, resetDone));
+      };
+      let at = (resetUnsure ??= clock.stamp(newest()));
+      for (let tries = 0; ; tries++) {
+        try {
+          const answer = await sendReset(iso(at));
+          if (answer.saved) break;
+          clock.correct(answer.serverTime);
+          restamp();
+          at = resetUnsure = clock.stamp(newest());
+          if (tries >= RETRIES) throw new Error("the clock is still ahead");
+        } catch (error) {
+          if (isTerminalRefusal(error) || (error as { data?: { code?: string } })?.data?.code === "CONFLICT") resetUnsure = null;
+          if (resetUnsure === null || tries >= RETRIES) throw error;
+          await wait(backoff(tries));
+        }
+      }
+      resetUnsure = null;
+      resetDone = Math.max(resetDone, at);
+      for (const [key, p] of pending) {
+        if (p.entry.at > at) continue;
+        pending.delete(key);
+        drop(p.entry);
+      }
+      for (const [key, s] of settled) if (s.at <= at) settled.delete(key);
+      changed();
+    },
+
+    /** Sends what an earlier visit left unsaved, with the times it had. */
+    start() {
+      run = ++runs;
+      const unsent = new Map([...pending].filter(([, p]) => p.refusal === null).map(([key, p]) => [key, p.entry]));
+      for (const [key, entry] of Object.entries(stored())) if (!(unsent.get(key)?.at ?? pending.get(key)?.entry.at)) unsent.set(key, entry);
+      for (const [key, entry] of unsent) {
+        const p: Pending = { entry, state: "saving", refusal: null, corrections: 0 };
+        pending.set(key, p);
+        void deliver(p);
+      }
+      if (pending.size) changed();
+    },
+    stop() {
+      run = 0;
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    unsaved: () => unsaved,
+  };
+}

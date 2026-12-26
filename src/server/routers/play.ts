@@ -7,6 +7,7 @@ import {
   gameResult,
   matchStates,
   PLAYABLE_GAME_TYPES,
+  type ClearedCell,
   type GameMatch,
   type GamePlayer,
   type PlayedGame,
@@ -74,17 +75,23 @@ const setupFor = (login: string, { players, ...rest }: Setup) => ({
   ...(players && { players: players.map(({ isMe, ...p }) => ({ ...p, accountId: isMe ? login : null })) }),
 });
 
-const cell = game.extend({ playerId: z.uuid().optional(), groupId: z.uuid().optional(), label })
+/**
+ * When the person made this entry, by the server's clock. A retry sends the entry's first time again, never a new
+ * one: the newest entry for a cell wins, whatever order they arrive in (P1-28).
+ */
+const enteredAt = z.iso.datetime({ offset: true });
+
+const cell = game.extend({ enteredAt, playerId: z.uuid().optional(), groupId: z.uuid().optional(), label })
   .refine((c) => !c.playerId !== !c.groupId, "a score is a player's or a group's");
-const matchHole = game.extend({ matchId: z.uuid(), hole });
-const skin = game.extend({ groupId: z.uuid(), hole });
+const matchHole = game.extend({ enteredAt, matchId: z.uuid(), hole });
+const skin = game.extend({ enteredAt, groupId: z.uuid(), hole });
 
 export const playRouter = router({
-  /** The whole game, and which player in it is me. */
+  /** The whole game, which player in it is me, and the server's time, which a phone stamps its entries by. */
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), version: row.setup_version, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access };
+    return { ...toGame(row), version: row.setup_version, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**
@@ -117,29 +124,17 @@ export const playRouter = router({
     .input(game.extend({ version: z.number().int(), setup }))
     .mutation(async ({ ctx, input }) => ({ version: await saveSetup(ctx, input.gameId, input.version, input.setup) })),
 
-  setScore: authedProcedure.input(cell.safeExtend({ value: points })).mutation(async ({ ctx, input }) => {
-    const { error } = await ctx.supabase.from("score_entries").upsert(
-      { game_id: input.gameId, player_id: input.playerId ?? null, play_group_id: input.groupId ?? null, unit_label: input.label, value: input.value },
-      { onConflict: input.playerId ? "game_id,player_id,unit_label" : "game_id,play_group_id,unit_label" },
-    );
-    await scoreSaved(ctx, input.gameId, error);
-  }),
-  clearScore: authedProcedure.input(cell).mutation(async ({ ctx, input }) => {
-    const mine = { game_id: input.gameId, unit_label: input.label, ...(input.playerId ? { player_id: input.playerId } : { play_group_id: input.groupId! }) };
-    await clear(ctx, "score_entries", input.gameId, mine);
-  }),
+  /** Every save and clear answers with what the cell holds now: an older entry changes nothing and learns the newer. */
+  setScore: authedProcedure.input(cell.safeExtend({ value: points })).mutation(({ ctx, input }) =>
+    saveEntry(ctx, SCORES, scoreCell(input), input.enteredAt, { value: input.value }),
+  ),
+  clearScore: authedProcedure.input(cell).mutation(({ ctx, input }) => clearEntry(ctx, SCORES, scoreCell(input), input.enteredAt)),
 
   /** Who won a hole of a match, when the game keeps winners and not scores. */
-  setHole: authedProcedure.input(matchHole.extend({ result: z.enum(HOLE_RESULTS) })).mutation(async ({ ctx, input }) => {
-    const { error } = await ctx.supabase.from("match_hole_outcomes").upsert(
-      { game_id: input.gameId, match_id: input.matchId, hole_number: input.hole, result: input.result },
-      { onConflict: "match_id,hole_number" },
-    );
-    await scoreSaved(ctx, input.gameId, error);
-  }),
-  clearHole: authedProcedure.input(matchHole).mutation(async ({ ctx, input }) => {
-    await clear(ctx, "match_hole_outcomes", input.gameId, { game_id: input.gameId, match_id: input.matchId, hole_number: input.hole });
-  }),
+  setHole: authedProcedure.input(matchHole.extend({ result: z.enum(HOLE_RESULTS) })).mutation(({ ctx, input }) =>
+    saveEntry(ctx, HOLES, holeCell(input), input.enteredAt, { result: input.result }),
+  ),
+  clearHole: authedProcedure.input(matchHole).mutation(({ ctx, input }) => clearEntry(ctx, HOLES, holeCell(input), input.enteredAt)),
 
   setSkin: authedProcedure
     .input(
@@ -154,15 +149,9 @@ export const playRouter = router({
         );
         if (winner?.play_group_id !== input.groupId) throw new TRPCError({ code: "BAD_REQUEST", message: SCORE_REFUSAL_WORD.notInGroup });
       }
-      const { error } = await ctx.supabase.from("skins_hole_outcomes").upsert(
-        { game_id: input.gameId, grouping_id: input.groupId, hole_number: input.hole, result: input.result, winner_player_id: input.winnerId ?? null },
-        { onConflict: "grouping_id,hole_number" },
-      );
-      await scoreSaved(ctx, input.gameId, error);
+      return saveEntry(ctx, SKINS, skinCell(input), input.enteredAt, { result: input.result, winner_player_id: input.winnerId ?? null });
     }),
-  clearSkin: authedProcedure.input(skin).mutation(async ({ ctx, input }) => {
-    await clear(ctx, "skins_hole_outcomes", input.gameId, { game_id: input.gameId, grouping_id: input.groupId, hole_number: input.hole });
-  }),
+  clearSkin: authedProcedure.input(skin).mutation(({ ctx, input }) => clearEntry(ctx, SKINS, skinCell(input), input.enteredAt)),
 
   /** Finish it, or finish a correction. A generic game takes its finishing order; the rest are worked out here. */
   finish: authedProcedure
@@ -191,9 +180,12 @@ export const playRouter = router({
     );
   }),
 
-  /** Every score goes; the players and the settings stay. */
-  reset: authedProcedure.input(game).mutation(async ({ ctx, input }) => {
-    doneOrThrow(await ctx.supabase.rpc("reset_game", { p_game_id: input.gameId }), "game");
+  /** Every score entered before it goes; the players and the settings stay. Sent twice, the second does nothing. */
+  reset: authedProcedure.input(game.extend({ enteredAt })).mutation(async ({ ctx, input }) => {
+    const { error } = await ctx.supabase.rpc("reset_game", { p_game_id: input.gameId, p_entered_at: input.enteredAt });
+    if (error?.hint === "clock_ahead") return clockAhead();
+    doneOrThrow({ error }, "game");
+    return { saved: true as const };
   }),
 
   delete: authedProcedure.input(game).mutation(async ({ ctx, input }) => {
@@ -241,16 +233,83 @@ async function scoreRefused(ctx: Ctx, gameId: string): Promise<TRPCError> {
   return forbidden(state.scoring_enabled ? SCORE_REFUSAL_WORD.notYours : SCORE_REFUSAL_WORD.off);
 }
 
-/** Clearing a cell that is already clear is fine. One that is still there was refused. */
-async function clear(ctx: Ctx, table: "score_entries" | "match_hole_outcomes" | "skins_hole_outcomes", gameId: string, cellKey: Record<string, string | number>) {
-  // Zero rows is fine: the cell may be clear already, and the read below tells that from a refusal.
-  const gone = await ctx.supabase.from(table).delete({ count: "exact" }).match(cellKey);
-  doneOrThrow(gone, "score");
-  if (gone.count) return;
-  if (maybeRowOrThrow(await ctx.supabase.from(table).select("id").match(cellKey).maybeSingle(), "score")) throw await scoreRefused(ctx, gameId);
+const serverTime = () => new Date().toISOString();
+
+/** The entry's time is over a minute ahead of ours. Not lost: the phone sets its clock by this and sends it again. */
+const clockAhead = () => ({ saved: false as const, reason: "clockAhead" as const, serverTime: serverTime() });
+
+/** One of the three tables people score in: its cell, as the table and as `cleared_cells` name it, and what it holds. */
+interface EntryTable<V> {
+  table: "score_entries" | "match_hole_outcomes" | "skins_hole_outcomes";
+  holds: string;
+  valueOf: (row: Record<string, unknown>) => V;
+}
+interface EntryCell {
+  gameId: string;
+  owner: { column: "player_id" | "play_group_id" | "match_id" | "grouping_id"; id: string };
+  unit: "unit_label" | "hole_number";
+  label: string;
+  unique: string;
+}
+const SCORES: EntryTable<number | null> = { table: "score_entries", holds: "value", valueOf: (r) => r.value as number | null };
+const HOLES: EntryTable<(typeof HOLE_RESULTS)[number]> = {
+  table: "match_hole_outcomes", holds: "result", valueOf: (r) => r.result as (typeof HOLE_RESULTS)[number],
+};
+const SKINS: EntryTable<{ result: (typeof SKIN_RESULTS)[number]; winnerId: string | null }> = {
+  table: "skins_hole_outcomes", holds: "result, winner_player_id",
+  valueOf: (r) => ({ result: r.result as (typeof SKIN_RESULTS)[number], winnerId: r.winner_player_id as string | null }),
+};
+const scoreCell = (c: z.output<typeof cell>): EntryCell => {
+  const owner = c.playerId ? { column: "player_id" as const, id: c.playerId } : { column: "play_group_id" as const, id: c.groupId! };
+  return { gameId: c.gameId, owner, unit: "unit_label", label: c.label, unique: `game_id,${owner.column},unit_label` };
+};
+const holeCell = (c: z.output<typeof matchHole>): EntryCell => ({
+  gameId: c.gameId, owner: { column: "match_id", id: c.matchId }, unit: "hole_number", label: String(c.hole), unique: "match_id,hole_number",
+});
+const skinCell = (c: z.output<typeof skin>): EntryCell => ({
+  gameId: c.gameId, owner: { column: "grouping_id", id: c.groupId }, unit: "hole_number", label: String(c.hole), unique: "grouping_id,hole_number",
+});
+const keyOf = (at: EntryCell) => ({ game_id: at.gameId, [at.owner.column]: at.owner.id, [at.unit]: at.label });
+
+async function saveEntry<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell, enteredAt: string, holds: Record<string, unknown>) {
+  const saved = await ctx.supabase.from(t.table)
+    .upsert({ ...keyOf(at), ...holds, entered_at: enteredAt }, { onConflict: at.unique })
+    .select(`${t.holds}, entered_at`).maybeSingle<Record<string, unknown>>();
+  if (saved.error?.hint === "clock_ahead") return clockAhead();
+  await scoreSaved(ctx, at.gameId, saved.error);
+  return saved.data ? { saved: true as const, value: t.valueOf(saved.data), at: saved.data.entered_at as string } : heldNow(ctx, t, at);
 }
 
-const SCORE = "player_id, play_group_id, unit_label, value";
+async function clearEntry<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell, enteredAt: string) {
+  const { error } = await ctx.supabase.rpc("clear_entry", { p_game_id: at.gameId, p_unit_label: at.label, p_entered_at: enteredAt, [`p_${at.owner.column}`]: at.owner.id });
+  if (error?.hint === "clock_ahead") return clockAhead();
+  await scoreSaved(ctx, at.gameId, error);
+  return heldNow(ctx, t, at);
+}
+
+/**
+ * What a cell holds and since when, for an entry the database passed over: something as new was already there. The
+ * same entry sent twice finds itself. Null is a cleared cell.
+ */
+async function heldNow<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell): Promise<{ saved: true; value: V | null; at: string }> {
+  const { supabase } = ctx;
+  const row = maybeRowOrThrow(
+    await supabase.from(t.table).select(`${t.holds}, entered_at`).match(keyOf(at)).maybeSingle<Record<string, unknown>>(),
+    "score",
+  );
+  if (row) return { saved: true, value: t.valueOf(row), at: row.entered_at as string };
+  // The cell's own clear, or the game's reset, whichever is later.
+  const clears = rowsOrThrow(
+    await supabase.from("cleared_cells").select("cleared_at").eq("game_id", at.gameId)
+      .or(`unit_label.is.null,and(${at.owner.column}.eq.${at.owner.id},unit_label.eq."${at.label.replace(/["\\]/g, "\\$&")}")`)
+      .order("cleared_at", { ascending: false }).limit(1),
+    "score",
+  ) as { cleared_at: string }[];
+  if (!clears[0]) throw await scoreRefused(ctx, at.gameId); // the game went, or their place in it
+  return { saved: true, value: null, at: clears[0].cleared_at };
+}
+
+const SCORE = "player_id, play_group_id, unit_label, value, entered_at";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, started_at, finished_at,
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
@@ -258,8 +317,9 @@ const GAME = `id, crew_id, trip_id, competition_id, game_type_id, name, status, 
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
   matches:game_matches(id, match_number, display_order, side_a_player_id, side_a_group_id, side_b_player_id, side_b_group_id),
   scores:score_entries(${SCORE}),
-  holes:match_hole_outcomes(match_id, hole_number, result),
-  skins:skins_hole_outcomes(grouping_id, hole_number, result, winner_player_id),
+  holes:match_hole_outcomes(match_id, hole_number, result, entered_at),
+  skins:skins_hole_outcomes(grouping_id, hole_number, result, winner_player_id, entered_at),
+  clears:cleared_cells(player_id, play_group_id, match_id, grouping_id, unit_label, cleared_at),
   results:game_results(player_id, play_group_id, position, raw_score)` as const;
 
 interface PlayerRow {
@@ -294,9 +354,10 @@ interface GameRow {
   players: PlayerRow[];
   groups: { id: string; display_name: string | null; tee_time: string | null; handicap_strokes: number | null; created_at: string }[];
   matches: { id: string; match_number: number | null; display_order: number; side_a_player_id: string | null; side_a_group_id: string | null; side_b_player_id: string | null; side_b_group_id: string | null }[];
-  scores: { player_id: string | null; play_group_id: string | null; unit_label: string; value: number | null }[];
-  holes: { match_id: string; hole_number: number; result: PlayedGame["holes"][number]["result"] }[];
-  skins: { grouping_id: string; hole_number: number; result: "won" | "tied"; winner_player_id: string | null }[];
+  scores: { player_id: string | null; play_group_id: string | null; unit_label: string; value: number | null; entered_at: string }[];
+  holes: { match_id: string; hole_number: number; result: PlayedGame["holes"][number]["result"]; entered_at: string }[];
+  skins: { grouping_id: string; hole_number: number; result: "won" | "tied"; winner_player_id: string | null; entered_at: string }[];
+  clears: { player_id: string | null; play_group_id: string | null; match_id: string | null; grouping_id: string | null; unit_label: string | null; cleared_at: string }[];
   results: { player_id: string | null; play_group_id: string | null; position: number | null; raw_score: number | null }[];
 }
 
@@ -342,6 +403,14 @@ const toMatch = (m: GameRow["matches"][number]): GameMatch => ({
 const byMade = (a: { created_at: string; id: string }, b: { created_at: string; id: string }) =>
   a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
+function toClear(c: GameRow["clears"][number]): ClearedCell {
+  const at = c.cleared_at;
+  if (c.unit_label === null) return { kind: null, at };
+  if (c.match_id) return { kind: "hole", unitId: c.match_id, label: c.unit_label, at };
+  if (c.grouping_id) return { kind: "skin", unitId: c.grouping_id, label: c.unit_label, at };
+  return { kind: "score", unitId: (c.player_id ?? c.play_group_id)!, label: c.unit_label, at };
+}
+
 const toGame = (row: GameRow): PlayedGame => ({
   id: row.id, crewId: row.crew_id, tripId: row.trip_id, competitionId: row.competition_id, gameTypeId: row.game_type_id,
   name: row.name, status: row.status, scoringEnabled: row.scoring_enabled, correctionsOpen: row.corrections_open,
@@ -349,9 +418,10 @@ const toGame = (row: GameRow): PlayedGame => ({
   players: [...row.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map(toPlayer),
   groups: [...row.groups].sort(byMade).map((g) => ({ id: g.id, name: g.display_name, teeTime: g.tee_time, strokes: g.handicap_strokes })),
   matches: [...row.matches].sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id)).map(toMatch),
-  scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value })),
-  holes: row.holes.map((h) => ({ matchId: h.match_id, hole: h.hole_number, result: h.result })),
-  skins: row.skins.map((s) => ({ groupId: s.grouping_id, hole: s.hole_number, result: s.result, winnerId: s.winner_player_id })),
+  scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value, at: s.entered_at })),
+  holes: row.holes.map((h) => ({ matchId: h.match_id, hole: h.hole_number, result: h.result, at: h.entered_at })),
+  skins: row.skins.map((s) => ({ groupId: s.grouping_id, hole: s.hole_number, result: s.result, winnerId: s.winner_player_id, at: s.entered_at })),
+  clears: row.clears.map(toClear),
 });
 
 /** The result to store, or why there is none. */
