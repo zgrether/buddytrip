@@ -156,7 +156,9 @@ jobs:
         with:
           # Pinned (not `latest`): `latest` resolves the newest release from a
           # gateway that intermittently times out and blocks the merge-gating job.
-          version: 2.78.1
+          # The version also picks the Postgres these tests run on, so keep it equal to
+          # package-lock.json's, here, in the e2e job and in prod-migrations.yml (#1751).
+          version: 2.122.1
       # Step 0 (ENVIRONMENT_AUDIT.md): the suite runs against an EPHEMERAL LOCAL
       # Supabase started here — NOT the shared prod project. `supabase start` boots
       # the full stack (Docker is preinstalled on ubuntu-latest) and applies every
@@ -275,7 +277,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: needs.changes.outputs.code == 'true'
         with:
-          version: 2.78.1
+          version: 2.122.1
       # Same trimmed set as the `test` job above — see the reasoning there, and
       # note `storage-api` is deliberately NOT excluded: the app uploads lodging
       # photos to it, and this job drives the real app in a browser.

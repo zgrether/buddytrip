@@ -55,7 +55,7 @@ env:
   # Pinned to match `ci.yml`. An unpinned CLI applying production schema is a
   # version-drift hazard; `latest` also resolves through a gateway that
   # intermittently times out.
-  SUPABASE_CLI_VERSION: 2.78.1
+  SUPABASE_CLI_VERSION: 2.122.1
 
 jobs:
   migrate:
