@@ -594,10 +594,10 @@ play_parts = (
                  + person_card('Gina', 'Lou asked Gina to finish', 'It finishes as it stands on Dec 10.')
                  + person_card('Lou', 'Lou asked Gina to finish', 'It finishes as it stands on Dec 10.', btn('Finish now')) + '</div>'),
            'Above a live sheet nobody has scored on for three days. A player who can\u2019t finish it asks; then everyone sees who asked, and whoever can finish it gets Finish now.'),
-      item('A newer score replaced yours', RULED, 'p2-Newer, p2-NewerMany, p2-NewerCleared \u00b7 Zach, 27 Dec \u00b7 ds.newer_score',
+      item('Your late score lost to a newer one', RULED, 'p2-Newer, p2-NewerMany, p2-NewerCleared \u00b7 Zach, 27 Dec \u00b7 ds.newer_score',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">' + newer_score('Kate changed Mom\u2019s score to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15', '1 of 3')
-                 + newer_score('Mom\u2019s score changed to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15') + newer_score('Kate cleared Mom\u2019s score', 'Round 3. It was 12.', 'Use 12', 'Leave empty') + '</div>'),
-           'Under the scores, never over the keypad. It stays until it\u2019s answered, the cell gets a new score, or they leave the sheet. With the keypad on that same cell it waits.'),
+                 + newer_score('Mom\u2019s score changed to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15') + newer_score('Mom\u2019s score was cleared', 'Round 3. It was 12.', 'Use 12', 'Leave empty') + '</div>'),
+           'Under the scores, never over the keypad, and only for a score that reached the server late. It stays until it\u2019s answered, the cell gets a new score, or they leave the sheet. With the keypad on that same cell it waits.'),
       item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),
            'The last finished games, each its own row. No second line without a crew.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),

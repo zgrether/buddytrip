@@ -48,6 +48,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules, the gear and the crew dot |
 | The gear | Finish on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
 | Someone who doesn't run the game | Special rules only, no gear (p-NoTabsSoloMember) |
+| Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
 | A finished game | One screen, just finished or opened later: p-FinishedAnatomy. No Share, no hide switch (D13) |
 | Picking people | D37 and D40: Crew members, then Add names. No email at game time |
@@ -70,7 +71,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Someone else in the game | p-NoTabsSoloMember, p-NoTabsRules | the same |
 | Finished | p-GameOverCrew, p-GameDone, without Make it a series; a tie is p2-Tied | d-GameDone, without its series column |
 | Correct scores | p-GameCorrect | the same |
-| A newer score replaced yours | p2-Newer, p2-NewerMany, p2-NewerCleared | the same, under the table |
+| Your late score lost to a newer one | p2-Newer, p2-NewerMany, p2-NewerCleared | the same, under the table |
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
 | Your games | p-YourGames (to redraw) | to draw |
@@ -116,9 +117,10 @@ the next place is skipped (1, 1, 3). A player with no score at all has no place.
 things it still needs:
 - **Unsaved scores are kept per account as well as per game**, so a shared phone never sends one person's score as
   another's. Signing out with unsaved scores says so first.
-- **When someone else's newer score wins, the person who typed the older one is told**, under the table: who changed it, what it
-  was, and Use 12 or Keep 15. It's told whether the older one was late or had been saved. The phone asks the server who
-  entered the newer one, once for each. Who cleared a score isn't stored, so that says "Mom's score was cleared".
+- **When a score reaches the server late and loses to someone else's newer one, the person who typed it is told**, under the
+  table: who changed it, what it was, and Use 12 or Keep 15. A score that was saved and is changed later just updates, with
+  no notice (Zach, 27 Dec). The phone asks the server who entered the newer one, once for each. Who cleared a score isn't
+  stored, so that says "Mom's score was cleared".
 
 ## 6. What the database needs
 

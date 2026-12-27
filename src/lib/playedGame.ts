@@ -107,6 +107,17 @@ export interface PlayedGame {
   clears?: ClearedCell[];
 }
 
+/**
+ * Whose scores a player may enter while the game takes them: the same rule as `private.score_access`, for the screen.
+ * Whoever runs it: everyone's. Playing a score sheet game outside a trip and a competition: everyone's too (Zach, 27
+ * Dec). Otherwise their own, or their group's. Not playing: nobody's.
+ */
+export function scoresFor(game: Pick<PlayedGame, "sheet" | "tripId" | "competitionId" | "players">, who: { manage: boolean; meId: string | null }): (unitId: string) => boolean {
+  const me = game.players.find((p) => p.id === who.meId);
+  if (who.manage || (me && game.sheet && !game.tripId && !game.competitionId)) return () => true;
+  return (unitId) => !!me && (unitId === me.id || unitId === me.groupId);
+}
+
 /** A finishing order entered by hand, best first. Tied players share a place. */
 export type Placement = { playerId: string; position: number };
 

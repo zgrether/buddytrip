@@ -381,8 +381,8 @@ def person_card(name, title, sub, action=''):
             f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>{foot}</div>')
 
 def newer_score(title, sub, use, keep, place=''):
-    """RULED (p2-Newer, p2-NewerMany, p2-NewerCleared, Zach 27 Dec): under the scores, for someone whose score a newer one
-    replaced: "Kate changed Mom's score to 15", "Round 3. It was 12." Use 12 and Keep 15 (or Leave empty) weigh the same.
+    """RULED (p2-Newer, p2-NewerMany, p2-NewerCleared, Zach 27 Dec): under the scores, for someone whose score reached the
+    server late and lost to a newer one, never for a saved score that is changed later: "Kate changed Mom's score to 15", "Round 3. It was 12." Use 12 and Keep 15 (or Leave empty) weigh the same.
     Several show one at a time, oldest first, with place ("1 of 3")."""
     q = MODES['light']['quiet']
     choice = lambda w: (f'<span style="box-sizing: border-box; display: flex; flex: 1; align-items: center; justify-content: center; height: 44px; padding: 0 12px; border-radius: 999px; '

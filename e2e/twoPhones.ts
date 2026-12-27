@@ -50,7 +50,7 @@ export async function putAway({ ann, bob, crewId }: TwoPhones) {
   await deleteTestCrew(database, crewId);
 }
 
-/** A blank sheet for both of them, ready to score. Bob may score only his own. */
+/** A blank sheet for both of them, ready to score. */
 export async function newGame({ ann, crewId, people }: TwoPhones, name = "Two phones") {
   const gameId = crypto.randomUUID();
   const seats = { ann: crypto.randomUUID(), bob: crypto.randomUUID() };
@@ -63,6 +63,12 @@ export const cell = (page: Page, name: string, round: number) => page.getByRole(
 export const total = (page: Page, name: string) => page.getByRole("gridcell", { name: new RegExp(`^${name}: `) });
 export async function press(page: Page, ...keys: string[]) {
   for (const key of keys) await page.getByLabel("Keypad").getByRole("button", { name: key, exact: true }).click();
+}
+
+/** One score, as someone enters it. */
+export async function score(page: Page, name: string, round: number, value: string) {
+  await cell(page, name, round).click();
+  await press(page, ...value, "Next");
 }
 
 /** What this page asks the server for from now on, by procedure, and what its live connection is told. */

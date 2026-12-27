@@ -8,6 +8,7 @@ import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { LIVE_QUERY } from "@/lib/queryConfig";
+import { scoresFor } from "@/lib/playedGame";
 import { sheetById } from "@/lib/sheets/library";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { labelOf } from "@/lib/sheets/result";
@@ -36,7 +37,7 @@ function useGame(accountId: string, data: Loaded) {
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const open = game.scoringEnabled && !locked;
   const groups = new Set(game.groups.map((g) => g.id));
-  const me = game.players.find((p) => p.id === data.meId);
+  const mine = scoresFor(game, { manage: data.access === "manage", meId: data.meId });
   const put = (change: (d: Loaded) => Loaded) => utils.play.get.setData({ gameId }, (d) => d && change(d));
   const reload = () => utils.play.get.invalidate({ gameId });
 
@@ -76,10 +77,10 @@ function useGame(accountId: string, data: Loaded) {
     reopen: () => reopen.mutateAsync({ gameId }).then(reload, reload),
     reopening: reopen.isPending,
     title: game.name ?? sheetById(game.sheet)?.name ?? "",
-    mayScore: (unitId: string) => open && (data.access === "manage" || unitId === me?.id || (!!me?.groupId && unitId === me.groupId)),
+    mayScore: (unitId: string) => open && mine(unitId),
     enter: ({ unitId, round }: SheetCell, value: number | null) => saver.enter({ kind: "score", unitId, label: labelOf(round), owner: groups.has(unitId) ? "group" : "player" }, value),
     unsaved: { status: saver.status, refusals: saver.refusals },
-    /** Scores entered here that someone else's newer ones replaced. */
+    /** Scores entered here that arrived late and lost to someone else's newer ones. */
     newer: { replaced: saver.replaced, answered: saver.answered, use: saver.useOlder, keep: saver.keepNewer },
     leaveSheet: saver.leave,
     retryAll: saver.retryAll,

@@ -25,7 +25,7 @@ export interface ScoreSheetProps {
   /** Entries that aren't saved, by `cellKey`. */
   unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
   onRetry?: () => void;
-  /** This person's scores that someone else's newer ones replaced. */
+  /** This person's scores that arrived late and lost to someone else's newer ones. */
   newer?: { replaced: Replaced[]; answered: number; use: (key: string) => void; keep: (key: string) => void };
   /** Above the names. */
   top?: ReactNode;

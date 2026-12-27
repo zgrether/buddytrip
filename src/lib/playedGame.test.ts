@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameResult, matchStates, type GamePlayer, type PlayedGame } from "./playedGame";
+import { gameResult, matchStates, scoresFor, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
 
 const player = (id: string, more: Partial<GamePlayer> = {}): GamePlayer => ({
@@ -14,6 +14,19 @@ const game = (more: Partial<PlayedGame>): PlayedGame => ({
 const course = { units: { count: 4, labels: ["1", "2", "3", "4"], metadata: { par: [4, 4, 4, 4], handicap_index: [1, 2, 3, 4] } } };
 const round = (unitId: string, ...values: number[]) => values.map((value, i) => ({ unitId, label: String(i + 1), value }));
 const places = (g: PlayedGame) => gameResult(g).results.map((r) => [r.playerId ?? r.groupId, r.rawScore, r.position]);
+
+describe("whose scores a player may enter", () => {
+  const players = [player("ann", { groupId: "g1" }), player("bob", { groupId: "g1" }), player("cat", { groupId: "g2" })];
+  const may = (more: Partial<PlayedGame>, meId: string | null, manage = false) => ["ann", "bob", "cat", "g1", "g2"].filter(scoresFor(game({ players, ...more }), { manage, meId })).join(" ");
+  it.each([
+    ["whoever runs it: everyone's", {}, null, true, "ann bob cat g1 g2"],
+    ["playing a score sheet game on its own: everyone's", { sheet: "blank_sheet" }, "bob", false, "ann bob cat g1 g2"],
+    ["not playing: nobody's", { sheet: "blank_sheet" }, null, false, ""],
+    ["on a trip: their own", { sheet: "blank_sheet", tripId: "t" }, "bob", false, "bob g1"],
+    ["in a competition: their own", { sheet: "blank_sheet", competitionId: "c" }, "bob", false, "bob g1"],
+    ["golf: their own", {}, "bob", false, "bob g1"],
+  ] as const)("%s", (_, more, meId, manage, whose) => expect(may(more, meId, manage)).toBe(whose));
+});
 
 describe("stroke play", () => {
   it("ranks net scores, ties sharing a place, and leaves out anyone who didn't finish", () => {

@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { HomeItem } from "@/lib/home";
 import { gameLockState } from "@/lib/gameLifecycle";
-import type { PlayedGame } from "@/lib/playedGame";
+import { scoresFor, type PlayedGame } from "@/lib/playedGame";
 import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD } from "@/lib/vocabulary";
@@ -41,12 +41,12 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
   const game = played(known);
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const manage = !!known?.game?.manage;
-  const me = game.players.find((p) => p.id === known?.game?.meId);
+  const mine = scoresFor(game, { manage, meId: known?.game?.meId ?? null });
   return (
     <Screen title={titleOf(known)} crew={known?.crew?.color} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} />}>
       <ScoreSheet
         game={game}
-        mayScore={(unitId) => !locked && (manage || unitId === me?.id || (!!me?.groupId && unitId === me.groupId))}
+        mayScore={(unitId) => !locked && mine(unitId)}
         onEnter={() => {}}
         top={locked ? <Result game={{ ...game, finishedAt: known!.at }} /> : correcting && <Correcting />}
         foot={locked ? <AfterButtons correct={manage} /> : correcting && manage && <SaveButton />}

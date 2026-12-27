@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { call, cell, newGame, openLive, press, putAway, total, twoPhones, type TwoPhones } from "./twoPhones";
+import { call, cell, newGame, openLive, putAway, score, total, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** Scores entered on a bad connection (P1-28), in a browser: what the phone shows, keeps and sends. */
 test.describe.configure({ mode: "serial" });
@@ -20,7 +20,8 @@ test("offline, scores stay on the phone and say so, and are saved when it's back
   const { gameId } = await newGame(phones);
   await openLive(bob, gameId);
   await bob.context().setOffline(true);
-  await press(bob, "1", "2", "Next", "3", "0", "Next");
+  await score(bob, "Bob", 1, "12");
+  await score(bob, "Bob", 2, "30");
   await expect(total(bob, "Bob")).toHaveAccessibleName("Bob: 42");
   await expect(bob.getByText("2 scores not saved")).toBeVisible({ timeout: 15_000 });
   expect(await heldBy(ann, gameId)).toEqual([]);
@@ -41,10 +42,9 @@ test("a slow save never puts an older score back over its correction", async () 
     if (++sent === 1) await held;
     await route.continue();
   });
-  await press(bob, "1", "2", "Next");
+  await score(bob, "Bob", 1, "12");
   await expect.poll(() => sent).toBe(1);
-  await cell(bob, "Bob", 1).click();
-  await press(bob, "1", "5", "Next");
+  await score(bob, "Bob", 1, "15");
   await expect.poll(() => heldBy(ann, gameId)).toEqual(["1: 15"]);
   const late = bob.waitForResponse(/play\.setScore/);
   letGo();
@@ -59,7 +59,8 @@ test("a score that wasn't saved when the app closed is there on opening it again
   const { gameId, seats } = await newGame(phones);
   await openLive(bob, gameId);
   await bob.route(/play\.setScore/, (route) => route.abort());
-  await press(bob, "1", "2", "Next", "7", "Next");
+  await score(bob, "Bob", 1, "12");
+  await score(bob, "Bob", 2, "7");
   await expect.poll(() => kept(bob)).toBe(1);
   await call(ann, "play.setScore", { gameId, playerId: seats.bob, label: "2", value: 15, enteredAt: new Date().toISOString() });
   await bob.goto("about:blank");
@@ -77,7 +78,7 @@ test("on a shared phone, one person's unsaved score is never sent as the other's
   const { gameId } = await newGame(phones);
   await openLive(bob, gameId);
   await bob.route(/play\.setScore/, (route) => route.abort());
-  await press(bob, "1", "2", "Next");
+  await score(bob, "Bob", 1, "12");
   await expect.poll(() => kept(bob)).toBe(1);
   const login = (who: "owner" | "planner") => JSON.parse(readFileSync(resolve(__dirname, `.auth/${who}.json`), "utf8")).cookies;
   const phone = bob.context();
