@@ -44,6 +44,7 @@ async function catalogue(db: GuardDb) {
   expect(await list(db, "SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND cmd = 'ALL'"), "no policy is FOR ALL").toEqual([]);
   expect(await list(db, "SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND cmd = 'UPDATE' AND with_check IS NULL"), "every UPDATE policy checks the new row").toEqual([]);
   expect(await list(db, "SELECT t FROM unnest(ARRAY['crews','trips','competitions','games']) t WHERE has_table_privilege('authenticated', t, 'DELETE')"), "no client deletes a container").toEqual([]);
+  expect(await list(db, "SELECT t FROM unnest(ARRAY['score_entries','match_hole_outcomes','skins_hole_outcomes']) t WHERE has_table_privilege('authenticated', t, 'DELETE')"), "no client deletes a score row").toEqual([]);
   expect(await list(db, "SELECT 'insert people' WHERE has_any_column_privilege('authenticated', 'people', 'INSERT') UNION ALL SELECT 'insert contacts' WHERE has_any_column_privilege('authenticated', 'person_contacts', 'INSERT') UNION ALL SELECT 'delete contacts' WHERE has_table_privilege('authenticated', 'person_contacts', 'DELETE')"), "people come and go through functions").toEqual([]);
 
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosecdef AND NOT COALESCE(p.proconfig @> ARRAY['search_path=""'], false)`), "every definer function pins its search_path").toEqual([]);
@@ -132,6 +133,7 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.finish_game(uuid,integer,text,jsonb,jsonb)", `'${g}', 0, '', '[]', '[]'`],
     ["public.clear_entry(uuid,text,timestamp with time zone,uuid,uuid,uuid,uuid)", `'${g}', '1', now(), '${w.seat[g].cat}'`],
     ["public.reset_game(uuid,timestamp with time zone)", `'${g}'`],
+    ["public.remove_player(uuid,uuid)", `'${g}', '${w.seat[g].bob}'`],
     ["public.delete_trip(uuid)", `'${spare.trip}'`],
     ["public.delete_competition(uuid)", `'${spare.comp}'`],
     ["public.delete_game(uuid)", `'${spare.game}'`],
@@ -175,6 +177,7 @@ describe("the catalogue", () => {
     { name: "a FOR ALL policy", mutate: run("CREATE POLICY bad ON teams TO authenticated USING (false)"), fails: "no policy is FOR ALL" },
     { name: "an UPDATE with no check", mutate: run("CREATE POLICY bad ON teams FOR UPDATE TO authenticated USING (false)"), fails: "checks the new row" },
     { name: "a client deletes games", mutate: run("GRANT DELETE ON games TO authenticated"), fails: "no client deletes a container" },
+    ...["score_entries", "match_hole_outcomes", "skins_hole_outcomes"].map((t) => ({ name: `a client deletes from ${t}`, mutate: run(`GRANT DELETE ON ${t} TO authenticated`), fails: "no client deletes a score row" })),
     { name: "a client inserts people", mutate: run("GRANT INSERT (name) ON people TO authenticated"), fails: "people come and go through functions" },
     { name: "a definer function with no search_path", mutate: run("ALTER FUNCTION delete_trip(uuid) RESET search_path"), fails: "pins its search_path" },
     { name: "a login asks about any address", mutate: run("GRANT EXECUTE ON FUNCTION email_has_account(uuid, uuid, text) TO authenticated"), fails: "a login can't ask" },

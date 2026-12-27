@@ -611,6 +611,10 @@ behind the messages are refused at once.
   `cleared_cells`, so what was entered before them can't come back. That table is not a score: nothing that asks whether a
   game was played may read it. More than a minute ahead of the server is refused (`clock_ahead`). The rules bind a login's
   own statement, as 003's do; anything that writes scores as its owner puts its own time on them.
+- **What the score sheet needs** (P2-04, `20261227010000_011_score_sheet.sql`): `games.sheet` says which sheet a game was
+  started from; `remove_player` takes one player out with their scores, before the finish; and no login deletes a score row
+  directly any more (#1799). Rows 108 to 111. v1's `scores`, `matchOutcomes` and `skinsOutcomes` routers still try to, on
+  screens that don't run on this database.
 - **P1-24 carries what Phase 2's games need:** stroke play, match play, skins and the generic games, in a crew or in
   none. The `play` router (`src/server/routers/play.ts`) reads, starts, sets up, scores, finishes, reopens, resets and
   deletes one; `src/lib/playedGame.ts` works out its result and is safe to call from a screen too. It replaces v1's
@@ -921,6 +925,10 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 105 | A clear or a reset at the same moment as a score | whichever lands first, the newer one holds | no lock on the cell; no hold on the game |
 | 106 | A reset removes what came before it, once (#1795) | late older scores are refused; sent twice, it removes nothing new and leaves a later result; one asked for before the game was finished is refused | take everything; don't remember it; run it again; undo the finish |
 | 107 | An entry's time, and who may clear | more than a minute ahead is refused; a few seconds isn't; an outsider learns only no, and sees no clears; a player clears only their own | any time; anyone; tell an outsider; show everyone |
+| 108 | Taking a player out of a game that has scores (P2-04) | whoever runs the game; the seat, its scores and its clears go together and nobody else's do; asked twice, the second does nothing; a player of another game isn't touched; a late score is refused | anyone in it; anyone at all; everyone's scores; leave the seat; any game's player; any game's seat |
+| 109 | Only before it is finished, and only what is theirs alone | refused once finished, open for corrections or not, and for a match with a hole in it or a group that has played; a score or a finish at the same moment | finished or not; allow a correction; break up a match; don't hold the game |
+| 110 | The sheet a game was started from | set when the game is made, read by whoever sees it, never changed | let it change |
+| 111 | No login deletes a score row (#1799) | `score_entries`, `match_hole_outcomes`, `skins_hole_outcomes`: a clear, a reset or taking the player out is the only way | grant it back, on each table |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

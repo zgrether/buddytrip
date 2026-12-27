@@ -249,7 +249,7 @@ describe("scoring", () => {
       expect(await started(), "live isn't started").toBe(false);
       await db.as(w.cat, SCORE, [w.crewGame, w.seat[w.crewGame].cat, "1", 4]);
       expect(await started(), "the first score starts it").toBe(true);
-      await db.as(w.cat, "DELETE FROM score_entries WHERE game_id = $1", [w.crewGame]);
+      await db.sql("DELETE FROM score_entries WHERE game_id = $1", [w.crewGame]);
       expect(await started(), "deleting the last clears it").toBe(false);
       await db.as(w.cat, "UPDATE games SET status = 'complete' WHERE id = $1", [w.crewGame]);
       expect(await started(), "finishing sets it").toBe(true);
@@ -297,7 +297,7 @@ describe("scoring", () => {
       expect(await started(match), "a pairing isn't a result").toBe(false);
       await db.as(w.cat, "INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result) VALUES ($1, $2, 1, 'side_a')", [match, m]);
       expect(await started(match), "a match hole is").toBe(true);
-      await db.as(w.cat, "DELETE FROM match_hole_outcomes WHERE game_id = $1", [match]);
+      await db.sql("DELETE FROM match_hole_outcomes WHERE game_id = $1", [match]);
       expect(await started(match), "taken back, a match hole un-starts it").toBe(false);
 
       const skins = await newGame(db, w.cat, { crew_id: w.crew, game_type_id: "gtt_skins" });
@@ -306,7 +306,7 @@ describe("scoring", () => {
       await goLive(db, skins);
       await db.as(w.cat, "INSERT INTO skins_hole_outcomes (game_id, grouping_id, hole_number, result) VALUES ($1, $2, 1, 'tied')", [skins, group]);
       expect(await started(skins), "a skins hole is").toBe(true);
-      await db.as(w.cat, "DELETE FROM skins_hole_outcomes WHERE game_id = $1", [skins]);
+      await db.sql("DELETE FROM skins_hole_outcomes WHERE game_id = $1", [skins]);
       expect(await started(skins), "taken back, a skins hole un-starts it").toBe(false);
     },
     [
@@ -411,7 +411,7 @@ describe("finishing a game", () => {
       await status("status = 'complete'");
       await status("status = 'active'");
       expect((await state()).credited, "door 2b: with a score, the stamp stays").toBe(true);
-      await db.as(w.bob, "DELETE FROM score_entries WHERE game_id = $1", [g]);
+      await db.sql("DELETE FROM score_entries WHERE game_id = $1", [g]);
       expect(await state(), "door 2b: the last score takes the credit with it").toEqual(clean);
 
       // Door 3: taken out of complete with corrections open, then closed.
