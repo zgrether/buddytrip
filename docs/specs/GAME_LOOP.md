@@ -78,7 +78,9 @@ Where the plan's older text says otherwise, the later ruling wins:
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
 | Your games | p-YourGames (to redraw) | to draw |
-| Golf | p-GolfFormat, p-GolfPlayers, p-GolfOptions, p-GolfOptionsStroke, p-GolfOptionsSkins (each without bets), p-NoTabsGolf, p-GolfStrokeDone, p-GolfSetupToday, p-GolfDone | the same |
+| Golf: starting stroke play | p2-GolfStart, p2-GolfHow, p2-GolfHowNoCourse, p2-GolfWho, p2-GolfOptions | d2-GolfHow |
+| Golf: scoring stroke play | p2-GolfScore, p2-GolfScoreDone, p2-GolfScoreNoCourse; the scorecard is p-Golf3CardStroke | d2-GolfScore |
+| Golf: match play, skins and finished | to draw, before Part D's third PR | to draw |
 
 The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
 the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
@@ -148,7 +150,7 @@ setting.
 | Stroke play | "Brandon +3 · Zach +5 · 2 more · thru 7". Each player's current number |
 | Stableford | "Brandon 14 · Zach 11 · thru 7". Each player's current number |
 | Stroke play, no course | "Brandon 31 · Zach 33 · thru 7". Only the holes everyone has finished, so the numbers compare |
-| Match | "Zach & Brandon 2 up thru 13"; level, "All square thru 5" |
+| Match | "Zach & Brandon 2 up thru 13"; level, "All square thru 5"; won but not finished in the app, "Zach won 3&2" |
 | Skins | "Zach 3 skins · Mike 2 · hole 8 worth 2". The last part only when a tie has carried over |
 
 - "thru" is the last hole everyone has finished. When the line is too long, people drop into "2 more", and "thru 7"
@@ -163,6 +165,18 @@ setting.
 - A match without teams has no team colors: the side that leads gets the app's chosen tint, the other is plain.
 - The newer-score notice is under the player rows, above the keypad. Hole winners and skins get it too.
 - Every game has one finished screen, with golf's places and scorecard inside it.
+
+**Stroke play's screens** (Zach, 27 Dec; what the boards in section 4 don't say):
+
+- **What isn't built isn't shown.** Until match play and skins are, How to score lists only Stroke play, and Golf's line
+  on + Start says "Stroke play."
+- **No course picked:** 18 holes is chosen to begin with, Round options is skipped, and Who's playing's button is
+  "Start the round". From a picked course, Change also lets you go back to no course.
+- **The name** starts as "Golf"; the pencil on Who's playing changes it, as on Blank sheet.
+- **The number beside the box** is to par, points in Stableford, or total strokes with no course. It is each player's
+  own, thru the holes under their name.
+- **Next** goes to the next player still empty on the hole. Once everyone is in, the keypad gives way to Next hole.
+  Tapping a score opens it again.
 
 ## 6. What the database needs
 
@@ -235,8 +249,8 @@ crew from a game; first open, the free sheet and signing up from it. **STOP: sig
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
 Finishing on its own seven days after the last score, with every hole in (section 6, p-GolfAllIn).
 The rulings are in section 5a. Three PRs (Zach, 27 Dec): migration 014; stroke play, ending at the STOP; then match
-play, skins, the gear, finished and Home. Still to draw: golf in the + Start layer and stroke play entry, phone and
-desktop; then match play, skins and the finished screens.
+play, skins, the gear, finished and Home. Stroke play is drawn (Zach, 27 Dec: OK). Still to
+draw: match play, skins and the finished screens.
 **STOP: nine holes, on Zach's phone.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,
