@@ -27,8 +27,10 @@ export interface LiveListener {
 
 interface Entry {
   topic: string;
-  /** Null between a refused join and the next try. */
+  /** Null until the sign-in token is ready, and between a refused join and the next try. */
   channel: RealtimeChannel | null;
+  /** Waiting for the token. Its own object each time, so a wait that was given up on never joins. */
+  waiting: object | null;
   listeners: Set<LiveListener>;
   /** Joins refused or closed by the server in a row. */
   failures: number;
@@ -49,7 +51,7 @@ let client: () => SupabaseClient = getRealtimeClient;
 export function listen(topic: string, listener: LiveListener): () => void {
   let entry = entries.get(topic);
   if (!entry) {
-    entry = { topic, channel: null, listeners: new Set(), failures: 0, retry: null };
+    entry = { topic, channel: null, waiting: null, listeners: new Set(), failures: 0, retry: null };
     entries.set(topic, entry);
     if (entries.size === 1) watchForWaking();
     join(entry);
@@ -66,14 +68,38 @@ export function listen(topic: string, listener: LiveListener): () => void {
   };
 }
 
+/**
+ * The first join of a page load has to wait for the sign-in token: one that goes out before it is turned down, and
+ * supabase-js only tries again seconds later (#1800). Many joins at once share one wait.
+ */
+let token: Promise<void> | null = null;
+const tokenReady = () =>
+  (token ??= client().realtime.setAuth()
+    .catch((e: unknown) => console.error("[live] couldn't read the sign-in token:", e))
+    .finally(() => (token = null)));
+
 function join(entry: Entry): void {
-  const channel = client().channel(entry.topic, { config: { private: true } });
+  const wait = (entry.waiting = {});
+  void tokenReady().then(() => {
+    if (entry.waiting !== wait) return;
+    entry.waiting = null;
+    joinNow(entry);
+  });
+}
+
+function joinNow(entry: Entry): void {
+  const channel = client().channel(entry.topic, { config: { private: true, broadcast: { replication_ready: true } } });
   entry.channel = channel;
   // A channel that has been let go still reports; only the current one counts.
   const current = () => entry.channel === channel;
   channel
     .on("broadcast", { event: LIVE_EVENT }, ({ payload }) => {
       if (current() && typeof payload?.kind === "string") for (const l of [...entry.listeners]) l.onMessage(payload as LiveMessage);
+    })
+    // Joined isn't listening yet: when Realtime has to start reading the database first, what changes meanwhile is
+    // never sent. It says when it has started, and that is when nothing more can be missed (#1801).
+    .on("system", {}, (said: { status?: string; extension?: string }) => {
+      if (current() && said.status === "ok" && said.extension === "system") catchUp(entry, "joined");
     })
     .subscribe((status, error) => {
       if (!current()) return;
@@ -96,6 +122,7 @@ function join(entry: Entry): void {
 function leave(entry: Entry): void {
   if (entry.retry) clearTimeout(entry.retry);
   entry.retry = null;
+  entry.waiting = null;
   const { channel } = entry;
   entry.channel = null;
   if (channel) void client().removeChannel(channel);
@@ -125,7 +152,7 @@ function back(): void {
 /** Fetch what may have been missed, and try again to join what was given up on. */
 export function wake(): void {
   for (const entry of entries.values()) {
-    if (!entry.channel) {
+    if (!entry.channel && !entry.waiting) {
       if (entry.retry) clearTimeout(entry.retry);
       entry.retry = null;
       entry.failures = 0;
@@ -151,4 +178,5 @@ function stopWatching(): void {
 /** FOR TESTS: listen with this client. */
 export function __useClient(make: () => SupabaseClient): void {
   client = make;
+  token = null;
 }
