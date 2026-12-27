@@ -32,8 +32,8 @@ game is a set of properties, so every later game is a definition and not a new s
 9. **A small Home comes with this phase:** Current, Recent, + Keep score before the first game, and a bar of Home, + and
    You (p2-Home, p2-HomeNew). A live score sheet game's card shows the standings: everyone's total, best first by the
    game's own rule, as many people as fit the card, then how many are left ("Mom 54 · Dad 30 · Kate 25 · 2 more").
-   The Live badge is at the top right, on the name's line. Someone with no score yet is only counted. Before the first score it shows the players' names. Golf keeps its own line
-   until Part D (Zach, 27 Dec). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
+   The Live badge is at the top right, on the name's line. Someone with no score yet is only counted. Before the first score it shows the players' names. Golf's line is
+   section 5a's. What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
    to start is added by the phase that builds it. Phase 4 finishes Home and You; until then You is a bare page with the
    person's name and Sign out.
 10. **The four golf course screens wait for Phase 4**, which builds the course library (X8). Here golf uses today's
@@ -51,7 +51,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules, the gear and the crew dot |
 | The gear | Finish on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
 | Someone who doesn't run the game | Special rules only, no gear (p-NoTabsSoloMember) |
-| Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. In the crew and not playing: nobody (27 Dec) |
+| Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. Golf: section 5a. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
 | A finished game | One screen, just finished or opened later: p-FinishedAnatomy. No Share, no hide switch (D13) |
 | Picking people | D37 and D40: Crew members, then Add names. No email at game time |
@@ -125,6 +125,45 @@ things it still needs:
   no notice (Zach, 27 Dec). The phone asks the server who entered the newer one, once for each. Who cleared a score isn't
   stored, so that says "Mom's score was cleared".
 
+## 5a. Golf
+
+Zach's rulings on Part D's Phase 0 report (27 Dec).
+
+**The round**
+- With no course, the person picks 9 or 18 holes. Only strokes are shown, never to par. Stableford and handicaps need a
+  course.
+- 1 to 4 players on screen, in one group. The database rules cover several groups.
+- The format and the course can't change after the first score. They're then plain text.
+- "Last holes count double" shows only where it works: 18 holes, and in a match only when who won the hole is entered.
+- The setup has no "Scramble" line until Phase 5, and no "Skip to hole 1".
+
+**Who may score**, outside a trip and a competition: stroke play, anyone in your own group, or everyone when the game has
+no groups. A match, everyone in it, both sides. Skins, your own group. Golf on a trip or in a competition keeps its own
+setting.
+
+**The line on Home**, everyone's standing, best first:
+
+| Format | Line |
+|---|---|
+| Stroke play | "Brandon +3 · Zach +5 · 2 more · thru 7". Each player's current number |
+| Stableford | "Brandon 14 · Zach 11 · thru 7". Each player's current number |
+| Stroke play, no course | "Brandon 31 · Zach 33 · thru 7". Only the holes everyone has finished, so the numbers compare |
+| Match | "Zach & Brandon 2 up thru 13"; level, "All square thru 5" |
+| Skins | "Zach 3 skins · Mike 2 · hole 8 worth 2". The last part only when a tie has carried over |
+
+- "thru" is the last hole everyone has finished. When the line is too long, people drop into "2 more", and "thru 7"
+  always stays.
+- Before there is anything to say, the players' names. With no course that lasts until everyone has finished a hole.
+- When the last skin is tied nobody can win its pot, so the line drops it. The finished screen says it wasn't won.
+- Home doesn't load the scores of finished golf rounds.
+
+**On the screens**
+- A score is sent when you leave the hole, or after 3 seconds. There is no OK step (P0-105).
+- Score marks are shapes in Ink, with no color (P0-100).
+- A match without teams has no team colors: the side that leads gets the app's chosen tint, the other is plain.
+- The newer-score notice is under the player rows, above the keypad. Hole winners and skins get it too.
+- Every game has one finished screen, with golf's places and scorecard inside it.
+
 ## 6. What the database needs
 
 One migration per part, each pushed before the code that reads it. Grants and RLS are stated for anything new.
@@ -134,6 +173,7 @@ One migration per part, each pushed before the code that reads it. Grants and RL
 | A | `games.sheet`. Take direct DELETE on the three score tables away from logins (#1799) |
 | A | Remove a player who has scores: their entries are cleared and the seat goes, in one transaction, before Finish only. Today a seat with scores can't be removed |
 | B | A `game_finish` event for the worker, who asked for a finish and when, and when a clear arrived |
+| D | Migration 014 (#1814): who may score stroke play, golf's seven days, and hole winners and skins that send the change itself |
 | C | `put_game_in_crew(game, crew, seats)`: a no-crew game joins a crew, with each typed name matched to a crew person or left a name (D32, p-AddToCrew). Only by the person whose game it is, who must be in the crew |
 | C | `create_crew_from_game(game, name, color, mark, emails)`, as designed in `CREWS_FOUNDATION.md`, item 47 |
 
@@ -142,7 +182,8 @@ One migration per part, each pushed before the code that reads it. Grants and RL
   has scored for 3 days. An entry, a correction or a clear counts, from when it reaches the database, and calls an ask
   off. Asking again changes nothing. The organizer sees it on the sheet; the push comes with P4-08.
 - **Seven days after the last score (Part D, with golf)**, a game that reached its end finishes as it stands: golf with
-  every hole in. A blank sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
+  every hole in, or its match won. The worker works out whether it is (`roundIsIn`), and the database keeps the days. A
+  round that stopped short waits for a person. A blank sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
   `private.finish_due` is the one answer to when a game finishes, and `private.queue_finish` queues the look.
 
 Each is one event per game, never a scan of all games. A score doesn't move the event, which would cost a write per
@@ -193,13 +234,16 @@ crew from a game; first open, the free sheet and signing up from it. **STOP: sig
 **Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables,
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
 Finishing on its own seven days after the last score, with every hole in (section 6, p-GolfAllIn).
-Who may score: a player can score anyone in their own group, or everyone when the game has no groups (Zach, 27 Dec).
-**STOP: nine holes.**
+The rulings are in section 5a. Three PRs (Zach, 27 Dec): migration 014; stroke play, ending at the STOP; then match
+play, skins, the gear, finished and Home. Still to draw: golf in the + Start layer and stroke play entry, phone and
+desktop; then match play, skins and the finished screens.
+**STOP: nine holes, on Zach's phone.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,
 agent testing, Zach's look on a phone, the phase gate.
 
-A comes first. B, C and D can follow in any order; two can run at once if they don't share a screen.
+A comes first, then B. Part D goes before Part C on everything they share (the + Start layer, the finished screen, Home,
+the next migration number), and Part C's build waits for it (Zach, 27 Dec).
 
 **Before Zach's first look:** PMDF has no logins and sign-ups are off, so it needs one login for him and a test crew with
 made-up people. Part A's Phase 0 report proposes how.
