@@ -42,7 +42,8 @@ fixed pool (Hearts), bid and make (Spades), count by kind (Canasta) and fill a b
    starters and +, from p-Home and p-HomeFirst. Tabs that don't work yet aren't shown. Phase 4 finishes it.
 10. **The four golf course screens are drawn with Phase 4**, which builds the course library (X8). Here golf uses
     today's course picker. This moves them off D43's Phase 2 list.
-11. **The launch list of games** (section 5).
+11. **The + Start page offers** Golf, Blank sheet, Scrabble, Rook, Rummy 500 and Cornhole: the drawn list without Five
+    dice and Hearts (section 5).
 12. **A new score calls off an asked-for finish** (section 6), since the game is clearly still being played.
 
 ## 3. Rulings this spec follows
@@ -96,17 +97,16 @@ player limits, ways to score (each for themselves, partners), who can win and wi
 
 | Game | Players | Who wins | Notes |
 |---|---|---|---|
+| Golf | 1–4 | By format | Stroke play, match play and skins, with today's scorecard and keypad (Part D), not this sheet |
 | Blank sheet | 1 or more | Highest or lowest | Named in place; opens on Who's playing, with no How to score |
 | Scrabble | 2–4 | Highest, or first to 300 | As drawn |
-| Rummy 500 | 2–8 | First to 500 | Rounds can be negative |
 | Rook | 3–6, or 4 as partners | First to 300 or 500 | One column a side, "Zach & Mom" |
-| Cribbage | 2–4, or 4 as partners | First to 121 | Pegging stays on the board; the sheet keeps each hand |
-| Golf, the card game | 2–8 | Lowest | Rounds can be negative |
-| Farkle | 2 or more | First to 10,000 | |
+| Rummy 500 | 2–8 | First to 500 | Rounds can be negative |
 | Cornhole | 2, or 4 as partners | First to 21 | Type what the round's winner earned |
 
-The limits and targets are common house rules, **not checked against rulebooks**. Hearts and Five dice are on the
-drawn list and come off it: neither is an add-up game. Either can be kept on a blank sheet meanwhile.
+This is the drawn + Start page (p-Main) without Five dice and Hearts, which aren't add-up games. Any other game is kept
+on a blank sheet. Player limits and targets that aren't on a board are common house rules, **not checked against
+rulebooks**.
 
 **How it's stored**
 - `games.sheet`: which game from the list. A `text` column with a CHECK over the names, null for golf. A new game is one
