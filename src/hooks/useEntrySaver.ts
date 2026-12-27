@@ -17,18 +17,19 @@ const NONE = { status: {}, refusals: {} };
  *
  * `game` is `play.get`'s answer. Draw `shown`, which has this phone's own entries on it, and never `game`.
  */
-export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(gameId: string, game: G | undefined) {
+export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(accountId: string, gameId: string, game: G | undefined) {
   const { client } = trpc.useUtils();
   const saver = useMemo(
     () =>
       createEntrySaver({
         gameId,
+        accountId,
         clock,
         storage: typeof window === "undefined" ? null : window.localStorage,
         send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
         sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
       }),
-    [client, gameId],
+    [client, accountId, gameId],
   );
   const unsaved = useSyncExternalStore(saver.subscribe, saver.unsaved, () => NONE);
 
@@ -47,5 +48,5 @@ export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(gam
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `unsaved` is new whenever what `show` puts on top is
   const shown = useMemo(() => game && saver.show(game), [saver, game, unsaved]);
-  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, reset: saver.reset };
+  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, retryAll: saver.retryAll, reset: saver.reset };
 }

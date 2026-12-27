@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { resolve, join } from "path";
 
 /**
- * T2 / T3a / T4 / T6 for PR B — the token-value sweep.
+ * T2 / T4 / T6 for PR B — the token-value sweep.
  *
  * The class this file guards is the one no grep can find: a token resolving
  * correctly to a value that is wrong for the theme. The eight domain hues were
@@ -14,16 +14,12 @@ import { resolve, join } from "path";
  */
 
 const CSS = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
-const ROOT = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(".dark {"));
-const DARK = CSS.slice(CSS.indexOf(".dark {"), CSS.indexOf("@theme inline"));
+const ROOT = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf("@theme inline"));
 
 const declared = (block: string, name: string) => {
   const m = block.match(new RegExp(`--${name}:\\s*([^;]+);`));
   return m ? m[1].trim().replace(/\s*\/\*.*$/, "") : null;
 };
-/** What the theme ACTUALLY resolves — dark falls through to `:root` when it has
- *  no override, which is the whole trap. Never inspect the block alone. */
-const resolveDark = (name: string) => declared(DARK, name) ?? declared(ROOT, name);
 const light = (name: string) => {
   const v = declared(ROOT, name);
   if (!v) throw new Error(`--${name} not declared in :root`);
@@ -67,39 +63,6 @@ describe("T2 — every domain hue clears the bar in light", () => {
       const [r, g, b] = hex(light(`color-bt-domain-${d}`));
       expect(light(`color-bt-domain-${d}-faint`)).toBe(`rgba(${r}, ${g}, ${b}, 0.13)`);
     }
-  });
-});
-
-describe("T3a — dark's RESOLVED values are unchanged", () => {
-  /** Every token PR B touches, with the value dark had before it. */
-  const UNCHANGED: Record<string, string> = {
-    "color-bt-domain-home": "#2dd4bf",
-    "color-bt-domain-crew": "#fb7185",
-    "color-bt-domain-lodging": "#3b82f6",
-    "color-bt-domain-agenda": "#f97316",
-    "color-bt-domain-travel": "#fb7185",
-    "color-bt-domain-events": "#fbbf24",
-    "color-bt-domain-receipts": "#22c55e",
-    "color-bt-domain-competition": "#fbbf24",
-    "color-bt-score-eagle": "#fcd34d",
-    "color-bt-score-birdie": "#fca5a5",
-    "color-bt-score-bogey": "#93c5fd",
-    "color-bt-score-double": "#c4b5fd",
-    "color-bt-zebra": "rgba(255, 255, 255, 0.025)",
-  };
-
-  for (const [name, was] of Object.entries(UNCHANGED)) {
-    it(`${name} still resolves to ${was} in dark`, () => {
-      expect(resolveDark(name)).toBe(was);
-    });
-  }
-
-  it("every touched token is OVERRIDDEN in .dark, not left to inherit", () => {
-    // The trap itself. A token declared only in `:root` is inherited by dark,
-    // so an empty `.dark` block looks clean and is precisely the bug — the
-    // light change would silently be a dark change too.
-    const missing = Object.keys(UNCHANGED).filter((n) => declared(DARK, n) === null);
-    expect(missing).toEqual([]);
   });
 });
 

@@ -317,6 +317,82 @@ def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True,
             f'<div style="height: 48px; display: flex; align-items: center; gap: 4px">{bk}<span style="flex: 1; min-width: 0; {t("title", m["band_text"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>{right}</div>{extra}'
             + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
 
+def start_header(crew, color, mark, strip=None, answer='a game'):
+    """RULED (p2-Start, Zach 26 Dec; no X and the chip on the left, 27 Dec): + Start's band. The crew chip (tap: Which crew?),
+    and the logo's line with its blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle.
+    Someone in no crew has no chip. Cancel, in start_layer's buttons, is the way out."""
+    m = MODES['dark']
+    lead = dot(color, mark, 30) if crew else no_crew_dot().replace('>+<', '><')
+    chip = (f'<span style="display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 250px; padding: 0 12px 0 5px; box-sizing: border-box; border-radius: 22px; '
+            f'border: 1.5px solid {m["band_line"]}">{lead}<span style="{t("chip", PAPER)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{crew or "No crew"}</span>'
+            f'<span style="color: {m["band_quiet"]}; display: inline-flex">{lu(icon("chevron-down"), 14, 2.6)}</span></span>')
+    top = f'border-top: 5px solid {strip}; ' if strip else ''
+    return (f'<div style="{top}background: {m["band"]}; padding: 0 16px 16px">'
+            f'<div style="height: 56px; display: flex; align-items: center; justify-content: flex-start">{chip}</div>'
+            f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
+            f'<span style="position: relative; display: inline-flex; align-items: flex-end; min-width: 150px; height: 46px; padding: 0 6px 8px 0; box-sizing: border-box">'
+            f'<span style="font-family: \'Caveat Brush\', cursive; font-size: 38px; line-height: 1; color: {PEN}; white-space: nowrap">{answer}</span>'
+            f'<svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; width: 100%; height: 8px">'
+            f'<path d="M2 5.2 C 18 3.4, 30 6.4, 48 4.6 S 80 3.2, 98 4.8" fill="none" stroke="{PEN}" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span></div>')
+
+def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
+    """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
+    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it"."""
+    m = MODES['dark']
+    top = f'border-top: 5px solid {strip}; ' if strip else ''
+    hint = '' if name else f'<span style="{t("sub", m["band_quiet"])}">Tap to name it</span>'
+    return (f'<div style="{top}background: {m["band"]}; padding: 6px 8px 18px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="height: 44px; display: flex; align-items: center; gap: 6px"><span style="width: 40px; display: inline-flex; justify-content: center; color: {PAPER}">{lu(I["back"], 22, 2.4)}</span>'
+            f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">Who’s playing</span>{right}</div>'
+            f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
+
+def start_layer(band, body, start='', wide=False):
+    """RULED (p2-Start, p2-Who, d2-Start, d2-Who, Zach 27 Dec): + Start is a layer over the page it was opened on, never a page.
+    A phone: the whole screen. wide: a dialog 480 wide in the middle of the dimmed page. Cancel along the bottom, to the left of
+    Start on Who's playing; when it's too tall the middle scrolls and the buttons stay. A click
+    outside does nothing; Cancel and Escape close it. Choosing a game always starts fresh. start: the Start button's label."""
+    grow = lambda b: b.replace('display: inline-flex', 'display: flex; flex: 1')
+    buttons = grow(btn('Cancel', 'outline', 'full', 'light')) + (grow(btn(start, 'settle', 'full')) if start else '')
+    box = 'width: 480px; min-height: 400px; border-radius: 20px; box-shadow: 0 12px 40px rgba(16,18,31,.35)' if wide else 'width: 390px; height: 844px'
+    return (f'<div role="dialog" style="{box}; overflow: hidden; background: {FLOAT}; display: flex; flex-direction: column">{band}'
+            f'<div style="flex: 1; min-height: 0; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 8px">{body}</div>'
+            f'<div style="flex-shrink: 0; display: flex; gap: 10px; padding: 12px 16px 20px">{buttons}</div></div>')
+
+def result_card(title, sub):
+    """RULED (p-GameDone, p2-Tied; names, never You: Zach 27 Dec): a finished game's top card. A Won tile with the trophy, who
+    won ("Kate won", "Mom and Dad tied"), and the rounds, which score wins and when."""
+    return (f'<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'{tile(lu(icon("trophy"), 26), WON["fill"], 48)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("headline")}">{title}</span>'
+            f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>')
+
+def changes_card():
+    """RULED (p-GameCorrect): above a finished sheet while its scores are open to change. Save scoring changes closes it."""
+    s = STATUS['waiting']
+    return (f'<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: {s["wash"]}; box-shadow: inset 0 0 0 1px {s["line"]}">'
+            f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
+
+def wordmark(size=26):
+    """RULED (p2-Home): PMDF and its blank, on the band. 26 at the top of a phone's tab, 30 in the side bar."""
+    return (f'<span style="display: inline-flex; align-items: flex-start; font-family: \'Archivo\', system-ui, sans-serif; font-stretch: 62%; font-size: {size}px; font-weight: 800; line-height: 1; letter-spacing: .005em; color: {PAPER}">PMDF'
+            f'<svg aria-hidden="true" width="24" height="11" viewBox="0 0 24 11" style="margin: {round(size * .7)}px 0 0 5px"><path d="M2.55 5.68 C4.3 5.17 8.2 5.93 12.5 5.55 S20.2 5.17 21.45 5.68" fill="none" stroke="{PEN}" stroke-width="2.55" stroke-linecap="round"/></svg></span>')
+
+def side_bar(chosen='Home', only=('Home', 'You')):
+    """RULED (d-Home; Zach 27 Dec: only the tabs that work so far): a wide screen's tabs, 260px, beside every page. + New starts
+    a game. From 1280px; narrower than that keeps the bottom bar."""
+    m = MODES['dark']
+    row = lambda n: (f'<span style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; {t("body", PEN if n == chosen else PAPER)}">{lu(I[n.lower()], 19)}{n}</span>')
+    return (f'<aside style="width: 260px; flex-shrink: 0; box-sizing: border-box; background: {m["band"]}; padding: 22px 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset -1px 0 0 {m["band_line"]}">'
+            f'<span style="padding: 0 10px 14px">{wordmark(30)}</span><span style="min-height: 46px; border-radius: 23px; background: {PEN}; {t("bodyStrong", INK)}; display: flex; align-items: center; justify-content: center; margin-bottom: 10px">+ New</span>'
+            f'{"".join(row(n) for n in only)}</aside>')
+
+def recent_row(name, day, crew='', glyph_name='any-game'):
+    """RULED (p2-Home): a finished game under Recent on Home: its glyph, its name over its crew's (none without a crew), the day."""
+    q = MODES['light']['quiet']
+    under = f'<span style="{t("meta", q)}">{crew}</span>' if crew else ''
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid {PAGE["line"]}"><span style="color: {q}; display: inline-flex">{glyph(glyph_name, 18)}</span>'
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("body")}">{name}</span>{under}</span><span style="{t("sub", q)}">{day}</span></div>')
+
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
     only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""
@@ -437,7 +513,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
     scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
     keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
-    like a chosen chip. totals: one per column; leader: the column index in the Ink pill,
+    like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
+    columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, at most 68px wide,
     or several when they're tied."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
@@ -447,19 +524,20 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
     box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
-    # Names, never "You" (_me); one size for all, shrunk until the longest fits; a partner pair too long for one line
+    # Names, never "You" (_me), with nothing under them (Zach, 27 Dec: no Pending at game time); one look for all,
+    # narrowed and shrunk until the longest fits; a partner pair too long for one line
     # wraps after its "&" first (Zach, 19 Dec: fit_names, as on Who's playing).
     players = [_me(p) for p in players]
     plain = [p.replace('&amp;', '&') for p in players]
     two = any('&' in p for p in plain) and any(len(p) * 9.3 > 314 / max(n, 1) - 12 for p in plain)
     if two:
         parts = [p.split(' & ') for p in plain]
-        fs = max(10, min(16, int((314 / max(n, 1) - 12) / (max(max(len(a) + 2, len(b)) for a, b in parts) * 9.3) * 16)))
+        fs, fw = fit_names([x for a, b in parts for x in (f'{a} &', b)], 314 * 2)
         labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in parts]
     else:
-        fs = fit_names(plain)
+        fs, fw = fit_names(plain)
         labels = players
-    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
+    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%' + (f'; background: linear-gradient({PENP}, {PENP}) center bottom / min(76px, calc(100% - 4px)) 4px no-repeat' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
@@ -470,7 +548,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
             note = (mark if (mark != 'out' or len(v) == 3) else None) if isinstance(v, tuple) else None
             note = note or ('\u00a0' if noted else None)
             on = sel == (r, c)
-            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px; {edge(2)}' if on else edge(0)
+            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px auto; width: calc(100% - 4px); max-width: 76px; {edge(2)}' if on else edge(0)
             color = WON['text_light'] if gold else INK
             nt = f'<span style="{t("meta", m["quiet"])}; white-space: nowrap">{note}</span>' if note else ''
             cs += f'<span style="{look}">{box(num(val), t("score", color))}{nt}</span>'
@@ -478,7 +556,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     tot = ''
     if totals:
         leaders = leader if isinstance(leader, (tuple, list)) else (leader,)
-        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
+        tc = ''.join((f'<span style="{edge(6)}; margin: 6px auto; width: calc(100% - 12px); max-width: 68px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
     if scroll:
@@ -532,9 +610,10 @@ def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     No help key: the score sheet's Rules tab holds the game's scoring, and every key says what it does on its face
     (a ? key was drawn and dropped, Zach, 3 Dec).
-    ⌫ removes the last key pressed, one at a time ("10 + 15" → "10 + 1" → "10 +" → "10"); on a cell holding a score
-    with nothing typed yet, it clears the score in one press. A sign with no number after it is ignored by = and Next,
-    so "10 +" enters 10 (Zach, 3 Dec).
+    ⌫ deletes the last character shown, however it got there: a digit, a +1 or a sum ("10 + 15" → "10 + 1" → "10 +" →
+    "10"). On a saved score with nothing typed it deletes the last digit too (125 → 12) and typing carries on from
+    there; emptying the cell clears the score (Zach, 27 Dec; replaces 3 Dec's undo of key presses). A sign with no
+    number after it is ignored by = and Next, so "10 +" enters 10 (Zach, 3 Dec).
     Size: keys 48px tall, 6px apart, so the panel is about 274px with its prompt line, shorter than today's golf
     keypad (54px keys, about 301px). The keypad and its prompt line keep their phone width, 366px, centered, at every
     screen size: on desktop they do not stretch to the container (Zach, 3 Dec).
@@ -945,17 +1024,21 @@ def add_tile(label='Add', href=''):
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}">{label}</span></{tag}>')
 
 def fit_names(labels, width=314):
-    """One size for every name in a sheet header (Zach, 19 Dec): rowTitle's 16px, shrunk together until the longest
-    fits its column, never below 10px. width: the table less its 44px round column; estimated here, measured in the
-    app."""
-    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1])
-    return max(10, min(16, int((width / n - 12) / (longest * 0.58))))
+    """RULED (Zach, 27 Dec; 19 Dec before it): one look for every name in a sheet header. rowTitle's 16px and Archivo's
+    normal width go down together, to 12px and width 75, until the longest fits its column. If one still doesn't, names
+    wrap at a space, and an ellipsis comes last. width: the table less its 44px round column; estimated here, measured
+    in the app (SheetNames). Returns (px, width %)."""
+    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1]); col = width / n - 4
+    for step in range(9):
+        px, wide = 16 - step / 2, 100 - step * 25 / 8
+        if longest * 0.58 * px * wide / 100 <= col: break
+    return px, wide
 
 def sheet_preview(names, partners=False):
     """Who's playing shows the real score sheet header it is about to start (Zach, 19 Dec): score_table's names over
     the Ink rule and two empty rounds, filled in the order people are picked. People go by their names, never "You"
     (Zach, 19 Dec). Partners read "Zach & Mom", one column a side, as Canasta was ruled; seats 1 and 2 against 3 and 4.
-    Names shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
+    Names narrow and shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
     ("Alexandra &" over "Bartholomew") before anything shrinks. Tap and hold a name to drag it to another slot; one
     line under the sheet says so. Not on golf."""
     q = MODES['dark']['quiet']
@@ -966,18 +1049,17 @@ def sheet_preview(names, partners=False):
         col = 314 / 2 - 12
         two = any(len(f'{a} & {b}') * 9.3 > col for a, b in pairs)
         if two:
-            longest = max(max(len(a) + 2, len(b)) for a, b in pairs)
-            fs = max(10, min(16, int(col / (longest * 9.3) * 16)))
+            fs, fw = fit_names([x for a, b in pairs for x in (f'{a} &', b)], 314 * 2)
             labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in pairs]
         else:
-            fs = fit_names([f'{a} & {b}' for a, b in pairs])
+            fs, fw = fit_names([f'{a} & {b}' for a, b in pairs])
             labels = [f'{a} &amp; {b}' for a, b in pairs]
     else:
         labels = list(names) or ['—']
-        fs = fit_names(labels)
+        fs, fw = fit_names(labels)
     n = len(labels)
     cell = (f'display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; '
-            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px')
+            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%')
     head = ''.join(f'<span style="{cell}">{x}</span>' for x in labels)
     return (f'<div style="display: flex; flex-direction: column; gap: 8px">'
             f'<div aria-label="Score sheet preview" style="border-radius: 12px; background: #FFFFFF; border: 1.5px solid {FLOAT_LINE}; overflow: hidden">'
@@ -1086,6 +1168,12 @@ GRIP = ('<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle 
 def grip(size=20):
     """DRAWN (today's six-dot handle): drag to set an order. The roster in its captain's order; games in Reorder."""
     return f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{lu(GRIP, size)}</span>'
+
+def player_rows(names):
+    """RULED (p-GameGear, Zach 27 Dec): behind the gear, a game's players in the order they sit. The grip moves one; tapping
+    the name opens Remove, and renames a typed name."""
+    mono = lambda n: f'<span style="width: 28px; height: 28px; border-radius: 50%; background: {INK}; {t("chip", PAPER)}; display: inline-flex; align-items: center; justify-content: center">{n[0]}</span>'
+    return ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 11px; border-bottom: 1px solid {_SG}">{grip(18)}{mono(n)}<span style="{t("rowTitle")}">{n}</span></div>' for n in names)
 
 def score_mark(score, par, size=22):
     """RULED (Zach, 4 Dec: shapes without color): how far from par, the printed-card way, in Ink. Eagle or better a

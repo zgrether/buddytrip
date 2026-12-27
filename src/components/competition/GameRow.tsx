@@ -1,6 +1,5 @@
 "use client";
 
-import { createElement } from "react";
 import { TeamBadge } from "@/components/TeamBadge";
 import { AWARD_WORD, PROJECTED_RESULTS, RECREDIT_WORD, GAME_STATE_WORD, SIDE_GAME_WORD, fmtPts } from "@/lib/vocabulary";
 import { resultTiles } from "@/lib/standingsRows";
@@ -9,11 +8,11 @@ import { stateText } from "@/lib/stateText";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Table2 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { gameHref, isGolfFormat, isPickemFormat, opensAsPanel } from "@/lib/gameRoutes";
 import { pushMarker } from "@/lib/historyMarker";
-import { categoryIcon } from "@/lib/gameCategoryIcon";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { gameArt } from "@/lib/gameArt";
 import { gameLockState, isPreScoring } from "@/lib/gameLifecycle";
 import { usesScoringLifecycle } from "@/lib/formatSurface";
 import type { ScoringModel } from "@/lib/gameTypes";
@@ -137,19 +136,6 @@ export function cannotProjectCopy(reason: CannotProjectReason): string | null {
     case "round_incomplete":
       return null;
   }
-}
-
-/** §A1 format icon — the leading glyph that names the game's format, glanceable
- *  down the board. Its COLOR carries the arming tell (§A4, applied in Commit 3);
- *  the glyph itself identifies the game's CATEGORY (golf/card/yard/bar/other),
- *  not its scoring format — sourced from the same shared map the add-game
- *  picker uses (`gameCategoryIcon.ts`), so the two surfaces can't drift. All
- *  golf formats (stroke/singles/doubles/rack) share the flag; format-specific
- *  glyphs (swords/layers) read as "combat/stack" on a board that's half
- *  non-golf, which this fixes. Unknown types fall back to a generic game glyph
- *  rather than going blank. */
-export function formatIcon(gameTypeId: string | null): LucideIcon {
-  return categoryIcon(gameTypeId);
 }
 
 /**
@@ -457,15 +443,8 @@ export function GameRow({
 
   const inner = (
     <div className="flex items-center gap-3 px-4 py-3" style={rowStyle}>
-      {/* Format icon — color carries the arming tell (§A4). Rendered via
-          createElement so the icon component isn't re-created during render. */}
-      {createElement(formatIcon(game.gameTypeId), {
-        size: 18,
-        className: "shrink-0",
-        style: {
-          color: armedIcon ? "var(--color-bt-accent)" : "var(--color-bt-text-dim)",
-        },
-      })}
+      {/* Format icon — color carries the arming tell (§A4). */}
+      <GameGlyph name={gameArt(game.gameTypeId).glyph} size={18} className="shrink-0" style={{ color: armedIcon ? "var(--color-bt-accent)" : "var(--color-bt-text-dim)" }} />
 
       {/* Name + delegate, subtitle stacked beneath */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -907,11 +886,7 @@ export function CompletedRow({
       className="flex items-center gap-3 px-4 py-2"
       style={{ borderBottom: isLast ? undefined : "1px solid var(--color-bt-border)" }}
     >
-      {createElement(formatIcon(game.gameTypeId), {
-        size: 15,
-        className: "shrink-0",
-        style: { color: "var(--color-bt-text-dim)" },
-      })}
+      <GameGlyph name={gameArt(game.gameTypeId).glyph} size={15} className="shrink-0" style={{ color: "var(--color-bt-text-dim)" }} />
       <span className="min-w-0 flex-1">
         <span
           className={`block text-[13px] font-medium ${showsTiles ? "[overflow-wrap:break-word]" : "truncate"}`}

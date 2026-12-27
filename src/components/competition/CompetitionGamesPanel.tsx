@@ -31,14 +31,14 @@ import {
   Plus, X, ListTree,
   Target, Swords, ArrowLeftRight, Check, Users, Info,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { trpc } from "@/lib/trpc-client";
 import { competitionNoun, SIDE_GAME_WORD, DELEGATE_WORD, fmtPts, NONGOLF_FORMAT_WORD, ordinalShort } from "@/lib/vocabulary";
 import { ScrollLock } from "@/hooks/useScrollLock";
 import { Stepper } from "@/components/games/Stepper";
 import type { PointsDistribution } from "@/lib/pointsDistribution";
 import { validatePlacement } from "@/lib/gameConfig";
-import { CATEGORY_ICONS } from "@/lib/gameCategoryIcon";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { CATEGORY_ART } from "@/lib/gameArt";
 // Format definitions live in code (W-PERF-01) — the catalog + its type come from
 // here, read synchronously, never fetched. Re-exported below so existing
 // consumers (CompetitionFace, GameSetupRows) keep their `from "./CompetitionGamesPanel"`
@@ -93,17 +93,9 @@ export interface GameRow {
 
 // ── Static option tables ──────────────────────────────────────────────────────
 
-// Icons sourced from the shared `gameCategoryIcon.ts` map (leaderboard-grid
-// pass) — the leaderboard board resolves the same icon per category, so this
-// picker and the board can never drift. Only the label stays local (picker copy).
+// The glyph comes from CATEGORY_ART, so this picker and the board can't drift. Only the label is local.
 const CATEGORY_ORDER = ["golf", "card", "yard", "bar", "other"] as const;
-const CATEGORY_META: Record<string, { label: string; Icon: LucideIcon }> = {
-  golf: { label: "Golf", Icon: CATEGORY_ICONS.golf },
-  card: { label: "Card", Icon: CATEGORY_ICONS.card },
-  yard: { label: "Yard", Icon: CATEGORY_ICONS.yard },
-  bar: { label: "Bar", Icon: CATEGORY_ICONS.bar },
-  other: { label: "Other", Icon: CATEGORY_ICONS.other },
-};
+const CATEGORY_LABEL: Record<(typeof CATEGORY_ORDER)[number], string> = { golf: "Golf", card: "Card", yard: "Yard", bar: "Bar", other: "Other" };
 
 export const COMP_FORMATS = [
   // "Simple", not "Head-to-Head / Match". The old name described a SHAPE while the
@@ -441,7 +433,7 @@ function GameTab({
   setGameTypeId, selectedType, title, setTitle, isGolf,
   delegateId, setDelegateId, tripId, competitionId,
 }: {
-  canEdit: boolean; categoriesPresent: readonly string[]; category: string;
+  canEdit: boolean; categoriesPresent: readonly (typeof CATEGORY_ORDER)[number][]; category: string;
   setCategory: (c: string) => void; categoryTypes: GameType[]; effectiveTypeId: string;
   setGameTypeId: (id: string) => void; selectedType: GameType | undefined; title: string;
   setTitle: (s: string) => void; isGolf: boolean;
@@ -455,10 +447,9 @@ function GameTab({
     <>
       <Field label="Type" required>
         <div className="grid grid-cols-5 gap-2">
-          {categoriesPresent.map((c) => {
-            const m = CATEGORY_META[c];
-            return <TypeChip key={c} active={category === c} onClick={() => setCategory(c)} icon={<m.Icon size={18} />} label={m.label} />;
-          })}
+          {categoriesPresent.map((c) => (
+            <TypeChip key={c} active={category === c} onClick={() => setCategory(c)} icon={<GameGlyph name={CATEGORY_ART[c].glyph} size={18} />} label={CATEGORY_LABEL[c]} />
+          ))}
         </div>
       </Field>
 

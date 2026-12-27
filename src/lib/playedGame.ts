@@ -11,6 +11,8 @@ import {
 import type { ModifiersMap } from "./modifiers";
 import { computeSkinsStandings, skinsGloriousConfig, tallySkins, type SkinsOutcomeRow } from "./skins";
 import { scoringOf } from "./stableford";
+import { rulesOf } from "./sheets/library";
+import { sheetState, sheetUnits } from "./sheets/result";
 import type { GameStatus, PersonMark } from "./storedNames";
 import {
   computeStrokePlayStandings,
@@ -86,6 +88,8 @@ export interface PlayedGame {
   tripId: string | null;
   competitionId: string | null;
   gameTypeId: string | null;
+  /** Which score sheet it is played on (`sheets/library.ts`). Null for golf. */
+  sheet: string | null;
   name: string | null;
   status: GameStatus;
   scoringEnabled: boolean;
@@ -155,6 +159,7 @@ export function matchStates(game: PlayedGame): Map<string, MatchState & { holesP
 
 /** What a finished game stores. */
 export function gameResult(game: PlayedGame, placements: Placement[] = []): GameResult {
+  if (game.sheet) return { results: sheetResults(game), matches: [] };
   switch (game.gameTypeId) {
     case "gtt_stroke_play":
       return { results: strokeResults(game), matches: [] };
@@ -165,6 +170,15 @@ export function gameResult(game: PlayedGame, placements: Placement[] = []): Game
     default:
       return { results: placements.map((p) => ({ playerId: p.playerId, valueKind: "rank", rawScore: null, position: p.position })), matches: [] };
   }
+}
+
+/** Everyone with a score, by the sheet's own rules. */
+function sheetResults(game: PlayedGame): ResultRow[] {
+  const rules = rulesOf(game.config);
+  const groups = new Set(game.groups.map((g) => g.id));
+  return sheetState(rules, sheetUnits(rules, game), game.scores).places.map(({ unitId, total, place }) => ({
+    ...(groups.has(unitId) ? { groupId: unitId } : { playerId: unitId }), valueKind: "rank", rawScore: total, position: place,
+  }));
 }
 
 /** Net, or Stableford points. Only someone who finished the round has a place: no scores is not a perfect round. */

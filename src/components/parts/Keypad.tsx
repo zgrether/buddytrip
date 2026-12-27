@@ -1,0 +1,30 @@
+import { Delete } from "lucide-react";
+import type { ReactNode } from "react";
+import type { KeypadKey } from "@/lib/sheets/typing";
+import { SHEET_WORD } from "@/lib/vocabulary";
+
+const KEY = "flex min-h-12 cursor-pointer touch-manipulation items-center justify-center rounded-[10px] select-none";
+const DIGIT = `${KEY} border-[1.5px] border-line bg-card type-score active:bg-raised`;
+const SIDE = `${KEY} border-[1.5px] border-line bg-raised active:bg-line`;
+
+/**
+ * `ds.keypad`, for every sheet but golf: the digits, the shortcuts on their left and the arithmetic on their right.
+ * It keeps its phone width everywhere, and no key is ever disabled.
+ */
+export function Keypad({ onPress }: { onPress: (key: KeypadKey) => void }) {
+  const key = (k: KeypadKey, label: string, face: ReactNode, look: string) => (
+    <button type="button" aria-label={label} className={look} onClick={() => onPress(k)}>{face}</button>
+  );
+  const digit = (d: KeypadKey) => key(d, d, d, DIGIT);
+  const shortcut = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-chip`);
+  const sign = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-score`);
+  return (
+    <div role="group" aria-label="Keypad" className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
+      {shortcut("+1", "Add 1", "+1")}{digit("1")}{digit("2")}{digit("3")}{sign("+", "Plus", "+")}
+      {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}{sign("-", "Minus", "\u2212")}
+      <span />{digit("7")}{digit("8")}{digit("9")}{sign("=", "Equals", "=")}
+      <span />{key("back", "Delete", <Delete aria-hidden="true" size={22} />, DIGIT)}{digit("0")}
+      {key("next", SHEET_WORD.next, SHEET_WORD.next, `${KEY} bg-pen text-on-pen type-button active:opacity-80`)}<span />
+    </div>
+  );
+}

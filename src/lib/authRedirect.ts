@@ -17,10 +17,10 @@ import { safeNextPath } from "./nextPath";
  * dashboard instead of the trip they had just been invited to.
  */
 
-/** Where an unaddressed signup should land. Deliberately kept: landing on the
- *  dashboard after confirming is the correct FALLBACK when a link doesn't name
+/** Where an unaddressed signup should land. Deliberately kept: landing on
+ *  Home after confirming is the correct FALLBACK when a link doesn't name
  *  somewhere better. It is a default, not a bug. */
-export const DEFAULT_SIGNUP_DESTINATION = "/dashboard";
+export const DEFAULT_SIGNUP_DESTINATION = "/";
 
 /**
  * `${origin}/auth/callback` with a validated `?next=`, or bare when there is
@@ -38,7 +38,7 @@ export function authCallbackUrl(origin: string, next: string | null | undefined)
 
 /**
  * The `emailRedirectTo` for signup confirmation. Same as above but with the
- * dashboard fallback applied, so a plain signup keeps working exactly as it
+ * Home fallback applied, so a plain signup keeps working exactly as it
  * did and only an addressed one is redirected somewhere specific.
  */
 export function signupConfirmationUrl(origin: string, next: string | null | undefined): string {

@@ -4,7 +4,6 @@ import type { FC } from "react";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, Calendar, Trophy } from "lucide-react";
-import { useTheme } from "next-themes";
 import { getTripStatus } from "./StatusBadge";
 import { RoleBadge } from "./RoleBadge";
 import { parseLocalDate } from "@/lib/dates";
@@ -13,7 +12,6 @@ import { trpc } from "@/lib/trpc-client";
 import { EITHER_COMPETITION } from "@/lib/vocabulary";
 import type { TripRole } from "@/server/middleware";
 import { getLocationInfo } from "@/lib/locationUtils";
-import { temporalGradient } from "@/lib/temporalGradient";
 import { getTripCountdown } from "@/lib/tripCountdown";
 import { CountdownBar } from "@/components/TripHeader";
 import { Spinner } from "@/components/Spinner";
@@ -57,8 +55,6 @@ export const TripCard: FC<TripCardProps> = ({ trip }) => {
   // dashboard sits frozen between click and the trip route bundle loading,
   // and the card feels dead.
   const [isNavigating, startNavigation] = useTransition();
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const status = getTripStatus(trip);
   const grayscale = checkGrayscale(trip);
 
@@ -74,8 +70,8 @@ export const TripCard: FC<TripCardProps> = ({ trip }) => {
 
   const { outline, cityPin, showPin, rotation } = getLocationInfo(displayDest ?? "");
 
-  const titleColor = isDark ? "#ffffff" : "rgba(0,0,0,0.85)";
-  const subColor = isDark ? "rgba(255,255,255,0.70)" : "rgba(0,0,0,0.55)";
+  const titleColor = "rgba(0,0,0,0.85)";
+  const subColor = "rgba(0,0,0,0.55)";
   // Alpha-as-dimming, both arms — STYLE_GUIDE.md:197 forbids it, and in light
   // rgba(0,0,0,0.45) measured 3.35 : 1 on the card. One token replaces the pair.
   const metaColor = "var(--color-bt-text-dim)";
@@ -114,30 +110,22 @@ export const TripCard: FC<TripCardProps> = ({ trip }) => {
       disabled={isNavigating}
       className="relative w-full overflow-hidden rounded-xl text-left transition-all duration-150 motion-safe:active:scale-[0.985]"
       style={{
-        background: isDark
-          ? (status === "past" ? "var(--color-bt-card)" : temporalGradient(null, true))
-          : "var(--color-bt-card)",
-        border: isDark ? "none" : "1px solid var(--color-bt-border)",
+        background: "var(--color-bt-card)",
+        border: "1px solid var(--color-bt-border)",
         filter: grayscale ? "grayscale(100%)" : undefined,
         opacity: isNavigating ? 0.6 : 1,
         cursor: isNavigating ? "wait" : "pointer",
-        boxShadow: isDark
-          ? "var(--shadow-card)"
-          : status !== "past"
+        boxShadow: status !== "past"
             ? "-4px 0 0 var(--color-bt-accent), var(--shadow-card)"
             : "var(--shadow-card)",
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.boxShadow = isDark
-          ? "var(--shadow-raised)"
-          : status !== "past"
+        e.currentTarget.style.boxShadow = status !== "past"
             ? "-4px 0 0 var(--color-bt-accent), var(--shadow-raised)"
             : "var(--shadow-raised)";
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.boxShadow = isDark
-          ? "var(--shadow-card)"
-          : status !== "past"
+        e.currentTarget.style.boxShadow = status !== "past"
             ? "-4px 0 0 var(--color-bt-accent), var(--shadow-card)"
             : "var(--shadow-card)";
       }}
@@ -173,7 +161,7 @@ export const TripCard: FC<TripCardProps> = ({ trip }) => {
             <path
               d={outline.path}
               style={{
-                fill: isDark ? "rgba(255,255,255,0.10)" : "var(--color-bt-state-fill)",
+                fill: "var(--color-bt-state-fill)",
               }}
               stroke="none"
             />

@@ -55,13 +55,13 @@ describe("signupConfirmationUrl", () => {
     );
   });
 
-  it("keeps the dashboard fallback for a plain signup — a default, not a bug", () => {
+  it("falls back to Home for a plain signup — a default, not a bug", () => {
     expect(signupConfirmationUrl(ORIGIN, null)).toBe(
       `https://bbmi.app/auth/callback?next=${encodeURIComponent(DEFAULT_SIGNUP_DESTINATION)}`
     );
   });
 
-  it("falls back to the dashboard rather than honoring a hostile next", () => {
+  it("falls back to Home rather than honoring a hostile next", () => {
     expect(signupConfirmationUrl(ORIGIN, "https://evil.example")).toBe(
       `https://bbmi.app/auth/callback?next=${encodeURIComponent(DEFAULT_SIGNUP_DESTINATION)}`
     );

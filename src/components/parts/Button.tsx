@@ -1,0 +1,21 @@
+import type { ComponentProps } from "react";
+
+const KIND = {
+  /** The one action that settles something. */
+  settle: "bg-pen text-on-pen",
+  outline: "border-[1.5px] border-line bg-card text-ink",
+  /** Opens the question before something is removed. */
+  danger: "border-[1.5px] border-danger-line bg-card text-danger-text",
+  /** Adds a row. */
+  add: "border-[1.5px] border-dashed border-faint text-ink",
+} as const;
+const SIZE = { small: "min-h-[34px] rounded-full px-3 type-chip", full: "min-h-13 px-6 type-button" } as const;
+
+/** `ds.btn`'s look, for a link that is drawn as one. */
+export const buttonLook = (kind: keyof typeof KIND = "settle", size: keyof typeof SIZE = "small") =>
+  `inline-flex cursor-pointer touch-manipulation items-center justify-center gap-1.5 text-center disabled:cursor-default disabled:bg-raised disabled:text-faint ${KIND[kind]} ${SIZE[size]} ${size === "full" ? (kind === "add" ? "rounded-xl" : "rounded-full") : ""}`;
+
+/** `ds.btn`: `full` is a page's or a sheet's main action, and `small` goes in a card. */
+export function Button({ kind, size, className = "", ...rest }: ComponentProps<"button"> & { kind?: keyof typeof KIND; size?: keyof typeof SIZE }) {
+  return <button type="button" className={`${buttonLook(kind, size)} ${className}`} {...rest} />;
+}

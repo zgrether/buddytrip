@@ -23,11 +23,11 @@ export default function NotFound() {
       </div>
 
       <Link
-        href="/dashboard"
+        href="/"
         className="rounded-xl px-6 py-3 text-sm font-semibold transition-opacity hover:opacity-90"
         style={{ background: "var(--color-bt-accent)", color: "var(--color-bt-base)" }}
       >
-        Back to Dashboard
+        Back to Home
       </Link>
     </div>
   );

@@ -1,0 +1,46 @@
+import { House, Plus, User, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { TAB_WORD } from "@/lib/vocabulary";
+import { showOverlay } from "@/hooks/useOverlay";
+import { HOME, START, YOU } from "../play/paths";
+import { Wordmark } from "./Wordmark";
+
+/** The tabs that work so far. Crews and Events join them with their screens (D52). */
+export type Tab = "home" | "you";
+interface Item { tab: Tab; href: string; icon: LucideIcon }
+const HOME_TAB: Item = { tab: "home", href: HOME, icon: House };
+const YOU_TAB: Item = { tab: "you", href: YOU, icon: User };
+
+/** `ds.bottom_bar`: the phone's tabs around the +, with the page fading out above them. */
+export function BottomBar({ on }: { on: Tab }) {
+  const tab = ({ tab, href, icon: Icon }: Item) => (
+    <Link replace href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-[3px] ${on === tab ? "text-band-pen" : "text-band-quiet"}`}>
+      <Icon aria-hidden="true" size={22} />
+      <span className="type-meta">{TAB_WORD[tab]}</span>
+    </Link>
+  );
+  return (
+    <nav aria-label={TAB_WORD.label} className="relative grid shrink-0 grid-cols-3 items-center border-t border-band-line bg-band pt-2 pb-[max(10px,env(safe-area-inset-bottom))] xl:hidden">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-[45px] h-11 bg-linear-to-t from-page to-transparent" />
+      {tab(HOME_TAB)}
+      <button type="button" onClick={() => showOverlay(START)} aria-haspopup="dialog" aria-label={TAB_WORD.start} className="flex size-[54px] cursor-pointer items-center justify-center justify-self-center rounded-full bg-pen text-on-pen"><Plus aria-hidden="true" size={28} strokeWidth={1.8} /></button>
+      {tab(YOU_TAB)}
+    </nav>
+  );
+}
+
+/** `ds.side_bar`: a wide screen's tabs, beside every page. */
+export function SideBar({ on }: { on?: Tab }) {
+  return (
+    <nav aria-label={TAB_WORD.label} className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col gap-1.5 border-r border-band-line bg-band px-3.5 pt-[22px] pb-[18px] text-band-text xl:flex">
+      <span className="px-2.5 pb-3.5"><Wordmark size={30} /></span>
+      <button type="button" onClick={() => showOverlay(START)} aria-haspopup="dialog" className="mb-2.5 flex cursor-pointer min-h-[46px] items-center justify-center gap-2 rounded-full bg-pen type-body-strong text-on-pen">+ {TAB_WORD.new}</button>
+      {[HOME_TAB, YOU_TAB].map(({ tab, href, icon: Icon }) => (
+        <Link key={tab} href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-[10px] px-3 type-body ${on === tab ? "text-band-pen" : ""}`}>
+          <Icon aria-hidden="true" size={19} />
+          {TAB_WORD[tab]}
+        </Link>
+      ))}
+    </nav>
+  );
+}

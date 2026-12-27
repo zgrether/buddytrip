@@ -201,8 +201,8 @@ sits on a light card. Games and itinerary items share the set, since a trip game
 
 ## 6. The game glyph map
 
-Ten drawn glyphs in `docs/design/glyphs/` (one path, 24 x 24, `fill="currentColor"`, `fill-rule="evenodd"`). The
-build makes one module holding them as components and an **exhaustive `Record` keyed by game type id**, so a new
+Ten drawn glyphs in `docs/design/glyphs/` (one path, 24 x 24, `fill="currentColor"`, `fill-rule="evenodd"`). `GameGlyph` and
+`GameTile` draw them, and `src/lib/gameArt.ts` holds an **exhaustive `Record` keyed by game type id**, so a new
 game type without a glyph is a compile error. An id the map doesn't know (data from elsewhere) falls back to the
 dice. Games only: the tab bar and every utility icon stay lucide.
 
@@ -219,11 +219,12 @@ dice. Games only: the tab bar and every utility icon stay lucide.
 | `gtt_pickem` | `pickem.svg` | purple |
 | `gtt_manual` | `any-game.svg` | blue |
 
+A score sheet game (`games.sheet`) is stored as `gtt_generic_card` and takes its glyph and tint from its definition in
+`src/lib/sheets/library.ts` instead. The Blank sheet is the dice on blue.
+
 These are the ten ids in today's `src/lib/gameTypes.ts` (checked 20 Dec). Category tabs keep today's five (Golf,
-Card, Yard, Bar, Other): Golf shows stroke play and Other the dice. The `Record` replaces the five places that pick a
-game icon today (`GameRow.tsx`, `StartingPointReview.tsx`, `SetupPlaceholder.tsx`, `DashboardClient.tsx`'s
-`QUICK_TILE_ICON`, `CompetitionGamesPanel.tsx`'s `CATEGORY_ICONS`) and with them `categoryIcon` /
-`gameCategoryIcon.ts`.
+Card, Yard, Bar, Other): Golf shows stroke play and Other the dice. v1's screens that
+show a game's icon read the same `Record`.
 
 ## 7. Fonts
 
@@ -249,10 +250,10 @@ Three checks, each proved able to fail before it is trusted (CLAUDE.md, "prove t
 1. **This file against ds.py, and every pair against its minimum:** `python3 docs/design/canvas/check_tokens.py`
    reads the `@theme` block above, compares every value with the ds.py constant it names, and measures every row of
    `PAIRS`. Run it after any change to either file. Both halves were proved to fail on a bad value.
-2. **The app against this file (to build):** a test that reads `globals.css`'s `@theme` block and asserts it
-   equals the block above, so the drawings and the app can't drift apart unnoticed.
-3. **No hex outside the token file (to build):** a source guard, modeled on `vocabulary.guard.test.ts`, failing on
-   a hex or `rgb(` color literal in a component. Its allowlist holds art: the glyph SVGs, the logo, the cup trophy's
+2. **The app against this file:** `src/app/look.guard.test.ts` reads `globals.css`'s `@theme` block and asserts it
+   equals the block above (and the type roles equal TYPOGRAPHY.md's), so the drawings and the app can't drift apart unnoticed.
+3. **No hex outside the token file:** the same test fails on a hex, an `rgb(` or a size of its own in a drawn part
+   or a screen made of them. Its allowlist holds art: the glyph SVGs, the logo, the cup trophy's
    engraving (`CupTrophy.tsx`) and the medal rosette's gradients.
 
 v1's four color and type issues (#946 the type scale, #1343 and #1353 light-mode values nobody checked, #1703

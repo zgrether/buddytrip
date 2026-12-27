@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { SHEETS } from "@/lib/sheets/library";
+import { NO_CREW, START, START_CREW, startAt, whoStep } from "./paths";
+
+describe("where + Start is", () => {
+  it("reads back every step it can write", () => {
+    expect(startAt(START)).toEqual({ step: "what", crews: false });
+    expect(startAt(START_CREW)).toEqual({ step: "what", crews: true });
+    const crewId = "372bc4ec-6d97-4841-b602-ce8e7648a743";
+    for (const { id } of SHEETS) {
+      expect(startAt(whoStep(id, crewId))).toEqual({ step: "who", sheetId: id, crewId });
+      expect(startAt(whoStep(id, null))).toEqual({ step: "who", sheetId: id, crewId: NO_CREW });
+    }
+  });
+  it("is closed for a page's own sheets, and for half an address", () => {
+    for (const open of [null, "rules", "player:1", "start.who", "start.who.blank_sheet"]) expect(startAt(open)).toBeNull();
+  });
+});

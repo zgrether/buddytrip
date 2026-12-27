@@ -566,12 +566,134 @@ export const SCORE_REFUSAL_WORD = {
   gone: "That player or match isn't in this game any more.",
   notInGroup: "That player isn't in this group.",
 } as const;
+/** On a score sheet. */
+export const SHEET_WORD = {
+  total: "Total",
+  next: "Next",
+  tryAgain: "Try again",
+  done: "Done",
+  start: "Start",
+  gone: "This game isn't here, or you can't see it.",
+} as const;
+const list = new Intl.ListFormat("en-US", { type: "conjunction" });
+/** Who's ahead, on the Finish row, and who won, once it's finished. */
+export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
+export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
+
+/** A finished game. */
+export const FINISHED_WORD = {
+  again: "Play again",
+  correct: "Correct scores",
+  open: "Scoring changes permitted",
+  openHint: "Tap a score to change it.",
+  save: "Save scoring changes",
+  justNow: "just now",
+} as const;
+/** "6 rounds \u00b7 high score wins \u00b7 Oct 26" */
+export function resultLine({ rounds, roundWord, wins, finishedAt }: { rounds: number; roundWord: string; wins: "highest" | "lowest"; finishedAt: string | null }, now = new Date()): string {
+  const word = roundWord.toLowerCase();
+  return [`${rounds} ${rounds === 1 ? word : `${word}s`}`, `${wins === "highest" ? "high" : "low"} score wins`, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
+}
+/** "just now" for an hour, and then the day. */
+export const whenWords = (at: Date, now = new Date()) => (now.getTime() - at.getTime() < 3_600_000 ? FINISHED_WORD.justNow : dayWords(at, now));
+/** "Oct 26", and its year once that's over. */
+export function dayWords(at: Date, now = new Date()): string {
+  return at.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) });
+}
+
+/** Behind a game's gear. */
+export const GEAR_WORD = {
+  settings: "Settings",
+  finish: "Finish",
+  scoring: "Scoring",
+  whoWins: "Who wins",
+  wins: { highest: "Highest total", lowest: "Lowest total" },
+  rules: "Special rules",
+  optional: "(optional)",
+  rulesHint: "Share anything you want",
+  management: "Player management",
+  players: "Players",
+  playersHint: "In order around the table",
+  addPlayer: "Add a player",
+  startsAt: "Starts at",
+  name: "Name",
+  removeFromGame: "Remove from game",
+  remove: "Remove",
+  danger: "Danger zone",
+  reset: "Reset scores",
+  resetHint: "Clears every score. The players stay.",
+  resetAsk: "Reset every score?",
+  resetDo: "Reset",
+  delete: "Delete game",
+  deleteHint: "Removes the game and everything in it. This can\u2019t be undone.",
+  deleteAsk: "Delete this game?",
+  deleteLine: "It comes off everyone\u2019s Home and history.",
+  deleteDo: "Delete",
+  cancel: "Cancel",
+} as const;
+export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
+
+/** The tabs. */
+export const TAB_WORD = { label: "Main", home: "Home", you: "You", start: "Keep score", new: "New" } as const;
+export const HOME_WORD = {
+  current: "Current",
+  quiet: "All quiet",
+  keepScore: "Keep score",
+  recent: "Recent",
+  failed: "Your games couldn\u2019t be loaded.",
+} as const;
+export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
+export const nameList = (names: readonly string[]) => names.join(", ");
+
+/** + Start. "Put me down for" and its blank are the brand's line. */
+export const START_WORD = {
+  cancel: "Cancel",
+  lead: "Put me down for",
+  answer: "a game",
+  what: "What are you playing?",
+  whichCrew: "Which crew?",
+  noCrew: "No crew",
+  names: "Enter names",
+  namesHint: "No crew. Type in who\u2019s playing.",
+  tapToName: "Tap to name it",
+  gameName: "Game name",
+} as const;
+/** Picking who plays, at game time. */
+export const PLAYERS_WORD = {
+  who: "Who\u2019s playing",
+  crewMembers: "Crew members",
+  crewHint: "Pick who is going to play.",
+  addNames: "Add names",
+  namesHint: "If you need more names for the scoresheet, add them here and invite them to sign up later.",
+  everyoneHint: "Add everyone who\u2019s playing.",
+  add: "Add",
+  addAName: "Add a name",
+  name: "Name",
+  cancel: "Cancel",
+  hold: "Tap and hold a name to move it.",
+} as const;
+/** Who's playing's one button: what's missing, or how many are in. */
+export const startWords = (picked: number, least: number) =>
+  picked >= least ? `Start \u00b7 ${picked} playing` : `Pick at least ${least - picked === 1 ? "one" : least - picked}${picked ? " more" : ""}`;
+
+/** The keyboard's keys, beside the keypad on a wide screen. */
+export const SHEET_KEYS_WORD = [
+  ["0\u20139", "type a score"],
+  ["+ \u2212", "add or take away a piece"],
+  ["Enter", "Next"],
+  ["\u2190 \u2191 \u2193 \u2192", "pick a score"],
+  ["Esc", "back out"],
+] as const;
+/** Scores still on this phone after it stopped trying by itself. */
+export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n} scores not saved`);
+
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {
   noRound: "Nobody has finished the round yet.",
   noMatch: "No match has been played yet.",
   noHoles: "No holes have been played yet.",
   noOrder: "Put the players in order first.",
+  noScores: "Nobody has a score yet.",
   cup: "A competition's games can't be finished here yet.",
 } as const;
 

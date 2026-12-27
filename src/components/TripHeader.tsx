@@ -1,7 +1,6 @@
 "use client";
 
 import { type FC } from "react";
-import { useTheme } from "next-themes";
 import { MapPin, Settings } from "lucide-react";
 import { RoleBadge } from "@/components/RoleBadge";
 import type { TripDisplayStatus } from "@/lib/tripStatus";
@@ -351,7 +350,6 @@ const PlainHeader: FC<Omit<TripHeaderProps, "isLocked"> & { countdown: LabelledC
 const HeroHeader: FC<Omit<TripHeaderProps, "isLocked"> & { countdown: LabelledCountdown | null }> = ({
   tripId,
   tripName,
-  status,
   location,
   lockedTitle,
   dateRange,
@@ -365,15 +363,13 @@ const HeroHeader: FC<Omit<TripHeaderProps, "isLocked"> & { countdown: LabelledCo
   pollActive,
   onOpenDatesSheet,
 }) => {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
 
-  const titleColor = isDark ? "#ffffff" : "rgba(0,0,0,0.85)";
+  const titleColor = "rgba(0,0,0,0.85)";
   // Hero card sits on the dark temporal-gradient surface regardless of
   // theme, so the meta stack mirrors that contrast: white primary line,
   // semi-transparent white secondary line.
-  const metaPrimary = isDark ? "#ffffff" : "rgba(0,0,0,0.85)";
-  const metaSecondary = isDark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.55)";
+  const metaPrimary = "rgba(0,0,0,0.85)";
+  const metaSecondary = "rgba(0,0,0,0.55)";
 
   // Prefer location (locked_destination_location from parent) over lockedTitle
   // (locked_destination_title). Both now hold the same value after the
@@ -384,7 +380,6 @@ const HeroHeader: FC<Omit<TripHeaderProps, "isLocked"> & { countdown: LabelledCo
     <LocationHero
       location={displayLocation || tripName}
       tripName={tripName}
-      tripStartDate={status === "past" ? tripStartDate : null}
       showStateWatermark={false}
       topContent={
         /* Title and top-right meta share one flex row inside topContent

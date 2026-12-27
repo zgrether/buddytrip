@@ -3,7 +3,8 @@
 import { ChevronLeft } from "lucide-react";
 import { STARTING_POINTS, suggestedGames, type StartingPointId } from "@/lib/startingPoints";
 import { COMPETITION_NAME_EXAMPLE, competitionNoun, competitionWord, COMPETING_WORD } from "@/lib/vocabulary";
-import { categoryIcon } from "@/lib/gameCategoryIcon";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { gameArt } from "@/lib/gameArt";
 import { formatLine } from "@/lib/formatLines";
 import { EYEBROW, TYPE_SCALE } from "@/lib/typeScale";
 import { MAX_SEED_TEAMS, SEED_TEAM_COLORS, seedTeamName } from "@/lib/teamColors";
@@ -162,7 +163,6 @@ export function StartingPointReview({
       <Field label="Suggested games">
         <div className="overflow-hidden rounded-xl" style={{ background: "var(--color-bt-card-raised)", border: "1px solid var(--color-bt-border)" }}>
           {suggestions.map((s, i) => {
-            const Icon = categoryIcon(s.gameTypeId);
             return (
               <div
                 key={s.key}
@@ -170,7 +170,7 @@ export function StartingPointReview({
                 style={{ borderTop: i === 0 ? undefined : "1px solid var(--color-bt-subtle-border)" }}
                 data-testid={`review-suggestion-${s.key}`}
               >
-                <Icon size={18} style={{ color: "var(--color-bt-accent)", flexShrink: 0, marginTop: 1 }} />
+                <GameGlyph name={gameArt(s.gameTypeId).glyph} size={18} style={{ color: "var(--color-bt-accent)", flexShrink: 0, marginTop: 1 }} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span style={{ fontSize: TYPE_SCALE.name, fontWeight: 500, color: "var(--color-bt-text)" }}>{s.name}</span>
                   {/* The format's one plain line, from the descriptions module (Zach). */}

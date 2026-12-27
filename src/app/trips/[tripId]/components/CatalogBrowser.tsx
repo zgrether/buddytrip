@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
 import { MapPin, Flag, Check, Plus, Loader2, SlidersHorizontal, X, ArrowUpDown } from "lucide-react";
 import { trpc } from "@/lib/trpc-client";
 import { ideaGradient } from "@/lib/temporalGradient";
@@ -51,8 +50,6 @@ function extractState(location: string): string {
 }
 
 export function CatalogBrowser({ onSelect, selectedIds, title }: CatalogBrowserProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
 
   const [activityFilter, setActivityFilter] = useState<string | null>(null);
   const [budgetFilter, setBudgetFilter] = useState<string | null>(null);
@@ -408,7 +405,7 @@ export function CatalogBrowser({ onSelect, selectedIds, title }: CatalogBrowserP
                     <div
                       className="h-full w-full"
                       style={{
-                        background: ideaGradient(index, isDark),
+                        background: ideaGradient(index),
                       }}
                     />
                   )}

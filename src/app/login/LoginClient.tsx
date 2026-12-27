@@ -260,7 +260,7 @@ export default function LoginClient({
           // Supabase stores this whole URL as `redirect_to`, puts it in the
           // mail, and bounces the browser to it after verifying the token, so
           // /auth/callback gets the same ?next= it would have got in-app. With
-          // no `next` this stays `?next=/dashboard`, exactly as before.
+          // no `next` this is Home.
           emailRedirectTo: signupConfirmationUrl(origin, next),
         },
       });

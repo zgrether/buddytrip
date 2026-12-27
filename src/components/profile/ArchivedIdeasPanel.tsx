@@ -1,7 +1,6 @@
 "use client";
 
 import { Trash2, MapPin, Flag, Loader2 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { trpc } from "@/lib/trpc-client";
 import { ideaGradient } from "@/lib/temporalGradient";
 
@@ -19,8 +18,6 @@ import { ideaGradient } from "@/lib/temporalGradient";
  * flow inside a trip, not from here.
  */
 export function ArchivedIdeasPanel() {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const utils = trpc.useUtils();
 
   const { data: ideas = [], isLoading } = trpc.archivedIdeas.list.useQuery();
@@ -89,7 +86,7 @@ export function ArchivedIdeasPanel() {
                       loading="lazy"
                     />
                   ) : (
-                    <div className="h-full w-full" style={{ background: ideaGradient(index, isDark) }} />
+                    <div className="h-full w-full" style={{ background: ideaGradient(index) }} />
                   )}
                 </div>
                 <div className="flex flex-1 items-center gap-3 py-2.5 pr-3">

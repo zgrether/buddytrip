@@ -1,7 +1,6 @@
 "use client";
 
 import { MapPin, Calendar, Trophy } from "lucide-react";
-import { useTheme } from "next-themes";
 import { getLocationInfo } from "@/lib/locationUtils";
 import { getTripCountdown } from "@/lib/tripCountdown";
 import { Spinner } from "@/components/Spinner";
@@ -117,8 +116,6 @@ export function RailTripRow({
   expanded: boolean;
   onOpen: () => void;
 }) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme !== "light";
   const dest = trip.locked_destination_location ?? trip.location ?? "";
   const { outline, cityPin, showPin, rotation } = getLocationInfo(dest);
   const role = badgedRole(trip.myRole);
@@ -206,7 +203,7 @@ export function RailTripRow({
               >
                 <path
                   d={outline.path}
-                  style={{ fill: isDark ? "rgba(255,255,255,0.10)" : "var(--color-bt-state-fill)" }}
+                  style={{ fill: "var(--color-bt-state-fill)" }}
                   stroke="none"
                 />
                 {showPin && cityPin && (

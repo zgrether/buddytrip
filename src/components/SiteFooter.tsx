@@ -37,6 +37,8 @@ export function SiteFooter() {
   const isAppShellRoute =
     pathname === "/dashboard" ||
     pathname === "/quick-game" ||
+    pathname.startsWith("/game/") ||
+    pathname === "/you" ||
     (pathname.startsWith("/trips/") && !pathname.startsWith("/trips/new"));
   if (pathname === "/" || isAppShellRoute) return null;
 

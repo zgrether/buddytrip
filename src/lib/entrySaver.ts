@@ -43,6 +43,8 @@ interface Pending {
 
 export interface EntrySaverOptions {
   gameId: string;
+  /** Whose entries these are. What is kept on a shared phone is never sent as someone else's. */
+  accountId: string;
   clock: PhoneClock;
   /** `enteredAt` is ISO. Throws when it can't tell whether it was saved, or was refused. */
   send: (entry: Entry, enteredAt: string) => Promise<EntryAnswer>;
@@ -61,7 +63,21 @@ export interface Unsaved {
 const RETRIES = 4;
 const backoff = (tries: number) => 500 * 2 ** tries;
 const iso = (at: number) => new Date(at).toISOString();
-const storeKey = (gameId: string) => `pmdf.entries.v1:${gameId}`;
+const storeKeys = (accountId: string) => `pmdf.entries.v2:${accountId}:`;
+const storeKey = (accountId: string, gameId: string) => storeKeys(accountId) + gameId;
+
+/** How many of this login's entries are still only on this phone, in every game. */
+export function unsavedOnPhone(accountId: string, storage: Pick<Storage, "length" | "key" | "getItem">): number {
+  let count = 0;
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (!key?.startsWith(storeKeys(accountId))) continue;
+    try {
+      count += Object.keys(JSON.parse(storage.getItem(key) ?? "{}") as object).length;
+    } catch {}
+  }
+  return count;
+}
 
 /** The procedures an entry goes through, as the browser's tRPC client has them. */
 export interface EntryApi {
@@ -92,7 +108,8 @@ export function sendEntry(play: EntryApi, gameId: string, { kind, unitId, label,
 
 export type EntrySaver = ReturnType<typeof createEntrySaver>;
 
-export function createEntrySaver({ gameId, clock, send, sendReset, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
+export function createEntrySaver({ gameId, accountId, clock, send, sendReset, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
+  const kept = storeKey(accountId, gameId);
   const pending = new Map<string, Pending>();
   /** Answered, and maybe not in the copy of the game on screen yet. */
   const settled = new Map<string, Held>();
@@ -117,7 +134,7 @@ export function createEntrySaver({ gameId, clock, send, sendReset, storage, wait
   // ── the copy kept on the phone; a full or missing store never stops a score ──
   const stored = (): Record<string, Entry> => {
     try {
-      const all = JSON.parse(storage?.getItem(storeKey(gameId)) ?? "{}") as Record<string, Entry>;
+      const all = JSON.parse(storage?.getItem(kept) ?? "{}") as Record<string, Entry>;
       return Object.fromEntries(Object.entries(all).filter(([key, e]) => Number.isFinite(e?.at) && cellKey(e) === key));
     } catch {
       return {};
@@ -127,8 +144,8 @@ export function createEntrySaver({ gameId, clock, send, sendReset, storage, wait
     try {
       const all = stored();
       change(all);
-      if (Object.keys(all).length) storage?.setItem(storeKey(gameId), JSON.stringify(all));
-      else storage?.removeItem(storeKey(gameId));
+      if (Object.keys(all).length) storage?.setItem(kept, JSON.stringify(all));
+      else storage?.removeItem(kept);
     } catch {}
   };
   const keep = (e: Entry) => store((all) => void (all[cellKey(e)] = e));

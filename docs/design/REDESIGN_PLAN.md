@@ -491,7 +491,8 @@ Always this order; a section shows only when it has something:
   Live badge, then games ready for play. An event you're in that's on today is one card (a trip, with your match inside).
   A competition opens the competition, never a game in it (D35 (5)). With nothing on, it stays and says All quiet (p-HomeSunday, d-HomeQuiet; Zach, 19 Dec): the one section that shows empty.
 - **COMING UP**: the next 2 dated events.
-- **RECENT** (replaces Play again): last finished games, one row per group (same game, same people), newest first, up to 3:
+- **RECENT** (replaces Play again): the last 3 finished games, newest first, each its own row, even with the same
+  name and the same people (Zach, 27 Dec; was one row per group):
   the game, its crew under it in Quiet (no second line without a crew), and the date. No score (Zach, 8 Dec). Tapping one
   opens the finished game, whose one button is Play again. Live games don't repeat here. "All your games ›" in the header.
 - **Starters** (+ Keep score, + Plan a trip): only while nothing is Current or Coming up and there are fewer than 3 recent games.

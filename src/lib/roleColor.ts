@@ -10,7 +10,7 @@
  * either one. The rail's role edge was about to be a third. A shared token per
  * role is what makes "the edge matches the badge" true by construction instead
  * of true by inspection, which is the same reasoning `teamTextColor` and
- * `categoryIcon` are single helpers.
+ * `gameArt` are single helpers.
  *
  * ── Organizer is BLUE, and the history behind that is worth keeping ─────────
  * Organizer rendered as `--color-bt-accent` (teal) everywhere, and the belief

@@ -171,13 +171,14 @@ describe("Home", () => {
       game("Live", { status: "active", scoring_enabled: true }),
       game("Ready", { pairings_published_at: "2031-06-01", scoring_enabled: true }),
       game("Being set up", { scoring_enabled: false }),
-      done("Skins, again", "2031-06-14"),
+      done("Skins", "2031-06-14"),
       done("Skins", "2031-06-13"),
       done("Golf", "2031-06-12", { game_type_id: "gtt_stroke_play" }),
+      done("Older", "2031-06-11"),
       done("Archived", "2031-06-14", { crew_id: old.id }),
     ]);
-    await must(admin.from("game_players").insert(games.slice(0, 6).map((game_id) => ({ game_id, person_id: here.annP }))));
-    await must(admin.from("game_players").insert({ game_id: games[6], person_id: old.annP }));
+    await must(admin.from("game_players").insert(games.slice(0, 7).map((game_id) => ({ game_id, person_id: here.annP }))));
+    await must(admin.from("game_players").insert({ game_id: games[7], person_id: old.annP }));
     const trips = await add("trips", [
       { crew_id: here.id, name: "On now", start_date: "2031-06-14", end_date: "2031-06-16" },
       { crew_id: here.id, name: "Over", start_date: "2031-06-01", end_date: "2031-06-14" },
@@ -193,8 +194,11 @@ describe("Home", () => {
     const mine = (items: typeof home.current) => items.filter((i) => i.crew?.id === here.id || i.crew?.id === old.id).map((i) => i.title);
     expect(mine(home.current)).toEqual(["Live", "On now", "Ready"]);
     expect(mine(home.comingUp)).toEqual(["Next"]);
-    expect(mine(home.recent)).toEqual(["Skins, again", "Golf"]);
-    expect(home.current.find((i) => i.title === "Live")).toMatchObject({ kind: "game", gameTypeId: "gtt_skins", crew: { id: here.id, name: "Home test crew" } });
+    // The last three, and the same game with the same people twice is two of them (Zach, 27 Dec).
+    expect(mine(home.recent)).toEqual(["Skins", "Skins", "Golf"]);
+    expect(home.recent.map((i) => i.at.slice(0, 10))).toEqual(["2031-06-14", "2031-06-13", "2031-06-12"]);
+    expect(home.current.find((i) => i.title === "Live")).toMatchObject({ kind: "game", gameTypeId: "gtt_skins", crew: { id: here.id, name: "Home test crew" }, sheet: null });
+    expect(home.current.find((i) => i.title === "Live")!.players).toHaveLength(1);
     expect(mine((await bob.home.get({ today })).current), "Bob is in none of it").toEqual([]);
   });
 });

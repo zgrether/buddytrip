@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
-
-/* ── Light mode (default) ─────────────────────────────────────────────── */
+/* ── v1's colors ──────────────────────────────────────────────────────────
+ * For v1's screens until each is rebuilt. One look since P2-17: these were its light values. */
 :root {
     --color-bt-base: #f4f7fa;          /* near-white grey — white cards still pop */
   --color-bt-card: #ffffff;           /* pure white — visible elevation */
@@ -215,7 +214,7 @@
 
   /* Heatmap finishing-place colors — green / blue / amber / red.
      Tinted backgrounds + dark text in light mode; deeper tints +
-     pastel text in dark mode (see .dark block). */
+     pastel text in dark mode. */
   --color-bt-place-1-bg: rgba(34, 197, 94, 0.18);
   --color-bt-place-1-text: #15803d;  /* green-700 */
   /* The only place-* family that lacked a -border, which is why two files
@@ -258,148 +257,6 @@
   color-scheme: light;
 }
 
-/* ── Dark mode ────────────────────────────────────────────────────────── */
-.dark {
-  --color-bt-base: #0a0e1a;          /* deep navy — matches marketing page */
-  --color-bt-base-alt: #0a0e1a;
-  --color-bt-card: #161e2f;          /* lifted +5% from #111827 so panels sit clearly above base */
-  --color-bt-border: rgba(148, 163, 184, 0.18); /* slate/translucent — slightly more present after surface lift */
-  --color-bt-text: #f1f5f9;          /* slate-100 */
-  --color-bt-text-dim: #94a3b8;      /* slate-400 — warmer than current #8b949e */
-
-  --color-bt-accent: #2dd4bf;        /* teal-400 — brighter, more vivid */
-  --color-bt-accent-dim: #14b8a6;    /* teal-500 */
-  --color-bt-tag-bg: #134e4a;        /* teal-900 */
-  --color-bt-accent-faint: rgba(45, 212, 191, 0.12);
-  --color-bt-accent-border: rgba(45, 212, 191, 0.25);
-
-  /* Planning blue is bumped from blue-400 (#60a5fa, L≈0.36) to blue-300
-     (#93c5fd, L≈0.54) so it reads at the same perceived brightness as
-     the teal accent #2dd4bf (L≈0.51) on dark. The two-tone treatment
-     stays — accent (teal) vs planning (blue) — but at matched luminosity
-     so the ORGANIZERS / CREW SectionBanners feel like the same component
-     in two hues rather than primary / secondary.
-     planning-faint alpha lifts 0.08 → 0.12 to match accent-faint's 0.12.
-     blue-bg (used by status badges + ItineraryView, not the banner) is
-     left at #1e3a5f — touching it would ripple into unrelated surfaces. */
-  --color-bt-planning: #93c5fd;      /* blue-300 — matches teal-400 luminosity */
-  --color-bt-blue-bg: #1e3a5f;
-  --color-bt-planning-faint: rgba(147, 197, 253, 0.12);
-  --color-bt-planning-border: rgba(147, 197, 253, 0.25);
-
-  --color-bt-ready: #fb923c;         /* orange-400 — events tone on dark */
-  --color-bt-ready-bg: #431407;      /* orange-950 */
-  --color-bt-ready-border: rgba(251, 146, 60, 0.25);
-
-  --color-bt-owner: #fbbf24;         /* amber-400 — brighter */
-  --color-bt-warning: #fbbf24;
-  --color-bt-warning-faint: rgba(251, 191, 36, 0.08);
-  --color-bt-warning-border: rgba(251, 191, 36, 0.20);
-
-  /* Glorious Finishing Holes — a deep bronze-gold, deliberately AWAY from warning's
-     bright yellow (#fbbf24, ~43° hue) so the two never read as the same thing on a
-     card that can show both (the amber stroke pip is --color-bt-warning). Verified
-     live side-by-side with the pip + a GolfChip eagle ring on the actual dark card
-     (not just eyeballed in isolation) — an initial #e2a437 read too close to the
-     pip; #c9852f is the one that visibly separates while still reading as gold, not
-     brown/copper. */
-  --color-bt-glorious: #c9852f;
-  --color-bt-glorious-faint: rgba(201, 133, 47, 0.10);
-  --color-bt-glorious-border: rgba(201, 133, 47, 0.35);
-
-  --color-bt-danger: #f87171;        /* red-400 */
-  --color-bt-danger-bg: #450a0a;
-  --color-bt-danger-faint: rgba(248, 113, 113, 0.12);
-  --color-bt-danger-border: rgba(248, 113, 113, 0.20);
-
-  /* Heatmap place colors — slightly stronger tints + pastel text on dark */
-  --color-bt-place-1-bg: rgba(34, 197, 94, 0.22);
-  --color-bt-place-1-text: #86efac;  /* green-300 */
-  --color-bt-place-1-border: rgba(34, 197, 94, 0.25);
-  --color-bt-place-2-bg: rgba(59, 130, 246, 0.24);
-  --color-bt-place-2-text: #93c5fd;  /* blue-300 */
-  --color-bt-place-3-bg: rgba(245, 158, 11, 0.22);
-  --color-bt-place-3-text: #fcd34d;  /* amber-300 */
-  --color-bt-place-4-bg: rgba(239, 68, 68, 0.20);
-  --color-bt-place-4-text: #fca5a5;  /* red-300 */
-
-  /* elevation shadows */
-  --shadow-card: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
-  --shadow-raised: 0 4px 12px rgba(0,0,0,.4), 0 2px 4px rgba(0,0,0,.25);
-  --shadow-floating: 0 8px 24px rgba(0,0,0,.5), 0 4px 8px rgba(0,0,0,.3);
-  --color-bt-card-raised: #1f2a40;   /* lifted +8% — inputs, zebra rows, inactive chips read clean against lifted card */
-  --color-bt-card-float: #2a3654;   /* lifted to stay clearly above card-raised — tooltips, popovers, drawers */
-
-  /* Domain colours — the values these have always had, written out EXPLICITLY.
-   * They were declared once in `:root` and inherited by dark, so giving them
-   * light values without this block would have changed dark at the same time.
-   * An absent override is not an absent change. */
-  --color-bt-domain-home: #2dd4bf;
-  --color-bt-domain-home-faint: rgba(45, 212, 191, 0.13);
-  --color-bt-domain-crew: #fb7185;
-  --color-bt-domain-crew-faint: rgba(251, 113, 133, 0.13);
-  --color-bt-domain-lodging: #3b82f6;
-  --color-bt-domain-lodging-faint: rgba(59, 130, 246, 0.13);
-  --color-bt-domain-agenda: #f97316;
-  --color-bt-domain-agenda-faint: rgba(249, 115, 22, 0.13);
-  --color-bt-domain-travel: #fb7185;
-  --color-bt-domain-travel-faint: rgba(251, 113, 133, 0.13);
-  --color-bt-domain-events: #fbbf24;
-  --color-bt-domain-events-faint: rgba(251, 191, 36, 0.13);
-  --color-bt-domain-receipts: #22c55e;
-  --color-bt-domain-receipts-faint: rgba(34, 197, 94, 0.13);
-  --color-bt-domain-competition: #fbbf24;
-  --color-bt-domain-competition-faint: rgba(251, 191, 36, 0.13);
-
-  /* Match-play neutral ramp — the values these have always had. Written out
-   * EXPLICITLY, not left to inherit: a token defined only in `:root` is
-   * inherited by dark, so changing the light value silently changes dark too.
-   * An absent override is not an absent change. */
-  --color-bt-team-ink: 77%;
-  --color-bt-team-ink-toward: white;
-  --color-bt-team-ink-over-art: 40%;
-  --color-bt-team-ink-over-art-toward: white;
-  --shadow-text-over-art: 0 0 8px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 1);
-  /* The lit trophy, dark (#1705): with the winner on the right the losing name sat
-     over the bowl's highlight at 3.41 : 1 (amber) at 0.42, and amber still failed
-     at 0.30 (4.32). 0.26 clears all seven colours with the winner on either side. */
-  --opacity-bt-trophy-lit: 0.26;
-  --color-bt-hero-neutral: linear-gradient(158deg, #222e44 0%, #1a2231 100%);
-  /* Golf score colours — the pastels and tints these have always had. */
-  --color-bt-zebra: rgba(255, 255, 255, 0.025);
-  --color-bt-zebra-total: rgba(45, 212, 191, 0.07);
-
-  --color-bt-score-eagle: #fcd34d;
-  --color-bt-score-eagle-bg: rgba(251, 191, 36, 0.22);
-  --color-bt-score-birdie: #fca5a5;
-  --color-bt-score-birdie-bg: rgba(248, 113, 113, 0.18);
-  --color-bt-score-bogey: #93c5fd;
-  --color-bt-score-bogey-bg: rgba(96, 165, 250, 0.16);
-  --color-bt-score-double: #c4b5fd;
-  --color-bt-score-double-bg: rgba(139, 92, 246, 0.20);
-
-  --color-bt-match-a: #eaeef4;
-  --color-bt-match-b: #566275;
-  --color-bt-match-halved: #8c97a8;
-
-  --color-bt-hover: rgba(255, 255, 255, 0.06);
-  --color-bt-overlay: rgba(0, 0, 0, 0.7);
-  --color-bt-overlay-drawer: rgba(0, 0, 0, 0.40); /* desktop side drawer — less disruptive than a full modal */
-  --color-bt-overlay-sheet: rgba(0, 0, 0, 0.55);  /* mobile bottom sheet — between drawer and modal */
-  --color-bt-on-accent: #0d1f1a;  /* mode-independent — dark text on teal accent fills (badges, primary buttons) */
-  --color-bt-subtle-border: rgba(148, 163, 184, 0.08); /* matches marketing dividers */
-  --color-bt-dim-faint: rgba(148, 163, 184, 0.12);
-  --color-bt-state-fill: rgba(255, 255, 255, 0.13);
-  --color-bt-state-stroke: rgba(255, 255, 255, 0.20);
-  --color-bt-tile-bg: transparent;
-  --color-bt-past-bg: #161c2b;
-  --color-bt-surface-invitation: rgba(255, 255, 255, 0.03);
-  /* Matches the marketing page nav. Same alpha-plus-blur pairing as the light
-   * value above — see that note for what a see-through bar actually means. */
-  --color-bt-nav-bg: rgba(10, 14, 26, 0.85);
-  color-scheme: dark;
-}
-
 @theme inline {
   --color-bt-base: var(--color-bt-base);
   --color-bt-card: var(--color-bt-card);
@@ -416,6 +273,282 @@
   --color-bt-text-dim: var(--color-bt-text-dim);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ── The rebuild's look ─────────────────────────────────────────────────────
+ * A copy of docs/design/BRAND_TOKENS.md section 2, the whole block. Change it there first: look.guard.test.ts fails
+ * when the two differ. */
+@theme static {
+  /* Brand: Ink, Paper, Pen (PALETTE rulings 3-5) */
+  --color-ink: #10121F;          /* all text on light; the bands */
+  --color-paper: #F4F3EE;        /* text on Ink; the logo; marketing */
+  --color-pen: #2DD4BF;          /* every fill you tap (settle button, the +); text and lines inside a band */
+  --color-pen-text: #0F766E;     /* Pen as text or a thin line on a light surface (5.5:1 on white) */
+  --color-on-pen: #10121F;       /* text on a Pen fill, always Ink */
+
+  /* The page */
+  --color-page: #E8EAEF;         /* the ground between the bands */
+  --color-card: #FFFFFF;
+  --color-raised: #DDE1E8;       /* a grey tile, an empty bar, an inset */
+  --color-line: #CDD2DB;
+  --color-quiet: #4B4D5C;        /* second-line text */
+  --color-faint: #A5AAC0;        /* placeholders and disabled text only, never information */
+  --color-float: #E8EAEF;        /* sheets and dialogs (Zach, 18 Dec) */
+  --color-float-line: #CDD2DB;   /* a sheet's handle and inset borders */
+
+  /* Inside an Ink band (header, bottom bar, the cup band) */
+  --color-band: #10121F;
+  --color-band-text: #F4F3EE;
+  --color-band-quiet: #A5AAC0;
+  --color-band-line: #32374E;
+  --color-band-card: #1A1D2E;
+  --color-band-raised: #272B40;
+  --color-band-pen: #2DD4BF;     /* text actions in a band (Pen on Paper never appears on Ink) */
+
+  /* Pale Pen: a highlight, never a background (the teal review, 10 Dec) */
+  --color-chosen: #D5F5F0;       /* the option you picked, with a pen-text outline and a check */
+  --color-mine: #DBF8F4;         /* you among others: your game on a cup board, your row in standings */
+  --color-mine-line: #87BAB6;
+
+  /* Signals: Live is always its dot and the word; gold only ever means won */
+  --color-live: #D42B2E;         /* on the page, white text */
+  --color-on-live: #FFFFFF;
+  --color-band-live: #FF5247;    /* inside a band, Ink text */
+  --color-on-band-live: #10121F;
+  --color-won: #E3B341;          /* fill, Ink text */
+  --color-on-won: #10121F;
+  --color-won-text: #7A5A0C;     /* gold as text on light */
+  --color-band-won-text: #F6DC8B;
+
+  /* Status: text, a wash and an outline, never a solid fill */
+  --color-waiting-text: #92400E;
+  --color-waiting-wash: #FBF1E6;
+  --color-waiting-line: #D97706;
+  --color-band-waiting-text: #FDBA74;
+  --color-band-waiting-wash: #353036;
+  --color-band-waiting-line: #FDBA74;
+  --color-danger-text: #B91C1C;
+  --color-danger-wash: #FCEEEE;
+  --color-danger-line: #DC2626;
+  --color-band-danger-text: #F87171;
+  --color-band-danger-wash: #352736;
+  --color-band-danger-line: #F87171;
+
+  /* A halved hole on a match's swing bar */
+  --color-halved: #8A8FA3;
+
+  /* Teams: fill, the text on it, and the 26% tint (section 3) */
+  --color-team-red: #C8102E;     --color-on-team-red: #FFFFFF;     --color-team-red-tint: #F1C1C9;
+  --color-team-orange: #F56A0B;  --color-on-team-orange: #10121F;  --color-team-orange-tint: #FCD8C0;
+  --color-team-yellow: #FFD21F;  --color-on-team-yellow: #10121F;  --color-team-yellow-tint: #FFF3C5;
+  --color-team-lime: #84CC16;    --color-on-team-lime: #10121F;    --color-team-lime-tint: #DFF2C2;
+  --color-team-green: #167F2F;   --color-on-team-green: #FFFFFF;   --color-team-green-tint: #C2DEC9;
+  --color-team-blue: #2A62F0;    --color-on-team-blue: #FFFFFF;    --color-team-blue-tint: #C8D6FB;
+  --color-team-purple: #8B3DFF;  --color-on-team-purple: #FFFFFF;  --color-team-purple-tint: #E1CDFF;
+  --color-team-pink: #F0509B;    --color-on-team-pink: #10121F;    --color-team-pink-tint: #FBD2E5;
+
+  /* Crews: the same eight hues, deep enough for a white icon (section 4) */
+  --color-crew-red: #C8102E;
+  --color-crew-orange: #C2410C;
+  --color-crew-ochre: #A16207;
+  --color-crew-lime: #4D7C0F;
+  --color-crew-green: #167F2F;
+  --color-crew-blue: #2A62F0;
+  --color-crew-purple: #8B3DFF;
+  --color-crew-pink: #C2185B;
+  --color-crew-default: #0F766E; /* a new crew: the PMDF mark on deep teal */
+
+  /* Medals: a locked 1st, 2nd or 3rd (light, mid, deep) */
+  --color-medal-1-light: #F7DC8A; --color-medal-1: #D9A62E; --color-medal-1-deep: #7A5410;
+  --color-medal-2-light: #F1F4F8; --color-medal-2: #B4BCC8; --color-medal-2-deep: #4F5866;
+  --color-medal-3-light: #F2BF92; --color-medal-3: #C27A3C; --color-medal-3-deep: #643512;
+
+  /* Elevation: a card that is one tap target sits a hair above the page (11 Dec) */
+  --shadow-card-lift: 0 1px 2px rgba(16,18,31,.08), 0 1px 3px rgba(16,18,31,.06);
+  --shadow-dialog: 0 12px 40px rgba(16,18,31,.35);
+}
+
+/* The type roles, from docs/design/TYPOGRAPHY.md section 2 (same test). A component asks for a role, `type-row-title`,
+ * and a color, and never for a size or a weight. */
+@utility type-display {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.0;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+@utility type-day {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+@utility type-step {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.0;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+@utility type-section {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+@utility type-label {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+@utility type-time {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-score {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-score-lg {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 48px;
+  line-height: 1.0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-title {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-headline {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-sheet-title {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-row-title {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-button {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-body {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-body-strong {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-sub {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-chip {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-meta {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-input {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility type-subtitle {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 html {

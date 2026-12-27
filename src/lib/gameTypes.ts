@@ -295,8 +295,15 @@ const rackSchema = {
 
 // ── The format catalog ───────────────────────────────────────────────────────
 
+/** Every game type's id. A `Record` keyed by `GameTypeId` has to answer for all of them. */
+export const GAME_TYPE_IDS = [
+  "gtt_stroke_play", "gtt_scramble", "gtt_skins", "gtt_match_play", "gtt_rack_n_stack",
+  "gtt_generic_card", "gtt_generic_yard", "gtt_generic_bar", "gtt_pickem", "gtt_manual",
+] as const;
+export type GameTypeId = (typeof GAME_TYPE_IDS)[number];
+
 /** Every game format, keyed by id (= `games.game_type_id`). The home of record. */
-export const GAME_TYPE_DEFINITIONS: Record<string, GameTypeDefinition> = {
+export const GAME_TYPE_DEFINITIONS: Record<GameTypeId, GameTypeDefinition> & Record<string, GameTypeDefinition> = {
   gtt_stroke_play: {
     id: "gtt_stroke_play",
     key: "stroke_play",
@@ -512,7 +519,7 @@ export const GAME_TYPE_DEFINITIONS: Record<string, GameTypeDefinition> = {
       "Everyone picks winners from a slate of real-world games, then ranks how sure they are. A correct pick scores what you ranked it; a wrong one scores nothing. So you have to be right where the other guy is wrong, or more certain than he is.",
     sortOrder: 95,
     // "other", not a golf/card/yard/bar category: pick'em is a PREDICTION
-    // structure and the category drives the shared `categoryIcon` map, which is
+    // structure and the category drives the shared `CATEGORY_ART` map, which is
     // keyed by category and never by scoring format.
     category: "other",
     // Picks are not scores. They live in `pickem_picks` behind their own

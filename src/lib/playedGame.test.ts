@@ -6,7 +6,7 @@ const player = (id: string, more: Partial<GamePlayer> = {}): GamePlayer => ({
   id, name: id, personId: null, mark: null, avatarUrl: null, groupId: null, strokes: null, seat: null, ...more,
 });
 const game = (more: Partial<PlayedGame>): PlayedGame => ({
-  id: "g", crewId: null, tripId: null, competitionId: null, gameTypeId: "gtt_stroke_play", name: null, status: "active",
+  id: "g", crewId: null, tripId: null, competitionId: null, gameTypeId: "gtt_stroke_play", sheet: null, name: null, status: "active",
   scoringEnabled: true, correctionsOpen: false, entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null,
   players: [player("ann"), player("bob"), player("cat")], groups: [], matches: [], scores: [], holes: [], skins: [], ...more,
 });
