@@ -12,7 +12,7 @@ export const START_LABEL = "start";
 type Round = ReadonlyMap<string, number>;
 /** What each entry in a round is worth, by entry pattern. Counting up, a round is worth what was typed. */
 export type RoundPoints = (round: Round) => Round;
-const ROUND_POINTS: Record<EntryPattern, RoundPoints> = { count_up: (round) => round };
+export const ROUND_POINTS: Record<EntryPattern, RoundPoints> = { count_up: (round) => round };
 
 export interface SheetPlace {
   unitId: string;

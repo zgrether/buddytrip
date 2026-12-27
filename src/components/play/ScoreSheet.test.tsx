@@ -1,0 +1,56 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { PlayedGame } from "@/lib/playedGame";
+import { SHEETS } from "@/lib/sheets/library";
+import { ROUND_POINTS } from "@/lib/sheets/result";
+import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
+import { ScoreSheet, type ScoreSheetProps } from "./ScoreSheet";
+
+const player = (id: string, name: string) => ({ id, name, personId: null, mark: null, avatarUrl: null, groupId: null, strokes: null, seat: null });
+const game = (more: Partial<PlayedGame> = {}): PlayedGame => ({
+  id: "g", crewId: null, tripId: null, competitionId: null, gameTypeId: "gtt_generic_card", sheet: SHEETS[0].id, name: null, status: "active",
+  scoringEnabled: true, correctionsOpen: false, entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null,
+  players: [player("a", "Ann"), player("b", "Bob"), player("c", "Cat")], groups: [], matches: [], holes: [], skins: [],
+  scores: [{ unitId: "a", label: "1", value: 12 }, { unitId: "b", label: "1", value: -4 }, { unitId: "c", label: "start", value: 12 }], ...more,
+});
+const draw = (more: Partial<ScoreSheetProps> = {}) => renderToStaticMarkup(<ScoreSheet game={game()} mayScore={() => true} onEnter={() => {}} {...more} />);
+const labels = (html: string) => [...html.matchAll(/aria-label="([^"]+: [^"]*)"/g)].map((m) => m[1]);
+const leaders = (html: string) => [...html.matchAll(/data-leads="true" aria-label="([^"]+)"/g)].map((m) => m[1]);
+
+describe("the score sheet", () => {
+  it("shows every score, a round to fill, and who leads", () => {
+    const html = draw();
+    expect(labels(html)).toEqual([
+      "Ann, Round 1: 12", "Bob, Round 1: -4", "Cat, Round 1: empty", "Ann, Round 2: empty", "Bob, Round 2: empty", "Cat, Round 2: empty",
+      "Ann: 12", "Bob: -4", "Cat: 12",
+    ]);
+    expect(leaders(html), "a starting number is not a score").toEqual(["Ann: 12"]);
+    expect(leaders(draw({ game: game({ config: { rules: { wins: "lowest" } } }) }))).toEqual(["Bob: -4"]);
+  });
+  it("gives someone else's scores no buttons, and nobody a keypad once it's finished", () => {
+    const mine = draw({ mayScore: (id) => id === "b" });
+    expect([...mine.matchAll(/<button[^>]*role="gridcell"[^>]*aria-label="([^",]+)/g)].map((m) => m[1])).toEqual(["Bob", "Bob"]);
+    const done = draw({ mayScore: () => false });
+    expect(done).not.toContain("<button");
+    expect(done).not.toContain("Round 2");
+  });
+  it("says which scores aren't saved", () => {
+    const html = draw({ unsaved: { status: { "score|a|1": "error", "score|b|1": "saving" }, refusals: {} } });
+    expect(labels(html)[0]).toBe("Ann, Round 1: 12, not saved");
+    expect(html).toContain("1 score not saved");
+  });
+  // A new way to score is a key, a panel and what its entries are worth. The sheet doesn't change.
+  it("takes a way to score it has never seen", () => {
+    Object.assign(ROUND_POINTS, { bids: (round: ReadonlyMap<string, number>) => new Map([...round].map(([id, n]) => [id, n * 10])) });
+    const asked: EntryPanelProps[] = [];
+    const Bids = (props: EntryPanelProps) => {
+      asked.push(props);
+      return <p>What did you bid?</p>;
+    };
+    const html = draw({ panels: { ...ENTRY_PANELS, bids: Bids } as typeof ENTRY_PANELS, game: game({ config: { rules: { entry: "bids", roundWord: "Hand" } } }) });
+    expect(html).toContain("What did you bid?");
+    expect(html).not.toContain("Keypad");
+    expect(leaders(html)).toEqual(["Ann: 120"]);
+    expect(asked[0]).toMatchObject({ cell: { unitId: "c", round: 1 }, unit: "Hand 1", who: "Cat", held: null });
+  });
+});

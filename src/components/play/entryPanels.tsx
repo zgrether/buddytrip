@@ -1,0 +1,21 @@
+import type { ComponentType } from "react";
+import type { EntryPattern } from "@/lib/sheets/library";
+import type { SheetCell } from "@/lib/sheets/cells";
+import { CountUpPanel } from "./CountUpPanel";
+
+/** What a sheet hands the panel that takes a round. It is mounted anew for each cell. */
+export interface EntryPanelProps {
+  cell: SheetCell;
+  /** "Round 2", in the game's own word. */
+  unit: string;
+  who: string;
+  /** The cell's score now. */
+  held: number | null;
+  /** What the cell would hold, to show while it's typed. Undefined: nothing typed. */
+  onDraft: (value: number | null | undefined) => void;
+  onEnter: (cell: SheetCell, value: number | null) => void;
+  onNext: () => void;
+}
+
+/** One panel for each entry pattern. The sheet picks from here and never asks which one it got. */
+export const ENTRY_PANELS: Record<EntryPattern, ComponentType<EntryPanelProps>> = { count_up: CountUpPanel };

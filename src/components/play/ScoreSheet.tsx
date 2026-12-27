@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { StatusChip } from "@/components/parts/StatusChip";
+import { ScoreTable } from "@/components/parts/ScoreTable";
+import { cellKey } from "@/lib/entryOrder";
+import type { PlayedGame } from "@/lib/playedGame";
+import { cellAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
+import { rulesOf } from "@/lib/sheets/library";
+import { sheetState, sheetUnits } from "@/lib/sheets/result";
+import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
+import { ENTRY_PANELS } from "./entryPanels";
+
+export interface ScoreSheetProps {
+  /** With this phone's own entries on it. */
+  game: PlayedGame;
+  /** Whose scores this person may enter. Nobody's once it's finished. */
+  mayScore: (unitId: string) => boolean;
+  onEnter: (cell: SheetCell, value: number | null) => void;
+  /** Entries that aren't saved, by `cellKey`. */
+  unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
+  onRetry?: () => void;
+  panels?: typeof ENTRY_PANELS;
+}
+
+const same = (a: SheetCell | null | undefined, b: SheetCell | null | undefined) => a?.unitId === b?.unitId && a?.round === b?.round;
+const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId, label: String(round) });
+
+/**
+ * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
+ * It reads the game's properties, and never asks which game it is or how a round is entered.
+ */
+export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels = ENTRY_PANELS }: ScoreSheetProps) {
+  const rules = useMemo(() => rulesOf(game.config), [game.config]);
+  const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
+  const mine = units.filter(mayScore);
+  const [chosen, choose] = useState<SheetCell | null>(() => whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds));
+  const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null } | null>(null);
+
+  const selected = chosen && mine.includes(chosen.unitId) ? chosen : null;
+  const typing = draft && same(draft.cell, selected) ? draft : null;
+  const scores = typing ? withScore(game.scores, typing.cell, typing.value) : game.scores;
+  const state = sheetState(rules, units, scores);
+  const values = new Map(scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
+  const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
+  // One empty round after the last, and the chosen one while it's empty.
+  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (mine.length || !state.rounds ? 1 : 0);
+  const nameOf = (id: string) => named(game, id);
+
+  const pick = (cell: SheetCell | null) => {
+    setDraft(null);
+    choose(cell);
+  };
+  /** The scores as they are with what was just entered, which `game` doesn't have yet. */
+  const next = () => {
+    if (!selected) return;
+    pick(cellAfter(selected, mine, scores, state.rounds));
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
+      const by = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+      if (!by) return;
+      e.preventDefault();
+      const unitId = mine[mine.indexOf(selected.unitId) + by[0]];
+      const round = selected.round + by[1];
+      if (unitId && round >= 1 && round <= rows) pick({ unitId, round });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const Panel = panels[rules.entry];
+  const failed = Object.keys(unsaved?.status ?? {}).filter((k) => unsaved!.status[k] === "error");
+  const refused = failed.map((k) => unsaved!.refusals[k]).find(Boolean);
+
+  return (
+    <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:max-w-[1040px] lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pt-6">
+      <div className="flex min-h-[190px] w-full flex-1 flex-col gap-2 lg:max-h-full lg:max-w-[560px]">
+        <ScoreTable
+          columns={units.map((id) => ({
+            id, name: nameOf(id), pending: game.players.find((p) => p.id === id)?.pending, total: state.totals[id],
+            leads: state.places.some((p) => p.unitId === id && p.place === 1),
+          }))}
+          rounds={rows}
+          roundWord={rules.roundWord}
+          cellAt={(id, round) => ({ value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
+          selected={selected}
+          onSelect={(id) => (mayScore(id) ? (round) => pick({ unitId: id, round }) : undefined)}
+        />
+        {failed.length > 0 && (
+          <div role="status" className="flex items-center justify-between gap-2 px-1">
+            <StatusChip kind={refused ? "danger" : "waiting"}>{refused ?? unsavedWords(failed.length)}</StatusChip>
+            {!refused && <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer px-2 type-body-strong text-pen-text">{SHEET_WORD.tryAgain}</button>}
+          </div>
+        )}
+      </div>
+      {selected && (
+        <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[366px]">
+          <Panel
+            key={keyOf(selected.unitId, selected.round)}
+            cell={selected}
+            unit={`${rules.roundWord} ${selected.round}`}
+            who={nameOf(selected.unitId)}
+            held={saved.get(keyOf(selected.unitId, selected.round)) ?? null}
+            onDraft={(value) => setDraft(value === undefined ? null : { cell: selected, value })}
+            onEnter={onEnter}
+            onNext={next}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const withScore = (scores: PlayedGame["scores"], cell: SheetCell, value: number | null): PlayedGame["scores"] => {
+  const label = String(cell.round);
+  const others = scores.filter((s) => s.unitId !== cell.unitId || s.label !== label);
+  return value === null ? others : [...others, { unitId: cell.unitId, label, value }];
+};
+
+/** A player's name, or the partners' two. */
+function named(game: PlayedGame, unitId: string): string {
+  const player = game.players.find((p) => p.id === unitId);
+  if (player) return player.name;
+  const group = game.groups.find((g) => g.id === unitId);
+  return group?.name ?? game.players.filter((p) => p.groupId === unitId).map((p) => p.name).join(" & ");
+}
+

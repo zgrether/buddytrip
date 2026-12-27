@@ -50,6 +50,8 @@ export interface GamePlayer {
   name: string;
   /** Null for a name typed for this game. */
   personId: string | null;
+  /** Invited to the crew and not signed up yet. */
+  pending?: boolean;
   mark: PersonMark | null;
   avatarUrl: string | null;
   groupId: string | null;

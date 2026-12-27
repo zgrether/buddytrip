@@ -51,7 +51,7 @@ function memory() {
   return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k), kept };
 }
 
-function phone(who: typeof cat, gameId: string, { clockOff = 0, storage = memory(), fates = [] as Fate[], down = false } = {}) {
+function phone(who: typeof cat, gameId: string, { clockOff = 0, storage = memory(), fates = [] as Fate[], down = false, accountId = "cat" } = {}) {
   const net = { fates, down, times: [] as string[] };
   const over = async <T>(enteredAt: string, work: () => Promise<T>): Promise<T> => {
     net.times.push(enteredAt);
@@ -70,7 +70,7 @@ function phone(who: typeof cat, gameId: string, { clockOff = 0, storage = memory
     clearHole: wire(play.clearHole), setSkin: wire(play.setSkin), clearSkin: wire(play.clearSkin),
   };
   const saver = createEntrySaver({
-    gameId, storage,
+    gameId, accountId, storage,
     clock: createPhoneClock(() => Date.now() + clockOff),
     send: (entry, enteredAt) => sendEntry(api, gameId, entry, enteredAt),
     sendReset: (enteredAt) => over(enteredAt, () => play.reset({ gameId, enteredAt })),
@@ -173,6 +173,24 @@ describe.each(Object.entries(KINDS))("%s", (_, make) => {
     await quiet();
     expect([net.times.length, new Set(net.times).size]).toEqual([12, 1]);
     expect([saver.unsaved().status, await stored(gameId), storage.kept.size]).toEqual([{}, one, 0]);
+  });
+  it("left unsaved on a shared phone is never sent as someone else's", async () => {
+    const { gameId, cell, one } = await make();
+    const storage = memory();
+    const mine = phone(cat, gameId, { down: true, storage });
+    await mine.look();
+    mine.saver.enter(cell, one);
+    await mine.quiet();
+    mine.saver.stop();
+    const theirs = phone(bob, gameId, { storage, accountId: "bob" });
+    await theirs.look();
+    theirs.saver.start();
+    expect([theirs.saver.unsaved().status, theirs.net.times]).toEqual([{}, []]);
+    const back = phone(cat, gameId, { storage });
+    await back.look();
+    back.saver.start();
+    await back.quiet();
+    expect([await stored(gameId), storage.kept.size]).toEqual([one, 0]);
   });
   it("left unsaved comes back when the app is reopened, and doesn't replace what was entered since", async () => {
     const { gameId, cell, one, two } = await make();

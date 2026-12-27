@@ -566,6 +566,25 @@ export const SCORE_REFUSAL_WORD = {
   gone: "That player or match isn't in this game any more.",
   notInGroup: "That player isn't in this group.",
 } as const;
+/** On a score sheet. */
+export const SHEET_WORD = {
+  total: "Total",
+  next: "Next",
+  pending: "Pending",
+  tryAgain: "Try again",
+  gone: "This game isn't here, or you can't see it.",
+} as const;
+/** The keyboard's keys, beside the keypad on a wide screen. */
+export const SHEET_KEYS_WORD = [
+  ["0\u20139", "type a score"],
+  ["+ \u2212", "add or take away a piece"],
+  ["Enter", "Next"],
+  ["\u2191 \u2193", "pick a round to fix"],
+  ["Esc", "back out"],
+] as const;
+/** Scores still on this phone after it stopped trying by itself. */
+export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n} scores not saved`);
+
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {
   noRound: "Nobody has finished the round yet.",
