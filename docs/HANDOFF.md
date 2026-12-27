@@ -33,7 +33,7 @@ to look at each new screen at first render → the PM Claude reviews the PR → 
 |---|---|
 | Rules for building, environments, words | `CLAUDE.md` |
 | Zach's decisions, by D-number | `docs/design/REDESIGN_PLAN.md` |
-| The current phase's spec | `docs/specs/` (Phase 1: `CREWS_FOUNDATION.md`) |
+| The current phase's spec | `docs/specs/` (Phase 1: `CREWS_FOUNDATION.md`; Phase 2: `GAME_LOOP.md`) |
 | Every doc, by folder | `docs/README.md` |
 | What's done, what's next, every open issue's plan | **Rebuild Board**, artifact `22443fde-83fa-4d16-abd6-306afd9813df` |
 | Every drawn screen | **Workflow Wireframes** canvas, artifact `e17a4737-614d-460c-952c-d99203105274` |
