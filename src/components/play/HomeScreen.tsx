@@ -4,15 +4,16 @@ import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
+import { StandingsLine } from "@/components/parts/StandingsLine";
 import { showOverlay } from "@/hooks/useOverlay";
 import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { artOf } from "@/lib/gameArt";
-import { ownStanding, type HomeItem } from "@/lib/home";
+import { standingsOf, type HomeItem } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
-import { dayWords, HOME_WORD, nameList, SHEET_WORD, standingWords } from "@/lib/vocabulary";
+import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
 import { GameFrame } from "./GameFrame";
 import { gamePath, START } from "./paths";
 import { TabScreen } from "./TabScreen";
@@ -26,10 +27,10 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const playable = (i: HomeItem) => i.kind === "game" && !!i.sheet;
 const nameOf = (i: HomeItem) => i.title ?? sheetById(i.sheet)?.name ?? "";
 
-/** How the reader is doing in a live game, and who's in it until they have a score. */
-function subOf({ state, game }: HomeItem) {
-  const mine = state === "active" && game && ownStanding(game);
-  return mine ? standingWords(mine) : nameList(game?.players.map((p) => p.name) ?? []);
+/** The standings of a live game, and who's in it until someone has a score. */
+function lineOf({ state, game }: HomeItem) {
+  const standings = state === "active" && game && standingsOf(game);
+  return standings ? <StandingsLine {...standings} /> : nameList(game?.players.map((p) => p.name) ?? []);
 }
 
 /** Home, at /: what's on, and the last few games. */
@@ -61,7 +62,7 @@ export function HomeScreen() {
         <section className={COLUMN}>
           <div className="px-1"><SectionLabel>{HOME_WORD.current}</SectionLabel></div>
           {current.map((g) => (
-            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} sub={subOf(g)} crew={g.crew?.color} {...opens(g.id)} />
+            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} {...opens(g.id)} />
           ))}
           {!current.length && (
             <>

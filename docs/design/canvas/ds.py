@@ -459,7 +459,11 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
     Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
     The second line follows today's rule (GameRow.tsx), never invented copy (Zach, 6 Dec):
-      live   your own standing if you play in it ("2 UP thru 13"), nothing otherwise (Zach, 10 Dec: one line; the
+      live   a score sheet game on Home: the standings, best first by the game's own rule, "Mom 54 · Dad 30 · Kate 25 ·
+             2 more" (Zach, 27 Dec). As many whole people as fit the card's real width, then how many are left, counting
+             anyone with no score yet. Only a leader too long alone has their name cut, never the score. Numbers as num.
+             Before the first score, the players' names.
+             Any other game: your own standing if you play in it ("2 UP thru 13"), nothing otherwise (Zach, 10 Dec: one line; the
              ▲ pills already say projected, so "Projected results" is retired). A head-to-head cup that can't project
              gives no reason (Zach, 10 Dec). If something needs fixing (matches to re-pair or draw), an organizer
              sees one line, "Game settings need attention", whatever the fault (Zach, 11 Dec)

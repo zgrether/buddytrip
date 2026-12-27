@@ -1,7 +1,7 @@
 import type { Entered } from "./entryOrder";
 import type { ClearedCell, GameScore, PlayedGame } from "./playedGame";
 import { rulesOf } from "./sheets/library";
-import { roundOf, sheetState, sheetUnits, START_ROUND } from "./sheets/result";
+import { sheetState, sheetUnits, unitName } from "./sheets/result";
 import type { CrewColor, CrewMark } from "./storedNames";
 
 /**
@@ -48,14 +48,16 @@ export interface HomeGame {
   clears?: ClearedCell[];
 }
 
-/** A person's own score in a live game, and how many rounds they have one in. Null when they have none yet. */
-export function ownStanding(game: HomeGame): { total: number; thru: number } | null {
+export interface Standing {
+  name: string;
+  total: number;
+}
+/** Who's winning a live score sheet game: everyone with a score, best first, and how many are playing. Null before the first. */
+export function standingsOf(game: HomeGame): { standings: Standing[]; of: number } | null {
   const rules = rulesOf(game.config);
   const units = sheetUnits(rules, game);
-  const me = game.players.find((p) => p.id === game.meId);
-  const unit = units.find((u) => u === me?.id || (!!me?.groupId && u === me.groupId));
-  const thru = game.scores.filter((s) => s.unitId === unit && s.value !== null && roundOf(s.label) !== START_ROUND).length;
-  return unit && thru ? { total: sheetState(rules, units, game.scores).totals[unit], thru } : null;
+  const { places } = sheetState(rules, units, game.scores);
+  return places.length ? { standings: places.map((p) => ({ name: unitName(game, p.unitId), total: p.total })), of: units.length } : null;
 }
 
 /** Home with a live message's scores in one of its games. */

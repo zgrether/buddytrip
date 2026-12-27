@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { scoresChange } from "./liveUpdates";
-import { comingUp, currentItems, isCurrent, ownStanding, withScores, type HomeGame, type HomeItem } from "./home";
+import { DEFAULT_RULES } from "./sheets/library";
+import { standingsWords } from "./vocabulary";
+import { comingUp, currentItems, isCurrent, standingsOf, withScores, type HomeGame, type HomeItem } from "./home";
 
 const TODAY = "2026-12-24";
 const item = (id: string, over: Partial<HomeItem> = {}): HomeItem => ({
@@ -45,11 +47,22 @@ describe("a live game's card", () => {
     config: {}, players: [{ id: "ann", name: "Ann", groupId: null }, { id: "bob", name: "Bob", groupId: null }], groups: [], meId: "bob", manage: false, correctionsOpen: false,
     scores: [score("ann", "1", 12), score("bob", "1", 30), score("bob", "3", -5), score("bob", "start", 10)], ...over,
   });
-  it("says my own total and the rounds I have a score in", () => {
-    expect(ownStanding(game()), "a starting number counts, and isn't a round").toEqual({ total: 35, thru: 2 });
+  const line = (over: Partial<HomeGame>) => {
+    const s = standingsOf(game(over));
+    return s && standingsWords(s.standings, s.of);
+  };
+  const people = (...names: string[]) => names.map((name) => ({ id: name, name, groupId: null }));
+  it("has everyone's total, best first, and counts who has no score yet", () => {
+    expect(line({}), "a starting number counts").toBe("Bob 35 \u00b7 Ann 12");
+    expect(line({ players: people("Mom", "Dad", "Kate"), scores: [score("Dad", "1", -4), score("Kate", "1", 9)] })).toBe("Kate 9 \u00b7 Dad \u22124 \u00b7 1 more");
   });
-  it.each([["watching", { meId: null }], ["with no score of my own", { scores: [score("ann", "1", 12)] }]])("says nothing %s", (_, over) => {
-    expect(ownStanding(game(over))).toBeNull();
+  it("goes by the game's own rule, and ties keep seat order", () => {
+    const over = { players: people("Mom", "Dad", "Kate"), scores: [score("Kate", "1", 7), score("Dad", "1", 7), score("Mom", "1", 30)] };
+    expect(line(over)).toBe("Mom 30 \u00b7 Dad 7 \u00b7 Kate 7");
+    expect(line({ ...over, config: { rules: { ...DEFAULT_RULES, wins: "lowest" } } })).toBe("Dad 7 \u00b7 Kate 7 \u00b7 Mom 30");
+  });
+  it("has no standings before the first score", () => {
+    expect(line({ scores: [] })).toBeNull();
   });
   it("takes scores into the one game they are for", () => {
     const home = { current: [item("g", { game: game() }), item("h", { game: game() })], recent: [] };

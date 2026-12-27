@@ -658,8 +658,9 @@ export const HOME_WORD = {
   failed: "Your games couldn\u2019t be loaded.",
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
-/** On a live game's card: "112 pts thru 7". */
-export const standingWords = ({ total, thru }: { total: number; thru: number }) => `${scoreText(total)} ${Math.abs(total) === 1 ? "pt" : "pts"} thru ${thru}`;
+/** On a live game's card: "Mom 54 · Dad 30 · 3 more", with everyone playing in one or the other. */
+export const standingsWords = (shown: readonly { name: string; total: number }[], of: number) =>
+  [...shown.map((s) => `${s.name} ${scoreText(s.total)}`), ...(of > shown.length ? [`${of - shown.length} more`] : [])].join(" \u00b7 ");
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */

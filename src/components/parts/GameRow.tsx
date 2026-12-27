@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { GameArt } from "@/lib/gameArt";
 import type { CrewColor } from "@/lib/storedNames";
 import { CrewStrip } from "./CrewDot";
@@ -12,7 +13,7 @@ interface Opening {
 }
 
 /** `ds.game_row` outside its crew: a game that's on, under its crew's color. A live one says so before its line. */
-export function GameRow({ href, art, name, sub, crew, live, onPress, onOpen }: { href: string; art: GameArt; name: string; sub?: string | null; crew?: CrewColor; live?: boolean } & Opening) {
+export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: { href: string; art: GameArt; name: string; line?: ReactNode; crew?: CrewColor; live?: boolean } & Opening) {
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="block overflow-hidden rounded-[14px] bg-card shadow-card-lift">
       {crew && <CrewStrip color={crew} />}
@@ -22,7 +23,7 @@ export function GameRow({ href, art, name, sub, crew, live, onPress, onOpen }: {
           <span className="truncate type-row-title">{name}</span>
           <span className="flex min-w-0 items-center gap-1.5">
             {live && <LivePill />}
-            <span className="truncate type-sub text-quiet">{sub}</span>
+            {typeof line === "string" ? <span className="truncate type-sub text-quiet">{line}</span> : line}
           </span>
         </span>
       </span>

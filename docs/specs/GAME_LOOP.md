@@ -30,7 +30,10 @@ game is a set of properties, so every later game is a definition and not a new s
 7. **The list of game properties** (`GAME_PROPERTIES.md`) is a good start, added to as games need it.
 8. **A tie says so:** "Mom and Dad tied".
 9. **A small Home comes with this phase:** Current, Recent, + Keep score before the first game, and a bar of Home, + and
-   You (p2-Home, p2-HomeNew). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
+   You (p2-Home, p2-HomeNew). A live score sheet game's card shows the standings: everyone's total, best first by the
+   game's own rule, as many people as fit the card, then how many are left ("Mom 54 · Dad 30 · Kate 25 · 2 more").
+   Someone with no score yet is only counted. Before the first score it shows the players' names. Golf keeps its own line
+   until Part D (Zach, 27 Dec). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
    to start is added by the phase that builds it. Phase 4 finishes Home and You; until then You is a bare page with the
    person's name and Sign out.
 10. **The four golf course screens wait for Phase 4**, which builds the course library (X8). Here golf uses today's

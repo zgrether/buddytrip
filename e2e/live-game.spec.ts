@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { GEAR_WORD, NEWER_WORD } from "../src/lib/vocabulary";
-import { call, cell, database, newGame, openLive, press, putAway, total, traffic, twoPhones, type TwoPhones } from "./twoPhones";
+import { call, cell, database, newGame, openLive, press, putAway, score, total, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** One game on two phones (P2-10). Ann runs it; Bob plays. */
 test.describe.configure({ mode: "serial" });
@@ -37,6 +37,7 @@ test("what someone is typing stays while the same score arrives from the other p
   const { ann, bob } = phones;
   const { gameId } = await newGame(phones);
   await Promise.all([openLive(ann, gameId), openLive(bob, gameId)]);
+  await cell(bob, "Bob", 1).click();
   await press(bob, "1", "5");
   await cell(ann, "Bob", 1).click();
   await press(ann, "9", "Next");
@@ -66,18 +67,18 @@ test("a finish and a delete show on the other phone", async () => {
 });
 
 /** Another spec running beside this one, on the same logins, makes Home read. CI runs one at a time. */
-test("Home shows how I'm doing in a live game as it's scored, without reading anything", async () => {
+test("Home shows the standings of a live game as it's scored, without reading anything", async () => {
   const { ann, bob } = phones;
   const { gameId, seats } = await newGame(phones, "Home card");
   const enter = (label: string, value: number) => call(ann, "play.setScore", { gameId, playerId: seats.bob, label, value, enteredAt: new Date().toISOString() });
   await enter("1", 100);
   const card = bob.locator(`a[href="/game/${gameId}"]`);
   await bob.goto("/");
-  await expect(card).toHaveText(/Live100 pts thru 1$/);
+  await expect(card).toHaveText(/LiveBob 100 · 1 more$/);
   await bob.waitForTimeout(3_500); // joined, and caught up
   const asked = traffic(bob);
   await enter("2", 12);
-  await expect(card).toHaveText(/Live112 pts thru 2$/);
+  await expect(card).toHaveText(/LiveBob 112 · 1 more$/);
   await bob.waitForTimeout(2_500);
   expect(asked).toEqual([]);
 
@@ -90,13 +91,13 @@ test("Home shows how I'm doing in a live game as it's scored, without reading an
   await expect(total(bob, "Bob")).toHaveAccessibleName("Bob: 113");
   expect(asked).toEqual([]);
   await bob.getByRole("link", { name: "Back" }).click();
-  await expect(card).toHaveText(/Live113 pts thru 3$/);
+  await expect(card).toHaveText(/LiveBob 113 · 1 more$/);
 });
 
 test("a game opened from Home is drawn at once, and nothing moves when its scores are in", async () => {
   const { ann, bob } = phones;
   const { gameId, seats } = await newGame(phones, "At once");
-  for (const [label, value] of [["1", 10], ["2", 20]] as const) await call(ann, "play.setScore", { gameId, playerId: seats.bob, label, value, enteredAt: new Date().toISOString() });
+  for (const [playerId, label, value] of [[seats.bob, "1", 10], [seats.bob, "2", 20], [seats.ann, "3", 1]] as const) await call(ann, "play.setScore", { gameId, playerId, label, value, enteredAt: new Date().toISOString() });
   await bob.goto("/");
   const card = bob.locator(`a[href="/game/${gameId}"]`);
   await expect(card).toBeVisible();
@@ -133,7 +134,7 @@ test("a game opened from Home is drawn at once, and nothing moves when its score
   expect(await places()).toEqual(before);
 });
 
-test("a player who doesn't run the game scores only their own, and asks for a finish when nobody has scored for three days", async () => {
+test("a player who doesn't run the game scores for everyone, and asks for a finish when nobody has scored for three days", async () => {
   const { ann, bob } = phones;
   const { gameId, seats } = await newGame(phones);
   const enter = (playerId: string, value: number, label = "1") => call(ann, "play.setScore", { gameId, playerId, label, value, enteredAt: new Date().toISOString() });
@@ -144,13 +145,16 @@ test("a player who doesn't run the game scores only their own, and asks for a fi
   await expect(bob.getByRole("link", { name: GEAR_WORD.settings })).toHaveCount(0);
   await expect(bob.getByRole("button", { name: GEAR_WORD.rules }), "no rules are written").toHaveCount(0);
   await expect(bob.getByLabel("Keypad")).toBeVisible();
-  await cell(bob, "Ann", 1).click({ force: true });
-  await press(bob, "7", "Next");
-  await expect(cell(bob, "Bob", 2)).toHaveAccessibleName("Bob, Round 2: 7");
+  // Next goes through everyone, as it does for Ann.
+  await press(bob, "7", "Next", "8", "Next");
+  await expect(cell(ann, "Ann", 2)).toHaveAccessibleName("Ann, Round 2: 7");
+  await expect(cell(ann, "Bob", 2)).toHaveAccessibleName("Bob, Round 2: 8");
+  await score(bob, "Ann", 1, "13");
+  await expect(cell(ann, "Ann", 1)).toHaveAccessibleName("Ann, Round 1: 13");
   await expect(bob.getByText(/No scores since/)).toHaveCount(0);
 
   const old = new Date(Date.now() - 4 * 86_400_000).toISOString();
-  await expect.poll(async () => (await database.from("score_entries").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId).select("id")).data?.length).toBe(3);
+  await expect.poll(async () => (await database.from("score_entries").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId).select("id")).data?.length).toBe(4);
   await Promise.all([openLive(ann, gameId), openLive(bob, gameId)]);
   await expect(bob.getByRole("heading", { name: /^No scores since/ })).toBeVisible();
   await expect(bob.getByText("Ann runs this game.")).toBeVisible();
@@ -184,42 +188,128 @@ test("someone in the crew who isn't playing sees the scores and no keypad", asyn
   await expect(bob.getByRole("link", { name: GEAR_WORD.settings })).toHaveCount(0);
 });
 
-test("a score that a newer one replaced is told under the table, one at a time, and can go back", async () => {
+test("a late score that lost to a newer one is told under the table, one at a time, and can go back", async () => {
   const { ann, bob } = phones;
   const { gameId, seats } = await newGame(phones);
   await call(ann, "play.setScore", { gameId, playerId: seats.ann, label: "1", value: 1, enteredAt: new Date().toISOString() });
   await Promise.all([openLive(ann, gameId), openLive(bob, gameId)]);
-  await press(bob, "1", "2", "Next", "8", "Next");
-  await expect(total(ann, "Bob")).toHaveAccessibleName("Bob: 20");
   const enter = (label: string, value: number) => call(ann, "play.setScore", { gameId, playerId: seats.bob, label, value, enteredAt: new Date().toISOString() });
 
-  // On that very cell, it waits.
-  await cell(bob, "Bob", 1).click();
-  await enter("1", 15);
-  await expect(cell(bob, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 15");
+  // Saved, and then changed: it only changes.
+  await score(bob, "Bob", 1, "3");
+  await expect(cell(ann, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 3");
+  await enter("1", 4);
+  await expect(cell(bob, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 4");
   await bob.waitForTimeout(1_000);
+  await expect(bob.getByRole("button", { name: /^(Use|Keep) / })).toHaveCount(0);
+
+  // Bob's scores leave his phone after Ann's newer ones for the same cells are in.
+  const whileSlow = async (work: () => Promise<unknown>) => {
+    let letGo!: () => void;
+    const held = new Promise<void>((r) => (letGo = r));
+    await bob.route(/play\.(set|clear)Score/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await work();
+    letGo();
+  };
+  await whileSlow(async () => {
+    await score(bob, "Bob", 1, "12");
+    await score(bob, "Bob", 2, "8");
+    await enter("1", 15);
+    await enter("2", 9);
+    await cell(bob, "Bob", 1).click();
+  });
+  await expect(cell(bob, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 15");
+  // On that very cell, it waits. The other is told meanwhile.
+  await expect(bob.getByText("Ann changed Bob's score to 9")).toBeVisible();
   await expect(bob.getByText("Ann changed Bob's score to 15")).toHaveCount(0);
   const keypad = await bob.getByLabel("Keypad").boundingBox();
   await cell(bob, "Bob", 3).click();
   await expect(bob.getByText("Ann changed Bob's score to 15")).toBeVisible();
   await expect(bob.getByText("Round 1. It was 12.")).toBeVisible();
   expect(await bob.getByLabel("Keypad").boundingBox(), "the keypad stays where it is").toEqual(keypad);
-  await enter("2", 9);
   await expect(bob.getByText(NEWER_WORD.place(1, 2))).toBeVisible();
   await expect(ann.getByText(/^It was|changed Bob/)).toHaveCount(0);
 
   await bob.getByRole("button", { name: "Use 12" }).click();
   await expect(cell(ann, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 12");
+  await expect(ann.getByText(/changed Bob/), "Ann's was saved").toHaveCount(0);
   await expect(bob.getByText("Ann changed Bob's score to 9")).toBeVisible();
   await expect(bob.getByText(NEWER_WORD.place(2, 2))).toBeVisible();
   await bob.getByRole("button", { name: "Keep 9" }).click();
   await expect(bob.getByRole("button", { name: /^(Use|Keep) / })).toHaveCount(0);
 
-  await call(ann, "play.clearScore", { gameId, playerId: seats.bob, label: "1", enteredAt: new Date().toISOString() });
+  await whileSlow(async () => {
+    await score(bob, "Bob", 1, "13");
+    await call(ann, "play.clearScore", { gameId, playerId: seats.bob, label: "1", enteredAt: new Date().toISOString() });
+  });
   await expect(bob.getByText("Bob's score was cleared")).toBeVisible();
   await expect(bob.getByRole("button", { name: "Leave empty" })).toBeVisible();
   // Left, and not asked again.
   await bob.getByRole("link", { name: "Back" }).click();
   await openLive(bob, gameId);
   await expect(bob.getByText("Bob's score was cleared")).toHaveCount(0);
+});
+
+/** Ann is Zach here, and the rest are typed in. */
+async function familyGame({ ann, crewId, people }: TwoPhones, names: string[], scores: (number | null)[]) {
+  await call(ann, "people.rename", { personId: people.ann, name: "Zach" });
+  const gameId = crypto.randomUUID();
+  const players = names.map((name, seat) => ({ id: crypto.randomUUID(), seat, ...(name === "Zach" ? { personId: people.ann } : { name }) }));
+  await call(ann, "play.start", { gameId, crewId, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name: names[0], players } });
+  const enter = (who: number, value: number, round = "1") => call(ann, "play.setScore", { gameId, playerId: players[who].id, label: round, value, enteredAt: new Date().toISOString() });
+  for (const [i, value] of scores.entries()) if (value !== null) await enter(i, value);
+  const line = ann.locator(`a[href="/game/${gameId}"] .type-sub`).first();
+  /** What it says, what it could hold, and how wide each longer line would be. */
+  const shown = () => line.evaluate((el) => {
+    const text = [...el.childNodes].filter((n) => !(n as HTMLElement).ariaHidden).map((n) => n.textContent).join("");
+    return { text, room: el.getBoundingClientRect().width, spills: el.scrollWidth > el.clientWidth };
+  });
+  const wide = (text: string) => line.evaluate((el, t) => {
+    const ruler = Object.assign(document.createElement("span"), { textContent: t });
+    ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+    el.append(ruler);
+    const { width } = ruler.getBoundingClientRect();
+    ruler.remove();
+    return width;
+  }, text);
+  return { gameId, line, enter, shown, wide };
+}
+
+test("a live game on Home shows its standings: whole people, as many as fit, and how many are left", async () => {
+  const { ann } = phones;
+  const family = await familyGame(phones, ["Mom", "Dad", "Kate", "Lou", "Zach"], [54, 30, 25, null, null]);
+  const long = await familyGame(phones, ["Christopher", "Alexander", "Benjamin", "Mary Ann", "Zach"], [1240, 1185, 1102, 1050, 1003]);
+  const longest = await familyGame(phones, ["Maximiliana Montgomery-Featherstone", "Zach"], [1240, 1003]);
+  await ann.goto("/");
+  await expect(family.line).toHaveText("Mom 54 \u00b7 Dad 30 \u00b7 Kate 25 \u00b7 2 more");
+  const everyone = ["Christopher 1240", "Alexander 1185", "Benjamin 1102", "Mary Ann 1050", "Zach 1003"];
+  const lineOf = (n: number) => [...everyone.slice(0, n), ...(n < 5 ? [`${5 - n} more`] : [])].join(" \u00b7 ");
+  for (const width of [320, 390, 560, 1280]) {
+    await ann.setViewportSize({ width, height: 844 });
+    await expect(async () => {
+      const { text, room, spills } = await long.shown();
+      const n = everyone.findIndex((_, i) => text === lineOf(i + 1)) + 1;
+      expect(n, `"${text}" at ${width}`).toBeGreaterThan(0);
+      expect(spills).toBe(false);
+      if (n < 5) expect(await long.wide(lineOf(n + 1)), "one more doesn't fit").toBeGreaterThan(room);
+    }).toPass({ timeout: 5_000 });
+  }
+  expect((await long.shown()).text).toBe(lineOf(5));
+
+  // Too long alone: the name is cut, and the score and the count are all there.
+  await ann.setViewportSize({ width: 390, height: 844 });
+  const [name, rest] = [longest.line.locator("span").nth(0), longest.line.locator("span").nth(1)];
+  await expect(rest).toHaveText(" 1240 \u00b7 1 more");
+  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow)).toBe("ellipsis");
+  expect((await longest.shown()).spills).toBe(false);
+
+  // Someone else's score, as it comes in.
+  await ann.waitForTimeout(3_500);
+  const asked = traffic(ann);
+  await family.enter(1, 40, "2");
+  await expect(family.line).toHaveText("Dad 70 \u00b7 Mom 54 \u00b7 Kate 25 \u00b7 2 more");
+  expect(asked).toEqual([]);
 });
