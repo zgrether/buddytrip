@@ -710,6 +710,62 @@ export const PLAYERS_WORD = {
 export const startWords = (picked: number, least: number) =>
   picked >= least ? `Start \u00b7 ${picked} playing` : `Pick at least ${least - picked === 1 ? "one" : least - picked}${picked ? " more" : ""}`;
 
+/** Golf, from + Start to the scorecard. */
+export const GOLF_WORD = {
+  name: "Golf",
+  about: "Stroke play.",
+  how: "How to score",
+  upTo: "Up to 4 players",
+  ways: "Ways to score",
+  strokePlay: "Stroke play",
+  strokePlayAbout: "Lowest total wins.",
+  options: "Round options",
+  scoring: "Scoring",
+  traditional: "Traditional",
+  stableford: "Stableford",
+  handicaps: "Handicaps",
+  noHandicaps: "None",
+  playing: (n: number) => `${n} playing`,
+  next: "Next",
+  start: "Start the round",
+  hole: (label: string) => `Hole ${label}`,
+  nextHole: "Next hole",
+  lastHole: "Previous hole",
+  scorecard: "Scorecard",
+  /** On the hole on screen, from their handicap. */
+  getsAStroke: "gets a stroke",
+  cardHole: "Hole",
+  yards: "Yards",
+  par: "Par",
+  index: "Index",
+  out: "Out",
+  in: "In",
+  net: "Net",
+  points: "Points",
+  marks: { eagle: "Eagle", birdie: "Birdie", par: "Par", bogey: "Bogey", double: "Double+" },
+} as const;
+/** Under a hole's number. Yards and an index only where the course has them. */
+export const holeWords = ({ par, yardage, strokeIndex }: { par?: number; yardage?: number; strokeIndex?: number }) =>
+  par === undefined ? undefined : [`Par ${par}`, ...(yardage === undefined ? [] : [`${yardage} yds`]), ...(strokeIndex === undefined ? [] : [`Hdcp ${strokeIndex}`])].join(" \u00b7 ");
+export const GOLF_PLAYERS_WORD = {
+  crewHint: "Pick up to 4.",
+  namesHint: "If you need more names for the scorecard, add them here and invite them to sign up later.",
+  everyoneHint: "Add up to 4.",
+} as const;
+export const COURSE_WORD = {
+  title: "Course",
+  pick: "Pick a course",
+  pickHint: "For par, handicaps and Stableford.",
+  change: "Change",
+  without: "Or play without one:",
+  playWithout: "Play without a course",
+  holes: (n: number) => `${n} holes`,
+  /** "Blue tees \u00b7 18 holes \u00b7 par 72" */
+  about: (tee: string | null, holes: number, par: number) => [...(tee ? [`${tee} tees`] : []), `${holes} holes`, `par ${par}`].join(" \u00b7 "),
+  failed: "That course didn\u2019t load. Pick it again.",
+  badIndex: "That course\u2019s hole handicaps aren\u2019t right. Fix them in the course, or pick another.",
+} as const;
+
 /** The keyboard's keys, beside the keypad on a wide screen. */
 export const SHEET_KEYS_WORD = [
   ["0\u20139", "type a score"],

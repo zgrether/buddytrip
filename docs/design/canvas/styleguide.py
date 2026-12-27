@@ -607,8 +607,18 @@ play_parts = (
            'The last finished games, each its own row. No second line without a crew.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),
       item('The side bar', RULED, 'd-Home \u00b7 Zach, 27 Dec \u00b7 ds.side_bar', side_bar(), 'From 1280px, beside every page. Only the tabs that work so far.'))
-)
-f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 1900)
+) + row(
+      item('Golf\u2019s steps', RULED, 'p2-GolfHow, p2-GolfWho, p2-GolfOptions \u00b7 Zach, 27 Dec \u00b7 ds.golf_step_header',
+           _band(golf_step_header('How to score')) + _band(golf_step_header('Who\u2019s playing', sub='Stroke play \u00b7 Pine Ridge', pencil=True)),
+           'Who\u2019s playing\u2019s band, with the step it is on and what has been chosen so far. The pencil only on Who\u2019s playing.'),
+      item('The course', RULED, 'p2-GolfHow, p2-GolfHowNoCourse \u00b7 Zach, 27 Dec \u00b7 ds.course_row',
+           _page('<div style="display: flex; flex-direction: column; gap: 8px">' + course_row('Pine Ridge Golf Club', 'Blue tees \u00b7 18 holes \u00b7 par 72') + course_row() + '</div>'),
+           'Change also goes back to no course. Without one, 9 or 18 holes are chips under it.'),
+      item('A hole of golf', RULED, 'p2-GolfScore, d2-GolfScore \u00b7 Zach, 27 Dec \u00b7 ds.golf_player_row, ds.hole_segments',
+           _page(hole_strip(7, 4, 385, 13) + hole_segments(6) + f'<div style="margin-top: 10px; border-radius: 12px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+                 + golf_player_row('Zach', 'thru 7', '+2', 3, 4) + golf_player_row('Mom', 'thru 6', '+4', on=True) + golf_player_row('Dad', 'thru 6', 'E', last=True) + '</div>'),
+           'The number beside the box is each player\u2019s own: to par, points in Stableford, or total strokes with no course.'))
+f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 2450)
 
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),

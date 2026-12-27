@@ -1,16 +1,14 @@
 "use client";
 
 import type { inferRouterOutputs } from "@trpc/server";
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/parts/Button";
-import { CrewDot, CrewStrip } from "@/components/parts/CrewDot";
-import { GameTile } from "@/components/parts/GameGlyph";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { NameInPlace } from "@/components/parts/NameInPlace";
 import { LayerPanel } from "@/components/parts/Overlay";
 import type { PickableFace } from "@/components/parts/PersonFace";
 import { SheetPreview } from "@/components/parts/SheetPreview";
+import { StepHeader } from "@/components/parts/StepHeader";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
 import { closeOverlay, showOverlay, stepBack } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
@@ -73,25 +71,14 @@ function Who({ sheet, crew, faces, me, onStarted }: { sheet: SheetDefinition; cr
       // Once Start is tapped there is a game on its way.
       onClose={() => !busy && close()}
       band={
-        <>
-          {crew && <CrewStrip color={crew.color} />}
-          <div className="flex flex-col gap-2.5 px-2 pt-1.5 pb-[18px]">
-            <div className="flex h-11 items-center gap-1.5">
-              <button type="button" onClick={() => stepBack(START)} disabled={busy} aria-label="Back" className="flex h-11 w-10 cursor-pointer items-center justify-center">
-                <ChevronLeft aria-hidden="true" size={22} strokeWidth={2.4} />
-              </button>
-              <h1 className="flex-1 type-row-title text-band-quiet">{PLAYERS_WORD.who}</h1>
-              {crew && <span role="img" aria-label={crew.name} className="flex pr-2"><CrewDot color={crew.color} mark={crew.mark} /></span>}
-            </div>
-            <div className="flex items-center gap-3 px-2">
-              <GameTile art={sheet.art} size={56} />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <NameInPlace value={draft.title} fallback={sheet.name} label={START_WORD.gameName} look="type-step" onChange={(title) => change({ ...draft, title })} />
-                {!draft.title && <span className="type-sub text-band-quiet">{START_WORD.tapToName}</span>}
-              </div>
-            </div>
-          </div>
-        </>
+        <StepHeader
+          step={PLAYERS_WORD.who}
+          crew={crew}
+          art={sheet.art}
+          onBack={busy ? undefined : () => stepBack(START)}
+          name={<NameInPlace value={draft.title} fallback={sheet.name} label={START_WORD.gameName} look="type-step" onChange={(title) => change({ ...draft, title })} />}
+          sub={!draft.title && START_WORD.tapToName}
+        />
       }
       buttons={
         <>
