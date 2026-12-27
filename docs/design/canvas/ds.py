@@ -317,6 +317,35 @@ def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True,
             f'<div style="height: 48px; display: flex; align-items: center; gap: 4px">{bk}<span style="flex: 1; min-width: 0; {t("title", m["band_text"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>{right}</div>{extra}'
             + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
 
+def start_header(crew, color, mark, strip=None, answer='a game'):
+    """RULED (p2-Start, Zach 26 Dec): + Start's band. Close, the crew chip (tap: Which crew?), and the logo's line with its
+    blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle. Someone in no crew has no chip."""
+    m = MODES['dark']
+    lead = dot(color, mark, 30) if crew else no_crew_dot().replace('>+<', '><')
+    chip = (f'<span style="display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 250px; padding: 0 12px 0 5px; box-sizing: border-box; border-radius: 22px; '
+            f'border: 1.5px solid {m["band_line"]}">{lead}<span style="{t("chip", PAPER)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{crew or "No crew"}</span>'
+            f'<span style="color: {m["band_quiet"]}; display: inline-flex">{lu(icon("chevron-down"), 14, 2.6)}</span></span>')
+    top = f'border-top: 5px solid {strip}; ' if strip else ''
+    return (f'<div style="{top}background: {m["band"]}; padding: 0 16px 16px">'
+            f'<div style="height: 56px; display: flex; align-items: center; justify-content: space-between"><span style="color: {PAPER}; display: inline-flex">{lu(icon("x"), 20, 2.4)}</span>{chip}</div>'
+            f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
+            f'<span style="position: relative; display: inline-flex; align-items: flex-end; min-width: 150px; height: 46px; padding: 0 6px 8px 0; box-sizing: border-box">'
+            f'<span style="font-family: \'Caveat Brush\', cursive; font-size: 38px; line-height: 1; color: {PEN}; white-space: nowrap">{answer}</span>'
+            f'<svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; width: 100%; height: 8px">'
+            f'<path d="M2 5.2 C 18 3.4, 30 6.4, 48 4.6 S 80 3.2, 98 4.8" fill="none" stroke="{PEN}" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span></div>')
+
+def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
+    """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
+    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it"."""
+    m = MODES['dark']
+    top = f'border-top: 5px solid {strip}; ' if strip else ''
+    hint = '' if name else f'<span style="{t("sub", m["band_quiet"])}">Tap to name it</span>'
+    return (f'<div style="{top}background: {m["band"]}; padding: 6px 8px 18px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="height: 44px; display: flex; align-items: center; gap: 6px"><span style="width: 40px; display: inline-flex; justify-content: center; color: {PAPER}">{lu(I["back"], 22, 2.4)}</span>'
+            f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">Who’s playing</span>{right}</div>'
+            f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
+
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
     only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""

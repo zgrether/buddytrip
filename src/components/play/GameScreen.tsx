@@ -10,9 +10,8 @@ import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
 import { SHEET_WORD } from "@/lib/vocabulary";
+import { HOME } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
-
-const HOME = "/";
 
 /** One game, at /game/[gameId]. */
 export function GameScreen({ gameId }: { gameId: string }) {

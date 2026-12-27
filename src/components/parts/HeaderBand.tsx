@@ -11,7 +11,7 @@ export function HeaderBand({ title, back, crew, right }: { title: string; back?:
       {crew && <CrewStrip color={crew} />}
       <div className="flex min-h-[62px] items-center gap-1 px-2 py-1.5">
         {back ? (
-          <Link href={back} aria-label="Back" className="flex h-11 w-10 shrink-0 items-center justify-center">
+          <Link replace href={back} aria-label="Back" className="flex h-11 w-10 shrink-0 items-center justify-center">
             <ChevronLeft aria-hidden="true" size={22} strokeWidth={2.4} />
           </Link>
         ) : (

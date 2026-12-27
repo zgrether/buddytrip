@@ -39,6 +39,8 @@ export interface SheetDefinition {
   /** Stored in `games.sheet`, so never renamed. */
   id: string;
   name: string;
+  /** Its line on + Start. */
+  about: string;
   /** One line of rules, for How to score. */
   rule: string | null;
   art: GameArt;
@@ -70,6 +72,7 @@ export const SHEETS: readonly SheetDefinition[] = [
   {
     id: "blank_sheet",
     name: "Blank sheet",
+    about: "Any game. Names on top, rounds down.",
     rule: null,
     art: { glyph: "any-game", tint: "blue" },
     rules: {},

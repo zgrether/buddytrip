@@ -43,5 +43,8 @@ export function CrewDot({ color, mark, size = 30 }: { color: CrewColor; mark: Cr
   );
 }
 
+/** `ds.no_crew_dot`, as a picture and not a button. */
+export const NoCrewDot = ({ size = 30 }: { size?: number }) => <span aria-hidden="true" className="inline-flex shrink-0 rounded-full border-2 border-dashed border-faint" style={{ width: size, height: size }} />;
+
 /** The crew's color along the top of a band (`ds.header_band`'s strip). */
 export const CrewStrip = ({ color }: { color: CrewColor }) => <div aria-hidden="true" className={`h-[5px] ${FILL[color]}`} />;

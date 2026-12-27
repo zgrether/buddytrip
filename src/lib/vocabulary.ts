@@ -571,8 +571,40 @@ export const SHEET_WORD = {
   total: "Total",
   next: "Next",
   tryAgain: "Try again",
+  done: "Done",
   gone: "This game isn't here, or you can't see it.",
 } as const;
+/** + Start. "Put me down for" and its blank are the brand's line. */
+export const START_WORD = {
+  close: "Close",
+  lead: "Put me down for",
+  answer: "a game",
+  what: "What are you playing?",
+  whichCrew: "Which crew?",
+  noCrew: "No crew",
+  names: "Enter names",
+  namesHint: "No crew. Type in who\u2019s playing.",
+  tapToName: "Tap to name it",
+  gameName: "Game name",
+} as const;
+/** Picking who plays, at game time. */
+export const PLAYERS_WORD = {
+  who: "Who\u2019s playing",
+  crewMembers: "Crew members",
+  crewHint: "Pick who is going to play.",
+  addNames: "Add names",
+  namesHint: "If you need more names for the scoresheet, add them here and invite them to sign up later.",
+  everyoneHint: "Add everyone who\u2019s playing.",
+  add: "Add",
+  addAName: "Add a name",
+  name: "Name",
+  cancel: "Cancel",
+  hold: "Tap and hold a name to move it.",
+} as const;
+/** Who's playing's one button: what's missing, or how many are in. */
+export const startWords = (picked: number, least: number) =>
+  picked >= least ? `Start \u00b7 ${picked} playing` : `Pick at least ${least - picked === 1 ? "one" : least - picked}${picked ? " more" : ""}`;
+
 /** The keyboard's keys, beside the keypad on a wide screen. */
 export const SHEET_KEYS_WORD = [
   ["0\u20139", "type a score"],

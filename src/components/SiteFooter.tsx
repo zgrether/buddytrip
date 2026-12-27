@@ -38,6 +38,7 @@ export function SiteFooter() {
     pathname === "/dashboard" ||
     pathname === "/quick-game" ||
     pathname.startsWith("/game/") ||
+    pathname.startsWith("/start") ||
     (pathname.startsWith("/trips/") && !pathname.startsWith("/trips/new"));
   if (pathname === "/" || isAppShellRoute) return null;
 

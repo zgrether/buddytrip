@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ScrollLock } from "@/hooks/useScrollLock";
+import { SHEET_WORD } from "@/lib/vocabulary";
+import { Button } from "./Button";
+
+const FIELDS = "button:not(:disabled), input, textarea, [href], [tabindex='0']";
+
+/** What a sheet and a dialog share: the dimmed page behind, the way out, and the keyboard kept inside. */
+function Overlay({ label, onClose, className, children }: { label: string; onClose: () => void; className: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (!panel.current?.contains(before)) panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // Only the one on top answers.
+      if ([...document.querySelectorAll("[role=dialog]")].at(-1) !== panel.current) return;
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab" || !panel.current) return;
+      const all = [...panel.current.querySelectorAll<HTMLElement>(FIELDS)];
+      const edge = e.shiftKey ? all[0] : all.at(-1);
+      if (document.activeElement !== edge && panel.current.contains(document.activeElement)) return;
+      e.preventDefault();
+      (e.shiftKey ? all.at(-1) : all[0])?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus({ preventScroll: true });
+    };
+  }, []);
+  const tree = (
+    <ScrollLock>
+      <div className="fixed inset-0 z-50 flex flex-col text-ink">
+        <div className="absolute inset-0 bg-ink/45" onClick={onClose} />
+        <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`relative m-auto flex flex-col overflow-y-auto overscroll-contain bg-float outline-none ${className}`}>
+          {children}
+        </div>
+      </div>
+    </ScrollLock>
+  );
+  return typeof document === "undefined" ? tree : createPortal(tree, document.body);
+}
+
+/** `ds.sheet`: up from the bottom of a phone, in the middle of a wide screen. `action` stands in for Done; null is no button. */
+export function BottomSheet({ title, onClose, action, children }: { title: string; onClose: () => void; action?: ReactNode; children: ReactNode }) {
+  return (
+    <Overlay label={title} onClose={onClose} className="max-h-[90dvh] w-full gap-2 rounded-t-[18px] px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] max-lg:mb-0 lg:max-w-[420px] lg:rounded-[18px]">
+      <span aria-hidden="true" className="mb-1.5 h-1 w-9 shrink-0 self-center rounded-sm bg-float-line" />
+      <h2 className="mb-1 type-sheet-title">{title}</h2>
+      {children}
+      {action !== null && <div className="mt-1.5 flex shrink-0 flex-col">{action ?? <Button size="full" onClick={onClose}>{SHEET_WORD.done}</Button>}</div>}
+    </Overlay>
+  );
+}
+
+/** `ds.name_dialog`: a small card that asks for one name. */
+export function DialogCard({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Overlay label={title} onClose={onClose} className="w-80 max-w-[calc(100%-32px)] gap-3.5 rounded-[20px] p-5 max-lg:mt-[22dvh] max-lg:mb-auto">
+      <h2 className="type-row-title">{title}</h2>
+      {children}
+    </Overlay>
+  );
+}

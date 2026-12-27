@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 
 /** As drawn, and as narrow and small as names go: Archivo's width in percent, and pixels (Zach, 27 Dec). */
 const WIDTH = { most: 100, least: 75 };
@@ -18,7 +18,12 @@ const widthOf = (el: HTMLElement) => {
  * has one look: they narrow and shrink together until the longest fits. If it still doesn't, names wrap at a space,
  * and an ellipsis is the last resort.
  */
-export function SheetNames({ names, chosen }: { names: { id: string; name: string }[]; chosen?: string }) {
+export function SheetNames({ names, chosen, cell }: {
+  names: { id: string; name: string }[];
+  chosen?: string;
+  /** What holds each name, where it isn't a table's heading. */
+  cell?: (id: string, label: ReactNode) => ReactNode;
+}) {
   const row = useRef<HTMLDivElement>(null);
   const all = names.map((n) => n.name).join("\n");
   useLayoutEffect(() => {
@@ -47,15 +52,18 @@ export function SheetNames({ names, chosen }: { names: { id: string; name: strin
   }, [all]);
   return (
     <div ref={row} className="col-span-full col-start-2 grid grid-cols-subgrid">
-      {names.map((n) => (
-        <span key={n.id} role="columnheader" className={`flex min-w-0 items-center justify-center px-0.5 ${n.id === chosen ? "shadow-[inset_0_-4px_0_var(--color-pen-text)]" : ""}`}>
-          {/* art: sized to its column */}
+      {names.map((n) => {
+        const label = (
+          // art: sized to its column
           <span data-name className="max-h-[2lh] w-full overflow-hidden text-center text-ellipsis type-row-title" style={{ fontSize: "var(--name-size)", fontStretch: "var(--name-width)", whiteSpace: "var(--name-wrap)" as "normal" }}>
             {/* A name breaks at its spaces only, never at a hyphen. */}
             {n.name.split(" ").map((word, i) => <Fragment key={i}>{i > 0 && " "}<span className="whitespace-nowrap">{word}</span></Fragment>)}
           </span>
-        </span>
-      ))}
+        );
+        return cell ? cell(n.id, label) : (
+          <span key={n.id} role="columnheader" className={`flex min-w-0 items-center justify-center px-0.5 ${n.id === chosen ? "shadow-[inset_0_-4px_0_var(--color-pen-text)]" : ""}`}>{label}</span>
+        );
+      })}
     </div>
   );
 }
