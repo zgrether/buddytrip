@@ -156,8 +156,19 @@ describe("scores", () => {
     expect(await values()).toEqual([]);
     await expect(cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 100_000 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
+  it("of a round with no groups are entered by anyone playing it", async () => {
+    const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
+    await cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.bob, label: "1", value: 5 });
+    expect((await ann.play.get({ gameId })).scores).toMatchObject([{ unitId: s.bob, label: "1", value: 5 }]);
+    await cat.play.clearScore({ gameId, enteredAt: tap(), playerId: s.bob, label: "1" });
+    expect((await ann.play.get({ gameId })).scores).toEqual([]);
+  });
   it("that can't be saved say why, and aren't sent again", async () => {
-    const { gameId, s, version, players } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
+    // Bob in one group, Cat and Pat in the other.
+    const [one, two] = [id(), id()];
+    const grouped = (p: { bob: string; cat: string; pat: string }) => [
+      { id: p.bob, personId: bobP, seat: 0, groupId: one }, { id: p.cat, personId: catP, seat: 1, groupId: two }, { id: p.pat, name: "Pat", seat: 2, groupId: two }];
+    const { gameId, s, version } = await started("gtt_stroke_play", (p) => ({ scorecardSchema: FOUR, groups: [{ id: one }, { id: two }], players: grouped(p) }));
     const refusal = async (work: Promise<unknown>) => {
       const e = await work.then(() => null, (x) => x);
       expect(isTerminalRefusal({ data: { code: e?.code } }), String(e)).toBe(true);
@@ -169,7 +180,7 @@ describe("scores", () => {
     expect(await refusal(cat.play.clearScore({ gameId, enteredAt: tap(), playerId: s.bob, label: "1" }))).toBe(SCORE_REFUSAL_WORD.notYours);
     expect(await refusal(eve.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 4 }))).toBe(NO_ACCESS_WORD);
     // Pat is taken out while the organizer's score for them is on its way.
-    await bob.play.saveSetup({ gameId, version, setup: { players: players.slice(0, 2) } });
+    await bob.play.saveSetup({ gameId, version, setup: { players: grouped(s).slice(0, 2) } });
     expect(await refusal(bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.pat, label: "1", value: 4 }))).toBe(SCORE_REFUSAL_WORD.gone);
     for (const label of ["1", "2", "3", "4"]) await catFor(s.cat).then(() => cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label, value: 4 }));
     await bob.play.finish({ gameId });

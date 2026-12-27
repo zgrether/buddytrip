@@ -57,6 +57,9 @@ the `game_finish` event, `ask_to_finish`, `game_finish_step` and `finish_game_it
 Rows 112 to 117.
 `20261227200000_013_seat_scores.sql` (P2-10) replaces `score_access`: a seat in a score sheet game outside a trip and a
 competition scores for everyone in it. Row 16.
+`20261227220000_014_golf.sql` (P2-09) replaces `can_score` (stroke play by group), `finish_due`, `call_off_ask`,
+`game_finish_step` and `finish_game_itself` (golf's seven days), adds `finishes_alone`, and sends hole winners and skins
+live with `broadcast_outcomes`. Rows 16, 24d and 118 to 120.
 
 Rules for every block:
 

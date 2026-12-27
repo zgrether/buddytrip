@@ -416,7 +416,8 @@ isn't complete unless corrections are open; the caller can see the game; and one
 `entry_policy` is `open` (D28 (6)); or the game is a score sheet game (`games.sheet`) outside both and they have a seat in
 it, so everyone playing keeps score for everyone (Zach, 27 Dec; `20261227200000_013_seat_scores.sql`); or, locked, the unit
 is their own: their own row, their match, their group (v1's `can_score_unit`, re-expressed on players). A crew member
-without a seat scores nothing. Golf outside both is locked until Part D (`GAME_LOOP.md`, section 8). This is only about
+without a seat scores nothing. In stroke play outside both, a player's own unit is anyone in their group, or everyone when
+nobody is in a group (Zach, 27 Dec; `20261227220000_014_golf.sql`). This is only about
 scores: finishing, settings, removing players and deleting are still for whoever runs the game.
 
 **Done when** (from SCALE_AUDIT fix 1): `EXPLAIN ANALYZE` of the hot reads as a member shows no sub-plan looping
@@ -515,7 +516,7 @@ SQL: Appendix B, B13.
 
   | Topic | Listeners (the same answers as section 6) | Carries |
   |---|---|---|
-  | `game:{gameId}` | `visible_game_ids()` | the cells a statement changed (`scores`); match results (`matches`); `refetch` in place of more than 40 cells; `outcomes`, `results` and `config` as signals; the game's lifecycle (`game`) |
+  | `game:{gameId}` | `visible_game_ids()` | the cells a statement changed (`scores`); match results (`matches`); `refetch` in place of more than 40 cells; the holes and skins a statement changed (`outcomes`), with no cells for more than 40, and as a signal for pick'em and brackets; `results` and `config` as signals; the game's lifecycle (`game`) |
   | `competition:{competitionId}` | `my_open_competition_ids()` | the stage's standings when the worker writes them; a game added, removed, or changing status |
   | `crew:{crewId}` | the crew's members | a crew game added, removed or changing status; `people` as a signal |
   | `account:{accountId}` | that login | `home` as a signal; Home reads itself again |
@@ -622,8 +623,13 @@ behind the messages are refused at once.
 - **Asking for a finish** (P2-10, `20261227190000_012_asked_finish.sql`): `ask_to_finish` keeps who asked and when on the
   game, which is not setup, and queues `game_finish`. A score, a correction, a clear, a reset or a finish takes the ask
   away and leaves the event. The worker asks `game_finish_step` what to do, and finishes through `finish_game_itself`,
-  which looks again with the game held. `private.finish_due` is the one place that says when, for Part D's seven days to
-  join. Not a competition's game, until Phase 5 can finish one. Rows 112 to 117.
+  which looks again with the game held. `private.finish_due` is the one place that says when. Not a competition's game, until Phase 5 can
+  finish one. Rows 112 to 117.
+- **Golf finishes by itself seven days after its last score** (P2-09, `20261227220000_014_golf.sql`), stroke play, match
+  play and skins outside a competition, once the round is in. Whether it is in is golf's rules, so the worker works it
+  out and says so (`p_round_in`); `finish_due` answers with the earlier of this and an ask. The first score queues the
+  look. Later ones write nothing, unless a look that found holes missing has ended: then the next score queues another.
+  Rows 118 to 120.
 - **P1-24 carries what Phase 2's games need:** stroke play, match play, skins and the generic games, in a crew or in
   none. The `play` router (`src/server/routers/play.ts`) reads, starts, sets up, scores, finishes, reopens, resets and
   deletes one; `src/lib/playedGame.ts` works out its result and is safe to call from a screen too. It replaces v1's
@@ -841,7 +847,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 13 | A used invite | first use joins; a second use by the same login and by another login are both refused | make the used check `false` (the second login is the arm that catches it; the first is also stopped by "already in this crew") |
 | 14 | Whether a game counts is the competition's call (#26) | a competition organizer moves a game in, out, and between stages; a game's own organizer, who doesn't run the competition, is refused all three. **The refusal arm runs first on a fresh connection, before anything on that connection has called `delete_competition`, detached a competition or left a game; and again after a `delete_competition` on the same connection.** State that ordering in the test: draft 8's bypass was off only on connections that had used it, so a suite that shares one connection passed against it | remove the authority check from `game_home_guard`; **restore draft 8's form (`NOT (… AND current_setting('pmdf.deleting', true) = …)`): the fresh-connection arm must go red** |
 | 15 | A game's home holds | a trip game points at its trip's competition; pointing at another's is refused; a player outside the pool is refused, as an admin | return early from `game_home_guard`, then from `game_player_in_pool` |
-| 16 | Who may score | a player enters their own unit; another player's is refused; an organizer enters anyone's; with `entry_policy = 'open'` anyone in it does. In a score sheet game outside a trip and a competition, anyone with a seat enters, changes and clears anyone's; a member without one, a former member and an outsider are refused, and so is a player finishing it, changing its settings, removing a player or deleting it. One case each for a match, a 2v2 side, a scramble group, a rack cart, a skins grouping | make the locked branch `RETURN true`; a seat gives only their own; no seat needed; golf too; a trip's too; a competition's too; finished stays open |
+| 16 | Who may score | a player enters their own unit; another player's is refused; an organizer enters anyone's; with `entry_policy = 'open'` anyone in it does. In a score sheet game outside a trip and a competition, anyone with a seat enters, changes and clears anyone's; a member without one, a former member and an outsider are refused, and so is a player finishing it, changing its settings, removing a player or deleting it. In stroke play outside both, a player enters, changes and clears anyone's in their group, or everyone's when nobody is in one; another group's, and a player in no group when there are some, are refused. One case each for a match, a 2v2 side, a scramble group, a rack cart, a skins grouping | make the locked branch `RETURN true`; a seat gives only their own; no seat needed; every golf game too; a trip's too; a competition's too; finished stays open; in stroke play: only their own; no seat needed; groups don't share; groups don't matter; in none is a group; a trip's; a competition's |
 | 17 | Scoring off | refused while `scoring_enabled` is false; accepted once on | drop the `scoring_enabled` test |
 | 18 | No-crew games | the owner sees and edits; no other login sees; nobody makes one for another login | drop `owner_account_id = auth.uid()` from `games_insert` |
 | 19 | The last admin (D16) | promote someone, then leave: fine; leave, or be demoted, as the only admin: refused at commit | make `keep_one_admin` a no-op |
@@ -850,6 +856,7 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 22 | Deleting a login (D20) | the person stays, by name, `former`; their scores stay; the login's Home rows go | drop the `detach_people` trigger: the delete must then fail on the CHECK, never succeed with a `member` row and no login |
 | 23 | Started | the first score sets `started_at`; deleting the last clears it; finishing sets it; no client UPDATE can | make `clear_started` a no-op |
 | 24 | One message per game per statement (P1-17) | a 3-row insert writes one row to `realtime.messages` for the game's topic, carrying 3 cells; a 288-row delete writes one, `refetch` | swap in a row-level trigger |
+| 24d | A hole's winner and a skin go out with the change (P2-09) | the hole, its result and when; a clear and a reset with their own times; more than 40, no cells | only say something changed; send a clear as a result; the hole's time for a clear, on each table; the hole's time for a reset; however many |
 | 24c | Every table that can hold a score sends (#1432) | each of `BROADCAST_TABLES` has a trigger that sends on insert, update and delete | drop one |
 | 25 | One compute per stage (P1-18) | two score statements leave one queued `standings_compute`; nothing goes to the competition's topic until `write_standings` | drop the `ON CONFLICT` |
 | 26 | The worker's doors | a client is refused `write_standings`, `claim_events` and any read of `events`; the service role is not | grant `write_standings` to `authenticated` |
@@ -944,6 +951,9 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 115 | What calls an ask off | a new score, a correction, a clear, a hole, a reset, a finish; not a dropped old score, nor another game's | nothing does; each one doesn't; every game's |
 | 116 | Finishing three days after the ask | woken early it waits, however long; only the worker that holds the event; a result from other scores is refused; told twice it does nothing | don't wait; a day at most; use up a try; let a login; any claim |
 | 117 | A score at the last moment, or the same one | it calls the finish off; a later ask starts from its own time, and brings a later event forward, never back | don't look again; two events; leave it later; put it back; don't hold the game |
+| 118 | Golf is looked at seven days after a score (P2-09) | the first score queues it, later ones write nothing; one that found holes missing is done, and the next score or clear queues another; not a score sheet's, a competition's, or a correction | queue nothing; every game; a competition's; a finished one |
+| 119 | It finishes when the round is in | not before seven days, with holes missing, or if they went missing since; no login does it | don't wait; holes missing or not; don't ask again; let a login; a score sheet too |
+| 120 | A score at the last moment, or an ask first | the score puts it off seven days; with an ask, the earlier of the two | don't look again; the later of the two |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
