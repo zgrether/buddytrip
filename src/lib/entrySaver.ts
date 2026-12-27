@@ -63,7 +63,21 @@ export interface Unsaved {
 const RETRIES = 4;
 const backoff = (tries: number) => 500 * 2 ** tries;
 const iso = (at: number) => new Date(at).toISOString();
-const storeKey = (accountId: string, gameId: string) => `pmdf.entries.v2:${accountId}:${gameId}`;
+const storeKeys = (accountId: string) => `pmdf.entries.v2:${accountId}:`;
+const storeKey = (accountId: string, gameId: string) => storeKeys(accountId) + gameId;
+
+/** How many of this login's entries are still only on this phone, in every game. */
+export function unsavedOnPhone(accountId: string, storage: Pick<Storage, "length" | "key" | "getItem">): number {
+  let count = 0;
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (!key?.startsWith(storeKeys(accountId))) continue;
+    try {
+      count += Object.keys(JSON.parse(storage.getItem(key) ?? "{}") as object).length;
+    } catch {}
+  }
+  return count;
+}
 
 /** The procedures an entry goes through, as the browser's tRPC client has them. */
 export interface EntryApi {

@@ -1,74 +1,22 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { rootRouteDecision } from "./rootRouteDecision";
+import { isSessionCookie, rootRouteDecision } from "./rootRouteDecision";
 
-/**
- * The PWA launch decision.
- *
- * `/` is `start_url`, so these four cases ARE what happens when the installed
- * app is opened from a home screen. The timeout arm is the one worth having a
- * test for: it is where the obvious implementation is wrong.
- */
-
-describe("rootRouteDecision — the normal paths", () => {
-  it("no user → marketing", () => {
-    expect(rootRouteDecision({ timedOut: false, hasUser: false, lastTripId: undefined }))
-      .toEqual({ kind: "marketing" });
+describe("what the root route shows", () => {
+  it("is Home for someone signed in, and the marketing page for anyone else, whatever cookies they have", () => {
+    expect(rootRouteDecision({ timedOut: false, hasUser: true, hasSessionCookie: true })).toBe("home");
+    for (const hasSessionCookie of [true, false]) expect(rootRouteDecision({ timedOut: false, hasUser: false, hasSessionCookie })).toBe("marketing");
   });
-
-  it("user with a last trip → that trip", () => {
-    expect(rootRouteDecision({ timedOut: false, hasUser: true, lastTripId: "t1" }))
-      .toEqual({ kind: "trip", tripId: "t1" });
-  });
-
-  it("user with no last trip → dashboard", () => {
-    expect(rootRouteDecision({ timedOut: false, hasUser: true, lastTripId: undefined }))
-      .toEqual({ kind: "dashboard" });
-  });
-
-  it("a stale cookie does NOT override a resolved absence of user", () => {
-    // When auth actually answered, believe it. The cookie is a fallback, not a
-    // second opinion — otherwise a signed-out browser with an old cookie could
-    // never reach the marketing page at all.
-    expect(rootRouteDecision({ timedOut: false, hasUser: false, lastTripId: "t1" }))
-      .toEqual({ kind: "marketing" });
-  });
-});
-
-describe("rootRouteDecision — the timeout arm", () => {
-  it("A RETURNING USER IS NOT SHOWN MARKETING when auth stalls", () => {
-    // The whole point. The obvious fallback — "unconfirmed, so show the
-    // signed-out landing page" — is exactly wrong for the person most affected:
-    // someone on bad signal opening an app they are signed into.
-    expect(rootRouteDecision({ timedOut: true, hasUser: false, lastTripId: "t1" }))
-      .toEqual({ kind: "trip", tripId: "t1" });
-  });
-
-  it("...and `hasUser` is ignored entirely on timeout, because it means nothing", () => {
-    // Whatever `hasUser` happens to be when the call did not answer, it is not
-    // information. Both values must give the same destination.
-    const a = rootRouteDecision({ timedOut: true, hasUser: false, lastTripId: "t1" });
-    const b = rootRouteDecision({ timedOut: true, hasUser: true, lastTripId: "t1" });
-    expect(a).toEqual(b);
-  });
-
-  it("with no cookie, an unknown visitor still gets marketing", () => {
-    // No evidence of a prior session — marketing is what they would have got
-    // anyway, so a stall costs them nothing.
-    expect(rootRouteDecision({ timedOut: true, hasUser: false, lastTripId: undefined }))
-      .toEqual({ kind: "marketing" });
-  });
-
-  it("NEVER routes to login — a timeout must not sign anyone out (#1094)", () => {
-    // Asserted across every input combination rather than the interesting one,
-    // so the rule cannot be broken by a case nobody thought to check.
+  it("goes by the session cookie when auth doesn't answer, never by a user nobody confirmed", () => {
     for (const hasUser of [true, false]) {
-      for (const lastTripId of ["t1", undefined]) {
-        const d = rootRouteDecision({ timedOut: true, hasUser, lastTripId });
-        expect(JSON.stringify(d)).not.toContain("login");
-      }
+      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: true })).toBe("home");
+      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: false })).toBe("marketing");
     }
+  });
+  it("knows a session cookie, whole or in parts, from the code a sign-in leaves", () => {
+    expect(["sb-abc-auth-token", "sb-abc-auth-token.0", "sb-abc-auth-token.12"].every(isSessionCookie)).toBe(true);
+    expect(["sb-abc-auth-token-code-verifier", "bt-last-trip-id"].some(isSessionCookie)).toBe(false);
   });
 });
 

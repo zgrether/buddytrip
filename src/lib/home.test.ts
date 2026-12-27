@@ -3,7 +3,7 @@ import { comingUp, currentItems, isCurrent, recentGames, type FinishedGame, type
 
 const TODAY = "2026-12-24";
 const item = (id: string, over: Partial<HomeItem> = {}): HomeItem => ({
-  id, kind: "game", title: id, state: "active", locked: false, startsOn: null, endsOn: null, at: "2026-12-24T12:00:00+00:00", crew: null, gameTypeId: null, ...over,
+  id, kind: "game", title: id, state: "active", locked: false, startsOn: null, endsOn: null, at: "2026-12-24T12:00:00+00:00", crew: null, gameTypeId: null, sheet: null, players: [], ...over,
 });
 const trip = (id: string, startsOn: string | null, endsOn: string | null, state = "trip") => item(id, { kind: "trip", state, startsOn, endsOn });
 const cup = (id: string, state: string, startsOn: string | null, endsOn: string | null = null) => item(id, { kind: "competition", state, startsOn, endsOn });
@@ -39,11 +39,15 @@ describe("Coming up", () => {
 });
 
 describe("Recent", () => {
-  const done = (id: string, players: string, over: Partial<HomeItem> = {}): FinishedGame => ({ ...item(id, { state: "complete", gameTypeId: "gtt_skins", ...over }), players });
+  const done = (id: string, group: string, over: Partial<HomeItem> = {}): FinishedGame => ({ ...item(id, { state: "complete", gameTypeId: "gtt_skins", ...over }), group });
   it("is one row for the same game with the same people, the latest, three at most", () => {
     const finished = [done("a2", "ann,bob"), done("a1", "ann,bob"), done("golf", "ann,bob", { gameTypeId: "gtt_stroke_play" }), done("cat", "ann,cat"), done("dan", "ann,dan")];
     const rows = recentGames(finished);
     expect(ids(rows)).toEqual(["a2", "golf", "cat"]);
-    expect(rows[0]).not.toHaveProperty("players");
+    expect(rows[0]).not.toHaveProperty("group");
+  });
+  it("tells two games on the same sheet apart by their names", () => {
+    const on = (id: string, title: string | null) => done(id, "ann,bob", { sheet: "s", title });
+    expect(ids(recentGames([on("r2", "Rummy"), on("r1", "rummy "), on("h", "Hearts"), on("none", null)]))).toEqual(["r2", "h", "none"]);
   });
 });

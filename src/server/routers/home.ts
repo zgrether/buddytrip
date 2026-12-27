@@ -26,24 +26,29 @@ interface Row {
   ends_on: string | null;
   sort_at: string;
   crew: HomeItem["crew"];
-  game?: { game_type_id: string | null; players?: Player[] } | null;
+  game?: { game_type_id: string | null; sheet: string | null; players: Player[] } | null;
 }
 interface Player {
   person_id: string | null;
   account_id: string | null;
   name: string | null;
+  seat: number | null;
+  person: { name: string } | null;
+  listed: { name: string } | null;
 }
+const GAME = "game:games(game_type_id, sheet, players:game_players(person_id, account_id, name, seat, person:people(name), listed:competition_names(name)))" as const;
 
 const toItem = (r: Row): HomeItem => ({
   id: r.thing, kind: r.kind, title: r.title, state: r.state, locked: r.locked,
-  startsOn: r.starts_on, endsOn: r.ends_on, at: r.sort_at, crew: r.crew, gameTypeId: r.game?.game_type_id ?? null,
+  startsOn: r.starts_on, endsOn: r.ends_on, at: r.sort_at, crew: r.crew, gameTypeId: r.game?.game_type_id ?? null, sheet: r.game?.sheet ?? null,
+  players: [...(r.game?.players ?? [])].sort((a, b) => (a.seat ?? Infinity) - (b.seat ?? Infinity)).flatMap((p) => p.person?.name ?? p.listed?.name ?? p.name ?? []),
 });
 const playersKey = (players: Player[] = []) =>
   JSON.stringify(players.map((p) => p.person_id ?? p.account_id ?? `name:${p.name?.trim().toLowerCase()}`).sort());
 
 /** Live games, and those open for scoring that nobody has scored in yet. One still being set up isn't ready. */
 const openGames = (db: SupabaseClient, me: string) =>
-  db.from("home_items").select(`${ITEM}, game:games(game_type_id), ready:games()`)
+  db.from("home_items").select(`${ITEM}, ${GAME}, ready:games()`)
     .eq("account_id", me).eq("kind", "game").in("state", ["active", "pending"])
     .eq("ready.scoring_enabled", true).or("state.eq.active,ready.not.is.null")
     .order("state").order("sort_at", { ascending: false }).order("thing").limit(OPEN_GAMES)
@@ -59,7 +64,7 @@ const events = (db: SupabaseClient, me: string, today: string) =>
 
 /** An archived crew's games stay in Your games and leave here (D16). */
 const finishedGames = (db: SupabaseClient, me: string) =>
-  db.from("home_items").select(`${ITEM}, open:crews(), game:games(game_type_id, players:game_players(person_id, account_id, name))`)
+  db.from("home_items").select(`${ITEM}, open:crews(), ${GAME}`)
     .eq("account_id", me).eq("kind", "game").eq("state", "complete")
     .is("open.archived_at", null).or("crew_id.is.null,open.not.is.null")
     .order("sort_at", { ascending: false }).order("thing").limit(FINISHED)
@@ -73,7 +78,7 @@ export const homeRouter = router({
     return {
       current: currentItems(rowsOrThrow(open, "games").map(toItem), eventItems, today),
       comingUp: comingUp(eventItems, today),
-      recent: recentGames(rowsOrThrow(finished, "games").map((r) => ({ ...toItem(r), players: playersKey(r.game?.players) }))),
+      recent: recentGames(rowsOrThrow(finished, "games").map((r) => ({ ...toItem(r), group: playersKey(r.game?.players) }))),
     };
   }),
 });

@@ -359,6 +359,27 @@ def changes_card():
     return (f'<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: {s["wash"]}; box-shadow: inset 0 0 0 1px {s["line"]}">'
             f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
 
+def wordmark(size=26):
+    """RULED (p2-Home): PMDF and its blank, on the band. 26 at the top of a phone's tab, 30 in the side bar."""
+    return (f'<span style="display: inline-flex; align-items: flex-start; font-family: \'Archivo\', system-ui, sans-serif; font-stretch: 62%; font-size: {size}px; font-weight: 800; line-height: 1; letter-spacing: .005em; color: {PAPER}">PMDF'
+            f'<svg aria-hidden="true" width="24" height="11" viewBox="0 0 24 11" style="margin: {round(size * .7)}px 0 0 5px"><path d="M2.55 5.68 C4.3 5.17 8.2 5.93 12.5 5.55 S20.2 5.17 21.45 5.68" fill="none" stroke="{PEN}" stroke-width="2.55" stroke-linecap="round"/></svg></span>')
+
+def side_bar(chosen='Home', only=('Home', 'You')):
+    """RULED (d-Home; Zach 27 Dec: only the tabs that work so far): a wide screen's tabs, 260px, beside every page. + New starts
+    a game. From 1280px; narrower than that keeps the bottom bar."""
+    m = MODES['dark']
+    row = lambda n: (f'<span style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; {t("body", PEN if n == chosen else PAPER)}">{lu(I[n.lower()], 19)}{n}</span>')
+    return (f'<aside style="width: 260px; flex-shrink: 0; box-sizing: border-box; background: {m["band"]}; padding: 22px 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset -1px 0 0 {m["band_line"]}">'
+            f'<span style="padding: 0 10px 14px">{wordmark(30)}</span><span style="min-height: 46px; border-radius: 23px; background: {PEN}; {t("bodyStrong", INK)}; display: flex; align-items: center; justify-content: center; margin-bottom: 10px">+ New</span>'
+            f'{"".join(row(n) for n in only)}</aside>')
+
+def recent_row(name, day, crew='', glyph_name='any-game'):
+    """RULED (p2-Home): a finished game under Recent on Home: its glyph, its name over its crew's (none without a crew), the day."""
+    q = MODES['light']['quiet']
+    under = f'<span style="{t("meta", q)}">{crew}</span>' if crew else ''
+    return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid {PAGE["line"]}"><span style="color: {q}; display: inline-flex">{glyph(glyph_name, 18)}</span>'
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("body")}">{name}</span>{under}</span><span style="{t("sub", q)}">{day}</span></div>')
+
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
     only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""

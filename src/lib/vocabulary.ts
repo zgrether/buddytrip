@@ -595,8 +595,9 @@ export function resultLine({ rounds, roundWord, wins, finishedAt }: { rounds: nu
   return [`${rounds} ${rounds === 1 ? word : `${word}s`}`, `${wins === "highest" ? "high" : "low"} score wins`, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
 }
 /** "just now" for an hour, and then the day. */
-export function whenWords(at: Date, now = new Date()): string {
-  if (now.getTime() - at.getTime() < 3_600_000) return FINISHED_WORD.justNow;
+export const whenWords = (at: Date, now = new Date()) => (now.getTime() - at.getTime() < 3_600_000 ? FINISHED_WORD.justNow : dayWords(at, now));
+/** "Oct 26", and its year once that's over. */
+export function dayWords(at: Date, now = new Date()): string {
   return at.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) });
 }
 
@@ -631,6 +632,18 @@ export const GEAR_WORD = {
   cancel: "Cancel",
 } as const;
 export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
+
+/** The tabs. */
+export const TAB_WORD = { label: "Main", home: "Home", you: "You", start: "Keep score", new: "New" } as const;
+export const HOME_WORD = {
+  current: "Current",
+  quiet: "All quiet",
+  keepScore: "Keep score",
+  recent: "Recent",
+  failed: "Your games couldn\u2019t be loaded.",
+} as const;
+export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
+export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
 export const START_WORD = {

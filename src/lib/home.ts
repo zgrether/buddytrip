@@ -21,9 +21,13 @@ export interface HomeItem {
   at: string;
   crew: { id: string; name: string; color: CrewColor; mark: CrewMark } | null;
   gameTypeId: string | null;
+  /** Which score sheet it is played on. */
+  sheet: string | null;
+  /** Who is in a game, in the order they sit. */
+  players: string[];
 }
 /** Who played, as one string: the same people in any order give the same one. */
-export type FinishedGame = HomeItem & { players: string };
+export type FinishedGame = HomeItem & { group: string };
 
 export const COMING_UP = 2;
 export const RECENT = 3;
@@ -58,10 +62,11 @@ export function comingUp(events: HomeItem[], today: string): HomeItem[] {
 export function recentGames(finished: FinishedGame[]): HomeItem[] {
   const seen = new Set<string>();
   const rows: HomeItem[] = [];
-  for (const { players, ...game } of finished) {
-    const group = JSON.stringify([game.gameTypeId, game.crew?.id ?? null, players]);
-    if (seen.has(group)) continue;
-    seen.add(group);
+  for (const { group, ...game } of finished) {
+    // A sheet can keep any game, so there its name is part of which game it is.
+    const same = JSON.stringify([game.gameTypeId, game.sheet, game.sheet && game.title?.trim().toLowerCase(), game.crew?.id ?? null, group]);
+    if (seen.has(same)) continue;
+    seen.add(same);
     rows.push(game);
     if (rows.length === RECENT) break;
   }

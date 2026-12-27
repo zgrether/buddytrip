@@ -194,7 +194,8 @@ describe("Home", () => {
     expect(mine(home.current)).toEqual(["Live", "On now", "Ready"]);
     expect(mine(home.comingUp)).toEqual(["Next"]);
     expect(mine(home.recent)).toEqual(["Skins, again", "Golf"]);
-    expect(home.current.find((i) => i.title === "Live")).toMatchObject({ kind: "game", gameTypeId: "gtt_skins", crew: { id: here.id, name: "Home test crew" } });
+    expect(home.current.find((i) => i.title === "Live")).toMatchObject({ kind: "game", gameTypeId: "gtt_skins", crew: { id: here.id, name: "Home test crew" }, sheet: null });
+    expect(home.current.find((i) => i.title === "Live")!.players).toHaveLength(1);
     expect(mine((await bob.home.get({ today })).current), "Bob is in none of it").toEqual([]);
   });
 });
