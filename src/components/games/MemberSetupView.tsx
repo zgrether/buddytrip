@@ -1,8 +1,8 @@
 "use client";
 
-import { createElement } from "react";
 import { Lock } from "lucide-react";
-import { formatIcon } from "@/components/competition/GameRow";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { gameArt } from "@/lib/gameArt";
 import { getGameTypeDefinition } from "@/lib/gameTypes";
 import { GameFormatExplainer } from "./GameFormatExplainer";
 import { GameRulesNote } from "./GameRulesNote";
@@ -34,7 +34,6 @@ export function MemberSetupView({
 }) {
   const typeId = game?.game_type_id ?? null;
   const def = getGameTypeDefinition(typeId);
-  const Icon = formatIcon(typeId);
   const gameName = game?.name?.trim() || "This game";
   const rules = game?.rules_for_today?.trim();
 
@@ -63,7 +62,7 @@ export function MemberSetupView({
             border: "1px solid var(--color-bt-accent-border)",
           }}
         >
-          {createElement(Icon, { size: 30 })}
+          <GameGlyph name={gameArt(typeId).glyph} size={30} />
         </div>
       </div>
 

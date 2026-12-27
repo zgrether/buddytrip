@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Coins, LandPlot, Zap, Swords, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import type { GlyphName } from "@/components/parts/glyphPaths";
 import {
   readAllQuickGames,
   quickGameSubtitle,
@@ -25,27 +27,8 @@ import { CreateTripModal } from "@/components/trips/CreateTripModal";
 import { getTripStatus, type TripStatus } from "@/components/StatusBadge";
 import type { TripRole } from "@/server/middleware";
 
-/**
- * One icon per tile, as an EXHAUSTIVE map rather than a ternary.
- *
- * It was `format === "match" ? Swords : Zap`, which is not a choice between two
- * things — it is a default with one exception, so the third format silently
- * arrives wearing stroke play's lightning bolt and nothing says so. A
- * `Record<QuickGameFormat, …>` makes adding a format a compile error here.
- *
- * NOT `categoryIcon`: that map is keyed by CATEGORY, and all of these are golf,
- * so it would correctly give three tiles the same glyph. The tiles are
- * distinguishing formats from each other, which is a different question than
- * the one the shared map answers.
- */
-const QUICK_TILE_ICON: Record<QuickGameFormat, LucideIcon> = {
-  stroke: Zap,
-  match: Swords,
-  skins: Coins,
-  // No tile today (`QUICK_GAME_TILE_FORMATS`), and a value here anyway so the
-  // map stays total — the point of it being a Record.
-  rack: LandPlot,
-};
+/** The glyph on each quick game tile. A `Record`, so a new format without one doesn't compile. */
+const QUICK_TILE_GLYPH: Record<QuickGameFormat, GlyphName> = { stroke: "stroke-play", match: "match-play", skins: "skins", rack: "rack-n-stack" };
 
 interface TripRow {
   id: string;
@@ -324,7 +307,6 @@ export default function DashboardClient({
           </h2>
           <div className="grid grid-cols-2 gap-3">
             {QUICK_GAME_TILE_FORMATS.map((format) => {
-              const Icon = QUICK_TILE_ICON[format];
               const saved = quickGames[format] ?? null;
               return (
                 <button
@@ -343,7 +325,7 @@ export default function DashboardClient({
                     className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                     style={{ background: "var(--color-bt-accent-faint)", color: "var(--color-bt-accent)" }}
                   >
-                    <Icon size={20} />
+                    <GameGlyph name={QUICK_TILE_GLYPH[format]} size={20} />
                   </span>
                   <div className="w-full min-w-0">
                     <div className="text-[14px] font-semibold" style={{ color: "var(--color-bt-text)" }}>

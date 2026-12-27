@@ -201,8 +201,8 @@ sits on a light card. Games and itinerary items share the set, since a trip game
 
 ## 6. The game glyph map
 
-Ten drawn glyphs in `docs/design/glyphs/` (one path, 24 x 24, `fill="currentColor"`, `fill-rule="evenodd"`). The
-build makes one module holding them as components and an **exhaustive `Record` keyed by game type id**, so a new
+Ten drawn glyphs in `docs/design/glyphs/` (one path, 24 x 24, `fill="currentColor"`, `fill-rule="evenodd"`). `GameGlyph` and
+`GameTile` draw them, and `src/lib/gameArt.ts` holds an **exhaustive `Record` keyed by game type id**, so a new
 game type without a glyph is a compile error. An id the map doesn't know (data from elsewhere) falls back to the
 dice. Games only: the tab bar and every utility icon stay lucide.
 
@@ -220,10 +220,8 @@ dice. Games only: the tab bar and every utility icon stay lucide.
 | `gtt_manual` | `any-game.svg` | blue |
 
 These are the ten ids in today's `src/lib/gameTypes.ts` (checked 20 Dec). Category tabs keep today's five (Golf,
-Card, Yard, Bar, Other): Golf shows stroke play and Other the dice. The `Record` replaces the five places that pick a
-game icon today (`GameRow.tsx`, `StartingPointReview.tsx`, `SetupPlaceholder.tsx`, `DashboardClient.tsx`'s
-`QUICK_TILE_ICON`, `CompetitionGamesPanel.tsx`'s `CATEGORY_ICONS`) and with them `categoryIcon` /
-`gameCategoryIcon.ts`.
+Card, Yard, Bar, Other): Golf shows stroke play and Other the dice. v1's screens that
+show a game's icon read the same `Record`.
 
 ## 7. Fonts
 

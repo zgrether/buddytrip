@@ -1,7 +1,7 @@
 "use client";
 
-import { LandPlot, Spade, Target, Beer, Dices } from "lucide-react";
-import { getGameTypeDefinition } from "@/lib/gameTypes";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { gameArt } from "@/lib/gameArt";
 import { MemberSetupView } from "./MemberSetupView";
 import type { GameRow } from "@/components/competition/CompetitionGamesPanel";
 
@@ -20,14 +20,6 @@ import type { GameRow } from "@/components/competition/CompetitionGamesPanel";
  * Member vs owner is keyed on the presence of `children` (owner controls), which
  * is exactly how the callers already differentiate the two.
  */
-
-const CATEGORY_ICON: Record<string, typeof LandPlot> = {
-  golf: LandPlot,
-  card: Spade,
-  yard: Target,
-  bar: Beer,
-  other: Dices,
-};
 
 export function SetupPlaceholder({
   tripId,
@@ -49,8 +41,6 @@ export function SetupPlaceholder({
   }
 
   // Owner/delegate pass-through — unchanged watermark-recessive treatment.
-  const category = getGameTypeDefinition(game?.game_type_id)?.category ?? "other";
-  const Icon = CATEGORY_ICON[category] ?? Dices;
   const name = game?.name?.trim() || "This game";
   return (
     <div className="relative mx-auto flex w-full max-w-md flex-col items-center px-5" style={{ paddingTop: 72, paddingBottom: 40, minHeight: "60vh" }}>
@@ -60,7 +50,7 @@ export function SetupPlaceholder({
         className="pointer-events-none absolute inset-0 flex items-start justify-center"
         style={{ color: "var(--color-bt-state-stroke)", paddingTop: 40, overflow: "hidden" }}
       >
-        <Icon size={240} strokeWidth={1.25} />
+        <GameGlyph name={gameArt(game?.game_type_id).glyph} size={240} />
       </div>
 
       {/* Foreground */}

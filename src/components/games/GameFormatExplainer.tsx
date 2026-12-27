@@ -1,8 +1,8 @@
 "use client";
 
-import { createElement } from "react";
 import { getGameTypeDefinition } from "@/lib/gameTypes";
-import { formatIcon } from "@/components/competition/GameRow";
+import { GameGlyph } from "@/components/parts/GameGlyph";
+import { gameArt } from "@/lib/gameArt";
 
 /**
  * GameFormatExplainer — the ONE per-format "how you compete in this format" block,
@@ -66,7 +66,6 @@ export function GameFormatExplainer({
 
   // settings — compact, orienting, sits above Rules. Quieter than the editable
   // Rules card below it (dim copy) so it reads as reference, not an input.
-  const Icon = formatIcon(gameTypeId);
   return (
     <div
       className="rounded-xl px-3.5 py-3"
@@ -74,11 +73,7 @@ export function GameFormatExplainer({
       data-testid="game-format-explainer"
     >
       <div className="flex items-center gap-2">
-        {createElement(Icon, {
-          size: 15,
-          className: "shrink-0",
-          style: { color: "var(--color-bt-accent)" },
-        })}
+        <GameGlyph name={gameArt(gameTypeId).glyph} size={15} className="shrink-0" style={{ color: "var(--color-bt-accent)" }} />
         <span
           className="text-[11px] font-semibold uppercase tracking-wider"
           style={{ color: "var(--color-bt-text-dim)" }}
