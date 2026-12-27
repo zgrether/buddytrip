@@ -11,8 +11,8 @@ export interface EntryPanelProps {
   who: string;
   /** The cell's score now. */
   held: number | null;
-  /** What the cell would hold, to show while it's typed. Undefined: nothing typed. */
-  onDraft: (value: number | null | undefined) => void;
+  /** What the cell would hold, to show while it's typed, and its words where a number won't do. Undefined: nothing typed. */
+  onDraft: (draft: { value: number | null; text?: string } | undefined) => void;
   onEnter: (cell: SheetCell, value: number | null) => void;
   onNext: () => void;
 }

@@ -13,6 +13,8 @@ export interface ScoreColumn {
 }
 export interface TableCell {
   value: number | null;
+  /** Shown in the number's place. */
+  text?: string;
   /** Its score hasn't reached the server, and the phone has stopped trying by itself. */
   unsaved?: boolean;
 }
@@ -63,11 +65,11 @@ export function ScoreTable({ columns, rounds, roundWord, cellAt, selected, onSel
             <div key={r} role="row" ref={r === round ? chosenRow : undefined} className="h-[41px] border-b border-page lg:h-[45px]" style={grid}>
               <span role="rowheader" className="flex items-center justify-center type-meta text-quiet">{r}</span>
               {columns.map((c) => {
-                const { value, unsaved } = cellAt(c.id, r);
+                const { value, text, unsaved } = cellAt(c.id, r);
                 const on = selected?.unitId === c.id && r === round;
                 const pick = onSelect?.(c.id);
                 const look = `flex items-center justify-center ${on ? "m-0.5 rounded-md bg-chosen shadow-[inset_0_0_0_2px_var(--color-pen-text)]" : ""}`;
-                const face = <span className={`${BOX} ${unsaved ? "text-waiting-text" : ""}`}>{value === null ? "" : scoreText(value)}</span>;
+                const face = <span className={`${BOX} ${unsaved ? "text-waiting-text" : ""}`}>{text ?? (value === null ? "" : scoreText(value))}</span>;
                 const label = `${c.name}, ${roundWord} ${r}: ${value ?? "empty"}${unsaved ? ", not saved" : ""}`;
                 return pick ? (
                   <button key={c.id} type="button" role="gridcell" aria-label={label} aria-selected={on} className={`cursor-pointer touch-manipulation ${look}`} onClick={() => pick(r)}>{face}</button>

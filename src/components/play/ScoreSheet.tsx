@@ -35,7 +35,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
   const [chosen, choose] = useState<SheetCell | null>(() => whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds));
-  const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null } | null>(null);
+  const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null; text?: string } | null>(null);
 
   const selected = chosen && mine.includes(chosen.unitId) ? chosen : null;
   const typing = draft && same(draft.cell, selected) ? draft : null;
@@ -86,7 +86,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
           }))}
           rounds={rows}
           roundWord={rules.roundWord}
-          cellAt={(id, round) => ({ value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
+          cellAt={(id, round) => ({ text: same(typing?.cell, { unitId: id, round }) ? typing?.text : undefined, value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
           selected={selected}
           onSelect={(id) => (mayScore(id) ? (round) => pick({ unitId: id, round }) : undefined)}
         />
@@ -105,7 +105,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
             unit={`${rules.roundWord} ${selected.round}`}
             who={nameOf(selected.unitId)}
             held={saved.get(keyOf(selected.unitId, selected.round)) ?? null}
-            onDraft={(value) => setDraft(value === undefined ? null : { cell: selected, value })}
+            onDraft={(typed) => setDraft(typed ? { cell: selected, ...typed } : null)}
             onEnter={onEnter}
             onNext={next}
           />

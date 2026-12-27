@@ -5,7 +5,7 @@ import { EntryLine } from "@/components/parts/EntryLine";
 import { Keypad } from "@/components/parts/Keypad";
 import { scoreText } from "@/components/parts/scoreText";
 import { SHEET_KEYS_WORD } from "@/lib/vocabulary";
-import { NOTHING, press, sumOf, valueOf, type KeypadKey, type Typed } from "@/lib/sheets/typing";
+import { entryOf, press, sumText, valueOf, type KeypadKey, type Typed } from "@/lib/sheets/typing";
 import type { EntryPanelProps } from "./entryPanels";
 
 /** How long after the last +1 or −1 the count is saved, so counting to 20 is one save and not twenty. */
@@ -14,30 +14,28 @@ const FROM_KEYBOARD: Record<string, KeypadKey> = { "+": "+", "-": "-", "=": "=",
 
 /** The number each player scored this round, on the keypad. */
 export function CountUpPanel({ cell, unit, who, held, onDraft, onEnter, onNext }: EntryPanelProps) {
-  const [{ typed, counting }, show] = useState({ typed: NOTHING, counting: false });
+  const [{ typed, counting }, show] = useState<{ typed: Typed; counting: boolean }>({ typed: null, counting: false });
   /** The same, for what runs after the cell has gone. */
-  const unsettled = useRef<Typed>(NOTHING);
+  const unsettled = useRef<Typed>(null);
   const type = (next: Typed, byOnes = false) => {
     unsettled.current = next;
     show({ typed: next, counting: byOnes });
-    onDraft(next.length ? (valueOf(next) ?? held) : undefined);
+    onDraft(next === null ? undefined : { value: valueOf(next), text: next === "-" ? "\u2212" : undefined });
   };
   /** Puts what's typed in the cell. */
   const settle = () => {
-    const value = valueOf(unsettled.current);
-    if (value !== null && value !== held) onEnter(cell, value);
+    const value = entryOf(unsettled.current);
+    if (value !== undefined && value !== held) onEnter(cell, value);
   };
 
   const onPress = (key: KeypadKey) => {
     if (key === "next" || key === "=") {
       settle();
-      type(NOTHING);
+      type(null);
       if (key === "next") onNext();
-    } else if (key !== "back") type(press(typed, key, held), key === "+1" || key === "-1");
-    else if (typed.length) type(typed.slice(0, -1));
-    else if (held !== null) onEnter(cell, null);
+    } else type(press(typed, key, held), key === "+1" || key === "-1");
   };
-  const undo = () => type(NOTHING);
+  const undo = () => type(null);
 
   const latest = useRef({ settle, onPress, undo });
   useEffect(() => {
@@ -56,7 +54,7 @@ export function CountUpPanel({ cell, unit, who, held, onDraft, onEnter, onNext }
     };
   }, []);
 
-  const sum = sumOf(typed);
+  const sum = sumText(typed);
   useEffect(() => {
     if (!counting) return;
     const timer = setTimeout(() => latest.current.settle(), COUNTED_MS);
@@ -80,7 +78,8 @@ export function CountUpPanel({ cell, unit, who, held, onDraft, onEnter, onNext }
     <>
       <EntryLine unit={unit} who={who} right={sum && (
         <span className="flex min-w-0 justify-end overflow-hidden whitespace-nowrap type-score text-quiet" data-testid="sum">
-          {sum.map((n, i) => (i === 0 ? scoreText(n) : ` ${n < 0 ? "\u2212" : "+"} ${Math.abs(n)}`)).join("")} =&nbsp;<span className="text-ink">{scoreText(valueOf(typed)!)}</span>
+          {sum}
+          {/[+-]\d/.test(typed!.slice(1)) && <>&nbsp;=&nbsp;<span className="text-ink">{scoreText(valueOf(typed)!)}</span></>}
         </span>
       )} />
       <Keypad onPress={onPress} />

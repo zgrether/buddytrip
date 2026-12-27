@@ -533,9 +533,10 @@ def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
       a piece, to count a hand in parts; = settles the sum into the cell without moving on. Next also settles it.
     No help key: the score sheet's Rules tab holds the game's scoring, and every key says what it does on its face
     (a ? key was drawn and dropped, Zach, 3 Dec).
-    ⌫ removes the last key pressed, one at a time ("10 + 15" → "10 + 1" → "10 +" → "10"); on a cell holding a score
-    with nothing typed yet, it clears the score in one press. A sign with no number after it is ignored by = and Next,
-    so "10 +" enters 10 (Zach, 3 Dec).
+    ⌫ deletes the last character shown, however it got there: a digit, a +1 or a sum ("10 + 15" → "10 + 1" → "10 +" →
+    "10"). On a saved score with nothing typed it deletes the last digit too (125 → 12) and typing carries on from
+    there; emptying the cell clears the score (Zach, 27 Dec; replaces 3 Dec's undo of key presses). A sign with no
+    number after it is ignored by = and Next, so "10 +" enters 10 (Zach, 3 Dec).
     Size: keys 48px tall, 6px apart, so the panel is about 274px with its prompt line, shorter than today's golf
     keypad (54px keys, about 301px). The keypad and its prompt line keep their phone width, 366px, centered, at every
     screen size: on desktop they do not stretch to the container (Zach, 3 Dec).
