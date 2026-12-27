@@ -95,6 +95,56 @@ describe("live updates", () => {
   );
 
   rule(
+    "24d: a hole's winner and a skin go out with the change in the message",
+    async (db) => {
+      const w = await world(db);
+      const g = await newGame(db, w.bob, { crew_id: w.crew, game_type_id: "gtt_match_play" });
+      const [a, b] = [await seat(db, g, { person_id: w.p.bob }), await seat(db, g, { person_id: w.p.cat })];
+      const group = await db.one<string>("INSERT INTO play_groups (game_id) VALUES ($1) RETURNING id", [g]);
+      const match = await db.one<string>("INSERT INTO game_matches (game_id, side_a_player_id, side_b_player_id) VALUES ($1, $2, $3) RETURNING id", [g, a, b]);
+      await goLive(db, g);
+      const said = async (text: string, params: unknown[] = []) => {
+        await sent(db);
+        await db.as(w.bob, text, params);
+        const mine = (await sent(db)).filter((m) => m.topic === `game:${g}` && m.payload.kind === "outcomes");
+        expect(mine, "one message").toHaveLength(1);
+        return mine[0].payload.cells as Record<string, unknown>[] | null;
+      };
+      const HOLE = "INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result, entered_at) VALUES ($1, $2, $3, $4, $5)";
+      const [then, later, last] = [3, 2, 1].map((m) => new Date(Date.now() - m * 60_000).toISOString());
+      const at = (cells: Record<string, unknown>[] | null) => cells!.map((c) => new Date(c.at as string).toISOString());
+
+      const won = await said(HOLE, [g, match, 1, "side_a", then]);
+      expect(won, "the hole, and who won it").toMatchObject([{ matchId: match, groupId: null, hole: 1, result: "side_a" }]);
+      expect(at(won), "and when").toEqual([then]);
+      expect(await said("UPDATE match_hole_outcomes SET result = 'halved', entered_at = $2 WHERE match_id = $1", [match, later]), "changed").toMatchObject([{ hole: 1, result: "halved" }]);
+      const cleared = await said("SELECT clear_entry($1, '1', $2, p_match_id => $3)", [g, last, match]);
+      expect(cleared, "cleared").toMatchObject([{ matchId: match, hole: 1, result: null }]);
+      expect(at(cleared), "with the time of the clear").toEqual([last]);
+
+      const SKIN = "INSERT INTO skins_hole_outcomes (game_id, grouping_id, hole_number, result, winner_player_id, entered_at) VALUES ($1, $2, $3, $4, $5, $6)";
+      expect(await said(SKIN, [g, group, 1, "won", b, then]), "a skin, and whose").toMatchObject([{ matchId: null, groupId: group, hole: 1, result: "won", winnerId: b }]);
+      const gone = await said("SELECT clear_entry($1, '1', $2, p_grouping_id => $3)", [g, last, group]);
+      expect(gone, "a cleared skin").toMatchObject([{ groupId: group, hole: 1, result: null, winnerId: null }]);
+      expect(at(gone), "with its time").toEqual([last]);
+
+      await db.as(w.bob, HOLE, [g, match, 2, "side_b", then]);
+      const reset = await said("SELECT reset_game($1, $2)", [g, last]);
+      expect(reset, "a reset clears it").toMatchObject([{ matchId: match, hole: 2, result: null }]);
+      expect(at(reset), "at the reset's time").toEqual([last]);
+      expect(await said("INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result) SELECT $1, $2, n, 'halved' FROM generate_series(1, 41) n", [g, match]), "a large one says to look again").toBeNull();
+    },
+    [
+      { name: "it only says something changed", mutate: breakFunction("private.broadcast_outcomes()", "count(*) <= 40", "false"), fails: "the hole, and who won it" },
+      { name: "a clear reads as a result", mutate: breakFunction("private.broadcast_outcomes()", "'result', CASE WHEN TG_OP <> 'DELETE' THEN c.result END", "'result', c.result"), fails: "cleared" },
+      { name: "a clear has the hole's time", mutate: breakFunction("private.broadcast_outcomes()", "x.match_id = (to_jsonb(c) ->> 'match_id')::uuid", "false"), fails: "with the time of the clear" },
+      { name: "a cleared skin has the skin's time", mutate: breakFunction("private.broadcast_outcomes()", "x.grouping_id = (to_jsonb(c) ->> 'grouping_id')::uuid", "false"), fails: "with its time" },
+      { name: "a reset has the hole's time", mutate: breakFunction("private.broadcast_outcomes()", "x.unit_label IS NULL OR", ""), fails: "at the reset's time" },
+      { name: "however many", mutate: breakFunction("private.broadcast_outcomes()", "count(*) <= 40", "true"), fails: "a large one says to look again" },
+    ],
+  );
+
+  rule(
     "25: one compute per stage",
     async (db) => {
       const w = await world(db);

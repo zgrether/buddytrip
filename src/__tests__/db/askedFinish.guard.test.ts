@@ -2,12 +2,12 @@ import { describe, expect } from "vitest";
 import { breakFunction, noop, refusal, rule, run, type GuardDb } from "./guardDb";
 import { goLive, newGame, SCORE, seat, world, type World } from "./world";
 
-/** Section 16, rows 112 to 117: asking for a finish, and finishing three days later (migration 012). */
+/** Section 16, rows 112 to 120: asking for a finish, finishing three days later (012), and golf seven days after its last score (014). */
 
 const ASK = "public.ask_to_finish(uuid)";
-const STEP = "public.game_finish_step(bigint,integer)";
-const ITSELF = "public.finish_game_itself(bigint,integer,integer,text,jsonb,jsonb)";
-const DUE = "private.finish_due(uuid)";
+const STEP = "public.game_finish_step(bigint,integer,boolean)";
+const ITSELF = "public.finish_game_itself(bigint,integer,integer,text,jsonb,jsonb,boolean)";
+const DUE = "private.finish_due(uuid,boolean)";
 
 const ask = (game: string) => `SELECT ask_to_finish('${game}')`;
 const asked = (db: GuardDb, game: string) =>
@@ -28,18 +28,18 @@ async function quiet(db: GuardDb, ago = "4 days"): Promise<{ w: World; g: string
 }
 const pretend = (db: GuardDb, g: string, ago: string) => db.sql("UPDATE games SET finish_asked_at = now() - $2::interval WHERE id = $1", [g, ago]);
 /** As the worker does it: take what is due, and hear what to do with it. */
-async function claim(db: GuardDb): Promise<{ id: number; attempts: number; step: string }> {
+async function claim(db: GuardDb, roundIn = false): Promise<{ id: number; attempts: number; step: string }> {
   await db.sql("UPDATE events SET run_after = now() - interval '1 second' WHERE kind = 'game_finish' AND status = 'queued'");
   const [event] = (await db.service("SELECT id, attempts FROM claim_events(10) WHERE kind = 'game_finish'")).rows as { id: number; attempts: number }[];
-  return { ...event, step: await step(db, event) };
+  return { ...event, step: await step(db, event, roundIn) };
 }
-const step = async (db: GuardDb, e: { id: number; attempts: number }) =>
-  (await db.service("SELECT game_finish_step($1, $2) AS step", [e.id, e.attempts])).rows[0].step as string;
-async function finishItself(db: GuardDb, g: string, winner: string, e: { id: number; attempts: number }, key?: string) {
+const step = async (db: GuardDb, e: { id: number; attempts: number }, roundIn = false) =>
+  (await db.service("SELECT game_finish_step($1, $2, $3) AS step", [e.id, e.attempts, roundIn])).rows[0].step as string;
+async function finishItself(db: GuardDb, g: string, winner: string, e: { id: number; attempts: number }, { key, roundIn = false }: { key?: string; roundIn?: boolean } = {}) {
   const version = await db.one("SELECT setup_version FROM games WHERE id = $1", [g]);
   const now = key ?? (await db.one("SELECT game_scores_key($1)", [g]));
-  const { rows } = await db.service("SELECT finish_game_itself($1, $2, $3, $4, $5) AS done", [
-    e.id, e.attempts, version, now, JSON.stringify([{ playerId: winner, valueKind: "rank", rawScore: 10, position: 1 }]),
+  const { rows } = await db.service("SELECT finish_game_itself($1, $2, $3, $4, $5, p_round_in => $6) AS done", [
+    e.id, e.attempts, version, now, JSON.stringify([{ playerId: winner, valueKind: "rank", rawScore: 10, position: 1 }]), roundIn,
   ]);
   return rows[0].done as boolean;
 }
@@ -198,7 +198,7 @@ describe("finishing three days after it was asked for", () => {
       const other = { ...event, attempts: event.attempts + 1 };
       expect(await step(db, other), "a claim that is lost").toBe("lost");
       expect(await finishItself(db, g, s.dan, other), "finishes nothing").toBe(false);
-      expect(await refusal(finishItself(db, g, s.dan, event, "old")), "a result from other scores is refused").toBe("55000 scores_changed");
+      expect(await refusal(finishItself(db, g, s.dan, event, { key: "old" })), "a result from other scores is refused").toBe("55000 scores_changed");
       expect(await status(db, g), "it is still on").toBe("active");
 
       expect(await finishItself(db, g, s.dan, event), "it finishes").toBe(true);
@@ -236,7 +236,7 @@ describe("finishing three days after it was asked for", () => {
       expect(await step(db, event), "the old event gives way").toBe("later");
       expect(await waiting(db), "to the new ask's").toEqual([{ game: g, days: 3 }]);
 
-      // An event already waiting for a later time comes forward: what Part D's seven days will need.
+      // An event already waiting for a later time comes forward.
       await db.sql("UPDATE events SET run_after = now() + interval '6 days' WHERE status = 'queued'");
       await db.sql("SELECT private.queue_finish($1, now() + interval '3 days')", [g]);
       expect(await waiting(db), "an ask brings a later one forward").toEqual([{ game: g, days: 3 }]);
@@ -244,9 +244,9 @@ describe("finishing three days after it was asked for", () => {
       expect(await waiting(db), "and never puts one back").toEqual([{ game: g, days: 3 }]);
     },
     [
-      { name: "it doesn't look again", mutate: breakFunction(ITSELF, "IF (private.finish_due(v_game) <= now()) IS NOT TRUE THEN RETURN false; END IF;", ""), fails: "it doesn't finish over the new score" },
+      { name: "it doesn't look again", mutate: breakFunction(ITSELF, "IF (private.finish_due(v_game, p_round_in) <= now()) IS NOT TRUE THEN RETURN false; END IF;", ""), fails: "it doesn't finish over the new score" },
       { name: "a second event stops it", mutate: breakFunction(STEP, "EXCEPTION WHEN unique_violation THEN", "EXCEPTION WHEN division_by_zero THEN"), fails: "duplicate key" },
-      { name: "it stays later", mutate: breakFunction("private.queue_finish(uuid,timestamp with time zone)", "AND e.run_after > p_due", "AND false"), fails: "brings a later one forward" },
+      { name: "it stays later", mutate: breakFunction("private.queue_finish(uuid,timestamp with time zone)", "AND e.run_after > p_due", "AND false"), fails: "to the new ask's" },
       { name: "it is put back", mutate: breakFunction("private.queue_finish(uuid,timestamp with time zone)", "AND e.run_after > p_due", ""), fails: "never puts one back" },
     ],
   );
@@ -263,5 +263,110 @@ describe("finishing three days after it was asked for", () => {
       expect(await db.together([w.bob, next], [w.dan, ask(g)]), "the score first: the ask sees it").toEqual(["accepted", "55000 scored_lately"]);
     },
     [{ name: "it doesn't hold the game", mutate: breakFunction(ASK, "FOR UPDATE", ""), fails: "so nobody has asked" }],
+  );
+});
+
+describe("golf, seven days after its last score", () => {
+  const scored = (db: GuardDb, ago: string) => db.sql("UPDATE score_entries SET submitted_at = now() - $1::interval, entered_at = LEAST(entered_at, now() - $1::interval)", [ago]);
+  /** A score sheet game of cat's, and a competition's round, each with a score. */
+  async function others(db: GuardDb, w: World) {
+    const sheet = await newGame(db, w.cat, { crew_id: w.crew, game_type_id: "gtt_generic_card", sheet: "blank" });
+    const player = await seat(db, sheet, { person_id: w.p.cat });
+    for (const g of [sheet, w.compGame]) await goLive(db, g);
+    await db.as(w.cat, SCORE, [sheet, player, "1", 4]);
+    await db.as(w.bob, SCORE, [w.compGame, w.seat[w.compGame].cat, "1", 4]);
+    return sheet;
+  }
+
+  rule(
+    "118: its first score queues the look, once, and an end without a finish leaves room for the next",
+    async (db) => {
+      const { w, g, s } = await quiet(db);
+      expect(await waiting(db), "the first score").toEqual([{ game: g, days: 7 }]);
+      await db.sql("UPDATE events SET run_after = now() + interval '2 days'");
+      await db.as(w.dan, SCORE, [g, s.dan, "2", 4]);
+      expect(await waiting(db), "the next ones write nothing").toEqual([{ game: g, days: 2 }]);
+      await others(db, w);
+      expect((await waiting(db)).map((e) => e.game), "a score sheet and a competition's round wait for a person").toEqual([g]);
+
+      await scored(db, "8 days");
+      expect((await claim(db)).step, "holes are missing: nothing to wait for").toBe("never");
+      await db.sql("UPDATE events SET status = 'done'");
+      await db.as(w.dan, SCORE, [g, s.dan, "3", 4]);
+      expect(await waiting(db), "a score after that queues it again").toEqual([{ game: g, days: 7 }]);
+      await db.sql("DELETE FROM events");
+      await db.as(w.dan, `SELECT clear_entry('${g}', '3', now(), p_player_id => '${s.dan}')`);
+      expect(await waiting(db), "so does a clear").toEqual([{ game: g, days: 7 }]);
+      await db.sql("DELETE FROM events");
+      await db.sql("UPDATE games SET status = 'complete', corrections_open = true WHERE id = $1", [g]);
+      await db.as(w.cat, SCORE, [g, s.dan, "4", 4]);
+      expect(await waiting(db), "a correction to a finished round doesn't").toEqual([]);
+    },
+    [
+      { name: "nothing is queued", mutate: breakFunction("private.call_off_ask()", "PERFORM private.queue_finish(v_game, now() + interval '7 days');", "NULL;"), fails: "the first score" },
+      { name: "every game", mutate: breakFunction("private.call_off_ask()", "AND private.finishes_alone(x)", ""), fails: "wait for a person" },
+      { name: "a competition's too", mutate: breakFunction("private.finishes_alone(games)", "AND g.competition_id IS NULL", ""), fails: "wait for a person" },
+      { name: "a finished one too", mutate: breakFunction("private.call_off_ask()", "AND x.status IN ('pending', 'active')", ""), fails: "a correction to a finished round" },
+    ],
+  );
+
+  rule(
+    "119: seven days after the last score, when the round is in",
+    async (db) => {
+      const { w, g, s } = await quiet(db, "6 days 23 hours");
+      const early = await claim(db, true);
+      expect(early.step, "not yet").toBe("later");
+      await scored(db, "7 days 1 minute");
+      const event = await claim(db, true);
+      expect(event.step, "seven days on").toBe("finish");
+      expect(await step(db, event), "not with holes missing").toBe("never");
+      expect(await finishItself(db, g, s.dan, event), "nor if they went missing since").toBe(false);
+      expect(await refusal(db.as(w.cat, `SELECT finish_game_itself(${event.id}, ${event.attempts}, 1, '', '[]', '[]', true)`)), "no login does it").toBe("42501");
+      expect(await refusal(db.as(w.cat, `SELECT game_finish_step(${event.id}, ${event.attempts}, true)`)), "or asks").toBe("42501");
+      expect(await finishItself(db, g, s.dan, event, { roundIn: true }), "it finishes").toBe(true);
+      expect(await status(db, g)).toBe("complete");
+      expect(await step(db, event, true), "and there is nothing left to do").toBe("never");
+
+      const sheet = await others(db, w);
+      await scored(db, "8 days");
+      for (const [game, what] of [[sheet, "a score sheet has no end"], [w.compGame, "a competition's waits for its organizer"]]) {
+        await db.sql("DELETE FROM events");
+        await db.sql("SELECT private.queue_finish($1, now())", [game]);
+        expect((await claim(db, true)).step, what).toBe("never");
+      }
+    },
+    [
+      { name: "it doesn't wait", mutate: breakFunction(DUE, "interval '7 days'", "interval '0'"), fails: "not yet" },
+      { name: "holes missing or not", mutate: breakFunction(DUE, "p_round_in AND", ""), fails: "not with holes missing" },
+      { name: "it doesn't ask again", mutate: breakFunction(ITSELF, "private.finish_due(v_game, p_round_in)", "private.finish_due(v_game, true)"), fails: "nor if they went missing since" },
+      { name: "a login may", mutate: run(`GRANT EXECUTE ON FUNCTION ${ITSELF} TO authenticated`), fails: "no login does it" },
+      { name: "a score sheet too", mutate: run("CREATE OR REPLACE FUNCTION private.finishes_alone(g games) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = '' AS 'SELECT g.competition_id IS NULL'"), fails: "a score sheet has no end" },
+    ],
+  );
+
+  rule(
+    "120: a score at the last moment, and an ask that comes first",
+    async (db) => {
+      const { w, g, s } = await quiet(db, "8 days");
+      const event = await claim(db, true);
+      expect(event.step).toBe("finish");
+      await db.as(w.dan, SCORE, [g, s.dan, "2", 4]);
+      expect(await finishItself(db, g, s.dan, event, { roundIn: true }), "it doesn't finish over the new score").toBe(false);
+      expect(await status(db, g)).toBe("active");
+      expect(await step(db, event, true), "the old look gives way").toBe("later");
+      expect(await waiting(db), "to the new score's").toEqual([{ game: g, days: 7 }]);
+
+      await scored(db, "3 days 1 hour");
+      await db.as(w.dan, ask(g));
+      expect(await waiting(db), "an ask brings it forward").toEqual([{ game: g, days: 3 }]);
+      expect((await claim(db, true)).step).toBe("later");
+      expect(await waiting(db), "and is the earlier of the two").toEqual([{ game: g, days: 3 }]);
+      await scored(db, "7 days 1 minute");
+      expect((await claim(db, true)).step, "until the seven days are").toBe("finish");
+    },
+    [
+      { name: "it doesn't look again", mutate: breakFunction(ITSELF, "IF (private.finish_due(v_game, p_round_in) <= now()) IS NOT TRUE THEN RETURN false; END IF;", ""), fails: "it doesn't finish over the new score" },
+      { name: "the later of the two", mutate: breakFunction(DUE, "LEAST(", "GREATEST("), fails: "the earlier of the two" },
+    ],
   );
 });
