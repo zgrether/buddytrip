@@ -166,6 +166,14 @@ Each part is one thread, starts with a Phase 0 report and stops. Each ends with 
 
 **Part B: everyone sees it (P2-10).** #1800 and #1801 first. Then live scores on the sheet and on Home, what a player who
 doesn't run the game sees, the newer-score notice, asking to finish, and finishing on its own.
+Also, since this part changes how the sheet gets its data (Zach, 27 Dec):
+- **The sheet draws at once.** Opening a game from Home shows the real frame straight away with what Home already has
+  (name, crew, players), TOTAL and the keypad. Only the scores arrive later, and nothing moves when they do. The keypad
+  takes no taps until they're in. Loading starts when the finger goes down. After about a second it says Loading. Opened
+  by its address, with nothing known yet, it shows the plain frame. No loading screen and no made-up delay.
+  Every new screen follows this: its real layout first, then its data.
+- **Left from Part A (#1807):** a browser test of the saver on the sheet (offline, slow, reopened, two accounts on one
+  phone), and the nine new parts on the style guide page.
 **STOP: one game on two phones.**
 
 **Part C: keep it (P2-07, P2-08).** Your games; a no-crew game into a crew, from the crew dot or once it's finished; a new
