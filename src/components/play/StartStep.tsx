@@ -15,6 +15,7 @@ import { SHEETS } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { START_WORD } from "@/lib/vocabulary";
 import { NO_CREW, START, START_CREW, whoStep } from "./paths";
+import { cancelStart } from "./startDrafts";
 
 const lastCrewKey = (accountId: string) => `pmdf.startCrew.v1:${accountId}`;
 
@@ -58,7 +59,7 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
           </h1>
         </>
       }
-      buttons={<Button kind="outline" size="full" className="flex-1" onClick={close}>{START_WORD.cancel}</Button>}
+      buttons={<Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(user?.id)}>{START_WORD.cancel}</Button>}
     >
       <div className="flex flex-col gap-2">
         <SectionLabel>{START_WORD.what}</SectionLabel>

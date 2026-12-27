@@ -130,6 +130,69 @@ test.describe("on a computer", () => {
     await expect(cell(page, me, 1)).toHaveAccessibleName(`${me}, Round 1: 47`);
   });
 
+  async function openWho(page: Page) {
+    await page.getByRole("button", { name: "+ New" }).click();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await expect(who(page).getByRole("button", { name: /^Start/ })).toBeVisible();
+  }
+  async function fill(page: Page) {
+    await who(page).getByRole("button", { name: /^Game name/ }).click();
+    await who(page).getByRole("textbox", { name: "Game name" }).fill("Rummy");
+    await page.keyboard.press("Enter");
+    await who(page).getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill("Lou");
+    await page.keyboard.press("Enter");
+    await expectFilled(page);
+  }
+  async function expectFilled(page: Page) {
+    await expect(who(page).getByRole("button", { name: "Game name: Rummy" })).toBeVisible();
+    await expect(who(page).getByRole("button", { name: "Start \u00b7 2 playing" })).toBeVisible();
+    await expect(page.getByTestId("sheet-preview")).toContainText("Lou");
+  }
+  async function expectFresh(page: Page) {
+    await expect(who(page).getByRole("button", { name: "Game name: Blank sheet" })).toBeVisible();
+    await expect(who(page).getByRole("button", { name: "Start \u00b7 1 playing" })).toBeVisible();
+    await expect(who(page).getByText("Lou", { exact: true })).toHaveCount(0);
+  }
+  const closed = (page: Page) => expect(page.getByRole("dialog")).toHaveCount(0);
+
+  test("Cancel clears who was picked, the names and the game's name, from either step", async ({ page }) => {
+    await page.goto("/you");
+    await openWho(page);
+    await fill(page);
+    await who(page).getByRole("button", { name: "Cancel" }).click();
+    await closed(page);
+    await openWho(page);
+    await expectFresh(page);
+
+    await fill(page);
+    await who(page).getByRole("button", { name: "Back" }).click();
+    await what(page).getByRole("button", { name: "Cancel" }).click();
+    await closed(page);
+    await openWho(page);
+    await expectFresh(page);
+  });
+
+  test("Escape, a click outside and back keep them", async ({ page }) => {
+    await page.goto("/you");
+    await openWho(page);
+    await fill(page);
+    await page.keyboard.press("Escape");
+    await closed(page);
+    await openWho(page);
+    await expectFilled(page);
+    await page.mouse.click(1300, 780);
+    await closed(page);
+    await openWho(page);
+    await expectFilled(page);
+    await page.goBack();
+    await expect(what(page)).toBeVisible();
+    await page.goBack();
+    await closed(page);
+    await openWho(page);
+    await expectFilled(page);
+  });
+
   test("in a short window the middle scrolls and the buttons stay", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 480 });
     // With no crew, so it's as tall whoever is signed in.

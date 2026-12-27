@@ -1,0 +1,22 @@
+import { closeOverlay } from "@/hooks/useOverlay";
+import type { StartDraft } from "@/lib/startDraft";
+
+/** Games being started, kept for the tab: a refresh, or closing + Start by accident, doesn't lose who was picked. */
+const mine = (accountId: string) => `pmdf.start.v1:${accountId}:`;
+export const draftKey = (accountId: string, sheetId: string, crewId: string) => `${mine(accountId)}${sheetId}:${crewId}`;
+
+export function readDraft(key: string): StartDraft | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") as StartDraft | null;
+  } catch {
+    return null;
+  }
+}
+export const keepDraft = (key: string, draft: StartDraft) => sessionStorage.setItem(key, JSON.stringify(draft));
+export const dropDraft = (key: string) => sessionStorage.removeItem(key);
+
+/** Cancel means it: the people picked, the names typed and the game's name go, for every crew they were tried with. */
+export function cancelStart(accountId: string | undefined) {
+  if (accountId) Object.keys(sessionStorage).filter((k) => k.startsWith(mine(accountId))).forEach(dropDraft);
+  closeOverlay();
+}

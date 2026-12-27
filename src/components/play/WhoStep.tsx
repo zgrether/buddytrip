@@ -20,6 +20,7 @@ import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
 import { PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { NO_CREW, START } from "./paths";
+import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
 
 type Crew = inferRouterOutputs<AppRouter>["crews"]["mine"][number];
 type Me = { id: string; name: string };
@@ -38,31 +39,23 @@ export function WhoStep({ sheetId, crewId, onStarted }: { sheetId: string; crewI
   }, [lost]);
   const faces = useCrewFaces(crew?.id ?? null, crew?.myPersonId);
   if (!user || !sheet || !crews.data || !me.data || lost || (crew && !faces)) {
-    return <LayerPanel label={PLAYERS_WORD.who} onClose={close} band={<div className="h-[134px]" />} buttons={<Button kind="outline" size="full" className="flex-1" onClick={close}>{START_WORD.cancel}</Button>} />;
+    return <LayerPanel label={PLAYERS_WORD.who} onClose={close} band={<div className="h-[134px]" />} buttons={<Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(user?.id)}>{START_WORD.cancel}</Button>} />;
   }
   return <Who key={crew?.id ?? NO_CREW} sheet={sheet} crew={crew} faces={faces ?? null} me={{ id: user.id, name: me.data.name }} onStarted={onStarted} />;
 }
 
 const close = () => closeOverlay();
 
-const read = (key: string): StartDraft | null => {
-  try {
-    return JSON.parse(sessionStorage.getItem(key) ?? "null") as StartDraft | null;
-  } catch {
-    return null;
-  }
-};
-
 function Who({ sheet, crew, faces, me, onStarted }: { sheet: SheetDefinition; crew: Crew | null; faces: PickableFace[] | null; me: Me; onStarted: (gameId: string) => void }) {
-  const key = `pmdf.start.v1:${me.id}:${sheet.id}:${crew?.id ?? NO_CREW}`;
-  const [draft, setDraft] = useState(() => read(key) ?? newDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me));
+  const key = draftKey(me.id, sheet.id, crew?.id ?? NO_CREW);
+  const [draft, setDraft] = useState(() => readDraft(key) ?? newDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me));
   const change = (next: StartDraft) => {
     setDraft(next);
-    sessionStorage.setItem(key, JSON.stringify(next));
+    keepDraft(key, next);
   };
   const start = trpc.play.start.useMutation({
     onSuccess: ({ id }) => {
-      sessionStorage.removeItem(key);
+      dropDraft(key);
       onStarted(id);
     },
   });
@@ -102,7 +95,7 @@ function Who({ sheet, crew, faces, me, onStarted }: { sheet: SheetDefinition; cr
       }
       buttons={
         <>
-          <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={close}>{START_WORD.cancel}</Button>
+          <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => cancelStart(me.id)}>{START_WORD.cancel}</Button>
           <Button
             size="full"
             className="flex-1 whitespace-nowrap"

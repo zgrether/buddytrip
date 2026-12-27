@@ -350,7 +350,8 @@ def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_na
 def start_layer(band, body, start='', wide=False):
     """RULED (p2-Start, p2-Who, d2-Start, d2-Who, Zach 27 Dec): + Start is a layer over the page it was opened on, never a page.
     A phone: the whole screen. wide: a dialog 480 wide in the middle of the dimmed page. Cancel along the bottom, to the left of
-    Start on Who's playing; when it's too tall the middle scrolls and the buttons stay. start: the Start button's label."""
+    Start on Who's playing; when it's too tall the middle scrolls and the buttons stay. Cancel
+    clears who was picked, the names typed and the game's name; Escape, a click outside and the phone's back keep them. start: the Start button's label."""
     grow = lambda b: b.replace('display: inline-flex', 'display: flex; flex: 1')
     buttons = grow(btn('Cancel', 'outline', 'full', 'light')) + (grow(btn(start, 'settle', 'full')) if start else '')
     box = 'width: 480px; min-height: 400px; border-radius: 20px; box-shadow: 0 12px 40px rgba(16,18,31,.35)' if wide else 'width: 390px; height: 844px'
