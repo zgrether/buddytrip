@@ -43,11 +43,21 @@ describe("a game's message", () => {
     expect(hear("2026-12-24T10:00:01.25+00:00")).toEqual([]);
     expect(hear("2026-12-24T10:00:02+00:00")).toHaveLength(1);
   });
+  it("sets and clears who won a hole, of a match and of skins", () => {
+    const outcome = (over: object) => ({ matchId: null, groupId: null, hole: 3, result: null, winnerId: null, at: AT, ...over });
+    const hear = (g: typeof game, ...cells: object[]) => gameChange({ kind: "outcomes", cells })!(g);
+    const won = hear(game, outcome({ matchId: "m", result: "side_a" }), outcome({ groupId: "g", result: "won", winnerId: "ann" }));
+    expect(won).toMatchObject({ holes: [{ matchId: "m", hole: 3, result: "side_a", at: AT }], skins: [{ groupId: "g", hole: 3, result: "won", winnerId: "ann", at: AT }] });
+    expect(won.scores).toHaveLength(2);
+    const later = "2026-12-24T10:00:01+00:00";
+    expect(hear(won, outcome({ matchId: "m", at: later }), outcome({ groupId: "g", at: later }))).toMatchObject({ holes: [], skins: [], clears: [{ kind: "hole" }, { kind: "skin" }] });
+    expect(hear(won, outcome({ matchId: "m", result: "side_b", at: "2026-12-24T09:00:00+00:00" })).holes, "an older one").toEqual(won.holes);
+  });
   it("says where the game is now", () => {
     const change = gameChange({ kind: "game", status: "complete", scoringEnabled: true, correctionsOpen: true, startedAt: "2026-12-24" })!;
     expect(change(game)).toMatchObject({ status: "complete", correctionsOpen: true, startedAt: "2026-12-24", scores: game.scores });
   });
-  it.each([["refetch", null], ["outcomes", undefined], ["results", undefined], ["config", undefined], ["something new", undefined], ["scores", null]])("%s only says to look again", (kind, cells) => {
+  it.each([["refetch", null], ["outcomes", undefined], ["outcomes", null], ["results", undefined], ["config", undefined], ["something new", undefined], ["scores", null]])("%s only says to look again", (kind, cells) => {
     expect(gameChange({ kind, cells })).toBeNull();
   });
 });

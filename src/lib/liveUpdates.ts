@@ -1,4 +1,4 @@
-import { timeOf, withEntries, type Entered } from "./entryOrder";
+import { timeOf, withEntries, type Entered, type Held } from "./entryOrder";
 import { coalesceInvalidation } from "./invalidationCoalescer";
 import type { LiveListener, LiveMessage } from "./liveChannel";
 import type { PlayedGame } from "./playedGame";
@@ -25,12 +25,23 @@ interface Cell {
   at: string;
 }
 
+/** Who won a hole of a match, or of skins (migration 014). */
+interface Outcome {
+  matchId: string | null;
+  groupId: string | null;
+  hole: number;
+  /** Null: cleared. */
+  result: string | null;
+  winnerId: string | null;
+  at: string;
+}
+
 /**
  * The change a game's message carries, or null when it only says to look again. `matches` carries stored results,
  * which a screen works out from the scores it already has (`matchStates`).
  */
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
-  const scored = scoresChange(message);
+  const scored = scoresChange(message) ?? outcomesChange(message);
   if (scored) return scored;
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
@@ -50,6 +61,17 @@ export function scoresChange(message: LiveMessage): (<G extends Entered>(game: G
   if (message.kind !== "scores" || !Array.isArray(message.cells)) return null;
   const cells = message.cells as Cell[];
   return (game) => withCells(game, cells);
+}
+
+/** The hole winners and skins a message carries, or null. One about many holes carries none. */
+function outcomesChange(message: LiveMessage): (<G extends Entered>(game: G) => G) | null {
+  if (message.kind !== "outcomes" || !Array.isArray(message.cells)) return null;
+  const entries = (message.cells as Outcome[]).flatMap(({ matchId, groupId, hole, result, winnerId, at }): Held[] => {
+    const cell = { label: String(hole), at: timeOf(at), said: at };
+    if (matchId) return [{ ...cell, kind: "hole", unitId: matchId, value: result as Held["value"] }];
+    return groupId ? [{ ...cell, kind: "skin", unitId: groupId, value: result === null ? null : { result: result as "won" | "tied", winnerId } }] : [];
+  });
+  return (game) => withEntries(game, entries);
 }
 
 /** A message older than what is shown, or than the game's reset, changes nothing: a read may have brought those first. */

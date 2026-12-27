@@ -666,6 +666,17 @@ export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved 
 /** On a live game's card: "Mom 54 · Dad 30 · 3 more", with everyone playing in one or the other. */
 export const standingsWords = (shown: readonly { name: string; total: number }[], of: number) =>
   [...shown.map((s) => `${s.name} ${scoreText(s.total)}`), ...(of > shown.length ? [`${of - shown.length} more`] : [])].join(" \u00b7 ");
+/** Golf's: "Brandon +3 \u00b7 Zach +5 \u00b7 2 more \u00b7 thru 7". The last part always stays (Zach, 27 Dec). */
+export const golfLineWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null) =>
+  [...shown.map((s) => [s.name, s.score].filter(Boolean).join(" ")), ...(of > shown.length ? [`${of - shown.length} more`] : []), ...(last ? [last] : [])].join(" \u00b7 ");
+export const GOLF_LINE_WORD = {
+  thru: (hole: string | number) => `thru ${hole}`,
+  up: (holes: number, thru: number) => `${holes} up thru ${thru}`,
+  level: (thru: number) => `All square thru ${thru}`,
+  won: (margin: string) => `won ${margin.replace("UP", "up")}`,
+  skins: (count: number) => `${count} ${count === 1 ? "skin" : "skins"}`,
+  worth: (hole: number, skins: number) => `hole ${hole} worth ${skins}`,
+} as const;
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */

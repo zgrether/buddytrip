@@ -60,6 +60,17 @@ export function unitsFromSchema(schema?: SchemaLike | null): ScoreUnit[] {
   }));
 }
 
+/**
+ * The holes of a round that may have no course: 9 or 18 of them, with a par only when a course gave one (Phase 2,
+ * Part D). `unitsFromSchema` makes up a par 72 when there is no course, and 18 holes for a round of nine without one.
+ */
+export function holesOf(schema?: (SchemaLike & { units?: { count?: number } }) | null): ScoreUnit[] {
+  const { labels, count, metadata } = schema?.units ?? {};
+  const names = labels?.length ? labels : Array.from({ length: count || 18 }, (_, i) => String(i + 1));
+  if (labels?.length && metadata?.par?.length === labels.length) return unitsFromSchema(schema);
+  return names.map((label, i) => ({ label, section: i < 9 ? "front" : "back" }));
+}
+
 /** The configured tee's display meta (name + ratings) from a schema snapshot,
  *  for the scorecard header. Null when no course/tee is applied. */
 export function teeFromSchema(schema?: {
