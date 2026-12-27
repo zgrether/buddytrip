@@ -490,6 +490,12 @@ Always this order; a section shows only when it has something:
 - **CURRENT** (was Live now, Zach 11 Dec): what's happening now in games you're in: live games with their scores and the
   Live badge, then games ready for play. An event you're in that's on today is one card (a trip, with your match inside).
   A competition opens the competition, never a game in it (D35 (5)). With nothing on, it stays and says All quiet (p-HomeSunday, d-HomeQuiet; Zach, 19 Dec): the one section that shows empty.
+  **Live on a card (Zach, 27 Dec; p-Home, p-HomeLiveCup, p-HomeLiveTrip, d-Home):** the right side says when. A live game
+  has the Live badge at the top right, on its name's line, and the standings under the name with the full width: "Mom 138 ·
+  Zach 112 · Dad 97", as many as fit, best first, then "· 2 more" (was "112 pts thru 7"; golf keeps "2 UP thru 13"). A trip
+  or a cup has no Live badge: its date goes in the same red badge, dot and all, where the date always sits, only while a game
+  in it is being scored. Otherwise the date is plain, even while the event is on. To a screen reader the red date says Live
+  too. Home only: inside a cup, a live game's row keeps the badge before its second line.
 - **COMING UP**: the next 2 dated events.
 - **RECENT** (replaces Play again): the last 3 finished games, newest first, each its own row, even with the same
   name and the same people (Zach, 27 Dec; was one row per group):
