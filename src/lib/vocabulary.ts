@@ -1,6 +1,7 @@
 import type { ScoringModel } from "./gameTypes";
 import type { SlateResult } from "./pickemScoring";
 import type { MatchLevel } from "./matchPlay";
+import { scoreText } from "@/components/parts/scoreText";
 
 /**
  * THE APP'S VOCABULARY — the one home for its domain TERMS (#1619).
@@ -575,6 +576,7 @@ export const SHEET_WORD = {
   tryAgain: "Try again",
   done: "Done",
   start: "Start",
+  loading: "Loading",
   gone: "This game isn't here, or you can't see it.",
 } as const;
 const list = new Intl.ListFormat("en-US", { type: "conjunction" });
@@ -642,9 +644,12 @@ export const HOME_WORD = {
   quiet: "All quiet",
   keepScore: "Keep score",
   recent: "Recent",
+  live: "Live",
   failed: "Your games couldn\u2019t be loaded.",
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
+/** On a live game's card: "112 pts thru 7". */
+export const standingWords = ({ total, thru }: { total: number; thru: number }) => `${scoreText(total)} ${Math.abs(total) === 1 ? "pt" : "pts"} thru ${thru}`;
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */

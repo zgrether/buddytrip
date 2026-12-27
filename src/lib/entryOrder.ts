@@ -22,6 +22,9 @@ export interface Held {
   said?: string;
 }
 
+/** The part of a game people enter. */
+export type Entered = Pick<PlayedGame, "scores" | "holes" | "skins" | "clears">;
+
 export const cellKey = (c: { kind: EntryKind; unitId: string; label: string }) => `${c.kind}|${c.unitId}|${c.label}`;
 /** An entry whose time isn't known is older than any other. */
 export const timeOf = (at: string | undefined) => (at ? Date.parse(at) : -Infinity);
@@ -31,7 +34,7 @@ export const resetAt = (game: Pick<PlayedGame, "clears">) =>
   Math.max(-Infinity, ...(game.clears ?? []).filter((c) => c.kind === null).map((c) => timeOf(c.at)));
 
 /** What the server said each cell holds, cleared ones included. */
-export function heldIn(game: PlayedGame): Map<string, Held> {
+export function heldIn(game: Entered): Map<string, Held> {
   const held = new Map<string, Held>();
   const add = (h: Held) => {
     const known = held.get(cellKey(h));
@@ -45,7 +48,7 @@ export function heldIn(game: PlayedGame): Map<string, Held> {
 }
 
 /** The game with these entries on top, each only where it is the newest, and nothing from before `reset`. */
-export function withEntries<G extends PlayedGame>(game: G, entries: Iterable<Held>, reset = -Infinity): G {
+export function withEntries<G extends Entered>(game: G, entries: Iterable<Held>, reset = -Infinity): G {
   const over = [...entries];
   if (over.length === 0 && reset <= resetAt(game)) return game;
   const since = Math.max(reset, resetAt(game));

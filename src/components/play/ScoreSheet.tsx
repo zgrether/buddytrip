@@ -10,7 +10,7 @@ import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/she
 import { rulesOf } from "@/lib/sheets/library";
 import { labelOf, roundOf, sheetState, sheetUnits, START_ROUND, unitName } from "@/lib/sheets/result";
 import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
-import { ENTRY_PANELS } from "./entryPanels";
+import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
 
 export interface ScoreSheetProps {
   /** With this phone's own entries on it. */
@@ -28,8 +28,12 @@ export interface ScoreSheetProps {
   /** Beneath everything else. */
   foot?: ReactNode;
   panels?: typeof ENTRY_PANELS;
+  /** Drawn from what was known before the game was read, which may be nothing. It takes no scores yet. */
+  waiting?: EntryPanelProps["waiting"];
 }
 
+/** Before anything is known, the panel is there and is for nobody. */
+const NOWHERE: SheetCell = { unitId: "", round: 1 };
 const same = (a: SheetCell | null | undefined, b: SheetCell | null | undefined) => a?.unitId === b?.unitId && a?.round === b?.round;
 const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId, label: labelOf(round) });
 
@@ -37,7 +41,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, top, foot, panels = ENTRY_PANELS }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, top, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -70,7 +74,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
   };
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || waiting) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
       const by = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -84,6 +88,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const panelAt = selected ?? (waiting && !units.length ? NOWHERE : null);
   const Panel = panels[rules.entry];
   const failed = Object.keys(unsaved?.status ?? {}).filter((k) => unsaved!.status[k] === "error");
   const refused = failed.map((k) => unsaved!.refusals[k]).find(Boolean);
@@ -103,7 +108,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
           roundWord={rules.roundWord}
           cellAt={(id, round) => ({ text: same(typing?.cell, { unitId: id, round }) ? typing?.text : undefined, value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
           selected={selected}
-          onSelect={(id) => (mayScore(id) ? (round) => pick({ unitId: id, round }) : undefined)}
+          onSelect={(id) => (mayScore(id) && !waiting ? (round) => pick({ unitId: id, round }) : undefined)}
         />
         {failed.length > 0 && (
           <div role="status" className="flex items-center justify-between gap-2 px-1">
@@ -111,17 +116,18 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
             {!refused && <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer px-2 type-body-strong text-pen-text">{SHEET_WORD.tryAgain}</button>}
           </div>
         )}
-        {!selected && foot}
+        {!panelAt && foot}
       </div>
-      {selected && (
+      {panelAt && (
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[366px]">
           <Panel
-            key={keyOf(selected.unitId, selected.round)}
-            cell={selected}
-            unit={selected.round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${selected.round}`}
-            who={nameOf(selected.unitId)}
-            held={saved.get(keyOf(selected.unitId, selected.round)) ?? null}
-            onDraft={(typed) => setDraft(typed ? { cell: selected, ...typed } : null)}
+            key={keyOf(panelAt.unitId, panelAt.round)}
+            cell={panelAt}
+            unit={!panelAt.unitId ? "" : panelAt.round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${panelAt.round}`}
+            who={nameOf(panelAt.unitId)}
+            held={saved.get(keyOf(panelAt.unitId, panelAt.round)) ?? null}
+            onDraft={(typed) => setDraft(typed ? { cell: panelAt, ...typed } : null)}
+            waiting={waiting}
             covered={covered}
             onEnter={onEnter}
             onNext={next}

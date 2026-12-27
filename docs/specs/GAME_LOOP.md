@@ -144,9 +144,9 @@ score: when it comes due, the worker looks at the game again, and puts the event
 
 | Screen | Requests |
 |---|---|
-| Opening a sheet | `play.get`, one join to the game's topic, one catch-up |
+| Opening a sheet | drawn from what Home has; `play.get` from the press, one join to the game's topic, one catch-up |
 | One score | one save, one message to the game's topic. Nobody refetches |
-| Home | today's three short reads; live scores only for games that are on |
+| Home | three short reads, with the scores of the games on it, and once more after joining. It listens to each game that's on (20 at most): a score there reads nothing. The rows don't ask for a game's page before the tap |
 | Your games | one page of 30, by date |
 | An open sheet where nothing changes | nothing, except the slow backstop |
 

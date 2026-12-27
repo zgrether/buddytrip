@@ -1,5 +1,7 @@
 import { expect, type Browser, type Page, type Response } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { resolve } from "path";
+import { deleteTestCrew } from "../src/__tests__/helpers/sweepLeakedCrews";
 
 /** Two people signed in on a phone each, in one crew, and a game they both play. The first one runs it. */
 
@@ -36,6 +38,13 @@ export async function twoPhones(browser: Browser): Promise<TwoPhones> {
   await call(bob, "crewInvites.accept", { token });
   await call(ann, "people.rename", { personId: annId, name: "Ann" });
   return { ann, bob, crewId, people: { ann: annId, bob: bobId } };
+}
+
+/** Home shows 20 games at most, so what one test leaves behind can hide another's. */
+export async function putAway({ ann, bob, crewId }: TwoPhones) {
+  await ann.context().close();
+  await bob.context().close();
+  await deleteTestCrew(createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!), crewId);
 }
 
 /** A blank sheet for both of them, ready to score. Bob may score only his own. */

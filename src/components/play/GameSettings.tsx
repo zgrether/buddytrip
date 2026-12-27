@@ -19,9 +19,10 @@ import { unitName } from "@/lib/sheets/result";
 import { trpc } from "@/lib/trpc-client";
 import { FINISH_REFUSAL_WORD, FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords, winWords } from "@/lib/vocabulary";
 import { AddPlayer } from "./AddPlayer";
-import { Screen, useThisGame } from "./GameProvider";
+import { useThisGame } from "./GameProvider";
 import { gamePath, HOME } from "./paths";
 import { PlayerSheet } from "./PlayerSheet";
+import { Screen } from "./Screen";
 import { SpecialRules } from "./SpecialRules";
 import { useFinish } from "./useFinish";
 

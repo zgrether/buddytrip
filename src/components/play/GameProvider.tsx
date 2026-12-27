@@ -3,7 +3,6 @@
 import { useMutation } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createContext, useContext, type ReactNode } from "react";
-import { HeaderBand } from "@/components/parts/HeaderBand";
 import { useEntrySaver } from "@/hooks/useEntrySaver";
 import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
@@ -16,7 +15,8 @@ import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
 import { SHEET_WORD } from "@/lib/vocabulary";
-import { HOME } from "./paths";
+import { PageFrame } from "./GameFrame";
+import { Screen } from "./Screen";
 
 type Loaded = inferRouterOutputs<AppRouter>["play"]["get"];
 export type Setup = inferRouterInputs<AppRouter>["play"]["saveSetup"]["setup"];
@@ -110,19 +110,10 @@ export function GameProvider({ gameId, children }: { gameId: string; children: R
       </Screen>
     );
   }
-  if (!user || !data) return <Screen title="" />;
+  if (!user || !data) return <PageFrame gameId={gameId} />;
   return <Loaded key={`${user.id} ${gameId}`} accountId={user.id} data={data}>{children}</Loaded>;
 }
 
 function Loaded({ accountId, data, children }: { accountId: string; data: Loaded; children: ReactNode }) {
   return <Game value={useGame(accountId, data)}>{children}</Game>;
-}
-
-export function Screen({ children, back = HOME, ...band }: Omit<Parameters<typeof HeaderBand>[0], "back"> & { back?: string; children?: ReactNode }) {
-  return (
-    <div className="flex h-dvh flex-col bg-page text-ink">
-      <HeaderBand back={back} {...band} />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
-    </div>
-  );
 }

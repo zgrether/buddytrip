@@ -13,7 +13,7 @@ const COUNTED_MS = 1000;
 const FROM_KEYBOARD: Record<string, KeypadKey> = { "+": "+", "-": "-", "=": "=", Enter: "next", Backspace: "back" };
 
 /** The number each player scored this round, on the keypad. */
-export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter, onNext }: EntryPanelProps) {
+export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter, onNext, waiting }: EntryPanelProps) {
   const [{ typed, counting }, show] = useState<{ typed: Typed; counting: boolean }>({ typed: null, counting: false });
   /** The same, for what runs after the cell has gone. */
   const unsettled = useRef<Typed>(null);
@@ -67,7 +67,7 @@ export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter,
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
+      if (waiting || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
       if (e.key === "Escape") return latest.current.undo();
       const key = /^\d$/.test(e.key) ? (e.key as KeypadKey) : FROM_KEYBOARD[e.key];
       if (!key) return;
@@ -76,17 +76,17 @@ export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter,
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [waiting]);
 
   return (
     <>
-      <EntryLine unit={unit} who={who} right={sum && (
+      <EntryLine unit={unit} who={who} right={waiting ? <span role="status" className="type-sub text-quiet">{waiting.says}</span> : sum && (
         <span className="flex min-w-0 justify-end overflow-hidden whitespace-nowrap type-score text-quiet" data-testid="sum">
           {sum}
           {/[+-]\d/.test(typed!.slice(1)) && <>&nbsp;=&nbsp;<span className="text-ink">{scoreText(valueOf(typed)!)}</span></>}
         </span>
       )} />
-      <Keypad onPress={onPress} />
+      <Keypad onPress={onPress} inert={!!waiting} />
       <dl className="mx-auto mt-2 hidden w-full max-w-[366px] flex-col gap-2 lg:flex">
         {SHEET_KEYS_WORD.map(([key, does]) => (
           <div key={key} className="flex items-center gap-1.5">

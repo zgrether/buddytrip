@@ -9,9 +9,10 @@ const SIDE = `${KEY} border-[1.5px] border-line bg-raised active:bg-line`;
 
 /**
  * `ds.keypad`, for every sheet but golf: the digits, the shortcuts on their left and the arithmetic on their right.
- * It keeps its phone width everywhere, and no key is ever disabled.
+ * It keeps its phone width everywhere, and no key is ever disabled. `inert`, for the
+ * moment before the scores are in, looks the same and takes no taps.
  */
-export function Keypad({ onPress }: { onPress: (key: KeypadKey) => void }) {
+export function Keypad({ onPress, inert }: { onPress: (key: KeypadKey) => void; inert?: boolean }) {
   const key = (k: KeypadKey, label: string, face: ReactNode, look: string) => (
     <button type="button" aria-label={label} className={look} onClick={() => onPress(k)}>{face}</button>
   );
@@ -19,7 +20,7 @@ export function Keypad({ onPress }: { onPress: (key: KeypadKey) => void }) {
   const shortcut = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-chip`);
   const sign = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-score`);
   return (
-    <div role="group" aria-label="Keypad" className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
+    <div role="group" aria-label="Keypad" inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
       {shortcut("+1", "Add 1", "+1")}{digit("1")}{digit("2")}{digit("3")}{sign("+", "Plus", "+")}
       {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}{sign("-", "Minus", "\u2212")}
       <span />{digit("7")}{digit("8")}{digit("9")}{sign("=", "Equals", "=")}

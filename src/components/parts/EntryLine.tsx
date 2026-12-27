@@ -5,7 +5,7 @@ export function EntryLine({ unit, who, right }: { unit: string; who: string; rig
   return (
     <div className="mx-auto flex min-h-[30px] w-full max-w-[366px] items-center justify-between gap-2.5 px-1">
       <span aria-live="polite" className="flex min-w-0 items-baseline gap-1.5">
-        <span className="shrink-0 type-sub text-quiet">{unit}:</span>
+        {unit && <span className="shrink-0 type-sub text-quiet">{unit}:</span>}
         <span className="truncate type-body-strong">{who}</span>
       </span>
       {right}

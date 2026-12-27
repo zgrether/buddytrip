@@ -1,18 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { showOverlay } from "@/hooks/useOverlay";
+import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { artOf } from "@/lib/gameArt";
-import type { HomeItem } from "@/lib/home";
+import { ownStanding, type HomeItem } from "@/lib/home";
+import { LIVE_QUERY } from "@/lib/queryConfig";
 import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
-import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
+import { dayWords, HOME_WORD, nameList, SHEET_WORD, standingWords } from "@/lib/vocabulary";
+import { GameFrame } from "./GameFrame";
 import { gamePath, START } from "./paths";
 import { TabScreen } from "./TabScreen";
 
+/** How long a game read on a press waits to be opened. */
+const PRESS_MS = 3000;
 const COLUMN = "flex w-full max-w-[680px] flex-col gap-1.5 max-xl:mx-auto";
 /** Today where the reader is, as YYYY-MM-DD. */
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -20,13 +26,29 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const playable = (i: HomeItem) => i.kind === "game" && !!i.sheet;
 const nameOf = (i: HomeItem) => i.title ?? sheetById(i.sheet)?.name ?? "";
 
+/** How the reader is doing in a live game, and who's in it until they have a score. */
+function subOf({ state, game }: HomeItem) {
+  const mine = state === "active" && game && ownStanding(game);
+  return mine ? standingWords(mine) : nameList(game?.players.map((p) => p.name) ?? []);
+}
+
 /** Home, at /: what's on, and the last few games. */
 export function HomeScreen() {
   const user = useAuthUser();
   // Never an old copy: a game just finished has moved.
-  const { data, error, refetch } = trpc.home.get.useQuery({ today: today() }, { enabled: !!user, staleTime: 0 });
+  const { data, error, refetch } = trpc.home.get.useQuery({ today: today() }, { ...LIVE_QUERY, enabled: !!user, staleTime: 0 });
   const current = data?.current.filter(playable) ?? [];
+  useLiveHome(user?.id, current.map((g) => g.id));
   const recent = data?.recent.filter(playable) ?? [];
+  const utils = trpc.useUtils();
+  // The game starts loading as the finger goes down, and is asked for once however often that happens.
+  const opens = (gameId: string) => ({
+    onPress: () => void utils.play.get.prefetch({ gameId }, { staleTime: PRESS_MS, gcTime: PRESS_MS }),
+    onOpen: () => open(gameId),
+  });
+  const [opening, open] = useState<string | null>(null);
+  const game = opening && [...current, ...recent].find((g) => g.id === opening);
+  if (game) return <GameFrame gameId={game.id} known={game} onBack={() => open(null)} />;
   return (
     <TabScreen tab="home">
       {error && !data && (
@@ -39,7 +61,7 @@ export function HomeScreen() {
         <section className={COLUMN}>
           <div className="px-1"><SectionLabel>{HOME_WORD.current}</SectionLabel></div>
           {current.map((g) => (
-            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} sub={nameList(g.players)} crew={g.crew?.color} />
+            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} sub={subOf(g)} crew={g.crew?.color} {...opens(g.id)} />
           ))}
           {!current.length && (
             <>
@@ -54,7 +76,7 @@ export function HomeScreen() {
           <div className="px-1"><SectionLabel>{HOME_WORD.recent}</SectionLabel></div>
           <ul>
             {recent.map((g) => (
-              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} /></li>
+              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} {...opens(g.id)} /></li>
             ))}
           </ul>
         </section>
