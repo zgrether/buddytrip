@@ -1,6 +1,6 @@
 # Game properties: what makes one score sheet game different from another
 
-*First pass, 26 Dec 2026, for Zach's review (D51). It answers one question: which settings does a game need so that
+*First pass, 26 Dec 2026 (D51); a good start (Zach, 26 Dec). It answers one question: which settings does a game need so that
 adding it is filling in a definition, not building a screen?*
 
 **How it was done.** The twenty games in `SCORE_SHEET_PATTERNS.md`, plus Farkle, darts, cornhole and ping pong, were
@@ -88,7 +88,8 @@ tested, and forcing them into this list would make both worse. Its formats stay 
 
 ## How a definition is used
 
-1. **One file, `src/lib/sheets/library.ts`.** A definition is data: no functions, no components, nothing game-specific
+1. **One file, `src/lib/sheets/library.ts`,** shipped with the app: not a table, and never fetched (Zach, 26 Dec). It grows as
+   people ask for games. A definition is data: no functions, no components, nothing game-specific
    anywhere else. The blank sheet is the first one, and it's every default.
 2. **The engine reads properties, never an id.** Code that asks "is this Scrabble?" is a bug, and a test looks for it.
 3. **A game keeps its own copy** of its values from when it started (`games.config.rules`), so changing the library later

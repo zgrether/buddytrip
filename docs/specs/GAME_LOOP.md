@@ -35,15 +35,14 @@ game is a set of properties, so every later game is a definition and not a new s
    typed in round 1. p-DealIn (Starts at: 0, lowest, pick) retires, since + Add a player is behind the gear.
 6. **Play again goes straight to a new sheet** with the same people, crew and rules. Who's playing can be changed
    behind the gear.
-7. **The list of game properties** (`GAME_PROPERTIES.md`). "First to 500" becomes three: when it ends, how it ends, who
-   wins.
+7. ✓ **The list of game properties** (`GAME_PROPERTIES.md`): a good start (Zach, 26 Dec), added to as games need it.
 8. **A tie says so:** "Mom and Dad tied". Every drawn result says "won".
 9. **A small Home comes with this phase**, because the loop needs a way in and a way back: Current, Recent, the two
    starters and +, from p-Home and p-HomeFirst. Tabs that don't work yet aren't shown. Phase 4 finishes it.
 10. **The four golf course screens are drawn with Phase 4**, which builds the course library (X8). Here golf uses
     today's course picker. This moves them off D43's Phase 2 list.
-11. **The library of games has no CHECK in the database**, a departure from D42: with one, every new game would need a
-    migration, which defeats the framework. A test holds the names instead.
+11. ✓ **The library of games stays out of the database** (Zach, 26 Dec). It ships with the app and is never fetched, and
+    we add to it as people ask for games. `games.sheet` has no CHECK, a departure from D42; a test holds the names.
 12. **A new score calls off an asked-for finish** (section 6), since the game is clearly still being played.
 
 ## 3. Rulings this spec follows
