@@ -185,6 +185,7 @@ crew from a game; first open, the free sheet and signing up from it. **STOP: sig
 **Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables,
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
 Finishing on its own seven days after the last score, with every hole in (section 6, p-GolfAllIn).
+Who may score: a player can score anyone in their own group, or everyone when the game has no groups (Zach, 27 Dec).
 **STOP: nine holes.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,
