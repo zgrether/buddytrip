@@ -109,7 +109,7 @@ describe("a game someone asked to finish", () => {
   it("is asked for by a player, and everyone sees who asked whom", async () => {
     const { gameId, a } = await quietGame();
     const before = await bob.play.get({ gameId });
-    expect(before.finishing).toMatchObject({ organizer: { name: "Ann" }, askedBy: null, askedAt: null });
+    expect(before.finishing).toMatchObject({ organizer: { name: "Ann" }, askedBy: null, iAsked: false, askedAt: null });
     expect(Date.now() - Date.parse(before.finishing.lastScoredAt!)).toBeGreaterThan(3 * DAY);
     await expect(ann.play.askToFinish({ gameId })).rejects.toMatchObject({ code: "CONFLICT", message: GAME_REFUSAL_WORD.finish_it_yourself });
     const { askedAt } = await bob.play.askToFinish({ gameId });
@@ -121,6 +121,21 @@ describe("a game someone asked to finish", () => {
     expect(after.finishing).toMatchObject({ askedBy: null, askedAt: null });
     expect(Date.now() - Date.parse(after.finishing.lastScoredAt!)).toBeLessThan(DAY);
     await expect(bob.play.askToFinish({ gameId })).rejects.toMatchObject({ code: "CONFLICT", message: GAME_REFUSAL_WORD.scored_lately });
+  });
+
+  it("says whether the reader is the organizer or the one who asked, and an admin is neither", async () => {
+    const { gameId } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    const told = async (login: typeof ann) => (await login.play.get({ gameId })).finishing;
+    expect(await told(ann)).toMatchObject({ iOrganize: true, iAsked: false });
+    expect(await told(bob)).toMatchObject({ iOrganize: false, iAsked: true });
+    const { id: kate } = await ann.people.add({ crewId, name: "Kate", email: users.member.email });
+    const kateLogin = as(users.member);
+    await kateLogin.crewInvites.accept({ token: (await ann.crewInvites.forPerson({ personId: kate })).token });
+    await ann.people.setRole({ personId: kate, role: "admin" });
+    expect(await told(kateLogin)).toMatchObject({ iOrganize: false, iAsked: false, organizer: { name: "Ann" }, askedBy: { name: "Bob" } });
+    await must(admin.from("games").update({ finish_asked_by: null }).eq("id", gameId));
+    expect(await told(bob)).toMatchObject({ iAsked: false, askedBy: null });
   });
 
   it("finishes as it stands three days later, with the result a person would have saved", async () => {

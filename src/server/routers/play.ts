@@ -9,7 +9,7 @@ import { GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/voc
 import { accessTo, requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { maybeRowOrThrow, rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
-import { askerOf, heldResult, lastScored, meIn, organizerOf, readGame, resultKey, resultMoved, resultNow, toGame } from "../lib/playedGames";
+import { finishingOf, heldResult, meIn, readGame, resultKey, resultMoved, resultNow, toGame } from "../lib/playedGames";
 import { authedProcedure, router } from "../trpc";
 
 /**
@@ -102,8 +102,7 @@ export const playRouter = router({
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    const finishing = { organizer: organizerOf(row), lastScoredAt: lastScored(row), askedBy: askerOf(row), askedAt: row.finish_asked_at };
-    return { ...toGame(row), finishing, crew: row.crew, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**

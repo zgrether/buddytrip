@@ -587,10 +587,15 @@ export const wonWords = (names: readonly string[]) => `${list.format(names)} ${n
 /** Asking for a game to be finished. Without a name, whoever it was has gone. */
 export const ASK_WORD = {
   quiet: (day: string) => `No scores since ${day}`,
-  runs: (organizer: string) => `${organizer} runs this game.`,
-  ask: (organizer?: string) => (organizer ? `Ask ${organizer} to finish` : "Ask to finish"),
-  asked: (who = "Someone", organizer?: string) => (organizer ? `${who} asked ${organizer} to finish` : `${who} asked to finish this game`),
-  finishes: (day: string) => `It finishes as it stands on ${day}.`,
+  organizer: (name: string) => `${name} is the organizer and can finish the game.`,
+  ask: (organizer?: string) => (organizer ? `Ask ${organizer} to finish the game` : "Ask to finish the game"),
+  /** To everyone but the organizer. `who` is "You" to the one who asked. */
+  asked: (who = "Someone", organizer?: string) => (organizer ? `${who} asked ${organizer} to finish the game` : `${who} asked to finish the game`),
+  finishes: (day: string) => `If nobody does, it finishes by itself on ${day}.`,
+  /** To the organizer. */
+  wantsYou: (who = "Someone") => `${who} wants you to finish the game`,
+  finishesUnlessYou: (day: string) => `If you don\u2019t, it finishes by itself on ${day}.`,
+  you: "You",
   finish: "Finish now",
 } as const;
 

@@ -373,9 +373,15 @@ def changes_card():
             f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
 
 def person_card(name, title, sub, action=''):
-    """RULED (p-AskFinish, p-AskedFinish, p-AskFinishOrg; people are named, never You: Zach 27 Dec): above a live sheet, a line
-    about someone and the one thing to do about it. Asking: the organizer's face, "No scores since Dec 4", "Gina runs this
-    game." Asked: "Lou asked Gina to finish", "It finishes as it stands on Dec 10.", with Finish now for whoever can."""
+    """RULED (p-AskFinish, p-AskedFinish, p-AskFinishOrg; the words, Zach 27 Dec): above a live sheet, a line about someone and
+    the one thing to do about it. It speaks to the reader, so it says "you".
+      asking         the organizer's face, "No scores since Dec 4", "Gina is the organizer and can finish the game."
+      who asked      the organizer's face, "You asked Gina to finish the game", "If nobody does, it finishes by itself on Dec 10."
+      the organizer  the asker's face, "Lou wants you to finish the game", "If you don't, it finishes by itself on Dec 10.",
+                     Finish now
+      anyone else    the organizer's face, "Lou asked Gina to finish the game", "If nobody does, ..."; a crew admin also gets
+                     Finish now
+    "Someone" when who asked isn't known."""
     foot = f'<div style="display: flex; justify-content: flex-end; padding: 2px 12px 12px">{action}</div>' if action else '<div style="height: 4px"></div>'
     return (f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="display: flex; align-items: center; gap: 11px; padding: 10px 12px 6px">{avatar(name, size=44)}'
             f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>{foot}</div>')
@@ -454,7 +460,7 @@ MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
 # Lists of rows inside one card, tables and read-only blocks (Stats) stay flat: they are not one thing to tap.
 CARD_LIFT = '0 1px 2px rgba(16,18,31,.08), 0 1px 3px rgba(16,18,31,.06)'
 
-def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None):
+def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None, home=False):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
     the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
     Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
@@ -472,13 +478,16 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     new    a shell with something still to decide: a dashed card and a dashed tile
     setup  being set up: a white card, the tile grey (the stage rule: grey until scoring is on)
     ready  ready for play: a white card, the tile on its tint
-    live   the Live pill before the sub line; your own game takes the pale Pen card where other people's games
+    live   the Live pill before the sub line (on Home it's at the top right: see home); your own game takes the pale Pen card where other people's games
            sit beside it (a cup board), never where every game is yours (Home): see MINE_FILL
     final  the card falls away and fades; the result sits on the right
     action=True: the sub line is the next step someone can take (Pick the kind, Turn on scoring), in Pen, bold.
     mine: you among others only (MINE_FILL's rule). Home passes mine=False.
     strip: a crew's color, as a 5px strip along the card's top, for a row shown outside its crew (Home's Live now,
-    Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none."""
+    Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none.
+    home=True (p-Home, p2-Home; Zach, 27 Dec): the Live pill at the top right, on the name's line, and the sub line under the
+    name with the full width. A long name ends in an ellipsis before the pill. Home only: a cup's own list keeps the pill
+    before the sub line."""
     line = PAGE['line']; quiet = MODES['light']['quiet']
     if stage == 'new':
         card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
@@ -490,11 +499,16 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
         card = f'box-shadow: {CARD_LIFT}; ' + (f'border: 1.5px solid {MINE_LINE}; background: {MINE_FILL}' if mine else 'border: 1.5px solid #FFFFFF; background: #FFFFFF')
         tl = f'background: {tint}; color: {INK}'
     ln2 = t('chip', PENP) if action else t('sub', quiet)   # a next step is chip in Pen (17 Dec: was sub at 650)
-    pill = live() + ' ' if stage == 'live' else ''
+    pill = live() + ' ' if stage == 'live' and not home else ''
+    title = f'<span style="{t("rowTitle")}">{name}</span>'
+    if home:
+        cut = 'min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap'
+        title = (f'<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="{t("rowTitle")}; {cut}">{name}</span>'
+                 f'{live() if stage == "live" else ""}</span>')
     line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {ln2}">{pill}{sub}</span>' if (sub or pill) else '')
     row = (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
-            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span>'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">{title}'
             f'{line2}</span>{right}</div>')
     if not strip:
         return row
@@ -522,7 +536,8 @@ def glyph(name, size=24):
 # the looks of 1-3 Dec on the Style guide's Score entry board.
 
 def num(v):
-    """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger."""
+    """A score as shown: a real minus sign (U+2212), in Ink like any other score. Never red: red means Danger. No comma:
+    1240, on the sheet and on Home (Zach, 27 Dec)."""
     return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
 
 def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40, scroll=None):

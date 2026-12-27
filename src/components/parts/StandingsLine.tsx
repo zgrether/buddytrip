@@ -47,7 +47,7 @@ export function StandingsLine({ standings, of }: {
 
   const [leader] = standings;
   return (
-    <span ref={line} className="relative flex min-w-0 flex-1 overflow-hidden whitespace-pre type-sub text-quiet">
+    <span ref={line} className="relative flex overflow-hidden whitespace-pre type-sub text-quiet">
       {shown > 0 ? standingsWords(standings.slice(0, shown), of) : (
         <>
           <span className="truncate">{leader.name}</span>

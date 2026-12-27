@@ -14,7 +14,7 @@ import { rowOrThrow, rowsOrThrow } from "./rowOrThrow";
 
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at, submitted_at";
 /** A person as their circle needs them. */
-const FACE = "id, name, account:accounts(avatar_mark, avatar_url)";
+const FACE = "id, name, account:accounts(id, avatar_mark, avatar_url)";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, crew:crews(name, color, mark),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
@@ -32,7 +32,7 @@ const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, s
 interface FaceRow {
   id: string;
   name: string;
-  account: { avatar_mark: PersonMark | null; avatar_url: string | null } | null;
+  account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null;
 }
 interface PlayerRow {
   id: string;
@@ -124,14 +124,23 @@ function toPlayer(p: PlayerRow): GamePlayer {
   };
 }
 const toFace = (p: FaceRow) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark ?? null, photo: p.account?.avatar_url ?? null });
-/** Who runs it, while they're in the crew: the first of them. Null when nobody but the crew's admins does. */
-export const organizerOf = (row: GameRow) => {
-  const first = row.organizers.filter((o) => o.person?.state === "member").sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
-  return first ? toFace(first.person!) : null;
-};
-export const askerOf = (row: GameRow) => row.asker && toFace(row.asker);
+/**
+ * What a sheet says about finishing it, to one login. The organizer is the first one still in the crew, and null when
+ * only the crew's admins run it. An admin who isn't an organizer isn't `iOrganize`, though they can finish it too.
+ */
+export function finishingOf(row: GameRow, login: string) {
+  const organizers = row.organizers.filter((o) => o.person?.state === "member").sort((a, b) => a.created_at.localeCompare(b.created_at)).map((o) => o.person!);
+  return {
+    organizer: organizers[0] ? toFace(organizers[0]) : null,
+    iOrganize: organizers.some((p) => p.account?.id === login),
+    askedBy: row.asker && toFace(row.asker),
+    iAsked: row.asker?.account?.id === login,
+    askedAt: row.finish_asked_at,
+    lastScoredAt: lastScored(row),
+  };
+}
 /** When a score, a correction or a clear last reached the database, as `private.last_scored` has it. */
-export const lastScored = (row: GameRow): string | null =>
+const lastScored = (row: GameRow): string | null =>
   [...row.scores.map((s) => s.submitted_at), ...row.holes.map((h) => h.submitted_at), ...row.skins.map((s) => s.submitted_at), ...row.clears.map((c) => c.arrived_at)]
     .reduce<string | null>((last, at) => (last && Date.parse(last) >= Date.parse(at) ? last : at), null);
 

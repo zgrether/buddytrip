@@ -157,18 +157,19 @@ test("a player who doesn't run the game scores for everyone, and asks for a fini
   await expect.poll(async () => (await database.from("score_entries").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId).select("id")).data?.length).toBe(4);
   await Promise.all([openLive(ann, gameId), openLive(bob, gameId)]);
   await expect(bob.getByRole("heading", { name: /^No scores since/ })).toBeVisible();
-  await expect(bob.getByText("Ann runs this game.")).toBeVisible();
+  await expect(bob.getByText("Ann is the organizer and can finish the game.")).toBeVisible();
   await expect(ann.getByText(/No scores since/), "she can finish it").toHaveCount(0);
-  await bob.getByRole("button", { name: "Ask Ann to finish" }).click();
-  for (const phone of [ann, bob]) {
-    await expect(phone.getByRole("heading", { name: "Bob asked Ann to finish" })).toBeVisible();
-    await expect(phone.getByText(/^It finishes as it stands on /)).toBeVisible();
-  }
+  await bob.getByRole("button", { name: "Ask Ann to finish the game" }).click();
+  const [toBob, toAnn] = [bob.getByRole("heading", { name: "You asked Ann to finish the game" }), ann.getByRole("heading", { name: "Bob wants you to finish the game" })];
+  await expect(toBob).toBeVisible();
+  await expect(bob.getByText(/^If nobody does, it finishes by itself on /)).toBeVisible();
+  await expect(toAnn).toBeVisible();
+  await expect(ann.getByText(/^If you don\u2019t, it finishes by itself on /)).toBeVisible();
   await expect(bob.getByRole("button", { name: "Finish now" })).toHaveCount(0);
 
   // A score calls it off on both.
   await press(bob, "1", "Next");
-  for (const phone of [ann, bob]) await expect(phone.getByRole("heading", { name: "Bob asked Ann to finish" })).toHaveCount(0);
+  for (const heading of [toAnn, toBob]) await expect(heading).toHaveCount(0);
 
   await database.from("score_entries").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId);
   await call(bob, "play.askToFinish", { gameId });
@@ -254,11 +255,11 @@ test("a late score that lost to a newer one is told under the table, one at a ti
 });
 
 /** Ann is Zach here, and the rest are typed in. */
-async function familyGame({ ann, crewId, people }: TwoPhones, names: string[], scores: (number | null)[]) {
+async function familyGame({ ann, crewId, people }: TwoPhones, names: string[], scores: (number | null)[], title = names[0]) {
   await call(ann, "people.rename", { personId: people.ann, name: "Zach" });
   const gameId = crypto.randomUUID();
   const players = names.map((name, seat) => ({ id: crypto.randomUUID(), seat, ...(name === "Zach" ? { personId: people.ann } : { name }) }));
-  await call(ann, "play.start", { gameId, crewId, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name: names[0], players } });
+  await call(ann, "play.start", { gameId, crewId, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name: title, players } });
   const enter = (who: number, value: number, round = "1") => call(ann, "play.setScore", { gameId, playerId: players[who].id, label: round, value, enteredAt: new Date().toISOString() });
   for (const [i, value] of scores.entries()) if (value !== null) await enter(i, value);
   const line = ann.locator(`a[href="/game/${gameId}"] .type-sub`).first();
@@ -282,7 +283,7 @@ test("a live game on Home shows its standings: whole people, as many as fit, and
   const { ann } = phones;
   const family = await familyGame(phones, ["Mom", "Dad", "Kate", "Lou", "Zach"], [54, 30, 25, null, null]);
   const long = await familyGame(phones, ["Christopher", "Alexander", "Benjamin", "Mary Ann", "Zach"], [1240, 1185, 1102, 1050, 1003]);
-  const longest = await familyGame(phones, ["Maximiliana Montgomery-Featherstone", "Zach"], [1240, 1003]);
+  const longest = await familyGame(phones, ["Maximiliana Montgomery-Featherstone", "Zach"], [1240, 1003], "Thursday night at the lake house, all of us");
   await ann.goto("/");
   await expect(family.line).toHaveText("Mom 54 \u00b7 Dad 30 \u00b7 Kate 25 \u00b7 2 more");
   const everyone = ["Christopher 1240", "Alexander 1185", "Benjamin 1102", "Mary Ann 1050", "Zach 1003"];
@@ -305,6 +306,16 @@ test("a live game on Home shows its standings: whole people, as many as fit, and
   await expect(rest).toHaveText(" 1240 \u00b7 1 more");
   expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow)).toBe("ellipsis");
   expect((await longest.shown()).spills).toBe(false);
+
+  // Live ends the name's line, a long name stops short of it, and the standings run the whole width under both.
+  const card = ann.locator(`a[href="/game/${longest.gameId}"]`);
+  const title = card.locator(".type-row-title");
+  const [box, live, line] = await Promise.all([title.boundingBox(), card.getByText("Live", { exact: true }).boundingBox(), longest.line.boundingBox()]);
+  expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth), "the name is cut").toBe(true);
+  expect(live!.x).toBeGreaterThanOrEqual(box!.x + box!.width);
+  expect(live!.y + live!.height).toBeLessThanOrEqual(line!.y);
+  expect(Math.abs(line!.x - box!.x)).toBeLessThan(1);
+  expect(Math.abs(line!.x + line!.width - live!.x - live!.width)).toBeLessThan(1);
 
   // Someone else's score, as it comes in.
   await ann.waitForTimeout(3_500);

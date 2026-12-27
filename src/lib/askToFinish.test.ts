@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askState } from "./askToFinish";
+import { askedCard, askState } from "./askToFinish";
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
 const game = (over: object = {}, finishing: object = {}) => ({
@@ -26,5 +26,21 @@ describe("asking for a finish", () => {
   it("isn't there with no score at all, or with every score cleared", () => {
     expect(askState(game({ scores: [] }, { lastScoredAt: null }), NOW)).toBeNull();
     expect(askState(game({ scores: [] }), NOW)).toBeNull();
+  });
+});
+
+describe("what the card says once someone has asked", () => {
+  const [zach, mom] = [{ name: "Zach" }, { name: "Mom" }];
+  const told = { organizer: zach, iOrganize: false, askedBy: mom, iAsked: false };
+  const day = new Date(2026, 11, 30, 12);
+  const [nobody, unlessYou] = ["If nobody does, it finishes by itself on Dec 30.", "If you don\u2019t, it finishes by itself on Dec 30."];
+  it.each([
+    ["to the one who asked", { iAsked: true }, zach, "You asked Zach to finish the game", nobody],
+    ["to the organizer", { iOrganize: true }, mom, "Mom wants you to finish the game", unlessYou],
+    ["to anyone else", {}, zach, "Mom asked Zach to finish the game", nobody],
+    ["to the organizer, when who asked isn't known", { iOrganize: true, askedBy: null }, zach, "Someone wants you to finish the game", unlessYou],
+    ["to anyone else, when who asked isn't known", { askedBy: null }, zach, "Someone asked Zach to finish the game", nobody],
+  ])("%s", (_, over, face, title, sub) => {
+    expect(askedCard({ ...told, ...over }, day)).toEqual({ face, title, sub });
   });
 });

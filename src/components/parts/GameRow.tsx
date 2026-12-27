@@ -12,7 +12,7 @@ interface Opening {
   onOpen?: () => void;
 }
 
-/** `ds.game_row` outside its crew: a game that's on, under its crew's color. A live one says so before its line. */
+/** `ds.game_row` outside its crew: a game that's on, under its crew's color. A live one says so at the end of its name's line. */
 export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: { href: string; art: GameArt; name: string; line?: ReactNode; crew?: CrewColor; live?: boolean } & Opening) {
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="block overflow-hidden rounded-[14px] bg-card shadow-card-lift">
@@ -20,11 +20,11 @@ export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: 
       <span className="flex items-center gap-[11px] px-[11px] py-[9px]">
         <GameTile art={art} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate type-row-title">{name}</span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate type-row-title">{name}</span>
             {live && <LivePill />}
-            {typeof line === "string" ? <span className="truncate type-sub text-quiet">{line}</span> : line}
           </span>
+          {typeof line === "string" ? <span className="truncate type-sub text-quiet">{line}</span> : line}
         </span>
       </span>
     </Link>

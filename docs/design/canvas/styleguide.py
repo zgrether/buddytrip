@@ -590,14 +590,19 @@ play_parts = (
       item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card', _page(changes_card()), 'Above a finished sheet while its scores are open to change.')) +
   row(item('Asking to finish', RULED, 'p-AskFinish, p-AskedFinish, p-AskFinishOrg \u00b7 ds.person_card',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">'
-                 + person_card('Gina', 'No scores since Dec 4', 'Gina runs this game.', btn('Ask Gina to finish', 'outline', mode='light'))
-                 + person_card('Gina', 'Lou asked Gina to finish', 'It finishes as it stands on Dec 10.')
-                 + person_card('Lou', 'Lou asked Gina to finish', 'It finishes as it stands on Dec 10.', btn('Finish now')) + '</div>'),
-           'Above a live sheet nobody has scored on for three days. A player who can\u2019t finish it asks; then everyone sees who asked, and whoever can finish it gets Finish now.'),
+                 + person_card('Gina', 'No scores since Dec 4', 'Gina is the organizer and can finish the game.', btn('Ask Gina to finish the game', 'outline', mode='light'))
+                 + person_card('Gina', 'You asked Gina to finish the game', 'If nobody does, it finishes by itself on Dec 10.')
+                 + person_card('Lou', 'Lou wants you to finish the game', 'If you don\u2019t, it finishes by itself on Dec 10.', btn('Finish now'))
+                 + person_card('Gina', 'Lou asked Gina to finish the game', 'If nobody does, it finishes by itself on Dec 10.') + '</div>'),
+           'Above a live sheet nobody has scored on for three days. A player who can\u2019t finish it asks. Then, in order: who asked, the organizer, and anyone else (with Finish now for a crew admin).'),
       item('Your late score lost to a newer one', RULED, 'p2-Newer, p2-NewerMany, p2-NewerCleared \u00b7 Zach, 27 Dec \u00b7 ds.newer_score',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">' + newer_score('Kate changed Mom\u2019s score to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15', '1 of 3')
                  + newer_score('Mom\u2019s score changed to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15') + newer_score('Mom\u2019s score was cleared', 'Round 3. It was 12.', 'Use 12', 'Leave empty') + '</div>'),
            'Under the scores, never over the keypad, and only for a score that reached the server late. It stays until it\u2019s answered, the cell gets a new score, or they leave the sheet. With the keypad on that same cell it waits.'),
+      item('A live game on Home', RULED, 'p2-Home \u00b7 Zach, 27 Dec \u00b7 ds.game_row(home=True)',
+           _page('<div style="display: flex; flex-direction: column; gap: 6px">' + game_row('Rummy 500', 'Mom 138 \u00b7 Zach 112 \u00b7 Dad 97', 'live', 'any-game', '#C8D6FB', strip='#C2410C', home=True)
+                 + game_row('Thursday night at the lake house', 'Christopher 1240 \u00b7 4 more', 'live', 'any-game', '#C8D6FB', strip='#167F2F', home=True) + '</div>'),
+           'The badge ends the name\u2019s line and the standings get the full width. In a cup\u2019s own list the badge stays before the second line.'),
       item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),
            'The last finished games, each its own row. No second line without a crew.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),
