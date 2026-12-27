@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { comingUp, currentItems, isCurrent, type HomeItem } from "./home";
+import { scoresChange } from "./liveUpdates";
+import { DEFAULT_RULES } from "./sheets/library";
+import { standingsWords } from "./vocabulary";
+import { comingUp, currentItems, isCurrent, standingsOf, withScores, type HomeGame, type HomeItem } from "./home";
 
 const TODAY = "2026-12-24";
 const item = (id: string, over: Partial<HomeItem> = {}): HomeItem => ({
-  id, kind: "game", title: id, state: "active", locked: false, startsOn: null, endsOn: null, at: "2026-12-24T12:00:00+00:00", crew: null, gameTypeId: null, sheet: null, players: [], ...over,
+  id, kind: "game", title: id, state: "active", locked: false, startsOn: null, endsOn: null, at: "2026-12-24T12:00:00+00:00", crew: null, gameTypeId: null, sheet: null, game: null, ...over,
 });
 const trip = (id: string, startsOn: string | null, endsOn: string | null, state = "trip") => item(id, { kind: "trip", state, startsOn, endsOn });
 const cup = (id: string, state: string, startsOn: string | null, endsOn: string | null = null) => item(id, { kind: "competition", state, startsOn, endsOn });
@@ -35,5 +38,37 @@ describe("Coming up", () => {
   });
   it("doesn't repeat what is already live", () => {
     expect(comingUp([cup("early", "active", "2026-12-26")], TODAY)).toEqual([]);
+  });
+});
+
+describe("a live game's card", () => {
+  const score = (unitId: string, label: string, value: number) => ({ unitId, label, value });
+  const game = (over: Partial<HomeGame> = {}): HomeGame => ({
+    config: {}, players: [{ id: "ann", name: "Ann", groupId: null }, { id: "bob", name: "Bob", groupId: null }], groups: [], meId: "bob", manage: false, correctionsOpen: false,
+    scores: [score("ann", "1", 12), score("bob", "1", 30), score("bob", "3", -5), score("bob", "start", 10)], ...over,
+  });
+  const line = (over: Partial<HomeGame>) => {
+    const s = standingsOf(game(over));
+    return s && standingsWords(s.standings, s.of);
+  };
+  const people = (...names: string[]) => names.map((name) => ({ id: name, name, groupId: null }));
+  it("has everyone's total, best first, and counts who has no score yet", () => {
+    expect(line({}), "a starting number counts").toBe("Bob 35 \u00b7 Ann 12");
+    expect(line({ players: people("Mom", "Dad", "Kate"), scores: [score("Dad", "1", -4), score("Kate", "1", 9)] })).toBe("Kate 9 \u00b7 Dad \u22124 \u00b7 1 more");
+  });
+  it("goes by the game's own rule, and ties keep seat order", () => {
+    const over = { players: people("Mom", "Dad", "Kate"), scores: [score("Kate", "1", 7), score("Dad", "1", 7), score("Mom", "1", 30)] };
+    expect(line(over)).toBe("Mom 30 \u00b7 Dad 7 \u00b7 Kate 7");
+    expect(line({ ...over, config: { rules: { ...DEFAULT_RULES, wins: "lowest" } } })).toBe("Dad 7 \u00b7 Kate 7 \u00b7 Mom 30");
+  });
+  it("has no standings before the first score", () => {
+    expect(line({ scores: [] })).toBeNull();
+  });
+  it("takes scores into the one game they are for", () => {
+    const home = { current: [item("g", { game: game() }), item("h", { game: game() })], recent: [] };
+    const next = withScores(home, "g", scoresChange({ kind: "scores", cells: [{ playerId: "ann", playGroupId: null, unit: "2", value: 1, at: "2026-12-24T10:00:00Z" }, { playerId: "bob", playGroupId: null, unit: "3", value: null, at: "2026-12-24T10:00:00Z" }] })!);
+    expect(next.current.map((i) => i.game!.scores.length)).toEqual([4, 4]);
+    expect(next.current[0].game!.clears).toHaveLength(1);
+    expect(next.current[1]).toBe(home.current[1]);
   });
 });

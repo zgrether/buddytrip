@@ -55,9 +55,10 @@ export default defineConfig({
       // competition, created → live → scored → finalized → winner shown — the
       // spec that would have caught side games reading as stuck). The other
       // e2e/*.spec.ts files are the deferred mocked set (Issue #29) and match no
-      // project, so they don't run. `play-one-game` is the rebuild's own loop.
+      // project, so they don't run. `play-one-game` is the rebuild's own loop,
+      // `live-game` the same game on two phones, and `unsaved-scores` a bad connection.
       name: "critical-path",
-      testMatch: /(critical-path|match-play|side-game|play-one-game)\.spec\.ts/,
+      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },

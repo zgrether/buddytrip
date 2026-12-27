@@ -74,6 +74,7 @@ function phone(who: typeof cat, gameId: string, { clockOff = 0, storage = memory
     clock: createPhoneClock(() => Date.now() + clockOff),
     send: (entry, enteredAt) => sendEntry(api, gameId, entry, enteredAt),
     sendReset: (enteredAt) => over(enteredAt, () => play.reset({ gameId, enteredAt })),
+    whoEntered: ({ unitId, label }) => play.whoEntered({ gameId, playerId: unitId, label }),
     wait: async () => {},
   });
   const look = async () => {
@@ -303,4 +304,160 @@ it("a refused entry says why, isn't kept, and isn't sent by itself again", async
   expect(saver.unsaved().refusals[cellKey(theirs)]).toBeTruthy();
   saver.retryAll();
   expect([net.times.length, storage.kept.size]).toEqual([1, 0]);
+});
+
+describe("a score that arrived late and lost to someone else's newer one", () => {
+  const told = (p: ReturnType<typeof phone>) => p.saver.unsaved().replaced.map(({ was, now, by, label }) => ({ was, now, by, label }));
+  /** Time for word of who entered it, where the test is that nothing comes. */
+  const settle = () => new Promise((r) => setTimeout(r, 300));
+  /** Cat has a 4 in round 1, saved; Bob runs the game and has it open. */
+  async function saved() {
+    const { gameId, cell } = await KINDS["a score"]();
+    const [cats, bobs] = [phone(cat, gameId), phone(bob, gameId)];
+    await cats.look();
+    cats.saver.enter(cell, 4);
+    await cats.quiet();
+    await bobs.look();
+    const by = async (value: number | null, at = cell) => {
+      bobs.saver.enter(at, value);
+      await bobs.quiet();
+    };
+    /** Cat enters it with no signal. */
+    const offline = async (value: number, at = cell) => {
+      cats.net.down = true;
+      cats.saver.enter(at, value);
+      await cats.quiet();
+    };
+    const signalBack = async () => {
+      cats.net.down = false;
+      cats.saver.retryAll();
+      await cats.quiet();
+    };
+    return { gameId, cell, cats, bobs, by, offline, signalBack, key: cellKey(cell) };
+  }
+  /** Cat's 12 reaches the server after Bob's newer 15. */
+  async function late() {
+    const s = await saved();
+    await s.offline(12);
+    await s.by(15);
+    await s.signalBack();
+    await expect.poll(() => told(s.cats)).toEqual([{ was: 12, now: 15, by: "Bob", label: "1" }]);
+    return s;
+  }
+
+  it("is told with who did it, and the old one can go back as a new entry", async () => {
+    const { gameId, cats, bobs, key } = await late();
+    await cats.look();
+    expect(told(cats), "another read says nothing new").toHaveLength(1);
+    cats.saver.useOlder(key);
+    await cats.quiet();
+    expect([await stored(gameId), told(cats)]).toEqual([12, []]);
+    await bobs.look();
+    await settle();
+    expect(told(bobs), "Bob's 15 was saved, so it only changes").toEqual([]);
+  });
+  it("isn't told when it was saved and is changed or cleared later: the sheet just shows the new one", async () => {
+    const { gameId, cell, cats, by } = await saved();
+    for (const value of [15, null]) {
+      await by(value);
+      const game = cats.saver.show(await cats.look());
+      await settle();
+      expect([game.scores.find((s) => s.unitId === cell.unitId)?.value ?? null, told(cats)]).toEqual([value, []]);
+    }
+    expect(await stored(gameId)).toBeUndefined();
+  });
+  it("is told once: keeping the newer closes it", async () => {
+    const { gameId, cats, key } = await late();
+    cats.saver.keepNewer(key);
+    await cats.look();
+    await settle();
+    expect([await stored(gameId), told(cats)]).toEqual([15, []]);
+  });
+  it("is told when it was left on the phone and sent on opening", async () => {
+    const { gameId, cats, by, offline } = await saved();
+    await offline(13);
+    cats.saver.stop();
+    await by(16);
+    const reopened = phone(cat, gameId, { storage: cats.storage });
+    await reopened.look();
+    reopened.saver.start();
+    await reopened.quiet();
+    await expect.poll(() => told(reopened)).toEqual([{ was: 13, now: 16, by: "Bob", label: "1" }]);
+  });
+  it("several are told oldest first, and counted", async () => {
+    const { cell, cats, by, offline, signalBack, key } = await saved();
+    const [two, three] = [{ ...cell, label: "2" }, { ...cell, label: "3" }];
+    for (const [at, value] of [[three, 7], [two, 8], [cell, 9]] as const) await offline(value, at);
+    for (const [at, value] of [[cell, 15], [two, 18], [three, 17]] as const) await by(value, at);
+    await signalBack();
+    await expect.poll(() => told(cats).map((r) => r.label)).toEqual(["1", "2", "3"]);
+    cats.saver.keepNewer(key);
+    expect([told(cats).map((r) => r.label), cats.saver.unsaved().answered]).toEqual([["2", "3"], 1]);
+    cats.saver.leave();
+    expect([told(cats), cats.saver.unsaved().answered]).toEqual([[], 0]);
+    await cats.look();
+    await settle();
+    expect(told(cats), "not after the sheet was left").toEqual([]);
+  });
+  it("is told without a name when it was cleared, or nobody can say", async () => {
+    const { cats, by, offline, signalBack } = await saved();
+    await offline(12);
+    await by(null);
+    await signalBack();
+    await expect.poll(() => told(cats)).toEqual([{ was: 12, now: null, by: null, label: "1" }]);
+
+    const other = await saved();
+    await other.offline(12);
+    await other.by(15);
+    await admin.from("score_entries").update({ submitted_by: null }).eq("game_id", other.gameId);
+    await other.signalBack();
+    await expect.poll(() => told(other.cats)).toEqual([{ was: 12, now: 15, by: null, label: "1" }]);
+  });
+  it("isn't told when both are the same, or it was their own other phone", async () => {
+    const { gameId, cell, cats, by, offline, signalBack } = await saved();
+    await offline(15);
+    await by(15);
+    await signalBack();
+    await settle();
+    expect(told(cats)).toEqual([]);
+
+    await offline(5);
+    const second = phone(cat, gameId);
+    await second.look();
+    second.saver.enter(cell, 6);
+    await second.quiet();
+    await signalBack();
+    await settle();
+    expect([await stored(gameId), told(cats)]).toEqual([6, []]);
+  });
+  it("closes when the cell gets a new score, from anyone", async () => {
+    const { cats, by } = await late();
+    await by(16);
+    await cats.look();
+    await settle();
+    expect(told(cats)).toEqual([]);
+
+    const again = await late();
+    again.cats.saver.enter(again.cell, 9);
+    expect(told(again.cats)).toEqual([]);
+  });
+  type Saved = Awaited<ReturnType<typeof saved>>;
+  it.each([
+    ["was reset", ({ bobs }: Saved) => bobs.saver.reset()],
+    ["is finished", ({ gameId }: Saved) => admin.from("games").update({ status: "complete" }).eq("id", gameId).throwOnError()],
+    ["no longer has that player", ({ gameId, cell }: Saved) => bob.play.removePlayer({ gameId, playerId: cell.unitId })],
+  ])("isn't told of a game that %s, before it arrived or after it was told", async (_, end) => {
+    const before = await saved();
+    await before.offline(12);
+    await before.by(15);
+    await end(before);
+    await before.signalBack();
+    const after = await late();
+    await end(after);
+    for (const { cats } of [before, after]) {
+      await cats.look();
+      await settle();
+      expect(told(cats)).toEqual([]);
+    }
+  });
 });

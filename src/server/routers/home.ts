@@ -1,13 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { comingUp, currentItems, RECENT, type HomeItem } from "@/lib/home";
+import { comingUp, currentItems, RECENT, type HomeGame, type HomeItem } from "@/lib/home";
 import { rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
 
 /**
  * Home (P1-19): what I am in that is on now, coming up or just finished. Three short reads of my own rows in
- * `home_items`, side by side, whose size doesn't grow with what I have played. The live scores on a card come
- * with the screen (Phase 4).
+ * `home_items`, side by side, whose size doesn't grow with what I have played. Each game brings its
+ * scores along: for a live one's card, which live messages keep up to date from then on (`useLiveHome`), and so that
+ * its sheet can be drawn the moment it's opened.
  */
 
 const OPEN_GAMES = 20;
@@ -24,20 +25,57 @@ interface Row {
   ends_on: string | null;
   sort_at: string;
   crew: HomeItem["crew"];
-  game?: { game_type_id: string | null; sheet: string | null; players: Player[] } | null;
+  game?: GameRow | null;
+}
+interface GameRow {
+  game_type_id: string | null;
+  sheet: string | null;
+  owner_account_id: string | null;
+  config: HomeGame["config"];
+  organizers: { person_id: string }[];
+  players: Player[];
+  groups: { id: string; display_name: string | null; created_at: string }[];
+  corrections_open: boolean;
+  scores: { player_id: string | null; play_group_id: string | null; unit_label: string; value: number | null; entered_at: string }[];
 }
 interface Player {
+  id: string;
   name: string | null;
   seat: number | null;
-  person: { name: string } | null;
+  account_id: string | null;
+  play_group_id: string | null;
+  created_at: string;
+  person: { id: string; name: string; account_id: string | null; role: string } | null;
   listed: { name: string } | null;
 }
-const GAME = "game:games(game_type_id, sheet, players:game_players(name, seat, person:people(name), listed:competition_names(name)))" as const;
+const PARTS = `game_type_id, sheet, owner_account_id, config, corrections_open, organizers:game_organizers(person_id),
+  players:game_players(id, name, seat, account_id, play_group_id, created_at, person:people(id, name, account_id, role), listed:competition_names(name)),
+  groups:play_groups(id, display_name, created_at),
+  scores:score_entries(player_id, play_group_id, unit_label, value, entered_at)` as const;
+const GAME = `game:games(${PARTS})` as const;
 
-const toItem = (r: Row): HomeItem => ({
+const byMade = (a: { created_at: string; id: string }, b: { created_at: string; id: string }) =>
+  a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+
+/** Who I am in a game, and whether I run it, as `play.get` and `my_access` have it for the games on my own Home. */
+function toGame(row: GameRow, login: string): HomeGame {
+  const players = [...row.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b));
+  const me = players.find((p) => (p.person ? p.person.account_id : p.account_id) === login);
+  return {
+    config: row.config,
+    players: players.map((p) => ({ id: p.id, name: p.person?.name ?? p.listed?.name ?? p.name ?? "", groupId: p.play_group_id })),
+    groups: [...row.groups].sort(byMade).map((g) => ({ id: g.id, name: g.display_name })),
+    meId: me?.id ?? null,
+    manage: row.owner_account_id === login || (!!me?.person && (me.person.role === "admin" || row.organizers.some((o) => o.person_id === me.person!.id))),
+    correctionsOpen: row.corrections_open,
+    scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value, at: s.entered_at })),
+  };
+}
+
+const toItem = (login: string) => (r: Row): HomeItem => ({
   id: r.thing, kind: r.kind, title: r.title, state: r.state, locked: r.locked,
   startsOn: r.starts_on, endsOn: r.ends_on, at: r.sort_at, crew: r.crew, gameTypeId: r.game?.game_type_id ?? null, sheet: r.game?.sheet ?? null,
-  players: [...(r.game?.players ?? [])].sort((a, b) => (a.seat ?? Infinity) - (b.seat ?? Infinity)).flatMap((p) => p.person?.name ?? p.listed?.name ?? p.name ?? []),
+  game: r.game ? toGame(r.game, login) : null,
 });
 
 /** Live games, and those open for scoring that nobody has scored in yet. One still being set up isn't ready. */
@@ -68,11 +106,11 @@ export const homeRouter = router({
   get: authedProcedure.input(z.object({ today: z.iso.date() })).query(async ({ ctx, input: { today } }) => {
     const { supabase, user } = ctx;
     const [open, dated, finished] = await Promise.all([openGames(supabase, user.id), events(supabase, user.id, today), finishedGames(supabase, user.id)]);
-    const eventItems = rowsOrThrow(dated, "events").map(toItem);
+    const eventItems = rowsOrThrow(dated, "events").map(toItem(user.id));
     return {
-      current: currentItems(rowsOrThrow(open, "games").map(toItem), eventItems, today),
+      current: currentItems(rowsOrThrow(open, "games").map(toItem(user.id)), eventItems, today),
       comingUp: comingUp(eventItems, today),
-      recent: rowsOrThrow(finished, "games").map(toItem),
+      recent: rowsOrThrow(finished, "games").map(toItem(user.id)),
     };
   }),
 });

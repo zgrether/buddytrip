@@ -518,7 +518,7 @@ SQL: Appendix B, B13.
   | `game:{gameId}` | `visible_game_ids()` | the cells a statement changed (`scores`); match results (`matches`); `refetch` in place of more than 40 cells; `outcomes`, `results` and `config` as signals; the game's lifecycle (`game`) |
   | `competition:{competitionId}` | `my_open_competition_ids()` | the stage's standings when the worker writes them; a game added, removed, or changing status |
   | `crew:{crewId}` | the crew's members | a crew game added, removed or changing status; `people` as a signal |
-  | `account:{accountId}` | that login | `home` as a signal; Home refetches its one indexed read |
+  | `account:{accountId}` | that login | `home` as a signal; Home reads itself again |
 
 - **A payload carries only what every listener may already read.** The crew topic is the widest audience, so it
   never carries anything from a trip or a competition. Score cells go only to the game's topic. A competition's
@@ -532,7 +532,8 @@ SQL: Appendix B, B13.
 - **Recomputing a match on every score is data, not config.** A `game_matches` UPDATE that changes only status,
   result or margin sends `matches` with the rows; anything else sends `config`. Watchers check `configHash` only
   when the config moved (CLAUDE.md #16).
-- A screen joins one shared, ref-counted channel per scope (CLAUDE.md #22); Home joins `account:` only.
+- A screen joins one shared, ref-counted channel per scope (CLAUDE.md #22); Home joins `account:` and
+  the `game:` topic of each game it shows as on, 20 at most, whose scores go straight onto the card (P2-10).
 - **The person entering scores still wins** over an incoming update (CLAUDE.md #15): `scores` cells go through
   the one reconcile path with its protected keys.
 - **Catching up** is one fetch of the current state on wake or reconnect. A slow backstop poll runs only while

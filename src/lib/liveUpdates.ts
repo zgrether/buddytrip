@@ -1,4 +1,4 @@
-import { timeOf, withEntries } from "./entryOrder";
+import { timeOf, withEntries, type Entered } from "./entryOrder";
 import { coalesceInvalidation } from "./invalidationCoalescer";
 import type { LiveListener, LiveMessage } from "./liveChannel";
 import type { PlayedGame } from "./playedGame";
@@ -30,10 +30,8 @@ interface Cell {
  * which a screen works out from the scores it already has (`matchStates`).
  */
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
-  if (message.kind === "scores" && Array.isArray(message.cells)) {
-    const cells = message.cells as Cell[];
-    return (game) => withCells(game, cells);
-  }
+  const scored = scoresChange(message);
+  if (scored) return scored;
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
       ...game,
@@ -47,8 +45,15 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   return null;
 }
 
+/** The scores a message carries, or null. */
+export function scoresChange(message: LiveMessage): (<G extends Entered>(game: G) => G) | null {
+  if (message.kind !== "scores" || !Array.isArray(message.cells)) return null;
+  const cells = message.cells as Cell[];
+  return (game) => withCells(game, cells);
+}
+
 /** A message older than what is shown, or than the game's reset, changes nothing: a read may have brought those first. */
-const withCells = <G extends PlayedGame>(game: G, cells: Cell[]): G =>
+const withCells = <G extends Entered>(game: G, cells: Cell[]): G =>
   withEntries(game, cells.flatMap(({ playerId, playGroupId, unit, value, at }) => {
     const unitId = playerId ?? playGroupId;
     return unitId ? [{ kind: "score" as const, unitId, label: unit, value, at: timeOf(at), said: at }] : [];
@@ -83,6 +88,21 @@ export function gameListener(gameId: string, cache: GameCache): LiveListener {
       if (!change || message.kind === "game" || cache.fetching()) soon();
     },
     onCatchUp: (why) => (why === "woke" ? now() : soon()),
+  };
+}
+
+/**
+ * One of the games on Home. Its scores go straight in; for anything else, and after joining, Home reads itself again.
+ * Waking is left to Home's own topic, so twenty games don't ask twenty times.
+ */
+export function homeGameListener(update: (change: <G extends Entered>(game: G) => G) => void, lookSoon: () => void): LiveListener {
+  return {
+    onMessage(message) {
+      const change = scoresChange(message);
+      if (change) update(change);
+      else if (message.kind !== "matches") lookSoon();
+    },
+    onCatchUp: (why) => void (why === "joined" && lookSoon()),
   };
 }
 

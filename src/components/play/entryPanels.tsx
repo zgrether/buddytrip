@@ -17,6 +17,8 @@ export interface EntryPanelProps {
   covered: boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
   onNext: () => void;
+  /** The scores aren't in yet: it's drawn, and takes nothing. `says` is what to tell someone who has been waiting. */
+  waiting?: { says: string | null };
 }
 
 /** One panel for each entry pattern. The sheet picks from here and never asks which one it got. */

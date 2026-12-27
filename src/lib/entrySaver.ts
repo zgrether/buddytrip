@@ -9,6 +9,8 @@ import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
  *   - It is kept on the phone from the tap until the server answers for it, a clear like a score.
  *   - Only the answer to a cell's latest entry settles the cell. An older one's says nothing about the newer.
  *   - The answer is what the cell holds now, which may be someone else's newer entry. That is what is shown.
+ *   - A score that got there late and lost to someone else's newer one is told (`Replaced`). One that was saved and is
+ *     changed later isn't: the sheet just shows the new score.
  *
  * `src/hooks/useEntrySaver.ts` is the React side.
  */
@@ -41,6 +43,20 @@ interface Pending {
   corrections: number;
 }
 
+/** A score this person entered that reached the server late, and the newer one of someone else's that it lost to. */
+export interface Replaced {
+  key: string;
+  unitId: string;
+  label: string;
+  owner?: "player" | "group";
+  was: number;
+  /** Null: cleared. */
+  now: number | null;
+  /** Who entered it, by name. Null: not known. */
+  by: string | null;
+  at: number;
+}
+
 export interface EntrySaverOptions {
   gameId: string;
   /** Whose entries these are. What is kept on a shared phone is never sent as someone else's. */
@@ -49,6 +65,8 @@ export interface EntrySaverOptions {
   /** `enteredAt` is ISO. Throws when it can't tell whether it was saved, or was refused. */
   send: (entry: Entry, enteredAt: string) => Promise<EntryAnswer>;
   sendReset: (enteredAt: string) => Promise<ResetAnswer>;
+  /** Who entered what a cell holds now. Null when there is nothing to tell: the same person did, or the game was reset. */
+  whoEntered: (cell: EntryCell) => Promise<{ name: string | null } | null>;
   /** `localStorage`, or null where there is none. */
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   wait?: (ms: number) => Promise<void>;
@@ -58,7 +76,13 @@ export interface EntrySaverOptions {
 export interface Unsaved {
   status: Record<string, "saving" | "error">;
   refusals: Record<string, string>;
+  /** What was replaced and not answered yet, oldest first. */
+  replaced: Replaced[];
+  /** How many of them were answered since the first. */
+  answered: number;
 }
+
+export const NOTHING_UNSAVED: Unsaved = { status: {}, refusals: {}, replaced: [], answered: 0 };
 
 const RETRIES = 4;
 const backoff = (tries: number) => 500 * 2 ** tries;
@@ -108,22 +132,26 @@ export function sendEntry(play: EntryApi, gameId: string, { kind, unitId, label,
 
 export type EntrySaver = ReturnType<typeof createEntrySaver>;
 
-export function createEntrySaver({ gameId, accountId, clock, send, sendReset, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
+export function createEntrySaver({ gameId, accountId, clock, send, sendReset, whoEntered, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
   const kept = storeKey(accountId, gameId);
   const pending = new Map<string, Pending>();
   /** Answered, and maybe not in the copy of the game on screen yet. */
   const settled = new Map<string, Held>();
+  const replaced = new Map<string, Replaced & { told: boolean }>();
+  let answered = 0;
   let game: PlayedGame | null = null;
   let resetDone = -Infinity;
   /** A reset nobody answered. Asked for again, it is the same reset. */
   let resetUnsure: number | null = null;
   let run = 0; // 0 while stopped; a backoff from an earlier run ends itself
   let runs = 0;
-  let unsaved: Unsaved = { status: {}, refusals: {} };
+  let unsaved: Unsaved = NOTHING_UNSAVED;
   const listeners = new Set<() => void>();
 
   const changed = () => {
-    unsaved = { status: {}, refusals: {} };
+    const told = [...replaced.values()].filter((r) => r.told).sort((a, b) => a.at - b.at);
+    if (!told.length) answered = 0;
+    unsaved = { status: {}, refusals: {}, replaced: told, answered };
     for (const [key, p] of pending) {
       unsaved.status[key] = p.state;
       if (p.refusal) unsaved.refusals[key] = p.refusal;
@@ -155,6 +183,30 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, st
   /** The newest thing this phone knows of a cell. */
   const latest = (key: string) =>
     Math.max(game ? (heldIn(game).get(key)?.at ?? -Infinity) : -Infinity, game ? resetAt(game) : -Infinity, resetDone, settled.get(key)?.at ?? -Infinity);
+
+  /** The server's answer to a score, which may be a newer one: someone else's is told, once it's known whose it is. */
+  function compare(entry: Entry, held: { value: EntryValue | null; at: number }) {
+    if (entry.kind !== "score" || entry.value === null || held.value === entry.value) return;
+    const key = cellKey(entry);
+    const { unitId, label, owner } = entry;
+    const r = { key, unitId, label, owner, was: entry.value as number, now: held.value as number | null, by: null as string | null, at: held.at, told: false };
+    replaced.set(key, r);
+    void whoEntered(entry).catch(() => ({ name: null })).then((who) => {
+      if (replaced.get(key) !== r) return;
+      if (who) Object.assign(r, { by: who.name, told: true });
+      else replaced.delete(key);
+      changed();
+    });
+  }
+  /** Nothing is told of a game that's finished, of a player who left it, or once a cell has a newer score or was reset. */
+  function forget(held: Map<string, Held>, reset: number) {
+    const finished = game!.status === "complete" && !game!.correctionsOpen;
+    const units = new Set([...game!.players, ...game!.groups].map((u) => u.id));
+    const over = ({ unitId, at }: { unitId: string; at: number }) => finished || !units.has(unitId) || reset >= at;
+    const before = replaced.size;
+    for (const [key, r] of replaced) if (over(r) || (held.get(key)?.at ?? -Infinity) > r.at) replaced.delete(key);
+    if (replaced.size < before) changed();
+  }
 
   function place(entry: Entry, corrections = 0) {
     const p: Pending = { entry, state: "saving", refusal: null, corrections };
@@ -196,6 +248,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, st
       pending.delete(key);
       settled.set(key, { ...p.entry, value: answer.value, at: Date.parse(answer.at), said: answer.at });
       drop(p.entry);
+      compare(p.entry, { value: answer.value, at: Date.parse(answer.at) });
       return changed();
     }
   }
@@ -226,6 +279,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, st
       const reset = resetAt(next);
       for (const [key, s] of settled) if (s.at <= Math.max(reset, held.get(key)?.at ?? -Infinity)) settled.delete(key);
       if (resetUnsure !== null && reset >= resetUnsure) resetUnsure = null;
+      forget(held, reset);
     },
     /** The game with this phone's own entries on it. */
     show: <G extends PlayedGame>(g: G): G => withEntries(g, [...settled.values(), ...[...pending.values()].map((p) => p.entry)], resetDone),
@@ -233,7 +287,25 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, st
     /** A tap: the one place an entry gets its time. A null value clears the cell. */
     enter(cell: EntryCell, value: EntryValue | null) {
       const key = cellKey(cell);
+      replaced.delete(key);
       place({ ...cell, value, at: clock.stamp(Math.max(latest(key), pending.get(key)?.entry.at ?? -Infinity)) });
+      changed();
+    },
+    /** The newer score stays. */
+    keepNewer(key: string) {
+      if (replaced.delete(key)) answered++;
+      changed();
+    },
+    /** The replaced score again, as a new entry. */
+    useOlder(key: string) {
+      const r = replaced.get(key);
+      if (!r) return;
+      answered++;
+      this.enter({ kind: "score", unitId: r.unitId, label: r.label, owner: r.owner }, r.was);
+    },
+    /** The sheet was left: what wasn't answered isn't asked again. */
+    leave() {
+      replaced.clear();
       changed();
     },
     retry(key: string) {
@@ -278,6 +350,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, st
         drop(p.entry);
       }
       for (const [key, s] of settled) if (s.at <= at) settled.delete(key);
+      for (const [key, r] of replaced) if (r.at <= at) replaced.delete(key);
       changed();
     },
 

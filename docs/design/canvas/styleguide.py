@@ -572,10 +572,48 @@ icons_body = (
 )
 f11 = board('Sg-11-Icons.dc.html', 'Style guide · Icons', 'Every icon in the app has one home here: drawn glyphs for game types, the app’s own lucide icons for everything else, filled marks for crews, line icons for people. ' + LEGEND, icons_body, 2310)
 
+# ---------------------------------------------------------------- Sg-12 Play one game (Phase 2) ----------------------
+_page = lambda body, w=358: f'<div style="width: {w}px; box-sizing: border-box; padding: 12px; border-radius: 12px; background: {PAGE["ground"]}">{body}</div>'
+_band = lambda body, w=358, pad=0: f'<div style="width: {w}px; box-sizing: border-box; padding: {pad}px; border-radius: 12px; overflow: hidden; background: {M["dark"]["band"]}">{body}</div>'
+play_parts = (
+  row(item('+ Start\u2019s band', RULED, 'p2-Start \u00b7 Zach, 26 and 27 Dec \u00b7 ds.start_header', _band(start_header('Test Crew', '#C2410C', 'home')),
+           'The crew chip asks Which crew?, and the logo\u2019s blank is filled in by hand. No X: Cancel is the way out.'),
+      item('Who\u2019s playing\u2019s band', RULED, 'p-BlankWho \u00b7 Zach, 19 and 26 Dec \u00b7 ds.who_header', _band(who_header()) + _band(who_header('Rummy 500')),
+           'The game\u2019s tile and its name. Tapping it types over it in place.'),
+      item('The + Start layer', RULED, 'p2-Start, d2-Start \u00b7 Zach, 27 Dec \u00b7 ds.start_layer',
+           f'<div style="zoom: .6">{start_layer(who_header("Rummy 500"), player_rows(["Gina", "Lou"]), start="Start", wide=True)}</div>',
+           'A phone: the whole screen. Wide: a dialog, 480 wide. A click outside does nothing, and the buttons stay put when the middle scrolls.')) +
+  row(item('Players behind the gear', RULED, 'p-GameGear \u00b7 Zach, 27 Dec \u00b7 ds.player_rows', _page(f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF">{player_rows(["Gina", "Lou", "Sam"])}</div>'),
+           'In the order they sit. The grip moves one; the name opens Remove.'),
+      item('A finished game', RULED, 'p-GameDone, p2-Tied \u00b7 Zach, 27 Dec \u00b7 ds.result_card', _page(result_card('Kate won', '10 rounds \u00b7 High score wins \u00b7 Dec 27')),
+           'Who won, by name. A tie names everyone in it.'),
+      item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card', _page(changes_card()), 'Above a finished sheet while its scores are open to change.')) +
+  row(item('Asking to finish', RULED, 'p-AskFinish, p-AskedFinish, p-AskFinishOrg \u00b7 ds.person_card',
+           _page('<div style="display: flex; flex-direction: column; gap: 8px">'
+                 + person_card('Gina', 'No scores since Dec 4', 'Gina is the organizer and can finish the game.', btn('Ask Gina to finish the game', 'outline', mode='light'))
+                 + person_card('Gina', 'You asked Gina to finish the game', 'If nobody does, it finishes by itself on Dec 10.')
+                 + person_card('Lou', 'Lou wants you to finish the game', 'If you don\u2019t, it finishes by itself on Dec 10.', btn('Finish now'))
+                 + person_card('Gina', 'Lou asked Gina to finish the game', 'If nobody does, it finishes by itself on Dec 10.') + '</div>'),
+           'Above a live sheet nobody has scored on for three days. A player who can\u2019t finish it asks. Then, in order: who asked, the organizer, and anyone else (with Finish now for a crew admin).'),
+      item('Your late score lost to a newer one', RULED, 'p2-Newer, p2-NewerMany, p2-NewerCleared \u00b7 Zach, 27 Dec \u00b7 ds.newer_score',
+           _page('<div style="display: flex; flex-direction: column; gap: 8px">' + newer_score('Kate changed Mom\u2019s score to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15', '1 of 3')
+                 + newer_score('Mom\u2019s score changed to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15') + newer_score('Mom\u2019s score was cleared', 'Round 3. It was 12.', 'Use 12', 'Leave empty') + '</div>'),
+           'Under the scores, never over the keypad, and only for a score that reached the server late. It stays until it\u2019s answered, the cell gets a new score, or they leave the sheet. With the keypad on that same cell it waits.'),
+      item('A live game on Home', RULED, 'p2-Home \u00b7 Zach, 27 Dec \u00b7 ds.game_row(home=True)',
+           _page('<div style="display: flex; flex-direction: column; gap: 6px">' + game_row('Rummy 500', 'Mom 138 \u00b7 Zach 112 \u00b7 Dad 97', 'live', 'any-game', '#C8D6FB', strip='#C2410C', home=True)
+                 + game_row('Thursday night at the lake house', 'Christopher 1240 \u00b7 4 more', 'live', 'any-game', '#C8D6FB', strip='#167F2F', home=True) + '</div>'),
+           'The badge ends the name\u2019s line and the standings get the full width. In a cup\u2019s own list the badge stays before the second line.'),
+      item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),
+           'The last finished games, each its own row. No second line without a crew.')) +
+  row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),
+      item('The side bar', RULED, 'd-Home \u00b7 Zach, 27 Dec \u00b7 ds.side_bar', side_bar(), 'From 1280px, beside every page. Only the tabs that work so far.'))
+)
+f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 1900)
+
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),
 ]
 opn = row(item('Not defined yet: ask before using', OPEN, 'Zach rules; then the part moves into docs/design/canvas/ds.py and onto this page',
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; width: 100%">' + ''.join(f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{n}</span><span style="{t("sub", M["dark"]["quiet"])}">{d}</span></div>' for n, d in opens) + '</div>'))
 f5 = board('Sg-5-Open.dc.html', 'Style guide · Not defined yet', 'Anything below has been drawn or discussed but has no rule. Using it anywhere new is a question for Zach, not a decision to make in a drawing.', opn, 300)
-print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]))
+print('\n'.join([f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12]))

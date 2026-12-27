@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { getQueryKey } from "@trpc/react-query";
+import type { inferRouterOutputs } from "@trpc/server";
 import { listen, liveTopic, type LiveMessage } from "@/lib/liveChannel";
-import { gameListener, lookAgain, signalListener } from "@/lib/liveUpdates";
+import { withScores } from "@/lib/home";
+import { coalesceInvalidation } from "@/lib/invalidationCoalescer";
+import { gameListener, homeGameListener, lookAgain, signalListener } from "@/lib/liveUpdates";
 import type { GameStatus } from "@/lib/storedNames";
 import { trpc } from "@/lib/trpc-client";
+import type { AppRouter } from "@/server/router";
 
 /**
  * A screen keeps itself up to date by calling the hook for what it shows, and reading with `LIVE_QUERY`
@@ -15,10 +19,14 @@ import { trpc } from "@/lib/trpc-client";
  */
 
 type Id = string | null | undefined;
+type HomeData = inferRouterOutputs<AppRouter>["home"]["get"];
 
 /** Every cached page under this key. */
 const refetch = (queries: QueryClient, queryKey: QueryKey) =>
   lookAgain(`live:${JSON.stringify(queryKey)}`, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey }));
+
+/** Saves of a game's setup. One on its way shows what it changes already, so a read waits for it. */
+export const setupSaves = (gameId: string) => ["play.setup", gameId];
 
 /** One game: scores arrive in the message, anything else is read again. */
 export function useLiveGame(gameId: Id): void {
@@ -31,7 +39,7 @@ export function useLiveGame(gameId: Id): void {
       liveTopic("game", gameId),
       gameListener(gameId, {
         update: (change) => utils.play.get.setData({ gameId }, (game) => game && change(game)),
-        fetching: () => queries.isFetching({ queryKey, exact: true }) > 0,
+        fetching: () => queries.isFetching({ queryKey, exact: true }) > 0 || queries.isMutating({ mutationKey: setupSaves(gameId) }) > 0,
         refetch: () => void utils.play.get.invalidate({ gameId }),
       }),
     );
@@ -57,14 +65,45 @@ export function useLiveCrew(crewId: Id): void {
   }, [crewId, queries]);
 }
 
-/** Home. It joins this and nothing else, however much is on it. */
-export function useLiveHome(accountId: Id): void {
+const HOME_KEY = "live:home";
+/**
+ * Home: its own topic, and that of each game that's on, whose scores are on the cards. A score reads nothing; any
+ * number of other changes together read Home once.
+ */
+export function useLiveHome(accountId: Id, gameIds: readonly string[]): void {
   const queries = useQueryClient();
+  const queryKey = useMemo(() => getQueryKey(trpc.home.get), []);
+  const look = useCallback(() => lookAgain(HOME_KEY, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey })), [queries, queryKey]);
+  const lookSoon = useCallback(() => coalesceInvalidation(HOME_KEY, look), [look]);
   useEffect(() => {
     if (!accountId) return;
-    const topic = liveTopic("account", accountId);
-    return listen(topic, signalListener(topic, () => refetch(queries, getQueryKey(trpc.home.get))));
-  }, [accountId, queries]);
+    return listen(liveTopic("account", accountId), { onMessage: lookSoon, onCatchUp: (why) => (why === "woke" ? look() : lookSoon()) });
+  }, [accountId, look, lookSoon]);
+
+  // A game that comes or goes leaves the others' channels as they are.
+  const held = useRef(new Map<string, () => void>());
+  const wanted = accountId ? gameIds.join() : "";
+  useEffect(() => {
+    const ids = new Set(wanted ? wanted.split(",") : []);
+    for (const [id, stop] of held.current) {
+      if (ids.has(id)) continue;
+      held.current.delete(id);
+      stop();
+    }
+    for (const id of ids) {
+      if (held.current.has(id)) continue;
+      const update: Parameters<typeof homeGameListener>[0] = (change) =>
+        queries.setQueriesData<HomeData>({ queryKey }, (home) => home && withScores(home, id, change));
+      held.current.set(id, listen(liveTopic("game", id), homeGameListener(update, lookSoon)));
+    }
+  }, [wanted, queries, queryKey, lookSoon]);
+  useEffect(() => {
+    const all = held.current;
+    return () => {
+      for (const stop of all.values()) stop();
+      all.clear();
+    };
+  }, []);
 }
 
 /**

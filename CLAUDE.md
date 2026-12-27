@@ -67,7 +67,8 @@ seed. The move from v1 runs at the cutover (D19, P7), from the BBMI database.
 4. **Colors come from `BRAND_TOKENS.md`'s `@theme` block.** Never a hex value in a component.
 5. **A game's icon is its drawn glyph**, from an exhaustive `Record` keyed by game type id with dice as the
    fallback. Utility icons are the app's lucide set.
-6. **People are named, never "You"**: the signed-in person sees their own name and face.
+6. **People are named, never "You", wherever they're listed with others** (score sheets, results, players): the
+   signed-in person sees their own name and face. A message spoken to the reader says "you".
 7. **Drawings start from today's app.** A drawn screen names what it ports; read both. Where they differ and
    no D-number says why, ask.
 8. **A stored choice is a name from one library** (D42): one `const` array per set gives the type, the

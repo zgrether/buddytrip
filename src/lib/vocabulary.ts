@@ -1,6 +1,7 @@
 import type { ScoringModel } from "./gameTypes";
 import type { SlateResult } from "./pickemScoring";
 import type { MatchLevel } from "./matchPlay";
+import { scoreText } from "@/components/parts/scoreText";
 
 /**
  * THE APP'S VOCABULARY — the one home for its domain TERMS (#1619).
@@ -575,12 +576,28 @@ export const SHEET_WORD = {
   tryAgain: "Try again",
   done: "Done",
   start: "Start",
+  loading: "Loading",
   gone: "This game isn't here, or you can't see it.",
 } as const;
 const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 /** Who's ahead, on the Finish row, and who won, once it's finished. */
 export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
 export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
+
+/** Asking for a game to be finished. Without a name, whoever it was has gone. */
+export const ASK_WORD = {
+  quiet: (day: string) => `No scores since ${day}`,
+  organizer: (name: string) => `${name} is the organizer and can finish the game.`,
+  ask: (organizer?: string) => (organizer ? `Ask ${organizer} to finish the game` : "Ask to finish the game"),
+  /** To everyone but the organizer. `who` is "You" to the one who asked. */
+  asked: (who = "Someone", organizer?: string) => (organizer ? `${who} asked ${organizer} to finish the game` : `${who} asked to finish the game`),
+  finishes: (day: string) => `If nobody does, it finishes by itself on ${day}.`,
+  /** To the organizer. */
+  wantsYou: (who = "Someone") => `${who} wants you to finish the game`,
+  finishesUnlessYou: (day: string) => `If you don\u2019t, it finishes by itself on ${day}.`,
+  you: "You",
+  finish: "Finish now",
+} as const;
 
 /** A finished game. */
 export const FINISHED_WORD = {
@@ -642,9 +659,13 @@ export const HOME_WORD = {
   quiet: "All quiet",
   keepScore: "Keep score",
   recent: "Recent",
+  live: "Live",
   failed: "Your games couldn\u2019t be loaded.",
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
+/** On a live game's card: "Mom 54 · Dad 30 · 3 more", with everyone playing in one or the other. */
+export const standingsWords = (shown: readonly { name: string; total: number }[], of: number) =>
+  [...shown.map((s) => `${s.name} ${scoreText(s.total)}`), ...(of > shown.length ? [`${of - shown.length} more`] : [])].join(" \u00b7 ");
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
@@ -688,6 +709,16 @@ export const SHEET_KEYS_WORD = [
 ] as const;
 /** Scores still on this phone after it stopped trying by itself. */
 export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n} scores not saved`);
+
+/** Someone's newer score took the place of one this person entered. */
+export const NEWER_WORD = {
+  title: (by: string | null, whose: string, now: string | null) =>
+    now === null ? (by ? `${by} cleared ${whose}'s score` : `${whose}'s score was cleared`) : by ? `${by} changed ${whose}'s score to ${now}` : `${whose}'s score changed to ${now}`,
+  was: (unit: string, was: string) => `${unit}. It was ${was}.`,
+  use: (was: string) => `Use ${was}`,
+  keep: (now: string | null) => (now === null ? "Leave empty" : `Keep ${now}`),
+  place: (n: number, of: number) => `${n} of ${of}`,
+} as const;
 
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {

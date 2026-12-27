@@ -1,9 +1,16 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuthData, SharedUser } from "@/__tests__/helpers/global-setup";
+import { deleteTestCrew } from "@/__tests__/helpers/sweepLeakedCrews";
 import { POST } from "@/app/api/worker/route";
+import { GAME_REFUSAL_WORD } from "@/lib/vocabulary";
 import { middleware } from "@/middleware";
+import { appRouter } from "../router";
+import { createCallerFactory } from "../trpc";
 import { nudgeWorker, runWorker } from "./worker";
 
 /** The worker on the local stack. The queue's own rules are tested in src/__tests__/db (rows 86 to 88, 93). */
@@ -63,6 +70,125 @@ describe("the worker", () => {
       standings_compute: async () => {},
     });
     expect([(await event(first)).status, (await event(second)).status]).toEqual(["done", "done"]);
+  });
+});
+
+describe("a game someone asked to finish", () => {
+  const users: AuthData = JSON.parse(readFileSync(resolve(__dirname, "../../../.test-auth.json"), "utf8"));
+  const as = (u: SharedUser) => {
+    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false }, accessToken: async () => u.access_token });
+    return createCallerFactory(appRouter)({ supabase, user: { id: u.id, email: u.email }, membershipCache: new Map() });
+  };
+  const [ann, bob] = [as(users.owner), as(users.planner)];
+  let crewId: string;
+  let people: { ann: string; bob: string };
+  beforeAll(async () => {
+    crewId = (await ann.crews.create({ name: "Asked finish crew" })).id;
+    people = { ann: (await ann.crews.mine()).find((c) => c.id === crewId)!.myPersonId, bob: (await ann.people.add({ crewId, name: "Bob", email: users.planner.email })).id };
+    await bob.crewInvites.accept({ token: (await ann.crewInvites.forPerson({ personId: people.bob })).token });
+    await ann.people.rename({ personId: people.ann, name: "Ann" });
+  });
+  afterAll(() => deleteTestCrew(admin, crewId));
+
+  const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+  /** Ann's game with one score each, four days old. */
+  async function quietGame() {
+    const [gameId, a, b] = [randomUUID(), randomUUID(), randomUUID()];
+    await ann.play.start({ gameId, crewId, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { players: [{ id: a, personId: people.ann }, { id: b, personId: people.bob }] } });
+    for (const [playerId, value] of [[a, 12], [b, 30]] as const) await ann.play.setScore({ gameId, playerId, label: "1", value, enteredAt: new Date().toISOString() });
+    await must(admin.from("score_entries").update({ submitted_at: ago(4), entered_at: ago(4) }).eq("game_id", gameId));
+    return { gameId, a, b };
+  }
+  /** Its event, as if the ask had been made this many days ago. */
+  async function askedAgo(gameId: string, days: number) {
+    await must(admin.from("games").update({ finish_asked_at: ago(days) }).eq("id", gameId));
+    const [e] = (await must(admin.from("events").update({ run_after: ago(0) }).eq("kind", "game_finish").eq("dedupe_key", gameId).eq("status", "queued").select("id")))!;
+    return e.id as number;
+  }
+
+  it("is asked for by a player, and everyone sees who asked whom", async () => {
+    const { gameId, a } = await quietGame();
+    const before = await bob.play.get({ gameId });
+    expect(before.finishing).toMatchObject({ organizer: { name: "Ann" }, askedBy: null, iAsked: false, askedAt: null });
+    expect(Date.now() - Date.parse(before.finishing.lastScoredAt!)).toBeGreaterThan(3 * DAY);
+    await expect(ann.play.askToFinish({ gameId })).rejects.toMatchObject({ code: "CONFLICT", message: GAME_REFUSAL_WORD.finish_it_yourself });
+    const { askedAt } = await bob.play.askToFinish({ gameId });
+    expect((await bob.play.askToFinish({ gameId })).askedAt, "asked again").toBe(askedAt);
+    for (const login of [ann, bob]) expect((await login.play.get({ gameId })).finishing).toMatchObject({ organizer: { name: "Ann" }, askedBy: { name: "Bob" }, askedAt });
+    // A score calls it off, and starts the three days again.
+    await ann.play.setScore({ gameId, playerId: a, label: "2", value: 1, enteredAt: new Date().toISOString() });
+    const after = await bob.play.get({ gameId });
+    expect(after.finishing).toMatchObject({ askedBy: null, askedAt: null });
+    expect(Date.now() - Date.parse(after.finishing.lastScoredAt!)).toBeLessThan(DAY);
+    await expect(bob.play.askToFinish({ gameId })).rejects.toMatchObject({ code: "CONFLICT", message: GAME_REFUSAL_WORD.scored_lately });
+  });
+
+  it("says whether the reader is the organizer or the one who asked, and an admin is neither", async () => {
+    const { gameId } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    const told = async (login: typeof ann) => (await login.play.get({ gameId })).finishing;
+    expect(await told(ann)).toMatchObject({ iOrganize: true, iAsked: false });
+    expect(await told(bob)).toMatchObject({ iOrganize: false, iAsked: true });
+    const { id: kate } = await ann.people.add({ crewId, name: "Kate", email: users.member.email });
+    const kateLogin = as(users.member);
+    await kateLogin.crewInvites.accept({ token: (await ann.crewInvites.forPerson({ personId: kate })).token });
+    await ann.people.setRole({ personId: kate, role: "admin" });
+    expect(await told(kateLogin)).toMatchObject({ iOrganize: false, iAsked: false, organizer: { name: "Ann" }, askedBy: { name: "Bob" } });
+    await must(admin.from("games").update({ finish_asked_by: null }).eq("id", gameId));
+    expect(await told(bob)).toMatchObject({ iAsked: false, askedBy: null });
+  });
+
+  it("finishes as it stands three days later, with the result a person would have saved", async () => {
+    const { gameId, a, b } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    const early = await askedAgo(gameId, 2);
+    await runWorker(admin);
+    expect(await event(early)).toMatchObject({ status: "queued", attempts: 0, last_error: null });
+    expect((await ann.play.get({ gameId })).status).toBe("active");
+
+    const due = await askedAgo(gameId, 3.01);
+    await runWorker(admin);
+    expect((await event(due)).status).toBe("done");
+    const game = await bob.play.get({ gameId });
+    expect(game).toMatchObject({ status: "complete", finishing: { askedAt: null } });
+    expect(game.results.map((r) => [r.player_id, r.position, r.raw_score]).sort()).toEqual([[a, 2, 12], [b, 1, 30]].sort());
+  });
+
+  it("stays open when a score called the ask off", async () => {
+    const { gameId, a } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    const due = await askedAgo(gameId, 4);
+    await ann.play.setScore({ gameId, playerId: a, label: "2", value: 1, enteredAt: new Date().toISOString() });
+    await runWorker(admin);
+    expect((await event(due)).status).toBe("done");
+    expect((await ann.play.get({ gameId })).status).toBe("active");
+  });
+
+  it("stays open when there is nothing to finish with", async () => {
+    const { gameId } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    await must(admin.from("score_entries").delete().eq("game_id", gameId));
+    const due = await askedAgo(gameId, 4);
+    await runWorker(admin);
+    expect((await event(due)).status).toBe("done");
+    expect((await ann.play.get({ gameId })).status).toBe("active");
+  });
+
+  it("counts a score that lands while the result is being worked out", async () => {
+    const { gameId, a } = await quietGame();
+    await bob.play.askToFinish({ gameId });
+    await askedAgo(gameId, 4);
+    // Between the worker's read and its save.
+    const rpc = admin.rpc.bind(admin);
+    let landed = false;
+    vi.spyOn(admin, "rpc").mockImplementation(((name: string, args: object) => {
+      if (name !== "finish_game_itself" || landed) return rpc(name, args);
+      landed = true;
+      return ann.play.setScore({ gameId, playerId: a, label: "2", value: 100, enteredAt: new Date().toISOString() }).then(() => rpc(name, args));
+    }) as unknown as typeof admin.rpc);
+    await runWorker(admin);
+    expect(landed).toBe(true);
+    expect((await ann.play.get({ gameId })).status).toBe("active");
   });
 });
 

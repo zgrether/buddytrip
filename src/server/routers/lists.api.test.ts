@@ -198,7 +198,41 @@ describe("Home", () => {
     expect(mine(home.recent)).toEqual(["Skins", "Skins", "Golf"]);
     expect(home.recent.map((i) => i.at.slice(0, 10))).toEqual(["2031-06-14", "2031-06-13", "2031-06-12"]);
     expect(home.current.find((i) => i.title === "Live")).toMatchObject({ kind: "game", gameTypeId: "gtt_skins", crew: { id: here.id, name: "Home test crew" }, sheet: null });
-    expect(home.current.find((i) => i.title === "Live")!.players).toHaveLength(1);
+    expect(home.current.find((i) => i.title === "Live")!.game!.players).toHaveLength(1);
     expect(mine((await bob.home.get({ today })).current), "Bob is in none of it").toEqual([]);
+  });
+
+  it("knows each game's people, its scores while it's on, and who runs it as the database does", async () => {
+    const { id: crewId, annP, bobP } = await crew("Home scores crew");
+    const start = async (by: typeof ann, crewId: string | null) => {
+      const [gameId, a, b] = [randomUUID(), randomUUID(), randomUUID()];
+      const players = crewId ? [{ id: b, personId: bobP, seat: 0 }, { id: a, personId: annP, seat: 1 }] : [{ id: a, name: "Bob", isMe: true, seat: 0 }];
+      await by.play.start({ gameId, crewId, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { players } });
+      await by.play.setScore({ gameId, enteredAt: new Date().toISOString(), playerId: a, label: "1", value: 12 });
+      return { gameId, a, b };
+    };
+    // Ann's, in her crew; Bob's in the same crew; and Bob's own, in none.
+    const games = [await start(ann, crewId), await start(bob, crewId), await start(bob, null)];
+    for (const [who, login] of [["ann", ann], ["bob", bob]] as const) {
+      asked = 0;
+      const home = await login.home.get({ today: "2031-06-15" });
+      expect(asked, "still three reads").toBe(3);
+      for (const { gameId, a } of games) {
+        const item = home.current.find((i) => i.id === gameId);
+        if (who === "ann" && gameId === games[2].gameId) {
+          expect(item).toBeUndefined();
+          continue;
+        }
+        const read = await login.play.get({ gameId });
+        expect(item!.game).toEqual({
+          config: read.config, players: read.players.map(({ id, name, groupId }) => ({ id, name, groupId })), groups: [],
+          meId: read.meId, manage: read.access === "manage", correctionsOpen: false, scores: [{ unitId: a, label: "1", value: 12, at: expect.any(String) }],
+        });
+      }
+    }
+    await ann.play.finish({ gameId: games[0].gameId });
+    const home = await bob.home.get({ today: "2031-06-15" });
+    expect(home.recent.find((i) => i.id === games[0].gameId)!.game).toMatchObject({ manage: false, scores: [{ value: 12 }] });
+    await bob.play.delete({ gameId: games[2].gameId });
   });
 });

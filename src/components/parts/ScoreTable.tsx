@@ -40,7 +40,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   /** Nobody taps it any more: shorter rows, and no taller than they are. */
   finished?: boolean;
 }) {
-  const grid = { display: "grid", gridTemplateColumns: `44px repeat(${columns.length}, minmax(48px, 1fr))` };
+  const grid = { display: "grid", gridTemplateColumns: `44px repeat(${Math.max(1, columns.length)}, minmax(48px, 1fr))` };
   const chosenRow = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);

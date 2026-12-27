@@ -30,7 +30,10 @@ game is a set of properties, so every later game is a definition and not a new s
 7. **The list of game properties** (`GAME_PROPERTIES.md`) is a good start, added to as games need it.
 8. **A tie says so:** "Mom and Dad tied".
 9. **A small Home comes with this phase:** Current, Recent, + Keep score before the first game, and a bar of Home, + and
-   You (p2-Home, p2-HomeNew). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
+   You (p2-Home, p2-HomeNew). A live score sheet game's card shows the standings: everyone's total, best first by the
+   game's own rule, as many people as fit the card, then how many are left ("Mom 54 · Dad 30 · Kate 25 · 2 more").
+   The Live badge is at the top right, on the name's line. Someone with no score yet is only counted. Before the first score it shows the players' names. Golf keeps its own line
+   until Part D (Zach, 27 Dec). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
    to start is added by the phase that builds it. Phase 4 finishes Home and You; until then You is a bare page with the
    person's name and Sign out.
 10. **The four golf course screens wait for Phase 4**, which builds the course library (X8). Here golf uses today's
@@ -48,10 +51,11 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules, the gear and the crew dot |
 | The gear | Finish on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
 | Someone who doesn't run the game | Special rules only, no gear (p-NoTabsSoloMember) |
+| Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
 | A finished game | One screen, just finished or opened later: p-FinishedAnatomy. No Share, no hide switch (D13) |
 | Picking people | D37 and D40: Crew members, then Add names. No email at game time |
-| People's names | Always the name, never "You" (CLAUDE.md, rule 6). Several boards still say "You won" |
+| People's names | The name, never "You", wherever people are listed with others: score sheets, results, players. Several boards still say "You won". A message spoken to the reader says "you": "You asked Zach to finish the game" (CLAUDE.md, rule 6; 27 Dec) |
 | Keypad | `SCORE_SHEET_PATTERNS.md`, The keypad. No Rest key: an add-up sheet has no rule to fill by |
 
 ## 4. The screens
@@ -70,6 +74,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Someone else in the game | p-NoTabsSoloMember, p-NoTabsRules | the same |
 | Finished | p-GameOverCrew, p-GameDone, without Make it a series; a tie is p2-Tied | d-GameDone, without its series column |
 | Correct scores | p-GameCorrect | the same |
+| Your late score lost to a newer one | p2-Newer, p2-NewerMany, p2-NewerCleared | the same, under the table |
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
 | Your games | p-YourGames (to redraw) | to draw |
@@ -78,8 +83,8 @@ Where the plan's older text says otherwise, the later ruling wins:
 The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
 the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
 
-**To draw before the part that builds it (P2-15):** the other screens marked above; the notice when
-someone else's newer score replaces yours; "Which one is you?" after signing up from the free sheet.
+**To draw before the part that builds it (P2-15):** the other screens marked above; "Which one is you?" after signing up
+from the free sheet.
 
 ## 5. The score sheet
 
@@ -115,7 +120,10 @@ the next place is skipped (1, 1, 3). A player with no score at all has no place.
 things it still needs:
 - **Unsaved scores are kept per account as well as per game**, so a shared phone never sends one person's score as
   another's. Signing out with unsaved scores says so first.
-- **When someone else's newer score wins, the person who typed the older one is told**, in the words drawn for it.
+- **When a score reaches the server late and loses to someone else's newer one, the person who typed it is told**, under the
+  table: who changed it, what it was, and Use 12 or Keep 15. A score that was saved and is changed later just updates, with
+  no notice (Zach, 27 Dec). The phone asks the server who entered the newer one, once for each. Who cleared a score isn't
+  stored, so that says "Mom's score was cleared".
 
 ## 6. What the database needs
 
@@ -144,9 +152,9 @@ score: when it comes due, the worker looks at the game again, and puts the event
 
 | Screen | Requests |
 |---|---|
-| Opening a sheet | `play.get`, one join to the game's topic, one catch-up |
+| Opening a sheet | drawn from what Home has; `play.get` from the press, one join to the game's topic, one catch-up |
 | One score | one save, one message to the game's topic. Nobody refetches |
-| Home | today's three short reads; live scores only for games that are on |
+| Home | three short reads, with the scores of the games on it, and once more after joining. It listens to each game that's on (20 at most): a score there reads nothing. The rows don't ask for a game's page before the tap |
 | Your games | one page of 30, by date |
 | An open sheet where nothing changes | nothing, except the slow backstop |
 

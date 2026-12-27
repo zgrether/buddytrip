@@ -65,6 +65,15 @@ async function hear(u: SharedUser, scope: LiveScope, id: string) {
 /** A tap's time. Two taps never share one. */
 let lastTap = 0;
 const tap = () => new Date((lastTap = Math.max(Date.now(), lastTap + 1))).toISOString();
+/** A page just loaded by someone signed in: the browser's client, whose token has to be read from its storage first. */
+async function freshPage(u: SharedUser) {
+  const stored = new Map<string, string>();
+  const storage = { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v), removeItem: (k: string) => void stored.delete(k) };
+  const page = () => createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { storage, autoRefreshToken: false }, realtime: { transport: KeptWebSocket } });
+  const { error } = await page().auth.setSession(u);
+  if (error) throw error;
+  return page();
+}
 async function newGame() {
   const [gameId, a, b] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
   await ann.play.start({ gameId, crewId, gameTypeId: "gtt_generic_card", setup: { players: [{ id: a, personId: annP }, { id: b, personId: bobP }] } });
@@ -89,6 +98,22 @@ describe("a real connection", () => {
     await kind("results");
     await kind("game");
     expect(gameChange(heard.find((m) => m.kind === "game" && m.status === "complete")!)!(shown).status).toBe("complete");
+  });
+
+  it("is joined at once on a page just loaded, and says when it can't miss anything any more", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { gameId } = await newGame();
+    socket = await freshPage(users.planner);
+    __useClient(() => socket);
+    const onCatchUp = vi.fn();
+    const asked = Date.now();
+    stops.push(listen(liveTopic("game", gameId), { onMessage: () => {}, onCatchUp }));
+    await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalled(), { timeout: 15_000, interval: 10 });
+    // Turned down, it is seconds before supabase-js asks again (#1800).
+    expect(said, "no join was turned down").not.toHaveBeenCalled();
+    expect(Date.now() - asked).toBeLessThan(2_000);
+    await vi.waitFor(() => expect(onCatchUp, "joined, then listening (#1801)").toHaveBeenCalledTimes(2), 10_000);
+    said.mockRestore();
   });
 
   it("tells a crew's page about its people and its games", async () => {
@@ -135,9 +160,11 @@ describe("a real connection", () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     const { gameId, a } = await newGame();
     const { heard, onCatchUp } = await hear(users.planner, "game", gameId);
+    // Each join says it twice: joined, then listening.
+    await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(2), 10_000);
     opened.at(-1)!.close();
     await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 2 });
-    await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(2), 15_000);
+    await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(4), 15_000);
     await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "2", value: 3 });
     await vi.waitFor(() => expect(heard.some((m) => JSON.stringify(m).includes('"unit":"2"'))).toBe(true), 10_000);
     said.mockRestore();
