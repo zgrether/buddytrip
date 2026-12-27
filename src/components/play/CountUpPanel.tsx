@@ -13,7 +13,7 @@ const COUNTED_MS = 1000;
 const FROM_KEYBOARD: Record<string, KeypadKey> = { "+": "+", "-": "-", "=": "=", Enter: "next", Backspace: "back" };
 
 /** The number each player scored this round, on the keypad. */
-export function CountUpPanel({ cell, unit, who, held, onDraft, onEnter, onNext }: EntryPanelProps) {
+export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter, onNext }: EntryPanelProps) {
   const [{ typed, counting }, show] = useState<{ typed: Typed; counting: boolean }>({ typed: null, counting: false });
   /** The same, for what runs after the cell has gone. */
   const unsettled = useRef<Typed>(null);
@@ -53,6 +53,10 @@ export function CountUpPanel({ cell, unit, who, held, onDraft, onEnter, onNext }
       save();
     };
   }, []);
+
+  useEffect(() => {
+    if (covered) latest.current.settle();
+  }, [covered]);
 
   const sum = sumText(typed);
   useEffect(() => {

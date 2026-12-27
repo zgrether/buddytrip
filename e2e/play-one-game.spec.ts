@@ -12,14 +12,14 @@ async function enter(page: Page, digits: string) {
 test("one game, from the + to playing it again", async ({ page }) => {
   const game = `Loop ${Date.now()}`;
   await page.goto("/");
-  await page.getByRole("link", { name: "Keep score", exact: true }).click();
-  await page.getByRole("link", { name: /^Blank sheet/ }).click();
+  await page.getByRole("button", { name: "Keep score", exact: true }).click();
+  await page.getByRole("button", { name: /^Blank sheet/ }).click();
   await page.getByRole("button", { name: /^Game name/ }).click();
   await page.getByRole("textbox", { name: "Game name" }).fill(game);
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill("Lou");
-  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill("Lou");
+  await page.getByRole("dialog", { name: "Add a name" }).getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: /^Start/ }).click();
 
   await expect(page.getByLabel("Keypad")).toBeVisible();
@@ -51,4 +51,95 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await expect(total(page, "Lou")).toHaveAccessibleName("Lou: 0");
   await page.goto("/");
   await expect(page.getByRole("link", { name: new RegExp(`${game}.*${me}, Lou`, "s") })).toBeVisible();
+});
+
+const what = (page: Page) => page.getByRole("dialog", { name: "What are you playing?" });
+const who = (page: Page) => page.getByRole("dialog", { name: "Who\u2019s playing" });
+
+test("+ Start on a phone: back goes a step at a time, a refresh keeps it, and Start leaves nothing to go back to", async ({ page }) => {
+  await page.goto("/you");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("button", { name: "Keep score", exact: true }).click();
+  await expect(what(page)).toHaveCSS("width", "390px");
+  await expect(what(page)).toHaveCSS("height", "844px");
+  await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+  await page.reload();
+  await expect(who(page).getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.goBack();
+  await expect(what(page)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/");
+
+  await page.getByRole("button", { name: "Keep score", exact: true }).click();
+  await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+  await who(page).getByRole("button", { name: /^Start/ }).click();
+  await expect(page.getByLabel("Keypad")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test.describe("on a computer", () => {
+  test.use({ viewport: { width: 1440, height: 820 } });
+  test("+ New opens over a live game and leaves it as it was", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await who(page).getByRole("button", { name: /^Start/ }).click();
+    await expect(page.getByLabel("Keypad")).toBeVisible();
+    const url = page.url();
+    const me = await page.getByRole("columnheader").nth(1).innerText();
+    await page.evaluate(() => Object.assign(window, { stillHere: true }));
+    const loads: string[] = [];
+    page.on("request", (r) => r.url().includes("play.get") && loads.push(r.url()));
+
+    // Typed, with no Next: it's saved as the layer opens.
+    const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+    await page.keyboard.type("47");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await saved;
+    await expect(what(page)).toHaveCSS("width", "480px");
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await who(page).getByRole("button", { name: "Back" }).click();
+    await what(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+    await expect(cell(page, me, 1)).toHaveAccessibleName(`${me}, Round 1: 47`);
+
+    // The other ways out, from either step. A second Escape doesn't leave the game.
+    await page.getByRole("button", { name: "+ New" }).click();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await who(page).getByRole("button", { name: /^Game name/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(who(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect(what(page)).toBeVisible();
+    await page.mouse.click(1300, 780);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+    expect(await page.evaluate(() => "stillHere" in window), "the page was never reloaded").toBe(true);
+    expect(loads, "nor the game").toEqual([]);
+
+    await page.reload();
+    await expect(cell(page, me, 1)).toHaveAccessibleName(`${me}, Round 1: 47`);
+  });
+
+  test("in a short window the middle scrolls and the buttons stay", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 480 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await who(page).getByText("Tap to name it").waitFor();
+    await expect(who(page).getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+    await expect(who(page).getByRole("button", { name: /^(Start|Pick)/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("sheet-preview")).not.toBeInViewport();
+    await page.getByTestId("sheet-preview").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("sheet-preview")).toBeInViewport();
+  });
 });

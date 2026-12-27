@@ -61,8 +61,8 @@ Where the plan's older text says otherwise, the later ruling wins:
 | First open, signed out | p-Start (to redraw) | to draw |
 | The free sheet, and sign up | p-ScorePadFirst, p-SignUp (to redraw) | to draw |
 | Home, the small version | p2-Home, p2-HomeNew | d-Home, d-HomeQuiet |
-| + Start: which game, which crew | p2-Start; Which crew? is on p-Main | d-AddGameFlow |
-| Who's playing | p-BlankWho, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | the same |
+| + Start: which game, which crew. A layer over the page you're on, never a page (Zach, 27 Dec) | p2-Start; Which crew? is on p-Main | d2-Start |
+| Who's playing, the layer's second step | p2-Who, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | d2-Who |
 | The sheet | p-BlankSheet, p-SheetNoCrew, p-SheetInCrew, p-Sheet10 | d-Score3 |
 | Behind the gear; tap a player | p-NoTabsSoloGear without Make it a series, p-SoloPlayer, p-SoloPlayerRemove | the same |
 | Delete this game | p2-Delete, asked in place | the same |

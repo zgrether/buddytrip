@@ -318,8 +318,9 @@ def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True,
             + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
 
 def start_header(crew, color, mark, strip=None, answer='a game'):
-    """RULED (p2-Start, Zach 26 Dec): + Start's band. Close, the crew chip (tap: Which crew?), and the logo's line with its
-    blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle. Someone in no crew has no chip."""
+    """RULED (p2-Start, Zach 26 Dec; no X and the chip on the left, 27 Dec): + Start's band. The crew chip (tap: Which crew?),
+    and the logo's line with its blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle.
+    Someone in no crew has no chip. Cancel, in start_layer's buttons, is the way out."""
     m = MODES['dark']
     lead = dot(color, mark, 30) if crew else no_crew_dot().replace('>+<', '><')
     chip = (f'<span style="display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 250px; padding: 0 12px 0 5px; box-sizing: border-box; border-radius: 22px; '
@@ -327,7 +328,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
             f'<span style="color: {m["band_quiet"]}; display: inline-flex">{lu(icon("chevron-down"), 14, 2.6)}</span></span>')
     top = f'border-top: 5px solid {strip}; ' if strip else ''
     return (f'<div style="{top}background: {m["band"]}; padding: 0 16px 16px">'
-            f'<div style="height: 56px; display: flex; align-items: center; justify-content: space-between"><span style="color: {PAPER}; display: inline-flex">{lu(icon("x"), 20, 2.4)}</span>{chip}</div>'
+            f'<div style="height: 56px; display: flex; align-items: center; justify-content: flex-start">{chip}</div>'
             f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
             f'<span style="position: relative; display: inline-flex; align-items: flex-end; min-width: 150px; height: 46px; padding: 0 6px 8px 0; box-sizing: border-box">'
             f'<span style="font-family: \'Caveat Brush\', cursive; font-size: 38px; line-height: 1; color: {PEN}; white-space: nowrap">{answer}</span>'
@@ -345,6 +346,17 @@ def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_na
             f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">Who’s playing</span>{right}</div>'
             f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
             f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
+
+def start_layer(band, body, start='', wide=False):
+    """RULED (p2-Start, p2-Who, d2-Start, d2-Who, Zach 27 Dec): + Start is a layer over the page it was opened on, never a page.
+    A phone: the whole screen. wide: a dialog 480 wide in the middle of the dimmed page. Cancel along the bottom, to the left of
+    Start on Who's playing; when it's too tall the middle scrolls and the buttons stay. start: the Start button's label."""
+    grow = lambda b: b.replace('display: inline-flex', 'display: flex; flex: 1')
+    buttons = grow(btn('Cancel', 'outline', 'full', 'light')) + (grow(btn(start, 'settle', 'full')) if start else '')
+    box = 'width: 480px; min-height: 400px; border-radius: 20px; box-shadow: 0 12px 40px rgba(16,18,31,.35)' if wide else 'width: 390px; height: 844px'
+    return (f'<div role="dialog" style="{box}; overflow: hidden; background: {FLOAT}; display: flex; flex-direction: column">{band}'
+            f'<div style="flex: 1; min-height: 0; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 8px">{body}</div>'
+            f'<div style="flex-shrink: 0; display: flex; gap: 10px; padding: 12px 16px 20px">{buttons}</div></div>')
 
 def result_card(title, sub):
     """RULED (p-GameDone, p2-Tied; names, never You: Zach 27 Dec): a finished game's top card. A Won tile with the trophy, who

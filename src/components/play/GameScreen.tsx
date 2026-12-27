@@ -37,7 +37,7 @@ export function GameScreen() {
         key={locked ? "finished" : correcting ? "correcting" : "live"}
         top={locked ? <Result /> : correcting && <Correcting />}
         foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
-        game={game} mayScore={mayScore} onEnter={enter} unsaved={unsaved} onRetry={retryAll}
+        game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll}
       />
       {open === RULES && <SpecialRules onClose={close} />}
     </Screen>

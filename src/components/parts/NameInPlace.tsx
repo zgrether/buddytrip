@@ -33,7 +33,10 @@ export function NameInPlace({ value, fallback, label, look, onChange }: { value:
       onBlur={done}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") setTyped(null);
+        if (e.key !== "Escape") return;
+        // Its own, and not the dialog's it may be in.
+        e.preventDefault();
+        setTyped(null);
       }}
       className={`min-h-8 w-full min-w-0 border-b-2 border-pen bg-transparent outline-none placeholder:text-faint ${look}`}
     />

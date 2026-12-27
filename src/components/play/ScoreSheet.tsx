@@ -18,6 +18,8 @@ export interface ScoreSheetProps {
   /** Whose scores this person may enter. Nobody's once it's finished. */
   mayScore: (unitId: string) => boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
+  /** Something is open over it. */
+  covered?: boolean;
   /** Entries that aren't saved, by `cellKey`. */
   unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
   onRetry?: () => void;
@@ -35,7 +37,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, top, foot, panels = ENTRY_PANELS }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, top, foot, panels = ENTRY_PANELS }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -120,6 +122,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, top, foo
             who={nameOf(selected.unitId)}
             held={saved.get(keyOf(selected.unitId, selected.round)) ?? null}
             onDraft={(typed) => setDraft(typed ? { cell: selected, ...typed } : null)}
+            covered={covered}
             onEnter={onEnter}
             onNext={next}
           />

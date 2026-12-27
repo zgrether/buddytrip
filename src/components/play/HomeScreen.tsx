@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Button, buttonLook } from "@/components/parts/Button";
+import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
+import { showOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { artOf } from "@/lib/gameArt";
 import type { HomeItem } from "@/lib/home";
@@ -44,7 +44,7 @@ export function HomeScreen() {
           {!current.length && (
             <>
               <p className="px-1 type-sub text-quiet">{HOME_WORD.quiet}</p>
-              <Link href={START} className={`${buttonLook("add", "full")} mt-2.5`}>+ {HOME_WORD.keepScore}</Link>
+              <Button kind="add" size="full" aria-haspopup="dialog" className="mt-2.5" onClick={() => showOverlay(START)}>+ {HOME_WORD.keepScore}</Button>
             </>
           )}
         </section>

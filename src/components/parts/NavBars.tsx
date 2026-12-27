@@ -1,6 +1,7 @@
 import { House, Plus, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { TAB_WORD } from "@/lib/vocabulary";
+import { showOverlay } from "@/hooks/useOverlay";
 import { HOME, START, YOU } from "../play/paths";
 import { Wordmark } from "./Wordmark";
 
@@ -22,7 +23,7 @@ export function BottomBar({ on }: { on: Tab }) {
     <nav aria-label={TAB_WORD.label} className="relative grid shrink-0 grid-cols-3 items-center border-t border-band-line bg-band pt-2 pb-[max(10px,env(safe-area-inset-bottom))] xl:hidden">
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-[45px] h-11 bg-linear-to-t from-page to-transparent" />
       {tab(HOME_TAB)}
-      <Link href={START} aria-label={TAB_WORD.start} className="flex size-[54px] items-center justify-center justify-self-center rounded-full bg-pen text-on-pen"><Plus aria-hidden="true" size={28} strokeWidth={1.8} /></Link>
+      <button type="button" onClick={() => showOverlay(START)} aria-haspopup="dialog" aria-label={TAB_WORD.start} className="flex size-[54px] cursor-pointer items-center justify-center justify-self-center rounded-full bg-pen text-on-pen"><Plus aria-hidden="true" size={28} strokeWidth={1.8} /></button>
       {tab(YOU_TAB)}
     </nav>
   );
@@ -33,7 +34,7 @@ export function SideBar({ on }: { on?: Tab }) {
   return (
     <nav aria-label={TAB_WORD.label} className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col gap-1.5 border-r border-band-line bg-band px-3.5 pt-[22px] pb-[18px] text-band-text xl:flex">
       <span className="px-2.5 pb-3.5"><Wordmark size={30} /></span>
-      <Link href={START} className="mb-2.5 flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-pen type-body-strong text-on-pen">+ {TAB_WORD.new}</Link>
+      <button type="button" onClick={() => showOverlay(START)} aria-haspopup="dialog" className="mb-2.5 flex cursor-pointer min-h-[46px] items-center justify-center gap-2 rounded-full bg-pen type-body-strong text-on-pen">+ {TAB_WORD.new}</button>
       {[HOME_TAB, YOU_TAB].map(({ tab, href, icon: Icon }) => (
         <Link key={tab} href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-[10px] px-3 type-body ${on === tab ? "text-band-pen" : ""}`}>
           <Icon aria-hidden="true" size={19} />

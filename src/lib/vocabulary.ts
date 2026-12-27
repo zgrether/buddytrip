@@ -647,7 +647,7 @@ export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
 export const START_WORD = {
-  close: "Close",
+  cancel: "Cancel",
   lead: "Put me down for",
   answer: "a game",
   what: "What are you playing?",

@@ -13,6 +13,8 @@ export interface EntryPanelProps {
   held: number | null;
   /** What the cell would hold, to show while it's typed, and its words where a number won't do. Undefined: nothing typed. */
   onDraft: (draft: { value: number | null; text?: string } | undefined) => void;
+  /** Something is open over the sheet: what's typed is saved, as when the phone is put away. */
+  covered: boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
   onNext: () => void;
 }
