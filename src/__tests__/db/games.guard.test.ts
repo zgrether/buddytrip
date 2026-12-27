@@ -224,7 +224,58 @@ describe("scoring", () => {
       expect(await put(w.eve, stroke, bobS, null, "2"), "open is still not everyone").toBe("42501");
     },
     [
-      { name: "locked lets anyone in", mutate: breakFunction("private.score_access(uuid)", "access := 'own'", "access := 'any'"), fails: "not another's" },
+      { name: "locked lets anyone in", mutate: breakFunction("private.score_access(uuid)", "ELSE 'own' END", "ELSE 'any' END"), fails: "not another's" },
+    ],
+  );
+
+  rule(
+    "16: a score sheet game on its own is scored by everyone playing it",
+    async (db) => {
+      const w = await world(db);
+      const sheetGame = async (cols: Record<string, unknown>) => {
+        const g = await newGame(db, w.bob, { crew_id: w.crew, game_type_id: "gtt_generic_card", sheet: "blank", ...cols });
+        const s = { bob: await seat(db, g, { person_id: w.p.bob }), cat: await seat(db, g, { person_id: w.p.cat }) };
+        await goLive(db, g);
+        return { g, s };
+      };
+      const put = (by: Login, g: string, player: string, unit = "1") => refusal(db.as(by, SCORE, [g, player, unit, 4]));
+      const edit = (by: Login, player: string) => changed(db.as(by, "UPDATE score_entries SET value = 5 WHERE player_id = $1", [player]));
+      const clear = (by: Login, player: string) => refusal(db.as(by, "SELECT clear_entry($1, '1', now(), p_player_id => $2)", [g, player]));
+
+      const { g, s: people } = await sheetGame({});
+      const s = { ...people, pat: await seat(db, g, { name: "Pat" }) };
+      expect([await put(w.cat, g, s.cat), await put(w.cat, g, s.bob), await put(w.cat, g, s.pat)], "a player enters anyone's").toEqual(["accepted", "accepted", "accepted"]);
+      expect([await edit(w.cat, s.bob), await clear(w.cat, s.bob)], "and changes and clears it").toEqual([1, "accepted"]);
+      expect(await db.sql("SELECT 1 FROM score_entries WHERE player_id = $1", [s.bob]), "it's gone").toEqual([]);
+      expect([await put(w.dan, g, s.bob), await edit(w.dan, s.cat), await clear(w.dan, s.cat)], "a member who isn't playing can't").toEqual(["42501", 0, "42501"]);
+      expect(await put(w.eve, g, s.bob), "nor an outsider").toBe("42501");
+
+      // Only scores: the rest of the game is still its organizer's.
+      expect(await refusal(db.as(w.cat, "SELECT finish_game($1, (SELECT setup_version FROM games WHERE id = $1), game_scores_key($1), '[]')", [g])), "a player can't finish it").toBe("42501");
+      expect(await refusal(db.as(w.cat, "SELECT save_game_setup($1, (SELECT setup_version FROM games WHERE id = $1), '{\"name\": \"Mine\"}')", [g])), "or change its settings").toBe("42501");
+      expect(await refusal(db.as(w.cat, "SELECT remove_player($1, $2)", [g, s.pat])), "or remove a player").toBe("42501");
+      expect(await refusal(db.as(w.cat, "SELECT delete_game($1)", [g])), "or delete it").toBe("42501");
+
+      const golf = await sheetGame({ sheet: null, game_type_id: "gtt_stroke_play" });
+      expect([await put(w.cat, golf.g, golf.s.cat), await put(w.cat, golf.g, golf.s.bob)], "golf is still their own").toEqual(["accepted", "42501"]);
+      const trip = await sheetGame({ trip_id: w.trip });
+      expect([await put(w.cat, trip.g, trip.s.cat), await put(w.cat, trip.g, trip.s.bob)], "a trip's keeps its entry policy").toEqual(["accepted", "42501"]);
+      const cup = await sheetGame({ competition_id: w.comp, stage_id: w.stage });
+      expect([await put(w.cat, cup.g, cup.s.cat), await put(w.cat, cup.g, cup.s.bob)], "and so does a competition's").toEqual(["accepted", "42501"]);
+
+      await db.sql("UPDATE games SET status = 'complete' WHERE id = $1", [g]);
+      expect([await put(w.cat, g, s.bob, "2"), await edit(w.cat, s.pat)], "finished: closed to a player").toEqual(["42501", 0]);
+      await db.sql("UPDATE games SET status = 'active' WHERE id = $1", [g]);
+      await db.as(w.ann, "SELECT remove_person($1)", [w.p.cat]);
+      expect(await put(w.cat, g, s.bob, "3"), "a seat is nothing once they've left the crew").toBe("42501");
+    },
+    [
+      { name: "a player enters only their own", mutate: breakFunction("private.score_access(uuid)", "CASE WHEN v_shared THEN 'any' ELSE 'own' END", "'own'"), fails: "a player enters anyone's" },
+      { name: "no seat needed", mutate: breakFunction("private.score_access(uuid)", " AND me.person_id = score_access.person_id", ""), fails: "a member who isn't playing can't" },
+      { name: "every game on its own", mutate: breakFunction("private.score_access(uuid)", "g.sheet IS NOT NULL AND ", ""), fails: "golf is still their own" },
+      { name: "a trip's too", mutate: breakFunction("private.score_access(uuid)", " AND g.trip_id IS NULL\n", "\n"), fails: "a trip's keeps its entry policy" },
+      { name: "a competition's too", mutate: breakFunction("private.score_access(uuid)", " AND g.competition_id IS NULL AND", " AND"), fails: "and so does a competition's" },
+      { name: "finished stays open", mutate: breakFunction("private.score_access(uuid)", "(g.status = 'complete' AND NOT g.corrections_open)", "false"), fails: "closed to a player" },
     ],
   );
 

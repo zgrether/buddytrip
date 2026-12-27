@@ -122,6 +122,20 @@ describe("a score sheet", () => {
     await bob.play.finish({ gameId, placements: [{ playerId: a, position: 1 }, { playerId: c, position: 2 }] });
     expect(await places(gameId)).toEqual([["Mom", -4, 1], ["Bob", 9, 2]]);
   });
+  it("is scored by anyone playing it, for anyone in it, and by nobody else in the crew", async () => {
+    const [gameId, b, c, pat] = [id(), id(), id(), id()];
+    const setup = { players: [{ id: b, personId: bobP, seat: 0 }, { id: pat, name: "Pat", seat: 1 }] };
+    const { version } = await bob.play.start({ gameId, crewId, gameTypeId: SHEET_GAME_TYPE, sheet: SHEETS[0].id, setup });
+    const catScores = (playerId: string, value: number) => cat.play.setScore({ gameId, enteredAt: tap(), playerId, label: "1", value });
+    await expect(catScores(b, 4), "in the crew, not in the game").rejects.toMatchObject({ code: "FORBIDDEN", message: SCORE_REFUSAL_WORD.notYours });
+    await bob.play.saveSetup({ gameId, version, setup: { players: [...setup.players, { id: c, personId: catP, seat: 2 }] } });
+    for (const [player, value] of [[b, 4], [pat, 7], [b, 6]] as const) await catScores(player, value);
+    await cat.play.clearScore({ gameId, enteredAt: tap(), playerId: pat, label: "1" });
+    expect((await cat.play.get({ gameId })).scores.map((x) => [x.unitId, x.value])).toEqual([[b, 6]]);
+    await expect(cat.play.finish({ gameId })).rejects.toMatchObject(FORBIDDEN);
+    await bob.play.finish({ gameId });
+    await expect(catScores(b, 9)).rejects.toMatchObject({ message: SCORE_REFUSAL_WORD.finished });
+  });
   it("refuses rules it couldn't score by, and a sheet the app doesn't have", async () => {
     await expect(sheet({ endsWhen: "total" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(bob.play.start({ gameId: id(), crewId, gameTypeId: SHEET_GAME_TYPE, sheet: "nope", setup: {} })).rejects.toMatchObject({ code: "BAD_REQUEST" });

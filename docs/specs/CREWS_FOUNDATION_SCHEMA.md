@@ -55,6 +55,8 @@ tables away from logins (#1799). Rows 108 to 111.
 `20261227190000_012_asked_finish.sql` (P2-10) adds `games.finish_asked_by` and `finish_asked_at`, `cleared_cells.arrived_at`,
 the `game_finish` event, `ask_to_finish`, `game_finish_step` and `finish_game_itself`, and replaces `setup_version_moves`.
 Rows 112 to 117.
+`20261227200000_013_seat_scores.sql` (P2-10) replaces `score_access`: a seat in a score sheet game outside a trip and a
+competition scores for everyone in it. Row 16.
 
 Rules for every block:
 
