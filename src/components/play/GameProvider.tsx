@@ -5,11 +5,14 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createContext, useContext, type ReactNode } from "react";
 import { HeaderBand } from "@/components/parts/HeaderBand";
 import { useEntrySaver } from "@/hooks/useEntrySaver";
+import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { gameLockState } from "@/lib/gameLifecycle";
+import { LIVE_QUERY } from "@/lib/queryConfig";
 import { sheetById } from "@/lib/sheets/library";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { labelOf } from "@/lib/sheets/result";
+import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
 import { SHEET_WORD } from "@/lib/vocabulary";
@@ -39,9 +42,14 @@ function useGame(accountId: string, data: Loaded) {
 
   // One at a time, each on the version the one before it made.
   const setup = useMutation({
+    mutationKey: setupSaves(gameId),
     scope: { id: `setup ${gameId}` },
     mutationFn: (change: SetupChange) => utils.client.play.saveSetup.mutate({ gameId, version: utils.play.get.getData({ gameId })!.version, setup: change.setup }),
-    onMutate: ({ shown }) => put((d) => ({ ...d, ...shown })),
+    onMutate: async ({ shown }) => {
+      // A read already on its way would put back what this changes. The save's own message brings another.
+      await utils.play.get.cancel({ gameId });
+      put((d) => ({ ...d, ...shown }));
+    },
     onSuccess: ({ version }, { then }) => {
       put((d) => ({ ...d, version }));
       then?.();
@@ -49,6 +57,7 @@ function useGame(accountId: string, data: Loaded) {
     onError: reload,
   });
   const remove = useMutation({
+    mutationKey: setupSaves(gameId),
     scope: { id: `setup ${gameId}` },
     mutationFn: (playerId: string) => utils.client.play.removePlayer.mutate({ gameId, playerId }),
     onSuccess: ({ version }, playerId) => put((d) => ({ ...d, version, players: d.players.filter((p) => p.id !== playerId), scores: d.scores.filter((s) => s.unitId !== playerId) })),
@@ -91,8 +100,10 @@ export function useThisGame() {
 export function GameProvider({ gameId, children }: { gameId: string; children: ReactNode }) {
   const user = useAuthUser();
   // Never an old copy on the way back in: the scores entered since are in the server's.
-  const { data, error } = trpc.play.get.useQuery({ gameId }, { enabled: !!user, gcTime: 0 });
-  if (error && !data) {
+  const { data, error } = trpc.play.get.useQuery({ gameId }, { ...LIVE_QUERY, enabled: !!user, gcTime: 0 });
+  useLiveGame(user && gameId);
+  // Gone while it was open too: deleted, or no longer theirs to see.
+  if (error && (!data || isTerminalRefusal(error))) {
     return (
       <Screen title="">
         <p className="px-4 py-6 type-body">{SHEET_WORD.gone}</p>

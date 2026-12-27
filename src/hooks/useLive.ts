@@ -20,6 +20,9 @@ type Id = string | null | undefined;
 const refetch = (queries: QueryClient, queryKey: QueryKey) =>
   lookAgain(`live:${JSON.stringify(queryKey)}`, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey }));
 
+/** Saves of a game's setup. One on its way shows what it changes already, so a read waits for it. */
+export const setupSaves = (gameId: string) => ["play.setup", gameId];
+
 /** One game: scores arrive in the message, anything else is read again. */
 export function useLiveGame(gameId: Id): void {
   const utils = trpc.useUtils();
@@ -31,7 +34,7 @@ export function useLiveGame(gameId: Id): void {
       liveTopic("game", gameId),
       gameListener(gameId, {
         update: (change) => utils.play.get.setData({ gameId }, (game) => game && change(game)),
-        fetching: () => queries.isFetching({ queryKey, exact: true }) > 0,
+        fetching: () => queries.isFetching({ queryKey, exact: true }) > 0 || queries.isMutating({ mutationKey: setupSaves(gameId) }) > 0,
         refetch: () => void utils.play.get.invalidate({ gameId }),
       }),
     );
