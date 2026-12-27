@@ -20,7 +20,7 @@ describe("a round of stroke play", () => {
     expect(html).toContain("Zach, Hole 2: 4");
     expect(html).not.toContain("Next hole</button>");
   });
-  it("has Next hole in the keypad's place once this person has nobody left to score", () => {
+  it("opens past a hole once everyone this person may score is in, whoever else is missing", () => {
     const html = draw(game({ scores: on("1", "Zach") }), (id) => id === "Zach");
     expect(html).toContain("Zach, Hole 2: empty");
   });

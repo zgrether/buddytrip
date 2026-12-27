@@ -18,7 +18,6 @@ import { StepHeader } from "@/components/parts/StepHeader";
 import { Stepper } from "@/components/parts/Stepper";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
-import type { CourseSnapshotInput } from "@/lib/courseSnapshot";
 import { CATEGORY_ART } from "@/lib/gameArt";
 import { addGolfer, courseAbout, golfSetup, golfSoFar, GOLF_TYPE, newGolfDraft, toggleGolfer, withCourse, withoutCourse, type GolfDraft } from "@/lib/golfDraft";
 import { MAX_STROKES, strokeHint } from "@/lib/handicap";
@@ -164,7 +163,7 @@ function PickCourse({ draft, onChange, onDone }: { draft: GolfDraft; onChange: (
   }, []);
   const apply = async (picked: { id: string; name: string; teeName?: string }) => {
     try {
-      const next = withCourse(draft, picked, (await utils.courses.getById.fetch({ courseId: picked.id })) as unknown as CourseSnapshotInput);
+      const next = withCourse(draft, picked, await utils.courses.getById.fetch({ courseId: picked.id }));
       if (!next) return setWrong(COURSE_WORD.badIndex);
       onChange(next);
       onDone();
