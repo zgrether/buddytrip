@@ -1,7 +1,6 @@
 # GAME_LOOP.md: Phase 2, the everyday game loop
 
-*Draft for Zach, 26 Dec 2026. Nothing here goes to Claude Code until he OKs it. Section 2 is what he still has to
-rule on; everything else is already decided, with its D-number or board.*
+*Approved by Zach, 26 Dec 2026 (D51, D52). Each part starts with a Phase 0 report and stops.*
 
 **Models:** Opus for each part's Phase 0 report and for part A; Sonnet for the bounded tasks after it.
 
@@ -17,33 +16,26 @@ typed names, on a phone and on a desktop, with everyone in the game seeing score
 game is a set of properties, so every later game is a definition and not a new screen. The properties are in
 `docs/design/GAME_PROPERTIES.md`.
 
-## 2. For Zach
+## 2. What Zach ruled for this spec (26 Dec, D51 and D52)
 
-**Assumed, because the question went unanswered.** Say if any is wrong:
-
-1. **Game Series is built first in Phase 5**, not here. It's a competition (D41), so building it here means building
-   part of Phase 5 twice. Until then a finished game has no Make it a series.
+1. **Game Series is built first in Phase 5**, not here: it's a competition (D41). Until then a finished game has no Make
+   it a series.
 2. **The free sheet's game comes along when someone signs up.** They pick which name is theirs and carry on.
-3. **Golf's side bets, and what a skin is worth, wait until after launch.** The finished game has no money on it
-   (7 Dec). Today's code is kept, not carried onto a screen.
-
-**Proposed, where the drawings disagree or stop short:**
-
-4. **No Cancel game.** Behind the gear there's Reset scores and Delete game (9 Dec), and deleting an unfinished game
-   does what Cancel did. This drops D10's Cancel for a single game; a series keeps the word. p-CancelGame retires.
-5. **Someone who joins late starts with blanks**, which count as 0. If the table gives them a starting score, it's
-   typed in round 1. p-DealIn (Starts at: 0, lowest, pick) retires, since + Add a player is behind the gear.
+3. **Golf's side bets, and what a skin is worth, wait until after launch.** Today's code is kept, not carried onto a screen.
+4. **No Cancel game:** Delete game does it. This drops D10's Cancel for a single game; a series keeps the word.
+5. **Someone who joins late starts at a number you pick**, 0 unless it's changed. It's asked in + Add a player, once the
+   game has scores. p-DealIn retires, with its choices of 0, lowest or pick.
 6. **Play again goes straight to a new sheet** with the same people, crew and rules. Who's playing can be changed
    behind the gear.
-7. ✓ **The list of game properties** (`GAME_PROPERTIES.md`): a good start (Zach, 26 Dec), added to as games need it.
-8. **A tie says so:** "Mom and Dad tied". Every drawn result says "won".
-9. **A small Home comes with this phase**, because the loop needs a way in and a way back: Current, Recent, the two
-   starters and +, from p-Home and p-HomeFirst. Tabs that don't work yet aren't shown. Phase 4 finishes it.
-10. **The four golf course screens are drawn with Phase 4**, which builds the course library (X8). Here golf uses
-    today's course picker. This moves them off D43's Phase 2 list.
-11. ✓ **The library of games stays out of the database** (Zach, 26 Dec). It ships with the app and is never fetched, and
-    we add to it as people ask for games. `games.sheet` has no CHECK, a departure from D42; a test holds the names.
-12. **A new score calls off an asked-for finish** (section 6), since the game is clearly still being played.
+7. **The list of game properties** (`GAME_PROPERTIES.md`) is a good start, added to as games need it.
+8. **A tie says so:** "Mom and Dad tied".
+9. **A small Home comes with this phase:** Current, Recent, the two starters and +, from p-Home and p-HomeFirst. Tabs
+   that don't work yet aren't shown. Phase 4 finishes it.
+10. **The four golf course screens wait for Phase 4**, which builds the course library (X8). Here golf uses today's
+    course picker.
+11. **The library of games stays out of the database.** It ships with the app and is never fetched, and we add to it as
+    people ask for games. `games.sheet` has no CHECK, a departure from D42; a test holds the names.
+12. **A new score calls off an asked-for finish** (section 6).
 
 ## 3. Rulings this spec follows
 
@@ -79,9 +71,9 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Your games | p-YourGames (to redraw) | to draw |
 | Golf | p-GolfFormat, p-GolfPlayers, p-GolfOptions, p-GolfOptionsStroke, p-GolfOptionsSkins (each without bets), p-NoTabsGolf, p-GolfStrokeDone, p-GolfSetupToday, p-GolfDone | the same |
 
-**To draw before the part that builds it (P2-15):** the screens marked above; Delete this game in the new look; a tied
-result; + Start with its two games; the notice when someone else's newer score replaces yours; "Which one is
-you?" after signing up from the free sheet.
+**To draw before the part that builds it (P2-15).** Part A: + Start with its two games, Delete this game, a tied result,
++ Add a player with a starting number, the small Home. Later parts: the other screens marked above; the notice when
+someone else's newer score replaces yours; "Which one is you?" after signing up from the free sheet.
 
 ## 5. The score sheet
 
@@ -100,11 +92,13 @@ expected winner. If one needs a line of code outside its definition, the framewo
 the app.
 
 **How it's stored**
-- `games.sheet`: which definition it started from, as `text`. Null for golf. No CHECK (section 2, item 11). `game_type_id`
+- `games.sheet`: which definition it started from, as `text`. Null for golf. No CHECK (section 2). `game_type_id`
   is the generic card type.
 - `games.config.rules`: the game's own copy of its properties, so a later change to the library never changes it.
 - A round is a score row whose label is its number, "1", "2", "3". A player's score is on their seat; partners are a
   play group, with the score on the group. The sheet always shows one empty round after the last one scored.
+- A late joiner's starting number is a score row too, labeled `start`: it's in their total, it's fixed like any score, and
+  it isn't a round. Part A's Phase 0 report checks that nothing counts it as one.
 - The entry's pieces (10 + 10 + 5) are never stored, only the 25.
 
 **Who won, and whether it's over,** is worked out from the properties by one pure function in `src/lib/sheets/result.ts`,
@@ -171,8 +165,8 @@ doesn't run the game sees, the newer-score notice, asking to finish, and finishi
 **Part C: keep it (P2-07, P2-08).** Your games; a no-crew game into a crew, from the crew dot or once it's finished; a new
 crew from a game; first open, the free sheet and signing up from it. **STOP: signed out to a saved game.**
 
-**Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables, through today's entry view, keypad,
-scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
+**Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables,
+through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
 **STOP: nine holes.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,
@@ -200,8 +194,8 @@ are scores; how `StandardGrid` compares with `ds.score_table`; and which v1 rout
 - **The rules in the database** get rows in `CREWS_FOUNDATION.md` section 16, allowed and refused, each with a mutation
   that turns it red: removing a player, putting a game in a crew, a crew from a game, asking to finish, finishing on
   its own.
-- **The framework:** the ten example games, plus ties, blanks, negatives and a player with no scores. A test fails if any
-  code outside the library names a game.
+- **The framework:** the ten example games, plus ties, blanks, negatives, a starting number and a player with no scores.
+  A test fails if any code outside the library names a game.
 - **The shell doesn't know its pattern:** a second, test-only pattern plugs in without the shell changing.
 - **The saver on a real screen:** offline, slow, app closed and reopened, two phones on one cell, two accounts on one
   phone.
@@ -210,7 +204,7 @@ are scores; how `StandardGrid` compares with `ds.score_table`; and which v1 rout
 **Agent testing (P2-14).** Haiku, Sonnet and Opus on phones, one on desktop, none told any screen names:
 1. "You're playing Scrabble with your mom and dad. Keep score, and see who won."
 2. "You typed 45 and it was 54. That was two rounds ago."
-3. "Your cousin just sat down. Deal him in."
+3. "Your cousin just sat down, three rounds in. Deal him in at 50."
 4. "You played last week. Find it, and play the same people again."
 5. "You don't have an account and don't want one. Keep score for four people."
 6. "You're playing nine holes with three friends."
