@@ -30,7 +30,7 @@ function useGame(accountId: string, data: Loaded) {
   const utils = trpc.useUtils();
   const saver = useEntrySaver(accountId, gameId, data);
   const game = { ...data, ...saver.shown };
-  const locked = gameLockState(game).isLocked;
+  const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const open = game.scoringEnabled && !locked;
   const groups = new Set(game.groups.map((g) => g.id));
   const me = game.players.find((p) => p.id === data.meId);
@@ -55,11 +55,17 @@ function useGame(accountId: string, data: Loaded) {
     onError: reload,
   });
 
+  const reopen = trpc.play.reopen.useMutation();
+
   return {
     accountId,
     game,
     manage: data.access === "manage",
     locked,
+    correcting,
+    /** Open its scores to change. */
+    reopen: () => reopen.mutateAsync({ gameId }).then(reload, reload),
+    reopening: reopen.isPending,
     title: game.name ?? sheetById(game.sheet)?.name ?? "",
     mayScore: (unitId: string) => open && (data.access === "manage" || unitId === me?.id || (!!me?.groupId && unitId === me.groupId)),
     enter: ({ unitId, round }: SheetCell, value: number | null) => saver.enter({ kind: "score", unitId, label: labelOf(round), owner: groups.has(unitId) ? "group" : "player" }, value),

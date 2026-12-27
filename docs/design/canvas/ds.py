@@ -346,6 +346,19 @@ def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_na
             f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
             f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
 
+def result_card(title, sub):
+    """RULED (p-GameDone, p2-Tied; names, never You: Zach 27 Dec): a finished game's top card. A Won tile with the trophy, who
+    won ("Kate won", "Mom and Dad tied"), and the rounds, which score wins and when."""
+    return (f'<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'{tile(lu(icon("trophy"), 26), WON["fill"], 48)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("headline")}">{title}</span>'
+            f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>')
+
+def changes_card():
+    """RULED (p-GameCorrect): above a finished sheet while its scores are open to change. Save scoring changes closes it."""
+    s = STATUS['waiting']
+    return (f'<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: {s["wash"]}; box-shadow: inset 0 0 0 1px {s["line"]}">'
+            f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
+
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
     only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""

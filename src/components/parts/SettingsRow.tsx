@@ -22,7 +22,7 @@ const TONE = {
 export function SettingsRow({ icon: Icon, title, sub, tone = "plain", onClick, open, disabled, children }: {
   icon: LucideIcon;
   title: ReactNode;
-  sub: ReactNode;
+  sub?: ReactNode;
   tone?: keyof typeof TONE;
   onClick: () => void;
   /** Undefined where the row has no body. */
@@ -37,7 +37,7 @@ export function SettingsRow({ icon: Icon, title, sub, tone = "plain", onClick, o
         <span aria-hidden="true" className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] ${TONE[tone].tile}`}><Icon size={18} /></span>
         <span className="flex min-w-0 flex-1 flex-col gap-px">
           <span className={`type-row-title ${TONE[tone].title}`}>{title}</span>
-          <span className="type-sub text-quiet">{sub}</span>
+          {sub && <span className="type-sub text-quiet">{sub}</span>}
         </span>
         {!disabled && <Arrow aria-hidden="true" size={18} className="shrink-0 text-quiet" />}
       </button>

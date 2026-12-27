@@ -312,6 +312,13 @@ describe("behind the gear", () => {
 });
 
 describe("finishing", () => {
+  it("says so when a game was finished with another result than the one sent", async () => {
+    const { gameId, s: seat } = await started("gtt_generic_card");
+    await bob.play.finish({ gameId, placements: [{ playerId: seat.bob, position: 1 }, { playerId: seat.cat, position: 2 }] });
+    await bob.play.finish({ gameId, placements: [{ playerId: seat.cat, position: 2 }, { playerId: seat.bob, position: 1 }] });
+    await expect(bob.play.finish({ gameId, placements: [{ playerId: seat.cat, position: 1 }, { playerId: seat.bob, position: 2 }] }))
+      .rejects.toMatchObject(says("CONFLICT", GAME_REFUSAL_WORD.game_finished));
+  });
   it("stroke play: refused with no round, then finished, corrected, reset and deleted", async () => {
     const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
     await expect(bob.play.finish({ gameId })).rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.noRound));
@@ -324,7 +331,11 @@ describe("finishing", () => {
     await expect(cat.play.finish({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Cat", 16, 1], ["Bob", 20, 2]]);
-    await expect(bob.play.finish({ gameId })).rejects.toMatchObject(says("CONFLICT", GAME_REFUSAL_WORD.game_finished));
+    // Sent again because the answer got lost: it's done, and nothing changed (#1794).
+    const { finishedAt } = await bob.play.get({ gameId });
+    await bob.play.finish({ gameId });
+    expect((await bob.play.get({ gameId })).finishedAt).toBe(finishedAt);
+    await expect(cat.play.finish({ gameId })).rejects.toMatchObject(FORBIDDEN);
 
     await expect(cat.play.reopen({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await bob.play.reopen({ gameId });

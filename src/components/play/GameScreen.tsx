@@ -6,6 +6,7 @@ import { CrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
 import { GEAR_WORD } from "@/lib/vocabulary";
 import { Screen, useThisGame } from "./GameProvider";
+import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
 import { settingsPath } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
@@ -15,7 +16,7 @@ const ICON = "flex h-11 w-9 cursor-pointer items-center justify-center";
 
 /** One game's sheet, at /game/[gameId]. */
 export function GameScreen() {
-  const { game, title, manage, mayScore, enter, unsaved, retryAll } = useThisGame();
+  const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting } = useThisGame();
   const { open, show, close } = useOverlay();
   const { crew } = game;
   return (
@@ -32,7 +33,12 @@ export function GameScreen() {
         </div>
       }
     >
-      <ScoreSheet game={game} mayScore={mayScore} onEnter={enter} unsaved={unsaved} onRetry={retryAll} />
+      <ScoreSheet
+        key={locked ? "finished" : correcting ? "correcting" : "live"}
+        top={locked ? <Result /> : correcting && <Correcting />}
+        foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
+        game={game} mayScore={mayScore} onEnter={enter} unsaved={unsaved} onRetry={retryAll}
+      />
       {open === RULES && <SpecialRules onClose={close} />}
     </Screen>
   );

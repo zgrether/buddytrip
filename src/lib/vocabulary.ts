@@ -580,6 +580,26 @@ const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
 export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
 
+/** A finished game. */
+export const FINISHED_WORD = {
+  again: "Play again",
+  correct: "Correct scores",
+  open: "Scoring changes permitted",
+  openHint: "Tap a score to change it.",
+  save: "Save scoring changes",
+  justNow: "just now",
+} as const;
+/** "6 rounds \u00b7 high score wins \u00b7 Oct 26" */
+export function resultLine({ rounds, roundWord, wins, finishedAt }: { rounds: number; roundWord: string; wins: "highest" | "lowest"; finishedAt: string | null }, now = new Date()): string {
+  const word = roundWord.toLowerCase();
+  return [`${rounds} ${rounds === 1 ? word : `${word}s`}`, `${wins === "highest" ? "high" : "low"} score wins`, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
+}
+/** "just now" for an hour, and then the day. */
+export function whenWords(at: Date, now = new Date()): string {
+  if (now.getTime() - at.getTime() < 3_600_000) return FINISHED_WORD.justNow;
+  return at.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) });
+}
+
 /** Behind a game's gear. */
 export const GEAR_WORD = {
   settings: "Settings",

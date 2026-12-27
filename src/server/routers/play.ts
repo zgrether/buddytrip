@@ -12,6 +12,7 @@ import {
   type GamePlayer,
   type PlayedGame,
   type Placement,
+  type ResultRow,
 } from "@/lib/playedGame";
 import { ENTRY_PATTERNS, rulesFor, SHEET_GAME_TYPE, sheetById, SHEETS, type SheetRules } from "@/lib/sheets/library";
 import { ENTRY_MODES, HOLE_RESULTS, SKIN_RESULTS, type CrewColor, type CrewMark, type PersonMark } from "@/lib/storedNames";
@@ -198,6 +199,8 @@ export const playRouter = router({
         });
         const moved = saved.error?.hint === "scores_changed" || saved.error?.hint === "setup_changed";
         if (moved && tries < 3) continue;
+        // Sent twice, because the first answer was lost: it's finished, with this very result (#1794).
+        if (saved.error?.hint === "game_finished" && heldResult(await readGame(ctx.supabase, input.gameId)) === resultKey(results)) return;
         return doneOrThrow(saved, "game");
       }
     }),
@@ -396,6 +399,14 @@ interface GameRow {
 
 /** The most rows Supabase returns for a table, inside another's rows too, and it doesn't say it stopped (`max_rows`). */
 const PAGE = 1000;
+
+const resultKey = (rows: readonly ResultRow[]) =>
+  JSON.stringify(rows.map((r) => [r.playerId ?? r.groupId, r.position, r.rawScore]).sort());
+/** A finished game's stored result, and null for one that isn't finished. */
+const heldResult = (row: GameRow) =>
+  row.status === "complete"
+    ? resultKey(row.results.map((r) => ({ playerId: r.player_id ?? undefined, groupId: r.play_group_id ?? undefined, valueKind: "rank", position: r.position ?? 0, rawScore: r.raw_score })))
+    : null;
 
 /** One request, whatever the format, and one more for each thousand scores: 56 players over 18 holes is past the first. */
 async function readGame(supabase: SupabaseClient, gameId: string): Promise<GameRow> {

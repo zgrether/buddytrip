@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { CircleCheckBig, RotateCcw, ScrollText, Trash2, Trophy, Users } from "lucide-react";
+import { CircleCheckBig, PencilLine, RotateCcw, ScrollText, Trash2, Trophy, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/parts/Button";
@@ -15,14 +15,15 @@ import { useOverlay } from "@/hooks/useOverlay";
 import type { GamePlayer } from "@/lib/playedGame";
 import { deleteGame, seatsOf } from "@/lib/playSetup";
 import { rulesOf, sheetById } from "@/lib/sheets/library";
-import { sheetState, sheetUnits, unitName } from "@/lib/sheets/result";
+import { unitName } from "@/lib/sheets/result";
 import { trpc } from "@/lib/trpc-client";
-import { FINISH_REFUSAL_WORD, GEAR_WORD, START_WORD, unsavedWords, winWords } from "@/lib/vocabulary";
+import { FINISH_REFUSAL_WORD, FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords, winWords } from "@/lib/vocabulary";
 import { AddPlayer } from "./AddPlayer";
 import { Screen, useThisGame } from "./GameProvider";
 import { gamePath, HOME } from "./paths";
 import { PlayerSheet } from "./PlayerSheet";
 import { SpecialRules } from "./SpecialRules";
+import { useFinish } from "./useFinish";
 
 const RULES = "rules";
 const ADD = "add";
@@ -32,7 +33,7 @@ export const faceOf = (p: GamePlayer): PickableFace => ({ id: p.id, name: p.name
 
 /** Behind the gear, at /game/[gameId]/settings. It saves as you go. */
 export function GameSettings() {
-  const { game, title, manage, locked } = useThisGame();
+  const { game, title, manage, locked, correcting, reopen, reopening } = useThisGame();
   const router = useRouter();
   const back = gamePath(game.id);
   // Someone who doesn't run the game has no gear.
@@ -43,7 +44,8 @@ export function GameSettings() {
     <Screen title={title} back={back} crew={game.crew?.color} right={<span className="pr-3 type-chip text-band-quiet">{GEAR_WORD.settings}</span>}>
       {manage && (
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 px-3 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
-          {!locked && <Playing />}
+          {!locked && !correcting && <Playing />}
+          {locked && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
           <Danger />
         </div>
       )}
@@ -52,19 +54,14 @@ export function GameSettings() {
 }
 
 function Playing() {
-  const { game, saveSetup, unsaved, retryAll, savingSetup } = useThisGame();
+  const { game, saveSetup } = useThisGame();
   const router = useRouter();
   const { open, show, close } = useOverlay();
   const [shut, setShut] = useState<readonly string[]>([]);
   const toggle = (row: string) => setShut(shut.includes(row) ? shut.filter((r) => r !== row) : [...shut, row]);
-  const finish = trpc.play.finish.useMutation();
-  const { reload } = useThisGame();
-
+  const finish = useFinish(() => router.replace(gamePath(game.id)));
   const sheet = sheetById(game.sheet);
   const rules = rulesOf(game.config);
-  const lead = sheetState(rules, sheetUnits(rules, game), game.scores).places.filter((p) => p.place === 1);
-  const states = Object.values(unsaved.status);
-  const failed = states.filter((s) => s === "error").length;
   const player = open?.startsWith(PLAYER) && game.players.find((p) => p.id === open.slice(PLAYER.length));
 
   return (
@@ -76,10 +73,9 @@ function Playing() {
         icon={CircleCheckBig}
         tone="done"
         title={GEAR_WORD.finish}
-        sub={failed ? <span className="text-waiting-text">{unsavedWords(failed)}</span> : lead.length ? winWords(lead.map((p) => unitName(game, p.unitId)), lead[0].total) : FINISH_REFUSAL_WORD.noScores}
-        disabled={!lead.length || savingSetup || states.length > failed || finish.isPending || finish.isSuccess}
-        // A score still on this phone isn't in the result: it goes first.
-        onClick={() => (failed ? retryAll() : finish.mutate({ gameId: game.id }, { onSuccess: () => reload().then(() => router.replace(gamePath(game.id))) }))}
+        sub={finish.failed ? <span className="text-waiting-text">{unsavedWords(finish.failed)}</span> : finish.leaders.length ? winWords(finish.leaders.map((p) => unitName(game, p.unitId)), finish.leaders[0].total) : FINISH_REFUSAL_WORD.noScores}
+        disabled={!finish.ready}
+        onClick={finish.run}
       />
 
       <SettingsZone label={GEAR_WORD.scoring} />
@@ -122,7 +118,7 @@ function Playing() {
 }
 
 function Danger() {
-  const { game, locked, reset, reload } = useThisGame();
+  const { game, reset, reload } = useThisGame();
   const router = useRouter();
   const { client } = trpc.useUtils();
   const [asking, ask] = useState<"reset" | "delete" | null>(null);
@@ -135,7 +131,7 @@ function Danger() {
   return (
     <>
       <SettingsZone label={GEAR_WORD.danger} danger />
-      {!locked && <SettingsRow icon={RotateCcw} tone="waiting" title={GEAR_WORD.reset} sub={GEAR_WORD.resetHint} onClick={() => ask("reset")} />}
+      <SettingsRow icon={RotateCcw} tone="waiting" title={GEAR_WORD.reset} sub={GEAR_WORD.resetHint} onClick={() => ask("reset")} />
       {asking === "reset" && <ConfirmCard question={GEAR_WORD.resetAsk} action={GEAR_WORD.resetDo} busy={resetting.isPending || resetting.isSuccess} onConfirm={() => resetting.mutate()} onCancel={() => ask(null)} />}
       <SettingsRow icon={Trash2} tone="danger" title={GEAR_WORD.delete} sub={GEAR_WORD.deleteHint} onClick={() => ask("delete")} />
       {asking === "delete" && <ConfirmCard question={GEAR_WORD.deleteAsk} line={GEAR_WORD.deleteLine} action={GEAR_WORD.deleteDo} busy={deleting.isPending || deleting.isSuccess} onConfirm={() => deleting.mutate()} onCancel={() => ask(null)} />}

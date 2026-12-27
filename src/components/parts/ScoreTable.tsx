@@ -26,7 +26,7 @@ const BOX = "flex w-10 justify-end whitespace-nowrap type-score tabular-nums";
  * `ds.score_table`: names across the top, a row for each round, and TOTAL with whoever leads in Ink. The rounds
  * scroll between the names and TOTAL, which stay in view.
  */
-export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected, onSelect }: {
+export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected, onSelect, finished }: {
   columns: ScoreColumn[];
   /** How many rounds to draw. */
   rounds: number;
@@ -37,6 +37,8 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   selected?: { unitId: string; round: number } | null;
   /** Undefined where this person can't enter a score. */
   onSelect?: (columnId: string) => ((round: number) => void) | undefined;
+  /** Nobody taps it any more: shorter rows, and no taller than they are. */
+  finished?: boolean;
 }) {
   const grid = { display: "grid", gridTemplateColumns: `44px repeat(${columns.length}, minmax(48px, 1fr))` };
   const chosenRow = useRef<HTMLDivElement>(null);
@@ -56,7 +58,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   }, [round]);
 
   return (
-    <div className="min-h-0 overflow-x-auto rounded-xl border-[1.5px] border-line bg-card max-lg:flex-1">
+    <div className={`min-h-0 overflow-x-auto rounded-xl border-[1.5px] border-line bg-card ${finished ? "" : "max-lg:flex-1"}`}>
       <div role="grid" aria-label="Scores" className="flex h-full min-w-fit flex-col">
         <div role="row" className="min-h-12 shrink-0 border-b-2 border-ink" style={grid}>
           <span role="columnheader" aria-label={roundWord} />
@@ -65,7 +67,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
         <div ref={rows} role="rowgroup" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
           {scrolled && <span aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-[18px] block h-[18px] bg-linear-to-b from-card to-transparent" />}
           {[...(start ? [START_ROUND] : []), ...Array.from({ length: rounds }, (_, i) => i + 1)].map((r) => (
-            <div key={r} role="row" ref={r === round ? chosenRow : undefined} className="h-[41px] border-b border-page lg:h-[45px]" style={grid}>
+            <div key={r} role="row" ref={r === round ? chosenRow : undefined} className={`border-b border-page ${finished ? "h-[30px] last:border-b-0" : "h-[41px] lg:h-[45px]"}`} style={grid}>
               <span role="rowheader" className="flex items-center justify-center type-meta text-quiet">{r === START_ROUND ? SHEET_WORD.start : r}</span>
               {columns.map((c) => {
                 const { value, text, unsaved } = cellAt(c.id, r);

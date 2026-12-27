@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { gameLockState } from "@/lib/gameLifecycle";
 import { StatusChip } from "@/components/parts/StatusChip";
 import { ScoreTable } from "@/components/parts/ScoreTable";
 import { cellKey } from "@/lib/entryOrder";
@@ -20,6 +21,10 @@ export interface ScoreSheetProps {
   /** Entries that aren't saved, by `cellKey`. */
   unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
   onRetry?: () => void;
+  /** Above the names. */
+  top?: ReactNode;
+  /** Beneath everything else. */
+  foot?: ReactNode;
   panels?: typeof ENTRY_PANELS;
 }
 
@@ -30,13 +35,13 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels = ENTRY_PANELS }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, top, foot, panels = ENTRY_PANELS }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
-  const correcting = game.correctionsOpen;
+  const { isCorrecting: correcting, isLocked: finished } = gameLockState(game);
   const [chosen, choose] = useState<SheetCell | null>(() =>
-    correcting ? (mine[0] ? { unitId: mine[0], round: 1 } : null) : whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds),
+    correcting ? null : whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds),
   );
   const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null; text?: string } | null>(null);
 
@@ -47,7 +52,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   const values = new Map(scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   // One empty round after the last to score in, and none to add while a finished game is corrected.
-  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (correcting ? 0 : mine.length || !state.rounds ? 1 : 0);
+  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (correcting || finished ? 0 : mine.length || !state.rounds ? 1 : 0);
   /** Someone joined late, at a number of their own. */
   const start = game.scores.some((s) => roundOf(s.label) === START_ROUND);
   const nameOf = (id: string) => unitName(game, id);
@@ -84,7 +89,9 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   return (
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:max-w-[1040px] lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pt-6">
       <div className="flex min-h-[190px] w-full flex-1 flex-col gap-2 lg:max-h-full lg:max-w-[560px]">
+        {top}
         <ScoreTable
+          finished={finished}
           columns={units.map((id) => ({
             id, name: nameOf(id), total: state.totals[id],
             leads: state.places.some((p) => p.unitId === id && p.place === 1),
@@ -102,6 +109,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
             {!refused && <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer px-2 type-body-strong text-pen-text">{SHEET_WORD.tryAgain}</button>}
           </div>
         )}
+        {!selected && foot}
       </div>
       {selected && (
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[366px]">
@@ -115,6 +123,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
             onEnter={onEnter}
             onNext={next}
           />
+          {foot}
         </div>
       )}
     </div>
