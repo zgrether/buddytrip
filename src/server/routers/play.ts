@@ -152,6 +152,22 @@ export const playRouter = router({
   ),
   clearScore: authedProcedure.input(cell).mutation(({ ctx, input }) => clearEntry(ctx, SCORES, scoreCell(input), input.enteredAt)),
 
+  /**
+   * Who entered the score a cell holds now, for whoever's own score it replaced. Null when there is nothing to tell them:
+   * it's their own, from another phone, or the game was reset. Who cleared a score isn't kept.
+   */
+  whoEntered: authedProcedure
+    .input(game.extend({ playerId: z.uuid().optional(), groupId: z.uuid().optional(), label }).refine((c) => !c.playerId !== !c.groupId, "a score is a player's or a group's"))
+    .query(async ({ ctx, input }): Promise<{ name: string | null } | null> => {
+      const at = scoreCell(input);
+      const row = maybeRowOrThrow(
+        await ctx.supabase.from("score_entries").select("by:people!score_entries_submitted_by_fkey(name, account:accounts(id))").match(keyOf(at)).maybeSingle<{ by: { name: string; account: { id: string } | null } | null }>(),
+        "score",
+      );
+      if (row) return row.by?.account?.id === ctx.user.id ? null : { name: row.by?.name ?? null };
+      return (await lastClear(ctx, at))?.unit_label === null ? null : { name: null };
+    }),
+
   /** Who won a hole of a match, when the game keeps winners and not scores. */
   setHole: authedProcedure.input(matchHole.extend({ result: z.enum(HOLE_RESULTS) })).mutation(({ ctx, input }) =>
     saveEntry(ctx, HOLES, holeCell(input), input.enteredAt, { result: input.result }),
@@ -288,7 +304,7 @@ const SKINS: EntryTable<{ result: (typeof SKIN_RESULTS)[number]; winnerId: strin
   table: "skins_hole_outcomes", holds: "result, winner_player_id",
   valueOf: (r) => ({ result: r.result as (typeof SKIN_RESULTS)[number], winnerId: r.winner_player_id as string | null }),
 };
-const scoreCell = (c: z.output<typeof cell>): EntryCell => {
+const scoreCell = (c: { gameId: string; playerId?: string; groupId?: string; label: string }): EntryCell => {
   const owner = c.playerId ? { column: "player_id" as const, id: c.playerId } : { column: "play_group_id" as const, id: c.groupId! };
   return { gameId: c.gameId, owner, unit: "unit_label", label: c.label, unique: `game_id,${owner.column},unit_label` };
 };
@@ -327,13 +343,18 @@ async function heldNow<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell): Promise<{ 
     "score",
   );
   if (row) return { saved: true, value: t.valueOf(row), at: row.entered_at as string };
-  // The cell's own clear, or the game's reset, whichever is later.
+  const clear = await lastClear(ctx, at);
+  if (!clear) throw await scoreRefused(ctx, at.gameId); // the game went, or their place in it
+  return { saved: true, value: null, at: clear.cleared_at };
+}
+
+/** The cell's own clear, or the game's reset (which has no label), whichever is later. */
+async function lastClear({ supabase }: Ctx, at: EntryCell): Promise<{ cleared_at: string; unit_label: string | null } | undefined> {
   const clears = rowsOrThrow(
-    await supabase.from("cleared_cells").select("cleared_at").eq("game_id", at.gameId)
+    await supabase.from("cleared_cells").select("cleared_at, unit_label").eq("game_id", at.gameId)
       .or(`unit_label.is.null,and(${at.owner.column}.eq.${at.owner.id},unit_label.eq."${at.label.replace(/["\\]/g, "\\$&")}")`)
       .order("cleared_at", { ascending: false }).limit(1),
     "score",
-  ) as { cleared_at: string }[];
-  if (!clears[0]) throw await scoreRefused(ctx, at.gameId); // the game went, or their place in it
-  return { saved: true, value: null, at: clears[0].cleared_at };
+  ) as { cleared_at: string; unit_label: string | null }[];
+  return clears[0];
 }

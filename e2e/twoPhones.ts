@@ -21,6 +21,9 @@ export async function phoneOf(browser: Browser, login: "owner" | "planner"): Pro
   return context.newPage();
 }
 
+/** For what no person can do, such as making a score days old. */
+export const database = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+
 export interface TwoPhones {
   ann: Page;
   bob: Page;
@@ -44,7 +47,7 @@ export async function twoPhones(browser: Browser): Promise<TwoPhones> {
 export async function putAway({ ann, bob, crewId }: TwoPhones) {
   await ann.context().close();
   await bob.context().close();
-  await deleteTestCrew(createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!), crewId);
+  await deleteTestCrew(database, crewId);
 }
 
 /** A blank sheet for both of them, ready to score. Bob may score only his own. */

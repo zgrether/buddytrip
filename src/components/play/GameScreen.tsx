@@ -2,6 +2,7 @@
 
 import { ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 import { CrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
@@ -32,8 +33,9 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew }: { gameId: s
 
 /** One game's sheet, at /game/[gameId]. */
 export function GameScreen() {
-  const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting } = useThisGame();
+  const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
   const { open, show, close } = useOverlay();
+  useEffect(() => leaveSheet, [leaveSheet]);
   return (
     <Screen
       title={title}
@@ -44,7 +46,7 @@ export function GameScreen() {
         key={locked ? "finished" : correcting ? "correcting" : "live"}
         top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
         foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
-        game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll}
+        game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
       />
       {open === RULES && <SpecialRules onClose={close} />}
     </Screen>

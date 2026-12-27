@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { StatusChip } from "@/components/parts/StatusChip";
 import { ScoreTable } from "@/components/parts/ScoreTable";
+import { NewerScore } from "@/components/parts/NewerScore";
 import { cellKey } from "@/lib/entryOrder";
+import type { Replaced } from "@/lib/entrySaver";
 import type { PlayedGame } from "@/lib/playedGame";
 import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
@@ -23,6 +25,8 @@ export interface ScoreSheetProps {
   /** Entries that aren't saved, by `cellKey`. */
   unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
   onRetry?: () => void;
+  /** This person's scores that someone else's newer ones replaced. */
+  newer?: { replaced: Replaced[]; answered: number; use: (key: string) => void; keep: (key: string) => void };
   /** Above the names. */
   top?: ReactNode;
   /** Beneath everything else. */
@@ -41,7 +45,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, top, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, newer, top, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -90,6 +94,9 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
 
   const panelAt = selected ?? (waiting && !units.length ? NOWHERE : null);
   const Panel = panels[rules.entry];
+  // One about the cell they're on waits until they move on.
+  const told = (newer?.replaced ?? []).filter((r) => mayScore(r.unitId) && !(selected && r.key === keyOf(selected.unitId, selected.round)));
+  const unitOf = (round: number) => (round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${round}`);
   const failed = Object.keys(unsaved?.status ?? {}).filter((k) => unsaved!.status[k] === "error");
   const refused = failed.map((k) => unsaved!.refusals[k]).find(Boolean);
 
@@ -110,6 +117,20 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
           selected={selected}
           onSelect={(id) => (mayScore(id) && !waiting ? (round) => pick({ unitId: id, round }) : undefined)}
         />
+        {newer && told[0] && (
+          <NewerScore
+            key={told[0].key}
+            by={told[0].by}
+            whose={nameOf(told[0].unitId)}
+            unit={unitOf(roundOf(told[0].label))}
+            was={told[0].was}
+            now={told[0].now}
+            place={newer.answered + 1}
+            of={newer.answered + told.length}
+            onUse={() => newer.use(told[0].key)}
+            onKeep={() => newer.keep(told[0].key)}
+          />
+        )}
         {failed.length > 0 && (
           <div role="status" className="flex items-center justify-between gap-2 px-1">
             <StatusChip kind={refused ? "danger" : "waiting"}>{refused ?? unsavedWords(failed.length)}</StatusChip>
@@ -123,7 +144,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
           <Panel
             key={keyOf(panelAt.unitId, panelAt.round)}
             cell={panelAt}
-            unit={!panelAt.unitId ? "" : panelAt.round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${panelAt.round}`}
+            unit={!panelAt.unitId ? "" : unitOf(panelAt.round)}
             who={nameOf(panelAt.unitId)}
             held={saved.get(keyOf(panelAt.unitId, panelAt.round)) ?? null}
             onDraft={(typed) => setDraft(typed ? { cell: panelAt, ...typed } : null)}

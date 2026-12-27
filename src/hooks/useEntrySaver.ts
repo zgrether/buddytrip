@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createPhoneClock } from "@/lib/entryOrder";
-import { createEntrySaver, sendEntry } from "@/lib/entrySaver";
+import { createEntrySaver, NOTHING_UNSAVED, sendEntry } from "@/lib/entrySaver";
 import type { PlayedGame } from "@/lib/playedGame";
 import { attachReconnectTriggers } from "@/lib/retryOnReconnect";
 import { trpc } from "@/lib/trpc-client";
 
 /** One phone, one clock, whichever games are open. */
 const clock = createPhoneClock();
-const NONE = { status: {}, refusals: {} };
 
 /**
  * Entering scores, hole winners and skins in a game of the new kind (P1-28), for the score sheet (P2-04) to shape.
@@ -27,11 +26,12 @@ export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(acc
         clock,
         storage: typeof window === "undefined" ? null : window.localStorage,
         send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
+        whoEntered: ({ unitId, label, owner }) => client.play.whoEntered.query({ gameId, label, ...(owner === "group" ? { groupId: unitId } : { playerId: unitId }) }),
         sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
       }),
     [client, accountId, gameId],
   );
-  const unsaved = useSyncExternalStore(saver.subscribe, saver.unsaved, () => NONE);
+  const unsaved = useSyncExternalStore(saver.subscribe, saver.unsaved, () => NOTHING_UNSAVED);
 
   // Before `start`, so what is sent again is measured against the game on screen.
   useEffect(() => {
@@ -48,5 +48,5 @@ export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(acc
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `unsaved` is new whenever what `show` puts on top is
   const shown = useMemo(() => game && saver.show(game), [saver, game, unsaved]);
-  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, retryAll: saver.retryAll, reset: saver.reset };
+  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, retryAll: saver.retryAll, reset: saver.reset, keepNewer: saver.keepNewer, useOlder: (key: string) => saver.useOlder(key), leave: saver.leave };
 }

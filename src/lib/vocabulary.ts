@@ -704,6 +704,16 @@ export const SHEET_KEYS_WORD = [
 /** Scores still on this phone after it stopped trying by itself. */
 export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n} scores not saved`);
 
+/** Someone's newer score took the place of one this person entered. */
+export const NEWER_WORD = {
+  title: (by: string | null, whose: string, now: string | null) =>
+    now === null ? (by ? `${by} cleared ${whose}'s score` : `${whose}'s score was cleared`) : by ? `${by} changed ${whose}'s score to ${now}` : `${whose}'s score changed to ${now}`,
+  was: (unit: string, was: string) => `${unit}. It was ${was}.`,
+  use: (was: string) => `Use ${was}`,
+  keep: (now: string | null) => (now === null ? "Leave empty" : `Keep ${now}`),
+  place: (n: number, of: number) => `${n} of ${of}`,
+} as const;
+
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {
   noRound: "Nobody has finished the round yet.",

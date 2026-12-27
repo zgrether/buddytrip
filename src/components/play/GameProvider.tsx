@@ -79,6 +79,9 @@ function useGame(accountId: string, data: Loaded) {
     mayScore: (unitId: string) => open && (data.access === "manage" || unitId === me?.id || (!!me?.groupId && unitId === me.groupId)),
     enter: ({ unitId, round }: SheetCell, value: number | null) => saver.enter({ kind: "score", unitId, label: labelOf(round), owner: groups.has(unitId) ? "group" : "player" }, value),
     unsaved: { status: saver.status, refusals: saver.refusals },
+    /** Scores entered here that someone else's newer ones replaced. */
+    newer: { replaced: saver.replaced, answered: saver.answered, use: saver.useOlder, keep: saver.keepNewer },
+    leaveSheet: saver.leave,
     retryAll: saver.retryAll,
     reset: saver.reset,
     reload,

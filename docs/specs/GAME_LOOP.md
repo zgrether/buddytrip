@@ -70,6 +70,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Someone else in the game | p-NoTabsSoloMember, p-NoTabsRules | the same |
 | Finished | p-GameOverCrew, p-GameDone, without Make it a series; a tie is p2-Tied | d-GameDone, without its series column |
 | Correct scores | p-GameCorrect | the same |
+| A newer score replaced yours | p2-Newer, p2-NewerMany, p2-NewerCleared | the same, under the table |
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
 | Your games | p-YourGames (to redraw) | to draw |
@@ -78,8 +79,8 @@ Where the plan's older text says otherwise, the later ruling wins:
 The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
 the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
 
-**To draw before the part that builds it (P2-15):** the other screens marked above; the notice when
-someone else's newer score replaces yours; "Which one is you?" after signing up from the free sheet.
+**To draw before the part that builds it (P2-15):** the other screens marked above; "Which one is you?" after signing up
+from the free sheet.
 
 ## 5. The score sheet
 
@@ -115,7 +116,9 @@ the next place is skipped (1, 1, 3). A player with no score at all has no place.
 things it still needs:
 - **Unsaved scores are kept per account as well as per game**, so a shared phone never sends one person's score as
   another's. Signing out with unsaved scores says so first.
-- **When someone else's newer score wins, the person who typed the older one is told**, in the words drawn for it.
+- **When someone else's newer score wins, the person who typed the older one is told**, under the table: who changed it, what it
+  was, and Use 12 or Keep 15. It's told whether the older one was late or had been saved. The phone asks the server who
+  entered the newer one, once for each. Who cleared a score isn't stored, so that says "Mom's score was cleared".
 
 ## 6. What the database needs
 
