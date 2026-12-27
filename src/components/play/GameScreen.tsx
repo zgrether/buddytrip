@@ -8,6 +8,7 @@ import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { GEAR_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
+import { AskToFinish } from "./AskToFinish";
 import { settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
@@ -41,7 +42,7 @@ export function GameScreen() {
     >
       <ScoreSheet
         key={locked ? "finished" : correcting ? "correcting" : "live"}
-        top={locked ? <Result game={game} /> : correcting && <Correcting />}
+        top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
         foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
         game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll}
       />

@@ -584,6 +584,16 @@ const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
 export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
 
+/** Asking for a game to be finished. Without a name, whoever it was has gone. */
+export const ASK_WORD = {
+  quiet: (day: string) => `No scores since ${day}`,
+  runs: (organizer: string) => `${organizer} runs this game.`,
+  ask: (organizer?: string) => (organizer ? `Ask ${organizer} to finish` : "Ask to finish"),
+  asked: (who = "Someone", organizer?: string) => (organizer ? `${who} asked ${organizer} to finish` : `${who} asked to finish this game`),
+  finishes: (day: string) => `It finishes as it stands on ${day}.`,
+  finish: "Finish now",
+} as const;
+
 /** A finished game. */
 export const FINISHED_WORD = {
   again: "Play again",
