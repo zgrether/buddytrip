@@ -171,14 +171,14 @@ describe("what a read costs, at 20,000 games", () => {
     "34: a write asks about one game",
     async (db) => {
       const w = await volume(db);
-      const del = (g: string) => gamesRead(db, w.ann, `DELETE FROM score_entries WHERE game_id = '${g}' AND unit_label::int <= 144`);
-      const [small, big] = [await del(w.smallGame), await del(w.bigGame)];
+      const put = (g: string) => gamesRead(db, w.ann, `UPDATE score_entries SET value = 5 WHERE game_id = '${g}' AND unit_label::int <= 144`);
+      const [small, big] = [await put(w.smallGame), await put(w.bigGame)];
       expect([small.scans, big.scans], "nothing it sets off scans games").toEqual([0, 0]);
-      const put = await gamesRead(db, w.ann, `INSERT INTO score_entries (game_id, player_id, unit_label, value) SELECT '${w.bigGame}', id, 'x' || n, 4 FROM game_players, generate_series(1, 288) n WHERE game_id = '${w.bigGame}'`);
-      expect(put.scans, "nor on the way in").toBe(0);
-      // The SELECT policy lists what ann can see once, 5,400 games, for either delete. The write policy runs
-      // for each of the 144 rows, and must not.
-      expect(Math.max(small.rows, big.rows), "144 rows don't each list the crew's games").toBeLessThan(5400 + 144 * 20);
+      const add = await gamesRead(db, w.ann, `INSERT INTO score_entries (game_id, player_id, unit_label, value) SELECT '${w.bigGame}', id, 'x' || n, 4 FROM game_players, generate_series(1, 288) n WHERE game_id = '${w.bigGame}'`);
+      expect(add.scans, "nor on the way in").toBe(0);
+      // The SELECT policy lists what ann can see, 5,400 games, twice for either write: for the rows as they were and
+      // as they will be. The write policy runs for each of the 144 rows, and must not.
+      expect(Math.max(small.rows, big.rows), "144 rows don't each list the crew's games").toBeLessThan(2 * 5400 + 144 * 20);
       expect(Math.abs(big.rows - small.rows), "and a big crew costs what a small one does").toBeLessThan(100);
     },
     [

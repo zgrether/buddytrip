@@ -1,5 +1,5 @@
 import { describe, expect } from "vitest";
-import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
+import { breakFunction, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
 import { goLive, id, newGame, SCORE, seat, world, type World } from "./world";
 
 /** Section 16, rows 72 to 80: a game once it has scores (migration 003). */
@@ -92,7 +92,7 @@ describe("once there are scores", () => {
       await db.as(w.cat, SCORE, [g, w.seat[g].cat, "1", 4]);
       for (const c of [`config = '{}'`, ...scoring.slice(1)]) expect(await set(c), `with a score, not ${c.split(" ")[0]}`).toBe("55000 game_has_scores");
       expect(await set(`config = '{"scoringType":"stableford","note":1}', name = 'New', modifiers = '{"x":{}}'`), "the rest can").toBe("accepted");
-      await db.as(w.cat, "DELETE FROM score_entries WHERE game_id = $1", [g]);
+      await db.sql("DELETE FROM score_entries WHERE game_id = $1", [g]);
       expect(await set(`config = '{}'`), "and all of it again once the scores are gone").toBe("accepted");
 
       const m = await match(db, w);
@@ -383,7 +383,7 @@ describe("two phones at once", () => {
       expect(v, "none of that touched the setup").toBe(v0);
       expect(await db.together([w.bob, UPSERT(g, s.bob, "1", 4)], [w.cat, saving(v, without("bob"))]), "the score first: he stays").toEqual(["accepted", "55000 game_has_scores"]);
       expect(await cell(s.bob), "and so does his score").toEqual([{ value: 4 }]);
-      await db.as(w.cat, "DELETE FROM score_entries WHERE player_id = $1", [s.bob]);
+      await db.sql("DELETE FROM score_entries WHERE player_id = $1", [s.bob]);
       const late = await db.together([w.cat, saving(v, without("bob"))], [w.bob, UPSERT(g, s.bob, "1", 4)]);
       expect(late[0], "the setup first: he is out").toBe("accepted");
       expect(late[1], "and the late score is refused, not lost quietly").not.toBe("accepted");
@@ -406,7 +406,7 @@ describe("two phones at once", () => {
       expect(await db.together([w.dan, UPSERT(g, s.dan, "2", 4)], [w.cat, done]), "a score, then the finish").toEqual(["accepted", "55000 scores_changed"]);
 
       // A score as its player is taken off: it stays with them.
-      expect(await changed(db.as(w.cat, "DELETE FROM score_entries WHERE player_id = $1", [s.dan]))).toBe(2);
+      expect(await db.sql("DELETE FROM score_entries WHERE player_id = $1 RETURNING 1", [s.dan])).toHaveLength(2);
       await db.together([w.cat, UPSERT(g, s.dan, "3", 4)], [w.ann, `SELECT remove_person('${w.p.dan}')`]);
       expect(await cell(s.dan), "a score, then leaving the crew").toEqual([{ value: 4 }]);
     },

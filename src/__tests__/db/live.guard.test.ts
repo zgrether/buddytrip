@@ -1,6 +1,6 @@
 import { describe, expect } from "vitest";
 import { BROADCAST_TABLES } from "@/lib/broadcastTables";
-import { breakFunction, changed, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
+import { breakFunction, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
 import { goLive, id, newGame, SCORE, seat, world, writeStandings } from "./world";
 
 /** Section 16: live messages, standings, the worker's doors, and signals nobody can fake. */
@@ -35,7 +35,7 @@ describe("live updates", () => {
       expect(small[0].payload.cells, "with the cells in it").toHaveLength(3);
       await db.as(w.cat, many, [g, player, 4, 288]);
       await sent(db);
-      expect(await changed(db.as(w.cat, "DELETE FROM score_entries WHERE game_id = $1", [g]))).toBe(288);
+      expect(await db.sql("DELETE FROM score_entries WHERE game_id = $1 RETURNING 1", [g])).toHaveLength(288);
       expect(on(await sent(db), topic), "288 cells, one message that says refetch").toEqual(["refetch"]);
     },
     [

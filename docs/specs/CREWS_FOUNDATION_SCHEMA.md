@@ -50,6 +50,8 @@ Row 93.
 `prune_events`. Rows 95 to 99.
 `20261226220000_008_open_crews.sql` (P1-13) replaces `crew_events` with one that pages and counts, adds
 `crew_event_people` and `shared_names`, and drops `invite_sent`. Rows 100 to 102.
+`20261227010000_011_score_sheet.sql` (P2-04) adds `games.sheet` and `remove_player`, and takes DELETE on the three score
+tables away from logins (#1799). Rows 108 to 111.
 
 Rules for every block:
 
