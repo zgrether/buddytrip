@@ -1121,6 +1121,12 @@ def grip(size=20):
     """DRAWN (today's six-dot handle): drag to set an order. The roster in its captain's order; games in Reorder."""
     return f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{lu(GRIP, size)}</span>'
 
+def player_rows(names):
+    """RULED (p-GameGear, Zach 27 Dec): behind the gear, a game's players in the order they sit. The grip moves one; tapping
+    the name opens Remove, and renames a typed name."""
+    mono = lambda n: f'<span style="width: 28px; height: 28px; border-radius: 50%; background: {INK}; {t("chip", PAPER)}; display: inline-flex; align-items: center; justify-content: center">{n[0]}</span>'
+    return ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 11px; border-bottom: 1px solid {_SG}">{grip(18)}{mono(n)}<span style="{t("rowTitle")}">{n}</span></div>' for n in names)
+
 def score_mark(score, par, size=22):
     """RULED (Zach, 4 Dec: shapes without color): how far from par, the printed-card way, in Ink. Eagle or better a
     double circle, birdie a circle, par plain, bogey a square, double bogey or worse a double square. The second line

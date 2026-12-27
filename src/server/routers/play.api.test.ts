@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthData, SharedUser } from "@/__tests__/helpers/global-setup";
 import { deleteTestCrew } from "@/__tests__/helpers/sweepLeakedCrews";
+import { seatsOf } from "@/lib/playSetup";
+import { START_LABEL } from "@/lib/sheets/result";
 import { DEFAULT_RULES, SHEET_GAME_TYPE, SHEETS } from "@/lib/sheets/library";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { FINISH_REFUSAL_WORD, GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
@@ -276,6 +278,36 @@ describe("the setup", () => {
     await ann.people.remove({ personId: gone });
     const players = [{ id: s.bob, personId: bobP }, { id: s.cat, personId: catP }, { id: id(), personId: gone }];
     await expect(bob.play.saveSetup({ gameId, version, setup: { players } })).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+});
+
+describe("behind the gear", () => {
+  it("removes a player with their scores, and not from a finished game", async () => {
+    const { gameId, s: seat, version } = await started("gtt_generic_card");
+    await bob.play.setScore({ gameId, playerId: seat.pat, label: "1", value: 40, enteredAt: tap() });
+    await bob.play.setScore({ gameId, playerId: seat.bob, label: "1", value: 7, enteredAt: tap() });
+    await expect(cat.play.removePlayer({ gameId, playerId: seat.pat })).rejects.toMatchObject(FORBIDDEN);
+    const left = await bob.play.removePlayer({ gameId, playerId: seat.pat });
+    expect(left.version).toBeGreaterThan(version);
+    const now = await bob.play.get({ gameId });
+    expect(now.version).toBe(left.version);
+    expect(now.players.map((p) => p.name)).toEqual(["Bob", "Cat"]);
+    expect(now.scores.map((x) => x.unitId)).toEqual([seat.bob]);
+    await bob.play.finish({ gameId, placements: [{ playerId: seat.bob, position: 1 }] });
+    await expect(bob.play.removePlayer({ gameId, playerId: seat.cat })).rejects.toMatchObject(says("CONFLICT", GAME_REFUSAL_WORD.game_finished));
+  });
+  it("adds someone late at a number of their own, moves the seats and keeps the rules everyone reads", async () => {
+    const { gameId, s: seat, version } = await started("gtt_generic_card");
+    await bob.play.setScore({ gameId, playerId: seat.bob, label: "1", value: 7, enteredAt: tap() });
+    const lou = id();
+    const before = await bob.play.get({ gameId });
+    const players = seatsOf([{ ...before.players[0], id: lou, personId: null, name: "Lou" }, ...before.players]);
+    await bob.play.saveSetup({ gameId, version, setup: { players, rulesForToday: "No coaching" } });
+    await bob.play.setScore({ gameId, playerId: lou, label: START_LABEL, value: 50, enteredAt: tap() });
+    const now = await cat.play.get({ gameId });
+    expect(now.players.map((p) => p.name)).toEqual(["Lou", "Bob", "Cat", "Pat"]);
+    expect(now.scores.find((x) => x.unitId === lou)).toMatchObject({ label: START_LABEL, value: 50 });
+    expect(now.specialRules).toBe("No coaching");
   });
 });
 

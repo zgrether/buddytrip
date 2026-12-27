@@ -5,3 +5,4 @@ export const START = "/start";
 export const NO_CREW = "none";
 export const whoPath = (sheetId: string, crewId: string | null) => `${START}/${sheetId}?crew=${crewId ?? NO_CREW}`;
 export const gamePath = (gameId: string) => `/game/${gameId}`;
+export const settingsPath = (gameId: string) => `${gamePath(gameId)}/settings`;

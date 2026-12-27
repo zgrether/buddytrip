@@ -111,7 +111,7 @@ export const playRouter = router({
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), crew: row.crew, version: row.setup_version, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), crew: row.crew, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**
@@ -147,6 +147,12 @@ export const playRouter = router({
   saveSetup: authedProcedure
     .input(game.extend({ version: z.number().int(), setup }))
     .mutation(async ({ ctx, input }) => ({ version: await saveSetup(ctx, input.gameId, input.version, input.setup) })),
+
+  /** A player leaves, and so do their scores. Not from a finished game. */
+  removePlayer: authedProcedure.input(game.extend({ playerId: z.uuid() })).mutation(async ({ ctx, input }) => {
+    const version: number = answerOrThrow(await ctx.supabase.rpc("remove_player", { p_game_id: input.gameId, p_player_id: input.playerId }), "player");
+    return { version };
+  }),
 
   /** Every save and clear answers with what the cell holds now: an older entry changes nothing and learns the newer. */
   setScore: authedProcedure.input(cell.safeExtend({ value: points })).mutation(({ ctx, input }) =>
@@ -335,7 +341,7 @@ async function heldNow<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell): Promise<{ 
 
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
-  config, modifiers, scorecard_schema, setup_version, started_at, finished_at, crew:crews(name, color, mark),
+  config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, crew:crews(name, color, mark),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
@@ -375,6 +381,7 @@ interface GameRow {
   modifiers: PlayedGame["modifiers"];
   scorecard_schema: PlayedGame["scorecardSchema"];
   setup_version: number;
+  rules_for_today: string | null;
   started_at: string | null;
   finished_at: string | null;
   players: PlayerRow[];

@@ -1,6 +1,7 @@
 import type { GameScore } from "@/lib/playedGame";
+import { START_ROUND } from "./result";
 
-/** Moving around a sheet: which cell is next. A round is its number, from 1. */
+/** Moving around a sheet: which cell is next. A round is its number, from 1; 0 is the starting numbers. */
 export interface SheetCell {
   unitId: string;
   round: number;
@@ -16,6 +17,7 @@ export function whereNext(units: readonly string[], scores: readonly GameScore[]
 
 /** After Next on `from`. A cell with a score goes back to where play is, and an empty one is skipped. */
 export function cellAfter(from: SheetCell, units: readonly string[], scores: readonly GameScore[], rounds: number): SheetCell | null {
+  if (from.round === START_ROUND) return whereNext(units, scores, rounds);
   const label = String(from.round);
   const filled = new Set(scores.filter((s) => s.label === label && s.value !== null).map((s) => s.unitId));
   if (from.round < rounds || filled.has(from.unitId)) return whereNext(units, scores, rounds);

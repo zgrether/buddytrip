@@ -7,7 +7,7 @@ import { cellKey } from "@/lib/entryOrder";
 import type { PlayedGame } from "@/lib/playedGame";
 import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
-import { sheetState, sheetUnits } from "@/lib/sheets/result";
+import { labelOf, roundOf, sheetState, sheetUnits, START_ROUND, unitName } from "@/lib/sheets/result";
 import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
 import { ENTRY_PANELS } from "./entryPanels";
 
@@ -24,7 +24,7 @@ export interface ScoreSheetProps {
 }
 
 const same = (a: SheetCell | null | undefined, b: SheetCell | null | undefined) => a?.unitId === b?.unitId && a?.round === b?.round;
-const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId, label: String(round) });
+const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId, label: labelOf(round) });
 
 /**
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
@@ -44,11 +44,13 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   const typing = draft && same(draft.cell, selected) ? draft : null;
   const scores = typing ? withScore(game.scores, typing.cell, typing.value) : game.scores;
   const state = sheetState(rules, units, scores);
-  const values = new Map(scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
-  const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
+  const values = new Map(scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
+  const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   // One empty round after the last to score in, and none to add while a finished game is corrected.
   const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (correcting ? 0 : mine.length || !state.rounds ? 1 : 0);
-  const nameOf = (id: string) => named(game, id);
+  /** Someone joined late, at a number of their own. */
+  const start = game.scores.some((s) => roundOf(s.label) === START_ROUND);
+  const nameOf = (id: string) => unitName(game, id);
 
   const pick = (cell: SheetCell | null) => {
     setDraft(null);
@@ -69,7 +71,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
       e.preventDefault();
       const unitId = mine[mine.indexOf(selected.unitId) + by[0]];
       const round = selected.round + by[1];
-      if (unitId && round >= 1 && round <= rows) pick({ unitId, round });
+      if (unitId && round >= (start ? START_ROUND : 1) && round <= rows) pick({ unitId, round });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -88,6 +90,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
             leads: state.places.some((p) => p.unitId === id && p.place === 1),
           }))}
           rounds={rows}
+          start={start}
           roundWord={rules.roundWord}
           cellAt={(id, round) => ({ text: same(typing?.cell, { unitId: id, round }) ? typing?.text : undefined, value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
           selected={selected}
@@ -105,7 +108,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
           <Panel
             key={keyOf(selected.unitId, selected.round)}
             cell={selected}
-            unit={`${rules.roundWord} ${selected.round}`}
+            unit={selected.round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${selected.round}`}
             who={nameOf(selected.unitId)}
             held={saved.get(keyOf(selected.unitId, selected.round)) ?? null}
             onDraft={(typed) => setDraft(typed ? { cell: selected, ...typed } : null)}
@@ -119,16 +122,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
 }
 
 const withScore = (scores: PlayedGame["scores"], cell: SheetCell, value: number | null): PlayedGame["scores"] => {
-  const label = String(cell.round);
+  const label = labelOf(cell.round);
   const others = scores.filter((s) => s.unitId !== cell.unitId || s.label !== label);
   return value === null ? others : [...others, { unitId: cell.unitId, label, value }];
 };
-
-/** A player's name, or the partners' two. */
-function named(game: PlayedGame, unitId: string): string {
-  const player = game.players.find((p) => p.id === unitId);
-  if (player) return player.name;
-  const group = game.groups.find((g) => g.id === unitId);
-  return group?.name ?? game.players.filter((p) => p.groupId === unitId).map((p) => p.name).join(" & ");
-}
-

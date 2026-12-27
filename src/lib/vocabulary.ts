@@ -572,8 +572,46 @@ export const SHEET_WORD = {
   next: "Next",
   tryAgain: "Try again",
   done: "Done",
+  start: "Start",
   gone: "This game isn't here, or you can't see it.",
 } as const;
+const list = new Intl.ListFormat("en-US", { type: "conjunction" });
+/** Who's ahead, on the Finish row, and who won, once it's finished. */
+export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
+export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
+
+/** Behind a game's gear. */
+export const GEAR_WORD = {
+  settings: "Settings",
+  finish: "Finish",
+  scoring: "Scoring",
+  whoWins: "Who wins",
+  wins: { highest: "Highest total", lowest: "Lowest total" },
+  rules: "Special rules",
+  optional: "(optional)",
+  rulesHint: "Share anything you want",
+  management: "Player management",
+  players: "Players",
+  playersHint: "In order around the table",
+  addPlayer: "Add a player",
+  startsAt: "Starts at",
+  name: "Name",
+  removeFromGame: "Remove from game",
+  remove: "Remove",
+  danger: "Danger zone",
+  reset: "Reset scores",
+  resetHint: "Clears every score. The players stay.",
+  resetAsk: "Reset every score?",
+  resetDo: "Reset",
+  delete: "Delete game",
+  deleteHint: "Removes the game and everything in it. This can\u2019t be undone.",
+  deleteAsk: "Delete this game?",
+  deleteLine: "It comes off everyone\u2019s Home and history.",
+  deleteDo: "Delete",
+  cancel: "Cancel",
+} as const;
+export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
+
 /** + Start. "Put me down for" and its blank are the brand's line. */
 export const START_WORD = {
   close: "Close",

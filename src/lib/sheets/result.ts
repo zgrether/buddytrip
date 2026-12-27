@@ -9,6 +9,11 @@ import type { EntryPattern, SheetRules } from "./library";
 /** The label of a late joiner's starting number: part of their total, and not a round. */
 export const START_LABEL = "start";
 
+/** The starting numbers' row on a sheet, above round 1. */
+export const START_ROUND = 0;
+export const labelOf = (round: number): string => (round === START_ROUND ? START_LABEL : String(round));
+export const roundOf = (label: string): number => (label === START_LABEL ? START_ROUND : Number(label));
+
 type Round = ReadonlyMap<string, number>;
 /** What each entry in a round is worth, by entry pattern. Counting up, a round is worth what was typed. */
 export type RoundPoints = (round: Round) => Round;
@@ -86,3 +91,10 @@ export function sheetState(rules: SheetRules, units: readonly string[], scores: 
 /** Who a sheet's scores belong to: the partners' groups where there are any, and otherwise the players. */
 export const sheetUnits = (rules: SheetRules, game: { players: readonly { id: string }[]; groups: readonly { id: string }[] }): string[] =>
   (rules.sides !== "each" && game.groups.length ? game.groups : game.players).map((u) => u.id);
+
+/** A player's name, or the partners' two. */
+export function unitName(game: { players: readonly { id: string; name: string; groupId: string | null }[]; groups: readonly { id: string; name: string | null }[] }, unitId: string): string {
+  const player = game.players.find((p) => p.id === unitId);
+  if (player) return player.name;
+  return game.groups.find((g) => g.id === unitId)?.name ?? game.players.filter((p) => p.groupId === unitId).map((p) => p.name).join(" & ");
+}

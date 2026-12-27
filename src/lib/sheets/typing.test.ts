@@ -74,6 +74,10 @@ describe("the next cell", () => {
     expect(cellAfter({ unitId: "a", round: 2 }, units, scores, 2)).toEqual({ unitId: "c", round: 2 });
     expect(cellAfter({ unitId: "a", round: 1 }, units, scored("a1", "c1"), 1), "past someone who sat out").toEqual({ unitId: "a", round: 2 });
   });
+  it("goes back to where play is from a starting number, even before the first round", () => {
+    expect(cellAfter({ unitId: "b", round: 0 }, units, scored("a1"), 1)).toEqual({ unitId: "b", round: 1 });
+    expect(cellAfter({ unitId: "b", round: 0 }, units, [], 0)).toEqual({ unitId: "a", round: 1 });
+  });
   it("goes score by score through a finished game, and stops at the last", () => {
     const walk = [{ unitId: "a", round: 1 }];
     for (let i = 0; i < 7; i++) walk.push(correctionAfter(walk.at(-1)!, units, 2));

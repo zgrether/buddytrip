@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { START_ROUND } from "@/lib/sheets/result";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { scoreText } from "./scoreText";
 import { SheetNames } from "./SheetNames";
@@ -25,10 +26,12 @@ const BOX = "flex w-10 justify-end whitespace-nowrap type-score tabular-nums";
  * `ds.score_table`: names across the top, a row for each round, and TOTAL with whoever leads in Ink. The rounds
  * scroll between the names and TOTAL, which stay in view.
  */
-export function ScoreTable({ columns, rounds, roundWord, cellAt, selected, onSelect }: {
+export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected, onSelect }: {
   columns: ScoreColumn[];
-  /** How many rows to draw. */
+  /** How many rounds to draw. */
   rounds: number;
+  /** A row of starting numbers above them, as round 0. */
+  start?: boolean;
   roundWord: string;
   cellAt: (columnId: string, round: number) => TableCell;
   selected?: { unitId: string; round: number } | null;
@@ -61,16 +64,16 @@ export function ScoreTable({ columns, rounds, roundWord, cellAt, selected, onSel
         </div>
         <div ref={rows} role="rowgroup" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
           {scrolled && <span aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-[18px] block h-[18px] bg-linear-to-b from-card to-transparent" />}
-          {Array.from({ length: rounds }, (_, i) => i + 1).map((r) => (
+          {[...(start ? [START_ROUND] : []), ...Array.from({ length: rounds }, (_, i) => i + 1)].map((r) => (
             <div key={r} role="row" ref={r === round ? chosenRow : undefined} className="h-[41px] border-b border-page lg:h-[45px]" style={grid}>
-              <span role="rowheader" className="flex items-center justify-center type-meta text-quiet">{r}</span>
+              <span role="rowheader" className="flex items-center justify-center type-meta text-quiet">{r === START_ROUND ? SHEET_WORD.start : r}</span>
               {columns.map((c) => {
                 const { value, text, unsaved } = cellAt(c.id, r);
                 const on = selected?.unitId === c.id && r === round;
                 const pick = onSelect?.(c.id);
                 const look = `flex items-center justify-center ${on ? "m-0.5 rounded-md bg-chosen shadow-[inset_0_0_0_2px_var(--color-pen-text)]" : ""}`;
                 const face = <span className={`${BOX} ${unsaved ? "text-waiting-text" : ""}`}>{text ?? (value === null ? "" : scoreText(value))}</span>;
-                const label = `${c.name}, ${roundWord} ${r}: ${value ?? "empty"}${unsaved ? ", not saved" : ""}`;
+                const label = `${c.name}, ${r === START_ROUND ? SHEET_WORD.start : `${roundWord} ${r}`}: ${value ?? "empty"}${unsaved ? ", not saved" : ""}`;
                 return pick ? (
                   <button key={c.id} type="button" role="gridcell" aria-label={label} aria-selected={on} className={`cursor-pointer touch-manipulation ${look}`} onClick={() => pick(r)}>{face}</button>
                 ) : (

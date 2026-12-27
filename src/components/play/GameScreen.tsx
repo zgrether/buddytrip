@@ -1,63 +1,39 @@
 "use client";
 
-import type { inferRouterOutputs } from "@trpc/server";
+import { ScrollText, Settings } from "lucide-react";
+import Link from "next/link";
 import { CrewDot } from "@/components/parts/CrewDot";
-import { HeaderBand } from "@/components/parts/HeaderBand";
-import { useEntrySaver } from "@/hooks/useEntrySaver";
-import { useAuthUser } from "@/lib/auth-context";
-import { gameLockState } from "@/lib/gameLifecycle";
-import { sheetById } from "@/lib/sheets/library";
-import { trpc } from "@/lib/trpc-client";
-import type { AppRouter } from "@/server/router";
-import { SHEET_WORD } from "@/lib/vocabulary";
-import { HOME } from "./paths";
+import { useOverlay } from "@/hooks/useOverlay";
+import { GEAR_WORD } from "@/lib/vocabulary";
+import { Screen, useThisGame } from "./GameProvider";
+import { settingsPath } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
+import { SpecialRules } from "./SpecialRules";
 
-/** One game, at /game/[gameId]. */
-export function GameScreen({ gameId }: { gameId: string }) {
-  const user = useAuthUser();
-  const { data, error } = trpc.play.get.useQuery({ gameId }, { enabled: !!user });
-  if (error && !data) {
-    return (
-      <Screen title="">
-        <p className="px-4 py-6 type-body">{SHEET_WORD.gone}</p>
-      </Screen>
-    );
-  }
-  if (!user || !data) return <Screen title="" />;
-  return <Sheet key={`${user.id} ${gameId}`} accountId={user.id} data={data} />;
-}
+const RULES = "rules";
+const ICON = "flex h-11 w-9 cursor-pointer items-center justify-center";
 
-type Loaded = inferRouterOutputs<AppRouter>["play"]["get"];
-
-function Sheet({ accountId, data }: { accountId: string; data: Loaded }) {
-  const { shown, status, refusals, enter, retryAll } = useEntrySaver(accountId, data.id, data);
-  const game = shown ?? data;
-  const open = game.scoringEnabled && !gameLockState(game).isLocked;
-  const groups = new Set(game.groups.map((g) => g.id));
-  const me = game.players.find((p) => p.id === data.meId);
+/** One game's sheet, at /game/[gameId]. */
+export function GameScreen() {
+  const { game, title, manage, mayScore, enter, unsaved, retryAll } = useThisGame();
+  const { open, show, close } = useOverlay();
+  const { crew } = game;
   return (
     <Screen
-      title={game.name ?? sheetById(game.sheet)?.name ?? ""}
-      crew={data.crew?.color}
-      right={data.crew && <span role="img" aria-label={data.crew.name} className="inline-flex pr-2 pl-1.5"><CrewDot color={data.crew.color} mark={data.crew.mark} /></span>}
+      title={title}
+      crew={crew?.color}
+      right={
+        <div className="flex items-center">
+          {(manage || game.specialRules) && (
+            <button type="button" aria-label={GEAR_WORD.rules} onClick={() => show(RULES)} className={ICON}><ScrollText aria-hidden="true" size={20} /></button>
+          )}
+          {manage && <Link href={settingsPath(game.id)} aria-label={GEAR_WORD.settings} className={ICON}><Settings aria-hidden="true" size={20} /></Link>}
+          {crew && <span role="img" aria-label={crew.name} className="inline-flex pr-1 pl-1.5"><CrewDot color={crew.color} mark={crew.mark} /></span>}
+        </div>
+      }
     >
-      <ScoreSheet
-        game={game}
-        mayScore={(unitId) => open && (data.access === "manage" || unitId === me?.id || (!!me?.groupId && unitId === me.groupId))}
-        onEnter={({ unitId, round }, value) => enter({ kind: "score", unitId, label: String(round), owner: groups.has(unitId) ? "group" : "player" }, value)}
-        unsaved={{ status, refusals }}
-        onRetry={retryAll}
-      />
+      <ScoreSheet game={game} mayScore={mayScore} onEnter={enter} unsaved={unsaved} onRetry={retryAll} />
+      {open === RULES && <SpecialRules onClose={close} />}
     </Screen>
-  );
-}
-
-function Screen({ children, ...band }: Omit<Parameters<typeof HeaderBand>[0], "back"> & { children?: React.ReactNode }) {
-  return (
-    <div className="flex h-dvh flex-col bg-page text-ink">
-      <HeaderBand back={HOME} {...band} />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
-    </div>
   );
 }

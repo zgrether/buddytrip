@@ -21,7 +21,7 @@ describe("the score sheet", () => {
   it("shows every score, a round to fill, and who leads", () => {
     const html = draw();
     expect(labels(html)).toEqual([
-      "Ann, Round 1: 12", "Bob, Round 1: -4", "Cat, Round 1: empty", "Ann, Round 2: empty", "Bob, Round 2: empty", "Cat, Round 2: empty",
+      "Ann, Start: empty", "Bob, Start: empty", "Cat, Start: 12", "Ann, Round 1: 12", "Bob, Round 1: -4", "Cat, Round 1: empty", "Ann, Round 2: empty", "Bob, Round 2: empty", "Cat, Round 2: empty",
       "Ann: 12", "Bob: -4", "Cat: 12",
     ]);
     expect(leaders(html), "a starting number is not a score").toEqual(["Ann: 12"]);
@@ -29,14 +29,14 @@ describe("the score sheet", () => {
   });
   it("gives someone else's scores no buttons, and nobody a keypad once it's finished", () => {
     const mine = draw({ mayScore: (id) => id === "b" });
-    expect([...mine.matchAll(/<button[^>]*role="gridcell"[^>]*aria-label="([^",]+)/g)].map((m) => m[1])).toEqual(["Bob", "Bob"]);
+    expect([...mine.matchAll(/<button[^>]*role="gridcell"[^>]*aria-label="([^",]+)/g)].map((m) => m[1])).toEqual(["Bob", "Bob", "Bob"]);
     const done = draw({ mayScore: () => false });
     expect(done).not.toContain("<button");
     expect(done).not.toContain("Round 2");
   });
   it("says which scores aren't saved", () => {
     const html = draw({ unsaved: { status: { "score|a|1": "error", "score|b|1": "saving" }, refusals: {} } });
-    expect(labels(html)[0]).toBe("Ann, Round 1: 12, not saved");
+    expect(labels(html)).toContain("Ann, Round 1: 12, not saved");
     expect(html).toContain("1 score not saved");
   });
   // A new way to score is a key, a panel and what its entries are worth. The sheet doesn't change.
