@@ -317,20 +317,22 @@ def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True,
             f'<div style="height: 48px; display: flex; align-items: center; gap: 4px">{bk}<span style="flex: 1; min-width: 0; {t("title", m["band_text"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>{right}</div>{extra}'
             + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
 
-def bottom_bar(mode='dark', chosen='Home'):
-    """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode)."""
+def bottom_bar(mode='dark', chosen='Home', only=None):
+    """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
+    only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""
     m = MODES[mode]
     def item(name, icon):
         col = m['pen_text'] if name == chosen else m['band_quiet']
         return f'<span style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: {col}">{lu(I[icon], 22)}<span style="{t("meta", col)}">{name}</span></span>'
+    left, right = ([n for n in side if not only or n in only] for side in (('Home', 'Crews'), ('Events', 'You')))
     top = f'border-top: 1px solid {m["band_line"]}; '
     # RULED (Zach, 15 Dec): the bar carries a fade above it, the page's ground from clear, 44px tall and ending on the
     # bar's top line, so anything scrolling under the bar shows that there's more. Part of the bar, so every screen has it.
     g = m['ground'].lstrip('#'); clear = 'rgba(' + ','.join(str(int(g[i:i + 2], 16)) for i in (0, 2, 4)) + ',0)'
     fade = (f'<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: -45px; height: 44px; pointer-events: none; '
             f'background: linear-gradient(to bottom, {clear}, {m["ground"]})"></div>')
-    return (f'<div style="position: relative; height: 76px; {top}background: {m["band"]}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding-bottom: 6px">'
-            f'{fade}{item("Home", "home")}{item("Crews", "crews")}<span style="justify-self: center">{plus()}</span>{item("Events", "events")}{item("You", "you")}</div>')
+    return (f'<div style="position: relative; height: 76px; {top}background: {m["band"]}; display: grid; grid-template-columns: repeat({len(left) + 1 + len(right)}, minmax(0, 1fr)); align-items: center; padding-bottom: 6px">'
+            f'{fade}{"".join(item(n, n.lower()) for n in left)}<span style="justify-self: center">{plus()}</span>{"".join(item(n, n.lower()) for n in right)}</div>')
 
 # ---------------------------------------------------------------- sheets and lists ---------------------------
 def sheet(title, body, done='Done'):
@@ -435,7 +437,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
     scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
     keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
-    like a chosen chip. totals: one per column; leader: the column index in the Ink pill."""
+    like a chosen chip. totals: one per column; leader: the column index in the Ink pill,
+    or several when they're tied."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
     tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
@@ -474,7 +477,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         body += f'<div style="{grid}; height: {max(row_h, 50) if noted else row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
     tot = ''
     if totals:
-        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i == leader
+        leaders = leader if isinstance(leader, (tuple, list)) else (leader,)
+        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
     if scroll:
