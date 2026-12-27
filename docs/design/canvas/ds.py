@@ -372,6 +372,26 @@ def changes_card():
     return (f'<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: {s["wash"]}; box-shadow: inset 0 0 0 1px {s["line"]}">'
             f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
 
+def person_card(name, title, sub, action=''):
+    """RULED (p-AskFinish, p-AskedFinish, p-AskFinishOrg; people are named, never You: Zach 27 Dec): above a live sheet, a line
+    about someone and the one thing to do about it. Asking: the organizer's face, "No scores since Dec 4", "Gina runs this
+    game." Asked: "Lou asked Gina to finish", "It finishes as it stands on Dec 10.", with Finish now for whoever can."""
+    foot = f'<div style="display: flex; justify-content: flex-end; padding: 2px 12px 12px">{action}</div>' if action else '<div style="height: 4px"></div>'
+    return (f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="display: flex; align-items: center; gap: 11px; padding: 10px 12px 6px">{avatar(name, size=44)}'
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>{foot}</div>')
+
+def newer_score(title, sub, use, keep, place=''):
+    """RULED (p2-Newer, p2-NewerMany, p2-NewerCleared, Zach 27 Dec): under the scores, for someone whose score a newer one
+    replaced: "Kate changed Mom's score to 15", "Round 3. It was 12." Use 12 and Keep 15 (or Leave empty) weigh the same.
+    Several show one at a time, oldest first, with place ("1 of 3")."""
+    q = MODES['light']['quiet']
+    choice = lambda w: (f'<span style="box-sizing: border-box; display: flex; flex: 1; align-items: center; justify-content: center; height: 44px; padding: 0 12px; border-radius: 999px; '
+                        f'border: 1.5px solid {PAGE["line"]}; background: #FFFFFF; white-space: nowrap; {t("chip")}">{w}</span>')
+    n = f'<span style="{t("meta", q)}; white-space: nowrap">{place}</span>' if place else ''
+    return (f'<div role="status" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'<div style="display: flex; align-items: flex-start; gap: 10px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="{t("bodyStrong")}">{title}</span>'
+            f'<span style="{t("sub", q)}">{sub}</span></span>{n}</div><div style="display: flex; gap: 8px">{choice(use)}{choice(keep)}</div></div>')
+
 def wordmark(size=26):
     """RULED (p2-Home): PMDF and its blank, on the band. 26 at the top of a phone's tab, 30 in the side bar."""
     return (f'<span style="display: inline-flex; align-items: flex-start; font-family: \'Archivo\', system-ui, sans-serif; font-stretch: 62%; font-size: {size}px; font-weight: 800; line-height: 1; letter-spacing: .005em; color: {PAPER}">PMDF'
