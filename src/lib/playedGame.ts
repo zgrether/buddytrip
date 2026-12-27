@@ -96,7 +96,7 @@ export interface PlayedGame {
   entryMode: "score" | "outcome";
   config: Record<string, unknown>;
   modifiers: ModifiersMap;
-  scorecardSchema: { units?: { count?: number; labels?: string[]; metadata?: { par?: number[]; handicap_index?: number[] } } } | null;
+  scorecardSchema: { units?: { count?: number; labels?: string[]; metadata?: { par?: number[]; handicap_index?: number[]; tee?: { name: string; yards?: (number | null)[] } } } } | null;
   players: GamePlayer[];
   groups: GameGroup[];
   matches: GameMatch[];

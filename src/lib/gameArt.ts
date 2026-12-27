@@ -2,6 +2,8 @@ import type { GlyphName } from "@/components/parts/glyphPaths";
 import { GAME_TYPE_IDS, type GameCategory, type GameTypeId } from "@/lib/gameTypes";
 import { sheetById } from "@/lib/sheets/library";
 import type { TeamColorName } from "@/lib/storedNames";
+import { GOLF_WORD } from "@/lib/vocabulary";
+import { isStrokePlay } from "@/lib/golf";
 
 /** How a game is pictured: its drawn glyph, and the team tint its tile takes (BRAND_TOKENS.md section 6). */
 export interface GameArt {
@@ -30,6 +32,10 @@ export const gameArt = (gameTypeId: string | null | undefined): GameArt => GAME_
 
 /** A game's own picture: its sheet's, or its type's for golf. */
 export const artOf = (game: { sheet: string | null; gameTypeId: string | null }): GameArt => (game.sheet && sheetById(game.sheet)?.art) || gameArt(game.sheet ? null : game.gameTypeId);
+
+/** What a game is called: its own name, or its sheet's, or golf's. "" for a kind with neither. */
+export const titleOf = (game: { name: string | null; sheet: string | null; gameTypeId: string | null }): string =>
+  game.name ?? sheetById(game.sheet)?.name ?? (isStrokePlay(game) ? GOLF_WORD.name : "");
 
 /** A category's picture, for the tabs that pick one: golf shows stroke play, and Other the dice. */
 export const CATEGORY_ART: Record<GameCategory, GameArt> = {

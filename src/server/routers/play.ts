@@ -102,7 +102,7 @@ export const playRouter = router({
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**

@@ -2,19 +2,17 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { gameLockState } from "@/lib/gameLifecycle";
-import { StatusChip } from "@/components/parts/StatusChip";
 import { ScoreTable } from "@/components/parts/ScoreTable";
-import { NewerScore } from "@/components/parts/NewerScore";
 import { cellKey } from "@/lib/entryOrder";
-import type { Replaced } from "@/lib/entrySaver";
 import type { PlayedGame } from "@/lib/playedGame";
 import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
 import { labelOf, roundOf, sheetState, sheetUnits, START_ROUND, unitName } from "@/lib/sheets/result";
-import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
+import { SHEET_WORD } from "@/lib/vocabulary";
+import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
 import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
 
-export interface ScoreSheetProps {
+export interface ScoreSheetProps extends Pick<EntryNoticesProps, "unsaved" | "onRetry" | "newer"> {
   /** With this phone's own entries on it. */
   game: PlayedGame;
   /** Whose scores this person may enter. Nobody's once it's finished. */
@@ -22,11 +20,6 @@ export interface ScoreSheetProps {
   onEnter: (cell: SheetCell, value: number | null) => void;
   /** Something is open over it. */
   covered?: boolean;
-  /** Entries that aren't saved, by `cellKey`. */
-  unsaved?: { status: Record<string, "saving" | "error">; refusals: Record<string, string> };
-  onRetry?: () => void;
-  /** This person's scores that arrived late and lost to someone else's newer ones. */
-  newer?: { replaced: Replaced[]; answered: number; use: (key: string) => void; keep: (key: string) => void };
   /** Above the names. */
   top?: ReactNode;
   /** Beneath everything else. */
@@ -94,11 +87,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
 
   const panelAt = selected ?? (waiting && !units.length ? NOWHERE : null);
   const Panel = panels[rules.entry];
-  // One about the cell they're on waits until they move on.
-  const told = (newer?.replaced ?? []).filter((r) => mayScore(r.unitId) && !(selected && r.key === keyOf(selected.unitId, selected.round)));
   const unitOf = (round: number) => (round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${round}`);
-  const failed = Object.keys(unsaved?.status ?? {}).filter((k) => unsaved!.status[k] === "error");
-  const refused = failed.map((k) => unsaved!.refusals[k]).find(Boolean);
 
   return (
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:max-w-[1040px] lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pt-6">
@@ -117,26 +106,14 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
           selected={selected}
           onSelect={(id) => (mayScore(id) && !waiting ? (round) => pick({ unitId: id, round }) : undefined)}
         />
-        {newer && told[0] && (
-          <NewerScore
-            key={told[0].key}
-            by={told[0].by}
-            whose={nameOf(told[0].unitId)}
-            unit={unitOf(roundOf(told[0].label))}
-            was={told[0].was}
-            now={told[0].now}
-            place={newer.answered + 1}
-            of={newer.answered + told.length}
-            onUse={() => newer.use(told[0].key)}
-            onKeep={() => newer.keep(told[0].key)}
-          />
-        )}
-        {failed.length > 0 && (
-          <div role="status" className="flex items-center justify-between gap-2 px-1">
-            <StatusChip kind={refused ? "danger" : "waiting"}>{refused ?? unsavedWords(failed.length)}</StatusChip>
-            {!refused && <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer px-2 type-body-strong text-pen-text">{SHEET_WORD.tryAgain}</button>}
-          </div>
-        )}
+        <EntryNotices
+          newer={newer}
+          unsaved={unsaved}
+          onRetry={onRetry}
+          tell={(r) => mayScore(r.unitId) && !(selected && r.key === keyOf(selected.unitId, selected.round))}
+          nameOf={nameOf}
+          unitOf={(label) => unitOf(roundOf(label))}
+        />
         {!panelAt && foot}
       </div>
       {panelAt && (

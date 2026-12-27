@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { golfLine, roundIsIn } from "./golf";
-import type { GamePlayer, PlayedGame } from "./playedGame";
+import { golfLine, roundIsIn, strokeTotals } from "./golf";
+import { strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
 import { golfLineWords } from "./vocabulary";
 
@@ -102,4 +102,20 @@ describe("a round that is in", () => {
     ["a score sheet", { sheet: "blank_sheet", scorecardSchema: course(), scores: both }, false],
     ["a game that isn't golf", { gameTypeId: "gtt_generic_card" }, false],
   ] as [string, Partial<PlayedGame>, boolean][])("%s", (_, more, isIn) => expect(roundIsIn(game(more))).toBe(isIn));
+});
+
+describe("each player's own number, beside their box", () => {
+  const totals = (more: Partial<PlayedGame>) => Object.fromEntries(strokeTotals(game(more), strokeCard(game(more))));
+  const scores = [...round("Zach", 5, 5, 4), ...round("Brandon", 3)];
+  it("is to par through their own holes", () => {
+    expect(totals({ scorecardSchema: course(), scores })).toEqual({ Zach: { total: "+2", thru: 3 }, Brandon: { total: "−1", thru: 1 } });
+  });
+  it("is points in Stableford, and strokes with no course", () => {
+    const config = { scoringType: "stableford", stableford: { ...STABLEFORD_PRESETS.standard.rubric } };
+    expect(totals({ scorecardSchema: course(), config, scores })).toEqual({ Zach: { total: "4", thru: 3 }, Brandon: { total: "3", thru: 1 } });
+    expect(totals({ scorecardSchema: { units: { count: 9, labels: holes(9) } }, scores })).toEqual({ Zach: { total: "14", thru: 3 }, Brandon: { total: "3", thru: 1 } });
+  });
+  it("is nothing before a first score", () => {
+    expect(totals({ scorecardSchema: course() })).toEqual({ Zach: { total: null, thru: 0 }, Brandon: { total: null, thru: 0 } });
+  });
 });

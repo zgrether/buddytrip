@@ -6,10 +6,10 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useEntrySaver } from "@/hooks/useEntrySaver";
 import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
+import { titleOf } from "@/lib/gameArt";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { scoresFor } from "@/lib/playedGame";
-import { sheetById } from "@/lib/sheets/library";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { labelOf } from "@/lib/sheets/result";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
@@ -38,6 +38,7 @@ function useGame(accountId: string, data: Loaded) {
   const open = game.scoringEnabled && !locked;
   const groups = new Set(game.groups.map((g) => g.id));
   const mine = scoresFor(game, { manage: data.access === "manage", meId: data.meId });
+  const enterScore = (unitId: string, label: string, value: number | null) => saver.enter({ kind: "score", unitId, label, owner: groups.has(unitId) ? "group" : "player" }, value);
   const put = (change: (d: Loaded) => Loaded) => utils.play.get.setData({ gameId }, (d) => d && change(d));
   const reload = () => utils.play.get.invalidate({ gameId });
 
@@ -76,9 +77,11 @@ function useGame(accountId: string, data: Loaded) {
     /** Open its scores to change. */
     reopen: () => reopen.mutateAsync({ gameId }).then(reload, reload),
     reopening: reopen.isPending,
-    title: game.name ?? sheetById(game.sheet)?.name ?? "",
+    title: titleOf(game),
     mayScore: (unitId: string) => open && mine(unitId),
-    enter: ({ unitId, round }: SheetCell, value: number | null) => saver.enter({ kind: "score", unitId, label: labelOf(round), owner: groups.has(unitId) ? "group" : "player" }, value),
+    enter: ({ unitId, round }: SheetCell, value: number | null) => enterScore(unitId, labelOf(round), value),
+    /** The same, by the label itself: a hole of golf. */
+    enterScore,
     unsaved: { status: saver.status, refusals: saver.refusals },
     /** Scores entered here that arrived late and lost to someone else's newer ones. */
     newer: { replaced: saver.replaced, answered: saver.answered, use: saver.useOlder, keep: saver.keepNewer },

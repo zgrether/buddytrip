@@ -745,8 +745,8 @@ export const GOLF_WORD = {
   marks: { eagle: "Eagle", birdie: "Birdie", par: "Par", bogey: "Bogey", double: "Double+" },
 } as const;
 /** Under a hole's number. Yards and an index only where the course has them. */
-export const holeWords = ({ par, yardage, strokeIndex }: { par?: number; yardage?: number; strokeIndex?: number }) =>
-  par === undefined ? undefined : [`Par ${par}`, ...(yardage === undefined ? [] : [`${yardage} yds`]), ...(strokeIndex === undefined ? [] : [`Hdcp ${strokeIndex}`])].join(" \u00b7 ");
+export const holeWords = ({ par, yardage, strokeIndex }: { par?: number; yardage?: number | null; strokeIndex?: number }) =>
+  par === undefined ? undefined : [`Par ${par}`, ...(yardage == null ? [] : [`${yardage} yds`]), ...(strokeIndex === undefined ? [] : [`Hdcp ${strokeIndex}`])].join(" \u00b7 ");
 export const GOLF_PLAYERS_WORD = {
   crewHint: "Pick up to 4.",
   namesHint: "If you need more names for the scorecard, add them here and invite them to sign up later.",

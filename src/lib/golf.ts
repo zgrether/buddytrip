@@ -1,10 +1,13 @@
-import { matchStates, netEntries, skinsStandings, skinsTallies, strokeCard, type GolfGame } from "./playedGame";
+import { matchStates, netEntries, skinsStandings, skinsTallies, strokeCard, type GolfGame, type StrokeCard } from "./playedGame";
 import { fmtToPar } from "./rackNStack";
 import { unitName } from "./sheets/result";
 import { computeStrokeLeaderboard } from "./strokePlay";
 import { GOLF_LINE_WORD, MATCH_LEVEL_WORD } from "./vocabulary";
 
 /** What a round of golf says about itself while it's played (Phase 2, Part D). Client-safe; the rules are the carried modules. */
+
+/** Played on golf's own screen. Match play and skins get theirs in Part D's third PR. */
+export const isStrokePlay = (game: { sheet: string | null; gameTypeId: string | null }) => !game.sheet && game.gameTypeId === "gtt_stroke_play";
 
 /**
  * Nothing is left to play, so the round can finish by itself seven days after its last score (Zach, 27 Dec): every
@@ -49,19 +52,31 @@ export function golfLine(game: GolfGame): GolfLine | null {
   }
 }
 
+type StrokeRow = ReturnType<typeof computeStrokeLeaderboard>[number];
+/** Points in Stableford, to par, or strokes with no course to have a par. */
+const strokeNumber = (card: StrokeCard, row: StrokeRow): string =>
+  card.rubric ? String(row.points) : hasPar(card) ? fmtToPar(row.toPar) : String(row.totalStrokes);
+const hasPar = (card: StrokeCard) => card.units.every((u) => u.par != null);
+const strokeRows = (game: Pick<GolfGame, "players">, card: StrokeCard, net: ReturnType<typeof netEntries>) =>
+  computeStrokeLeaderboard(game.players.map((p) => p.id), net, card.parByHole, card.rubric);
+
+/** Each player's own number so far and how many holes it is for, by player. Someone with no score has no number. */
+export function strokeTotals(game: Pick<GolfGame, "players">, card: StrokeCard): Map<string, { total: string | null; thru: number }> {
+  return new Map(strokeRows(game, card, netEntries(card)).map((r) => [r.entityId, { total: r.started ? strokeNumber(card, r) : null, thru: r.holesPlayed }]));
+}
+
 /** To par or points: each player's own number so far. Without a course, strokes on the holes everyone has finished. */
 function strokeLine(game: GolfGame): GolfLine | null {
   const card = strokeCard(game);
   const everyone = card.units.filter((u) => game.players.every((p) => card.values[p.id][u.label] !== undefined)).map((u) => u.label);
-  const course = card.units.every((u) => u.par != null);
-  const net = netEntries(card).filter((e) => course || everyone.includes(e.unit_label));
-  const started = computeStrokeLeaderboard(game.players.map((p) => p.id), net, card.parByHole, card.rubric).filter((r) => r.started);
+  const net = netEntries(card).filter((e) => hasPar(card) || everyone.includes(e.unit_label));
+  const started = strokeRows(game, card, net).filter((r) => r.started);
   if (!started.length) return null;
   const seat = (id: string) => game.players.findIndex((p) => p.id === id);
   return {
     standings: started
       .sort((a, b) => a.position - b.position || seat(a.entityId) - seat(b.entityId))
-      .map((r) => ({ name: unitName(game, r.entityId), score: card.rubric ? String(r.points) : course ? fmtToPar(r.toPar) : String(r.totalStrokes) })),
+      .map((r) => ({ name: unitName(game, r.entityId), score: strokeNumber(card, r) })),
     of: game.players.length,
     last: everyone.length ? GOLF_LINE_WORD.thru(everyone[everyone.length - 1]) : null,
   };
