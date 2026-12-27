@@ -242,6 +242,9 @@ name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's l
   one key press): a digit, a +1 or a sum. "10 + 15" → "10 + 1" → "10 +" → "10". On a saved score with nothing typed, it
   deletes that score's last digit too (125 becomes 12), and typing carries on from there. Emptying the cell clears the
   score. A sign with no number after it is ignored by = and Next, so "10 +" enters 10.
+- **Next after a score is edited** (Zach, 27 Dec). While the game is on, any score can be edited at any time, and Next
+  goes back to where play is. In a finished game's Correct scores, Next goes to the next cell, then the next round, and
+  stops at the last one: it never adds a round.
 - **Size and width.** Keys are 48px tall, 6px apart, so the panel with its prompt line is about 274px, shorter
   than today's golf keypad (54px keys, about 301px) that was sized so a 2v2 match or four players in stroke play
   fit without scrolling. The keypad and its prompt line keep their phone width (366px), centered, at every

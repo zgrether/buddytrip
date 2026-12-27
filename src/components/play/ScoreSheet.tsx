@@ -5,7 +5,7 @@ import { StatusChip } from "@/components/parts/StatusChip";
 import { ScoreTable } from "@/components/parts/ScoreTable";
 import { cellKey } from "@/lib/entryOrder";
 import type { PlayedGame } from "@/lib/playedGame";
-import { cellAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
+import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
 import { sheetState, sheetUnits } from "@/lib/sheets/result";
 import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
@@ -34,7 +34,10 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
-  const [chosen, choose] = useState<SheetCell | null>(() => whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds));
+  const correcting = game.correctionsOpen;
+  const [chosen, choose] = useState<SheetCell | null>(() =>
+    correcting ? (mine[0] ? { unitId: mine[0], round: 1 } : null) : whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds),
+  );
   const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null; text?: string } | null>(null);
 
   const selected = chosen && mine.includes(chosen.unitId) ? chosen : null;
@@ -43,8 +46,8 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   const state = sheetState(rules, units, scores);
   const values = new Map(scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
   const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, Number(s.label)), s.value]));
-  // One empty round after the last, and the chosen one while it's empty.
-  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (mine.length || !state.rounds ? 1 : 0);
+  // One empty round after the last to score in, and none to add while a finished game is corrected.
+  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (correcting ? 0 : mine.length || !state.rounds ? 1 : 0);
   const nameOf = (id: string) => named(game, id);
 
   const pick = (cell: SheetCell | null) => {
@@ -54,7 +57,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
   /** The scores as they are with what was just entered, which `game` doesn't have yet. */
   const next = () => {
     if (!selected) return;
-    pick(cellAfter(selected, mine, scores, state.rounds));
+    pick(correcting ? correctionAfter(selected, mine, rows) : cellAfter(selected, mine, scores, state.rounds));
   };
 
   useEffect(() => {

@@ -14,17 +14,20 @@ export function whereNext(units: readonly string[], scores: readonly GameScore[]
   return rounds > 0 && next ? { unitId: next, round: rounds } : { unitId: units[0], round: rounds + 1 };
 }
 
-/**
- * After Next on `from`: along the row, past what's filled in. A round fixed after the table moved on goes back to
- * where play is. `scores` already holds what was just entered.
- */
+/** After Next on `from`. A cell with a score goes back to where play is, and an empty one is skipped. */
 export function cellAfter(from: SheetCell, units: readonly string[], scores: readonly GameScore[], rounds: number): SheetCell | null {
-  if (from.round >= rounds) {
-    const filled = new Set(scores.filter((s) => s.label === String(from.round) && s.value !== null).map((s) => s.unitId));
-    const next = units.slice(units.indexOf(from.unitId) + 1).find((u) => !filled.has(u));
-    if (next) return { unitId: next, round: from.round };
-    // Nobody has a score in the empty round at the bottom, so there is no round after it.
-    return { unitId: units[0], round: from.round > rounds ? from.round : from.round + 1 };
-  }
-  return whereNext(units, scores, rounds);
+  const label = String(from.round);
+  const filled = new Set(scores.filter((s) => s.label === label && s.value !== null).map((s) => s.unitId));
+  if (from.round < rounds || filled.has(from.unitId)) return whereNext(units, scores, rounds);
+  const next = units.slice(units.indexOf(from.unitId) + 1).find((u) => !filled.has(u));
+  if (next) return { unitId: next, round: from.round };
+  // Nobody has a score in the empty round at the bottom, so there is no round after it.
+  return { unitId: units[0], round: from.round > rounds ? from.round : from.round + 1 };
+}
+
+/** After Next while a finished game's scores are corrected: along the row, then the next round, and no further. */
+export function correctionAfter(from: SheetCell, units: readonly string[], rounds: number): SheetCell {
+  const next = units[units.indexOf(from.unitId) + 1];
+  if (next) return { unitId: next, round: from.round };
+  return from.round < rounds ? { unitId: units[0], round: from.round + 1 } : from;
 }

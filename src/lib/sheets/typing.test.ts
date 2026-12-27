@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellAfter, whereNext } from "./cells";
+import { cellAfter, correctionAfter, whereNext } from "./cells";
 import { entryOf, press, sumText, valueOf, type KeypadKey, type Typed } from "./typing";
 
 type Typing = Exclude<KeypadKey, "=" | "next">;
@@ -61,11 +61,22 @@ describe("the next cell", () => {
   });
   it("walks the row, then starts the next", () => {
     expect(cellAfter({ unitId: "a", round: 1 }, units, scored("a1"), 1)).toEqual({ unitId: "b", round: 1 });
-    expect(cellAfter({ unitId: "a", round: 1 }, units, scored("a1", "b1"), 1), "past what's filled").toEqual({ unitId: "c", round: 1 });
     expect(cellAfter({ unitId: "c", round: 1 }, units, scored("a1", "b1", "c1"), 1)).toEqual({ unitId: "a", round: 2 });
-    expect(cellAfter({ unitId: "c", round: 2 }, units, scored("a1"), 1), "an empty round has none after it").toEqual({ unitId: "a", round: 2 });
   });
-  it("goes back to where play is after an old round is fixed", () => {
-    expect(cellAfter({ unitId: "a", round: 1 }, units, scored("a1", "b1", "c1", "a2", "b2"), 2)).toEqual({ unitId: "c", round: 2 });
+  it("skips an empty cell, and never past the empty round", () => {
+    expect(cellAfter({ unitId: "b", round: 1 }, units, scored("a1"), 1)).toEqual({ unitId: "c", round: 1 });
+    expect(cellAfter({ unitId: "c", round: 1 }, units, scored("a1"), 1)).toEqual({ unitId: "a", round: 2 });
+    expect(cellAfter({ unitId: "c", round: 2 }, units, scored("a1"), 1)).toEqual({ unitId: "a", round: 2 });
+  });
+  it("goes back to where play is after any score is edited", () => {
+    const scores = scored("a1", "b1", "c1", "a2", "b2");
+    for (const unitId of units) expect(cellAfter({ unitId, round: 1 }, units, scores, 2)).toEqual({ unitId: "c", round: 2 });
+    expect(cellAfter({ unitId: "a", round: 2 }, units, scores, 2)).toEqual({ unitId: "c", round: 2 });
+    expect(cellAfter({ unitId: "a", round: 1 }, units, scored("a1", "c1"), 1), "past someone who sat out").toEqual({ unitId: "a", round: 2 });
+  });
+  it("goes score by score through a finished game, and stops at the last", () => {
+    const walk = [{ unitId: "a", round: 1 }];
+    for (let i = 0; i < 7; i++) walk.push(correctionAfter(walk.at(-1)!, units, 2));
+    expect(walk.map((c) => c.unitId + c.round)).toEqual(["a1", "b1", "c1", "a2", "b2", "c2", "c2", "c2"]);
   });
 });
