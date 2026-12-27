@@ -14,7 +14,7 @@ import {
   type Placement,
 } from "@/lib/playedGame";
 import { ENTRY_PATTERNS, rulesFor, SHEET_GAME_TYPE, sheetById, SHEETS, type SheetRules } from "@/lib/sheets/library";
-import { ENTRY_MODES, HOLE_RESULTS, SKIN_RESULTS, type CrewColor, type CrewMark, type PersonMark, type PersonState } from "@/lib/storedNames";
+import { ENTRY_MODES, HOLE_RESULTS, SKIN_RESULTS, type CrewColor, type CrewMark, type PersonMark } from "@/lib/storedNames";
 import { FINISH_REFUSAL_WORD, GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
 import { accessTo, requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
@@ -337,7 +337,7 @@ const SCORE = "player_id, play_group_id, unit_label, value, entered_at";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, started_at, finished_at, crew:crews(name, color, mark),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
-    person:people(name, state, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
+    person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
   matches:game_matches(id, match_number, display_order, side_a_player_id, side_a_group_id, side_b_player_id, side_b_group_id),
   scores:score_entries(${SCORE}),
@@ -355,7 +355,7 @@ interface PlayerRow {
   handicap_strokes: number | null;
   seat: number | null;
   created_at: string;
-  person: { name: string; state: PersonState; account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null } | null;
+  person: { name: string; account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null } | null;
   listed: { name: string } | null;
 }
 interface GameRow {
@@ -419,7 +419,7 @@ function toPlayer(p: PlayerRow): GamePlayer {
   // Never "Player" (#952). Anyone who sees the game sees the names in it, so this is a failed read.
   if (!name) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't read everyone's names just now. Try again." });
   return {
-    id: p.id, name, personId: p.person_id, pending: p.person?.state === "pending", mark: p.person?.account?.avatar_mark ?? null, avatarUrl: p.person?.account?.avatar_url ?? null,
+    id: p.id, name, personId: p.person_id, mark: p.person?.account?.avatar_mark ?? null, avatarUrl: p.person?.account?.avatar_url ?? null,
     groupId: p.play_group_id, strokes: p.handicap_strokes, seat: p.seat,
   };
 }

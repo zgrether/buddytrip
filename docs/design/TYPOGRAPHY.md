@@ -183,6 +183,9 @@ of the canvas were not in the sweep.
 ### Long text
 - **Names stay on one line and end in an ellipsis.** Never shrink the text to fit, and never
   measure the rendered text to choose a size (`STYLE_GUIDE.md`, "Team names").
+- **The names across the top of a score sheet are the exception (Zach, 27 Dec).** They are measured, and keep one
+  look for all: Archivo's width goes from 100 down to 75 as the size goes from 16 down to 12, together, until the
+  longest fits. If one still doesn't, names wrap at a space, and an ellipsis comes last. Never below 12px.
 - A `title` gets two lines and then an ellipsis.
 - Prose on a wide screen stops at about 65 characters per line.
 

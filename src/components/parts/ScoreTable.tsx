@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { scoreText } from "./scoreText";
+import { SheetNames } from "./SheetNames";
 
 export interface ScoreColumn {
   id: string;
   name: string;
-  /** Invited and not signed up yet. */
-  pending?: boolean;
   total: number;
   leads: boolean;
 }
@@ -56,7 +55,7 @@ export function ScoreTable({ columns, rounds, roundWord, cellAt, selected, onSel
       <div role="grid" aria-label="Scores" className="flex h-full min-w-fit flex-col">
         <div role="row" className="min-h-12 shrink-0 border-b-2 border-ink" style={grid}>
           <span role="columnheader" aria-label={roundWord} />
-          <Names columns={columns} chosen={selected?.unitId} />
+          <SheetNames names={columns} chosen={selected?.unitId} />
         </div>
         <div ref={rows} role="rowgroup" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
           {scrolled && <span aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-[18px] block h-[18px] bg-linear-to-b from-card to-transparent" />}
@@ -88,41 +87,6 @@ export function ScoreTable({ columns, rounds, roundWord, cellAt, selected, onSel
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-const NAME_SIZE = { most: 16, least: 12 };
-
-/** One size for every name, shrunk together until the longest fits (Zach, 19 Dec). Past the smallest, it's cut short. */
-function Names({ columns, chosen }: { columns: ScoreColumn[]; chosen?: string }) {
-  const row = useRef<HTMLDivElement>(null);
-  const names = columns.map((c) => c.name).join("\n");
-  useLayoutEffect(() => {
-    const el = row.current;
-    if (!el) return;
-    const fit = () => {
-      const labels = [...el.querySelectorAll<HTMLElement>("[data-name]")];
-      el.style.setProperty("--name-size", `${NAME_SIZE.most}px`);
-      const ratio = Math.min(1, ...labels.map((l) => l.clientWidth / Math.max(l.scrollWidth, 1)));
-      el.style.setProperty("--name-size", `${Math.max(NAME_SIZE.least, Math.floor(NAME_SIZE.most * ratio))}px`);
-    };
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(el);
-    // The names are measured again once the real font is in.
-    void document.fonts?.ready.then(fit);
-    return () => watch.disconnect();
-  }, [names]);
-  return (
-    <div ref={row} className="col-span-full col-start-2 grid grid-cols-subgrid">
-      {columns.map((c) => (
-        <span key={c.id} role="columnheader" className={`flex min-w-0 flex-col items-center justify-center px-1 ${c.id === chosen ? "shadow-[inset_0_-4px_0_var(--color-pen-text)]" : ""}`}>
-          {/* art: sized to its column */}
-          <span data-name className="block w-full truncate text-center type-row-title" style={{ fontSize: "var(--name-size)" }}>{c.name}</span>
-          {c.pending && <span className="type-meta text-waiting-text">{SHEET_WORD.pending}</span>}
-        </span>
-      ))}
     </div>
   );
 }

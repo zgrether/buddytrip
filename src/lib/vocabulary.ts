@@ -570,7 +570,6 @@ export const SCORE_REFUSAL_WORD = {
 export const SHEET_WORD = {
   total: "Total",
   next: "Next",
-  pending: "Pending",
   tryAgain: "Try again",
   gone: "This game isn't here, or you can't see it.",
 } as const;

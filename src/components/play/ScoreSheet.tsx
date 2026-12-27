@@ -81,7 +81,7 @@ export function ScoreSheet({ game, mayScore, onEnter, unsaved, onRetry, panels =
       <div className="flex min-h-[190px] w-full flex-1 flex-col gap-2 lg:max-h-full lg:max-w-[560px]">
         <ScoreTable
           columns={units.map((id) => ({
-            id, name: nameOf(id), pending: game.players.find((p) => p.id === id)?.pending, total: state.totals[id],
+            id, name: nameOf(id), total: state.totals[id],
             leads: state.places.some((p) => p.unitId === id && p.place === 1),
           }))}
           rounds={rows}

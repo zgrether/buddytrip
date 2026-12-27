@@ -447,19 +447,20 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
     box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
-    # Names, never "You" (_me); one size for all, shrunk until the longest fits; a partner pair too long for one line
+    # Names, never "You" (_me), with nothing under them (Zach, 27 Dec: no Pending at game time); one look for all,
+    # narrowed and shrunk until the longest fits; a partner pair too long for one line
     # wraps after its "&" first (Zach, 19 Dec: fit_names, as on Who's playing).
     players = [_me(p) for p in players]
     plain = [p.replace('&amp;', '&') for p in players]
     two = any('&' in p for p in plain) and any(len(p) * 9.3 > 314 / max(n, 1) - 12 for p in plain)
     if two:
         parts = [p.split(' & ') for p in plain]
-        fs = max(10, min(16, int((314 / max(n, 1) - 12) / (max(max(len(a) + 2, len(b)) for a, b in parts) * 9.3) * 16)))
+        fs, fw = fit_names([x for a, b in parts for x in (f'{a} &', b)], 314 * 2)
         labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in parts]
     else:
-        fs = fit_names(plain)
+        fs, fw = fit_names(plain)
         labels = players
-    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
+    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
@@ -945,17 +946,21 @@ def add_tile(label='Add', href=''):
             f'font-size: 26px; font-weight: 400; line-height: 1; color: {INK}">+</span><span style="{t("chip")}">{label}</span></{tag}>')
 
 def fit_names(labels, width=314):
-    """One size for every name in a sheet header (Zach, 19 Dec): rowTitle's 16px, shrunk together until the longest
-    fits its column, never below 10px. width: the table less its 44px round column; estimated here, measured in the
-    app."""
-    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1])
-    return max(10, min(16, int((width / n - 12) / (longest * 0.58))))
+    """RULED (Zach, 27 Dec; 19 Dec before it): one look for every name in a sheet header. rowTitle's 16px and Archivo's
+    normal width go down together, to 12px and width 75, until the longest fits its column. If one still doesn't, names
+    wrap at a space, and an ellipsis comes last. width: the table less its 44px round column; estimated here, measured
+    in the app (SheetNames). Returns (px, width %)."""
+    n = max(len(labels), 1); longest = max([len(x) for x in labels] + [1]); col = width / n - 4
+    for step in range(9):
+        px, wide = 16 - step / 2, 100 - step * 25 / 8
+        if longest * 0.58 * px * wide / 100 <= col: break
+    return px, wide
 
 def sheet_preview(names, partners=False):
     """Who's playing shows the real score sheet header it is about to start (Zach, 19 Dec): score_table's names over
     the Ink rule and two empty rounds, filled in the order people are picked. People go by their names, never "You"
     (Zach, 19 Dec). Partners read "Zach & Mom", one column a side, as Canasta was ruled; seats 1 and 2 against 3 and 4.
-    Names shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
+    Names narrow and shrink together until the longest fits (fit_names); a pair too long for one line wraps after its "&"
     ("Alexandra &" over "Bartholomew") before anything shrinks. Tap and hold a name to drag it to another slot; one
     line under the sheet says so. Not on golf."""
     q = MODES['dark']['quiet']
@@ -966,18 +971,17 @@ def sheet_preview(names, partners=False):
         col = 314 / 2 - 12
         two = any(len(f'{a} & {b}') * 9.3 > col for a, b in pairs)
         if two:
-            longest = max(max(len(a) + 2, len(b)) for a, b in pairs)
-            fs = max(10, min(16, int(col / (longest * 9.3) * 16)))
+            fs, fw = fit_names([x for a, b in pairs for x in (f'{a} &', b)], 314 * 2)
             labels = [f'<span>{a} &amp;</span><span>{b}</span>' for a, b in pairs]
         else:
-            fs = fit_names([f'{a} & {b}' for a, b in pairs])
+            fs, fw = fit_names([f'{a} & {b}' for a, b in pairs])
             labels = [f'{a} &amp; {b}' for a, b in pairs]
     else:
         labels = list(names) or ['—']
-        fs = fit_names(labels)
+        fs, fw = fit_names(labels)
     n = len(labels)
     cell = (f'display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; '
-            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px')
+            f'white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%')
     head = ''.join(f'<span style="{cell}">{x}</span>' for x in labels)
     return (f'<div style="display: flex; flex-direction: column; gap: 8px">'
             f'<div aria-label="Score sheet preview" style="border-radius: 12px; background: #FFFFFF; border: 1.5px solid {FLOAT_LINE}; overflow: hidden">'
