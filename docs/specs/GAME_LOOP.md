@@ -29,8 +29,10 @@ game is a set of properties, so every later game is a definition and not a new s
    behind the gear.
 7. **The list of game properties** (`GAME_PROPERTIES.md`) is a good start, added to as games need it.
 8. **A tie says so:** "Mom and Dad tied".
-9. **A small Home comes with this phase:** Current, Recent, the two starters and +, from p-Home and p-HomeFirst. Tabs
-   that don't work yet aren't shown. Phase 4 finishes it.
+9. **A small Home comes with this phase:** Current, Recent, + Keep score before the first game, and a bar of Home, + and
+   You (p2-Home, p2-HomeNew). What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
+   to start is added by the phase that builds it. Phase 4 finishes Home and You; until then You is a bare page with the
+   person's name and Sign out.
 10. **The four golf course screens wait for Phase 4**, which builds the course library (X8). Here golf uses today's
     course picker.
 11. **The library of games stays out of the database.** It ships with the app and is never fetched, and we add to it as
@@ -58,21 +60,25 @@ Where the plan's older text says otherwise, the later ruling wins:
 |---|---|---|
 | First open, signed out | p-Start (to redraw) | to draw |
 | The free sheet, and sign up | p-ScorePadFirst, p-SignUp (to redraw) | to draw |
-| Home, the small version | p-Home, p-HomeFirst | d-Home, d-HomeQuiet |
-| + Start: which game, which crew | p-Main, p-MainFirst, with Golf and Blank sheet only (to redraw) | d-AddGameFlow |
+| Home, the small version | p2-Home, p2-HomeNew | d-Home, d-HomeQuiet |
+| + Start: which game, which crew | p2-Start; Which crew? is on p-Main | d-AddGameFlow |
 | Who's playing | p-BlankWho, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | the same |
 | The sheet | p-BlankSheet, p-SheetNoCrew, p-SheetInCrew, p-Sheet10 | d-Score3 |
-| Behind the gear; tap a player | p-NoTabsSoloGear, p-SoloPlayer, p-SoloPlayerRemove | the same |
+| Behind the gear; tap a player | p-NoTabsSoloGear without Make it a series, p-SoloPlayer, p-SoloPlayerRemove | the same |
+| Delete this game | p2-Delete, asked in place | the same |
+| + Add a player once there are scores | p2-AddPlayer, then p2-StartingNumber | the same |
 | Someone else in the game | p-NoTabsSoloMember, p-NoTabsRules | the same |
-| Finished | p-GameOverCrew, p-GameDone, without Make it a series | d-GameDone, without its series column |
+| Finished | p-GameOverCrew, p-GameDone, without Make it a series; a tie is p2-Tied | d-GameDone, without its series column |
 | Correct scores | p-GameCorrect | the same |
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
 | Your games | p-YourGames (to redraw) | to draw |
 | Golf | p-GolfFormat, p-GolfPlayers, p-GolfOptions, p-GolfOptionsStroke, p-GolfOptionsSkins (each without bets), p-NoTabsGolf, p-GolfStrokeDone, p-GolfSetupToday, p-GolfDone | the same |
 
-**To draw before the part that builds it (P2-15).** Part A: + Start with its two games, Delete this game, a tied result,
-+ Add a player with a starting number, the small Home. Later parts: the other screens marked above; the notice when
+The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
+the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
+
+**To draw before the part that builds it (P2-15):** the other screens marked above; the notice when
 someone else's newer score replaces yours; "Which one is you?" after signing up from the free sheet.
 
 ## 5. The score sheet
