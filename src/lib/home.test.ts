@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingUp, currentItems, isCurrent, recentGames, type FinishedGame, type HomeItem } from "./home";
+import { comingUp, currentItems, isCurrent, type HomeItem } from "./home";
 
 const TODAY = "2026-12-24";
 const item = (id: string, over: Partial<HomeItem> = {}): HomeItem => ({
@@ -35,19 +35,5 @@ describe("Coming up", () => {
   });
   it("doesn't repeat what is already live", () => {
     expect(comingUp([cup("early", "active", "2026-12-26")], TODAY)).toEqual([]);
-  });
-});
-
-describe("Recent", () => {
-  const done = (id: string, group: string, over: Partial<HomeItem> = {}): FinishedGame => ({ ...item(id, { state: "complete", gameTypeId: "gtt_skins", ...over }), group });
-  it("is one row for the same game with the same people, the latest, three at most", () => {
-    const finished = [done("a2", "ann,bob"), done("a1", "ann,bob"), done("golf", "ann,bob", { gameTypeId: "gtt_stroke_play" }), done("cat", "ann,cat"), done("dan", "ann,dan")];
-    const rows = recentGames(finished);
-    expect(ids(rows)).toEqual(["a2", "golf", "cat"]);
-    expect(rows[0]).not.toHaveProperty("group");
-  });
-  it("tells two games on the same sheet apart by their names", () => {
-    const on = (id: string, title: string | null) => done(id, "ann,bob", { sheet: "s", title });
-    expect(ids(recentGames([on("r2", "Rummy"), on("r1", "rummy "), on("h", "Hearts"), on("none", null)]))).toEqual(["r2", "h", "none"]);
   });
 });

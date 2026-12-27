@@ -488,7 +488,7 @@ service role, so it runs on Production only: a preview queues events and does no
 those whose `standings_computed_at` is null; queue one compute for each in P5-04's migration.
 
 **Reading them.** `home.get` takes the reader's own date and makes three short reads of `home_items` side by side: open
-games, events not over yet, the last 20 finished games. What goes in Current, Coming up and Recent is
+games, events not over yet, the last 3 finished games, which are Recent. What goes in Current and Coming up is
 `src/lib/home.ts`. Your games (P4) is not a page of `home_items`, which holds only games that stand alone. The other
 lists are in `src/server/routers/lists.ts` and `people.list`, all paged by `src/server/lib/keyset.ts`. `people.list`
 also searches by any part of a name, counts the matches with its first page, and marks each name someone else in the
