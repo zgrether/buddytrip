@@ -134,6 +134,7 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.clear_entry(uuid,text,timestamp with time zone,uuid,uuid,uuid,uuid)", `'${g}', '1', now(), '${w.seat[g].cat}'`],
     ["public.reset_game(uuid,timestamp with time zone)", `'${g}'`],
     ["public.remove_player(uuid,uuid)", `'${g}', '${w.seat[g].bob}'`],
+    ["public.ask_to_finish(uuid)", `'${g}'`],
     ["public.delete_trip(uuid)", `'${spare.trip}'`],
     ["public.delete_competition(uuid)", `'${spare.comp}'`],
     ["public.delete_game(uuid)", `'${spare.game}'`],

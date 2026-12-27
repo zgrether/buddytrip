@@ -52,6 +52,9 @@ Row 93.
 `crew_event_people` and `shared_names`, and drops `invite_sent`. Rows 100 to 102.
 `20261227010000_011_score_sheet.sql` (P2-04) adds `games.sheet` and `remove_player`, and takes DELETE on the three score
 tables away from logins (#1799). Rows 108 to 111.
+`20261227190000_012_asked_finish.sql` (P2-10) adds `games.finish_asked_by` and `finish_asked_at`, `cleared_cells.arrived_at`,
+the `game_finish` event, `ask_to_finish`, `game_finish_step` and `finish_game_itself`, and replaces `setup_version_moves`.
+Rows 112 to 117.
 
 Rules for every block:
 

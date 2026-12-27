@@ -615,6 +615,11 @@ behind the messages are refused at once.
   started from; `remove_player` takes one player out with their scores, before the finish; and no login deletes a score row
   directly any more (#1799). Rows 108 to 111. v1's `scores`, `matchOutcomes` and `skinsOutcomes` routers still try to, on
   screens that don't run on this database.
+- **Asking for a finish** (P2-10, `20261227190000_012_asked_finish.sql`): `ask_to_finish` keeps who asked and when on the
+  game, which is not setup, and queues `game_finish`. A score, a correction, a clear, a reset or a finish takes the ask
+  away and leaves the event. The worker asks `game_finish_step` what to do, and finishes through `finish_game_itself`,
+  which looks again with the game held. `private.finish_due` is the one place that says when, for Part D's seven days to
+  join. Not a competition's game, until Phase 5 can finish one. Rows 112 to 117.
 - **P1-24 carries what Phase 2's games need:** stroke play, match play, skins and the generic games, in a crew or in
   none. The `play` router (`src/server/routers/play.ts`) reads, starts, sets up, scores, finishes, reopens, resets and
   deletes one; `src/lib/playedGame.ts` works out its result and is safe to call from a screen too. It replaces v1's
@@ -929,6 +934,12 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 109 | Only before it is finished, and only what is theirs alone | refused once finished, open for corrections or not, and for a match with a hole in it or a group that has played; a score or a finish at the same moment | finished or not; allow a correction; break up a match; don't hold the game |
 | 110 | The sheet a game was started from | set when the game is made, read by whoever sees it, never changed | let it change |
 | 111 | No login deletes a score row (#1799) | `score_entries`, `match_hole_outcomes`, `skins_hole_outcomes`: a clear, a reset or taking the player out is the only way | grant it back, on each table |
+| 112 | Asking for a finish (P2-10) | someone playing who can't finish it themselves: not an outsider, a member who only watches, the organizer or an admin; asked again it stays as it was; not a change to the setup | anyone who sees it; whoever runs it; a login writes it; count it as setup; queue nothing; start over |
+| 113 | Once nobody has scored for three days | a score or a clear counts from when it arrived, however old its own time is | any time; by when it was typed; clears don't count |
+| 114 | Only a game that is on and has a score | no score yet, finished, and a competition's are refused | with no score; a competition's |
+| 115 | What calls an ask off | a new score, a correction, a clear, a hole, a reset, a finish; not a dropped old score, nor another game's | nothing does; each one doesn't; every game's |
+| 116 | Finishing three days after the ask | woken early it waits, however long; only the worker that holds the event; a result from other scores is refused; told twice it does nothing | don't wait; a day at most; use up a try; let a login; any claim |
+| 117 | A score at the last moment, or the same one | it calls the finish off; a later ask starts from its own time, and brings a later event forward, never back | don't look again; two events; leave it later; put it back; don't hold the game |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
