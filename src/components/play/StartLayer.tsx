@@ -3,6 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { closeOverlay, useOverlay } from "@/hooks/useOverlay";
+import { GolfStart } from "./GolfStart";
+import { rememberGolf } from "./golfSeen";
 import { gamePath, startAt, type StartAt } from "./paths";
 import { StartStep } from "./StartStep";
 import { WhoStep } from "./WhoStep";
@@ -19,15 +21,11 @@ function Layer() {
   const [started, setStarted] = useState<StartAt | null>(null);
   const at = startAt(open) ?? started;
   if (at?.step === "what") return <StartStep crewsOpen={at.crews} />;
-  if (at?.step !== "who") return null;
-  return (
-    <WhoStep
-      sheetId={at.sheetId}
-      crewId={at.crewId}
-      onStarted={(gameId) => {
-        setStarted(at);
-        closeOverlay(() => router.push(gamePath(gameId)));
-      }}
-    />
-  );
+  if (!at) return null;
+  const onStarted = (gameId: string) => {
+    setStarted(at);
+    if (at.step === "golf") rememberGolf(gameId);
+    closeOverlay(() => router.push(gamePath(gameId)));
+  };
+  return at.step === "golf" ? <GolfStart on={at.on} crewId={at.crewId} onStarted={onStarted} /> : <WhoStep sheetId={at.sheetId} crewId={at.crewId} onStarted={onStarted} />;
 }

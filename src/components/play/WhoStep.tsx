@@ -1,7 +1,6 @@
 "use client";
 
-import type { inferRouterOutputs } from "@trpc/server";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { NameInPlace } from "@/components/parts/NameInPlace";
@@ -9,42 +8,30 @@ import { LayerPanel } from "@/components/parts/Overlay";
 import type { PickableFace } from "@/components/parts/PersonFace";
 import { SheetPreview } from "@/components/parts/SheetPreview";
 import { StepHeader } from "@/components/parts/StepHeader";
-import { useCrewFaces } from "@/hooks/useCrewFaces";
-import { closeOverlay, showOverlay, stepBack } from "@/hooks/useOverlay";
+import { closeOverlay, stepBack } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { rulesFor, SHEET_GAME_TYPE, sheetById, type SheetDefinition } from "@/lib/sheets/library";
 import { addName, newDraft, playersOf, swapSeats, togglePick, type StartDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
-import type { AppRouter } from "@/server/router";
 import { PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { NO_CREW, START } from "./paths";
+import { useTable, type Table } from "./useTable";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
-
-type Crew = inferRouterOutputs<AppRouter>["crews"]["mine"][number];
-type Me = { id: string; name: string };
 
 /** + Start's second step: who's playing. `crewId` is `NO_CREW` for none. */
 export function WhoStep({ sheetId, crewId, onStarted }: { sheetId: string; crewId: string; onStarted: (gameId: string) => void }) {
   const user = useAuthUser();
   const sheet = sheetById(sheetId);
-  const crews = trpc.crews.mine.useQuery(undefined, { enabled: !!user });
-  const me = trpc.users.getMe.useQuery(undefined, { enabled: !!user });
-  const crew = crews.data?.find((c) => c.id === crewId && !c.archived_at && !c.deleted_at) ?? null;
-  // A link to a sheet or a crew that isn't there starts over.
-  const lost = !sheet || (!!crews.data && !crew && crewId !== NO_CREW);
-  useEffect(() => {
-    if (lost) showOverlay(START);
-  }, [lost]);
-  const faces = useCrewFaces(crew?.id ?? null, crew?.myPersonId);
-  if (!user || !sheet || !crews.data || !me.data || lost || (crew && !faces)) {
+  const table = useTable(crewId, !!sheet);
+  if (!sheet || !table) {
     return <LayerPanel label={PLAYERS_WORD.who} onClose={close} band={<div className="h-[134px]" />} buttons={<Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(user?.id)}>{START_WORD.cancel}</Button>} />;
   }
-  return <Who key={crew?.id ?? NO_CREW} sheet={sheet} crew={crew} faces={faces ?? null} me={{ id: user.id, name: me.data.name }} onStarted={onStarted} />;
+  return <Who key={crewId} sheet={sheet} {...table} onStarted={onStarted} />;
 }
 
 const close = () => closeOverlay();
 
-function Who({ sheet, crew, faces, me, onStarted }: { sheet: SheetDefinition; crew: Crew | null; faces: PickableFace[] | null; me: Me; onStarted: (gameId: string) => void }) {
+function Who({ sheet, crew, faces, me, onStarted }: Table & { sheet: SheetDefinition; onStarted: (gameId: string) => void }) {
   const key = draftKey(me.id, sheet.id, crew?.id ?? NO_CREW);
   const [draft, setDraft] = useState(() => readDraft(key) ?? newDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me));
   const change = (next: StartDraft) => {

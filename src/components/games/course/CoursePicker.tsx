@@ -14,6 +14,7 @@ import {
   type CourseSummary,
 } from "@/lib/courseService";
 import { validateStrokeIndex, applyStrokeIndexSwap, type IndexEntry } from "@/lib/courseIndex";
+import { COURSE_WORD } from "@/lib/vocabulary";
 import { courseSearchLine } from "@/lib/courseSearchWords";
 import { CourseApiAtCapError } from "@/lib/golfApiCap";
 import { NavArrow, HoleProgress } from "../entryChrome";
@@ -76,9 +77,12 @@ export function blankDraft(holeCount: 9 | 18): Draft {
 export function CoursePicker({
   onApply,
   onClose,
+  onNone,
 }: {
   onApply: (course: { id: string; name: string; teeName?: string }) => void;
   onClose: () => void;
+  /** Play without a course, where the round already has one to drop. */
+  onNone?: () => void;
 }) {
   const [screen, setScreen] = useState<Screen>("search");
   const [query, setQuery] = useState("");
@@ -381,6 +385,7 @@ export function CoursePicker({
           pulling={pulling}
           onPick={pull}
           onPickCourse={reviewRecent}
+          onNone={onNone}
           onManual={() => {
             setEdited(false);
             setIndexOptedIn(false);
@@ -470,6 +475,7 @@ function SearchScreen({
   onPick,
   onPickCourse,
   onManual,
+  onNone,
 }: {
   query: string;
   setQuery: (q: string) => void;
@@ -486,6 +492,7 @@ function SearchScreen({
   onPick: (c: CourseSummary) => void;
   onPickCourse: (c: RecentCourse) => void;
   onManual: () => void;
+  onNone?: () => void;
 }) {
   const showResults = query.trim().length >= 2;
   const courseSub = (c: RecentCourse) => {
@@ -597,6 +604,15 @@ function SearchScreen({
       <p style={{ fontSize: 12, color: "var(--color-bt-text-dim)", marginTop: 8, textAlign: "center" }}>
         No course found, or no signal? Enter par + index by hand.
       </p>
+      {onNone && (
+        <button
+          onClick={onNone}
+          className="mt-5 flex w-full items-center justify-center rounded-xl border px-3 py-3"
+          style={{ borderColor: "var(--color-bt-border)", background: "var(--color-bt-card-raised)", color: "var(--color-bt-text)", fontSize: 14, fontWeight: 600 }}
+        >
+          {COURSE_WORD.playWithout}
+        </button>
+      )}
     </div>
   );
 }

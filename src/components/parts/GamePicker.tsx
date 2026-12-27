@@ -10,13 +10,15 @@ import { SectionLabel } from "./SectionLabel";
  * `ds.game_picker`: who's playing, at game time. The crew's people, then names for this game only, ending in the +.
  * With no crew it's names alone.
  */
-export function GamePicker({ crew, names, picked, onToggle, onAddName }: {
+export function GamePicker({ crew, names, picked, onToggle, onAddName, hints = PLAYERS_WORD }: {
   /** Null: no crew. */
   crew: PickableFace[] | null;
   names: PickableFace[];
   picked: readonly string[];
   onToggle: (id: string) => void;
   onAddName: (name: string) => void;
+  /** The line under each heading, where a game has its own. */
+  hints?: { crewHint: string; namesHint: string; everyoneHint: string };
 }) {
   const [adding, setAdding] = useState(false);
   const faces = (list: PickableFace[]) => list.map((f) => <PersonFace key={f.id} face={f} on={picked.includes(f.id)} onToggle={() => onToggle(f.id)} />);
@@ -24,12 +26,12 @@ export function GamePicker({ crew, names, picked, onToggle, onAddName }: {
     <div className="flex flex-col gap-4">
       {crew && (
         <section className="flex flex-col gap-2.5">
-          <SectionLabel hint={PLAYERS_WORD.crewHint}>{PLAYERS_WORD.crewMembers}</SectionLabel>
+          <SectionLabel hint={hints.crewHint}>{PLAYERS_WORD.crewMembers}</SectionLabel>
           <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-1.5">{faces(crew)}</div>
         </section>
       )}
       <section className="flex flex-col gap-2.5">
-        <SectionLabel hint={crew ? PLAYERS_WORD.namesHint : PLAYERS_WORD.everyoneHint}>{PLAYERS_WORD.addNames}</SectionLabel>
+        <SectionLabel hint={crew ? hints.namesHint : hints.everyoneHint}>{PLAYERS_WORD.addNames}</SectionLabel>
         <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-1.5">
           {faces(names)}
           <AddTile label={PLAYERS_WORD.add} onClick={() => setAdding(true)} />

@@ -5,9 +5,9 @@ import type { StartDraft } from "@/lib/startDraft";
 const mine = (accountId: string) => `pmdf.start.v1:${accountId}:`;
 export const draftKey = (accountId: string, sheetId: string, crewId: string) => `${mine(accountId)}${sheetId}:${crewId}`;
 
-export function readDraft(key: string): StartDraft | null {
+export function readDraft<D extends StartDraft = StartDraft>(key: string): D | null {
   try {
-    return JSON.parse(sessionStorage.getItem(key) ?? "null") as StartDraft | null;
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") as D | null;
   } catch {
     return null;
   }
