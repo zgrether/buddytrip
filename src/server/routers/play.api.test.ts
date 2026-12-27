@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthData, SharedUser } from "@/__tests__/helpers/global-setup";
 import { deleteTestCrew } from "@/__tests__/helpers/sweepLeakedCrews";
+import { DEFAULT_RULES, SHEET_GAME_TYPE, SHEETS } from "@/lib/sheets/library";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { FINISH_REFUSAL_WORD, GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
 import { appRouter } from "../router";
@@ -97,6 +98,32 @@ describe("starting", () => {
     await expect(ann.play.get({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await eve.play.finish({ gameId, placements: [{ playerId: pat, position: 1 }, { playerId: me, position: 2 }] });
     expect((await eve.play.get({ gameId })).status).toBe("complete");
+  });
+});
+
+describe("a score sheet", () => {
+  const sheet = async (rules = {}) => {
+    const [gameId, a, b, c] = [id(), id(), id(), id()];
+    const setup = { players: [{ id: a, personId: bobP, seat: 0 }, { id: b, name: "Mom", seat: 1 }, { id: c, name: "Dad", seat: 2 }], ...(Object.keys(rules).length && { config: { rules: { ...DEFAULT_RULES, ...rules } } }) };
+    await bob.play.start({ gameId, crewId, gameTypeId: SHEET_GAME_TYPE, sheet: SHEETS[0].id, setup });
+    return { gameId, a, b, c, score: (playerId: string, label: string, value: number) => bob.play.setScore({ gameId, enteredAt: tap(), playerId, label, value }) };
+  };
+  it("keeps its own copy of the rules it started with", async () => {
+    const { gameId } = await sheet();
+    expect(await bob.play.get({ gameId })).toMatchObject({ sheet: SHEETS[0].id, config: { rules: DEFAULT_RULES } });
+  });
+  it("is finished by its own rules, whatever order the phone sends", async () => {
+    const { gameId, a, b, c, score } = await sheet({ wins: "lowest" });
+    await expect(bob.play.finish({ gameId })).rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.noScores));
+    await score(a, "1", 9);
+    await score(b, "1", -4);
+    await bob.play.finish({ gameId, placements: [{ playerId: a, position: 1 }, { playerId: c, position: 2 }] });
+    expect(await places(gameId)).toEqual([["Mom", -4, 1], ["Bob", 9, 2]]);
+  });
+  it("refuses rules it couldn't score by, and a sheet the app doesn't have", async () => {
+    await expect(sheet({ endsWhen: "total" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(bob.play.start({ gameId: id(), crewId, gameTypeId: SHEET_GAME_TYPE, sheet: "nope", setup: {} })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(bob.play.start({ gameId: id(), crewId, gameTypeId: "gtt_stroke_play", sheet: SHEETS[0].id, setup: {} })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });
 

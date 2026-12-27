@@ -572,6 +572,7 @@ export const FINISH_REFUSAL_WORD = {
   noMatch: "No match has been played yet.",
   noHoles: "No holes have been played yet.",
   noOrder: "Put the players in order first.",
+  noScores: "Nobody has a score yet.",
   cup: "A competition's games can't be finished here yet.",
 } as const;
 

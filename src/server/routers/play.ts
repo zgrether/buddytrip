@@ -13,6 +13,7 @@ import {
   type PlayedGame,
   type Placement,
 } from "@/lib/playedGame";
+import { ENTRY_PATTERNS, rulesFor, SHEET_GAME_TYPE, sheetById, SHEETS, type SheetRules } from "@/lib/sheets/library";
 import { ENTRY_MODES, HOLE_RESULTS, SKIN_RESULTS, type PersonMark } from "@/lib/storedNames";
 import { FINISH_REFUSAL_WORD, GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
 import { accessTo, requireAccess } from "../access";
@@ -37,11 +38,30 @@ const strokes = z.number().int().min(0).max(MAX_STROKES).nullish().transform((n)
 const text = (max: number) => z.string().trim().min(1).max(max).nullish();
 const id = z.uuid().nullish();
 
+/** A sheet game's own rules, whole. */
+const sheetRules = z.object({
+  players: z.object({ least: z.number().int().min(1).max(200), most: z.number().int().min(1).max(200).nullable() }),
+  sides: z.enum(["each", "partners", "either"]),
+  entry: z.enum(ENTRY_PATTERNS),
+  roundWord: z.enum(["Round", "Hand", "Turn", "End"]),
+  negatives: z.boolean(),
+  step: z.number().int().min(1).max(1000),
+  startsAt: points,
+  counts: z.enum(["up", "down"]),
+  endsWhen: z.enum(["called", "total", "rounds"]),
+  endsAt: points.nullable(),
+  endsHow: z.enum(["finish_round", "at_once", "one_more_turn"]),
+  landing: z.enum(["reach", "exact"]),
+  wins: z.enum(["highest", "lowest"]),
+  winBy: z.number().int().min(1).max(1000),
+  ties: z.enum(["shared", "play_on"]),
+}).refine((r) => (r.endsWhen === "called") === (r.endsAt === null), "an end has a number, and a called one has none") satisfies z.ZodType<SheetRules>;
+
 /** Every part is optional; a list is the whole list, each row with its own id, new ones included. */
 const setup = z.object({
   name: text(80),
   entryMode: z.enum(ENTRY_MODES),
-  config: z.record(z.string(), z.unknown()),
+  config: z.object({ rules: sheetRules.optional() }).catchall(z.unknown()),
   modifiers: z.record(z.string(), z.record(z.string(), z.unknown())),
   courseId: id,
   backCourseId: id,
@@ -99,19 +119,23 @@ export const playRouter = router({
    * finds the game it already made. If the setup is refused, no half-made game is left behind.
    */
   start: authedProcedure
-    .input(game.extend({ crewId: id, tripId: id, gameTypeId: z.enum(PLAYABLE_GAME_TYPES), setup }))
+    .input(game.extend({ crewId: id, tripId: id, gameTypeId: z.enum(PLAYABLE_GAME_TYPES), sheet: z.enum(SHEETS.map((s) => s.id)).nullish(), setup })
+      .refine((g) => !g.sheet || g.gameTypeId === SHEET_GAME_TYPE, "a sheet has its own game type"))
     .mutation(async ({ ctx, input }) => {
       const { supabase } = ctx;
       const home = input.crewId ? { crew_id: input.crewId, trip_id: input.tripId ?? null } : { owner_account_id: ctx.user.id };
-      const made = await supabase.from("games").insert({ id: input.gameId, ...home, game_type_id: input.gameTypeId, name: input.setup.name ?? null });
+      const made = await supabase.from("games").insert({ id: input.gameId, ...home, game_type_id: input.gameTypeId, sheet: input.sheet ?? null, name: input.setup.name ?? null });
       if (made.error?.code === "23505") {
         await requireAccess(ctx, "game", input.gameId, "manage");
         const known = await stateOf(supabase, input.gameId);
         if (known.scoring_enabled) return { id: input.gameId, version: known.setup_version };
       } else doneOrThrow(made, "game");
+      // The game keeps its own copy of its sheet's rules, so a later change to the library never changes it.
+      const sheet = sheetById(input.sheet);
+      const config = sheet ? { ...input.setup.config, rules: input.setup.config?.rules ?? rulesFor(sheet) } : input.setup.config;
       try {
         const { setup_version } = await stateOf(supabase, input.gameId);
-        return { id: input.gameId, version: await saveSetup(ctx, input.gameId, setup_version, { ...input.setup, scoring: true }) };
+        return { id: input.gameId, version: await saveSetup(ctx, input.gameId, setup_version, { ...input.setup, ...(config && { config }), scoring: true }) };
       } catch (e) {
         const { error } = await supabase.rpc("delete_game", { p_game_id: input.gameId });
         if (error) console.error("[play.start] a game was left without its setup:", error.message);
@@ -153,7 +177,7 @@ export const playRouter = router({
     }),
   clearSkin: authedProcedure.input(skin).mutation(({ ctx, input }) => clearEntry(ctx, SKINS, skinCell(input), input.enteredAt)),
 
-  /** Finish it, or finish a correction. A generic game takes its finishing order; the rest are worked out here. */
+  /** Finish it, or finish a correction. A generic game with no sheet takes its finishing order; the rest are worked out here. */
   finish: authedProcedure
     .input(game.extend({ placements: z.array(z.object({ playerId: z.uuid(), position: z.number().int().min(1).max(200) })).max(200).optional() }))
     .mutation(async ({ ctx, input }) => {
@@ -310,7 +334,7 @@ async function heldNow<V>(ctx: Ctx, t: EntryTable<V>, at: EntryCell): Promise<{ 
 }
 
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at";
-const GAME = `id, crew_id, trip_id, competition_id, game_type_id, name, status, scoring_enabled, corrections_open, entry_mode,
+const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, started_at, finished_at,
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
@@ -340,6 +364,7 @@ interface GameRow {
   trip_id: string | null;
   competition_id: string | null;
   game_type_id: string | null;
+  sheet: string | null;
   name: string | null;
   status: PlayedGame["status"];
   scoring_enabled: boolean;
@@ -412,7 +437,7 @@ function toClear(c: GameRow["clears"][number]): ClearedCell {
 }
 
 const toGame = (row: GameRow): PlayedGame => ({
-  id: row.id, crewId: row.crew_id, tripId: row.trip_id, competitionId: row.competition_id, gameTypeId: row.game_type_id,
+  id: row.id, crewId: row.crew_id, tripId: row.trip_id, competitionId: row.competition_id, gameTypeId: row.game_type_id, sheet: row.sheet,
   name: row.name, status: row.status, scoringEnabled: row.scoring_enabled, correctionsOpen: row.corrections_open,
   entryMode: row.entry_mode, config: row.config, modifiers: row.modifiers, scorecardSchema: row.scorecard_schema,
   players: [...row.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map(toPlayer),
@@ -436,7 +461,7 @@ function resultOf(played: PlayedGame, placements: Placement[] | undefined) {
       gtt_match_play: FINISH_REFUSAL_WORD.noMatch,
       gtt_skins: FINISH_REFUSAL_WORD.noHoles,
     };
-    throw refuse(none[played.gameTypeId ?? ""] ?? FINISH_REFUSAL_WORD.noOrder);
+    throw refuse(none[played.gameTypeId ?? ""] ?? (played.sheet ? FINISH_REFUSAL_WORD.noScores : FINISH_REFUSAL_WORD.noOrder));
   }
   // A match still going may be left undecided the first time, and not by a correction (#1431).
   if (played.correctionsOpen && [...matchStates(played).values()].some((m) => !m.over)) throw refuse(RELOCK_BLOCKED_MATCHES);
