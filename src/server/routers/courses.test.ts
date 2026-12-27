@@ -172,13 +172,10 @@ describe("courses router — golfcourseapi daily counter (Phase 4)", () => {
     await ctx.admin.from("api_usage_daily").delete().eq("provider", P);
   });
 
-  it("a call taken as a signed-in user shows in apiUsage", async () => {
-    // The golf routes take the cap with the caller's own client
-    // (`takeGolfApiCall`), so this is the same call through the same grant.
+  it("a call the server takes shows in apiUsage", async () => {
+    // As the golf routes take it (`takeGolfApiCall`): only the server may (#1742).
     const before = await ctx.caller().courses.apiUsage();
-    const { data: count, error } = await ctx
-      .authedClient("owner")
-      .rpc("record_api_call", { p_provider: "golfcourseapi", p_limit: 50 });
+    const { data: count, error } = await ctx.admin.rpc("record_api_call", { p_provider: "golfcourseapi", p_limit: 50 });
     expect(error).toBeNull();
     expect(count).toBe(before.count + 1);
 

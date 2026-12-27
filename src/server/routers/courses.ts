@@ -89,7 +89,6 @@ export const coursesRouter = router({
         tee_sets: input.teeSets ?? [],
         source: input.source ?? "manual",
         provider_id: input.providerId ?? null,
-        created_by: ctx.user!.id,
       });
       if (insertErr) {
         throw new TRPCError({
