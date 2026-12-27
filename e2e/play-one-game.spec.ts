@@ -120,7 +120,7 @@ test.describe("on a computer", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "+ New" }).click();
     await expect(what(page)).toBeVisible();
-    await page.mouse.click(1300, 780);
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(url);
     expect(await page.evaluate(() => "stillHere" in window), "the page was never reloaded").toBe(true);
@@ -156,40 +156,73 @@ test.describe("on a computer", () => {
   }
   const closed = (page: Page) => expect(page.getByRole("dialog")).toHaveCount(0);
 
-  test("Cancel clears who was picked, the names and the game's name, from either step", async ({ page }) => {
+  test("choosing a game always starts fresh", async ({ page }) => {
     await page.goto("/you");
     await openWho(page);
     await fill(page);
-    await who(page).getByRole("button", { name: "Cancel" }).click();
-    await closed(page);
-    await openWho(page);
+    await who(page).getByRole("button", { name: "Back" }).click();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
     await expectFresh(page);
 
     await fill(page);
-    await who(page).getByRole("button", { name: "Back" }).click();
-    await what(page).getByRole("button", { name: "Cancel" }).click();
+    await page.keyboard.press("Escape");
     await closed(page);
     await openWho(page);
     await expectFresh(page);
   });
 
-  test("Escape, a click outside and back keep them", async ({ page }) => {
+  test("a refresh and the forward button keep what was there", async ({ page }) => {
     await page.goto("/you");
     await openWho(page);
     await fill(page);
-    await page.keyboard.press("Escape");
-    await closed(page);
-    await openWho(page);
-    await expectFilled(page);
-    await page.mouse.click(1300, 780);
-    await closed(page);
-    await openWho(page);
+    await page.reload();
     await expectFilled(page);
     await page.goBack();
     await expect(what(page)).toBeVisible();
-    await page.goBack();
+    await page.goForward();
+    await expectFilled(page);
+    await page.keyboard.press("Escape");
     await closed(page);
+  });
+
+  test("forward after Escape finds it, and after Cancel doesn't, from either step", async ({ page }) => {
+    await page.goto("/you");
     await openWho(page);
+    await fill(page);
+    const forwardToWho = async () => {
+      await closed(page);
+      await page.goForward();
+      await expect(what(page)).toBeVisible();
+      await page.goForward();
+    };
+    await page.keyboard.press("Escape");
+    await forwardToWho();
+    await expectFilled(page);
+    await who(page).getByRole("button", { name: "Cancel" }).click();
+    await forwardToWho();
+    await expectFresh(page);
+
+    await fill(page);
+    await who(page).getByRole("button", { name: "Back" }).click();
+    await what(page).getByRole("button", { name: "Cancel" }).click();
+    await forwardToWho();
+    await expectFresh(page);
+  });
+
+  test("a click outside does nothing on either step, and still closes a smaller sheet", async ({ page }) => {
+    const outside = () => page.mouse.click(1300, 780);
+    await page.goto("/you");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect(what(page).getByRole("button", { name: /^Blank sheet/ })).toBeVisible();
+    await outside();
+    await what(page).getByRole("button", { name: /^Blank sheet/ }).click();
+    await fill(page);
+    await outside();
+    await expectFilled(page);
+    await who(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Add a name" })).toBeVisible();
+    await outside();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
     await expectFilled(page);
   });
 

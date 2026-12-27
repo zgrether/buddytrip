@@ -15,7 +15,7 @@ import { SHEETS } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { START_WORD } from "@/lib/vocabulary";
 import { NO_CREW, START, START_CREW, whoStep } from "./paths";
-import { cancelStart } from "./startDrafts";
+import { cancelStart, dropDrafts } from "./startDrafts";
 
 const lastCrewKey = (accountId: string) => `pmdf.startCrew.v1:${accountId}`;
 
@@ -35,6 +35,10 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
     setPicked(id);
     if (user) localStorage.setItem(lastCrewKey(user.id), id);
     shutCrews();
+  };
+  const choose = (sheetId: string) => {
+    if (user) dropDrafts(user.id);
+    stepOverlay(whoStep(sheetId, crew?.id ?? null));
   };
 
   return (
@@ -65,7 +69,7 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
         <SectionLabel>{START_WORD.what}</SectionLabel>
         {data &&
           SHEETS.map((s) => (
-            <button key={s.id} type="button" onClick={() => stepOverlay(whoStep(s.id, crew?.id ?? null))} className="flex min-h-16 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-2 text-left">
+            <button key={s.id} type="button" onClick={() => choose(s.id)} className="flex min-h-16 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-2 text-left">
               <GameTile art={s.art} size={40} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="type-row-title">{s.name}</span>

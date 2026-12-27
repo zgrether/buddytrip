@@ -9,7 +9,14 @@ import { Button } from "./Button";
 const FIELDS = "button:not(:disabled), input, textarea, [href], [tabindex='0']";
 
 /** What a sheet and a dialog share: the dimmed page behind, the way out, and the keyboard kept inside. */
-function Overlay({ label, onClose, className, children }: { label: string; onClose: () => void; className: string; children: ReactNode }) {
+function Overlay({ label, onClose, stays = false, className, children }: {
+  label: string;
+  onClose: () => void;
+  /** A click outside does nothing: for one that holds work a stray click shouldn't put away. */
+  stays?: boolean;
+  className: string;
+  children: ReactNode;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -39,7 +46,7 @@ function Overlay({ label, onClose, className, children }: { label: string; onClo
   const tree = (
     <ScrollLock>
       <div className="fixed inset-0 z-50 flex flex-col text-ink">
-        <div className="absolute inset-0 bg-ink/45" onClick={onClose} />
+        <div className="absolute inset-0 bg-ink/45" onClick={stays ? undefined : onClose} />
         <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`relative m-auto flex flex-col bg-float outline-none ${className}`}>
           {children}
         </div>
@@ -73,11 +80,11 @@ export function DialogCard({ title, onClose, children }: { title: string; onClos
 
 /**
  * `ds.start_layer`: a whole screen of its own over the page, on a phone, and a dialog in the middle of a wide one. The
- * middle scrolls; the band and the buttons stay.
+ * middle scrolls; the band and the buttons stay. A click outside does nothing.
  */
 export function LayerPanel({ label, onClose, band, buttons, children }: { label: string; onClose: () => void; band: ReactNode; buttons: ReactNode; children?: ReactNode }) {
   return (
-    <Overlay label={label} onClose={onClose} className="w-full overflow-hidden max-lg:h-full lg:max-h-[calc(100dvh-48px)] lg:min-h-[min(400px,calc(100dvh-48px))] lg:w-[480px] lg:rounded-[20px] lg:shadow-dialog">
+    <Overlay stays label={label} onClose={onClose} className="w-full overflow-hidden max-lg:h-full lg:max-h-[calc(100dvh-48px)] lg:min-h-[min(400px,calc(100dvh-48px))] lg:w-[480px] lg:rounded-[20px] lg:shadow-dialog">
       <header className="shrink-0 bg-band pt-[env(safe-area-inset-top)] text-band-text">{band}</header>
       <div className="flex min-h-0 flex-auto flex-col overflow-y-auto overscroll-contain px-4 pt-[18px] pb-2">{children}</div>
       <div className="flex shrink-0 gap-2.5 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">{buttons}</div>
