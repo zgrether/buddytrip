@@ -556,6 +556,8 @@ export const GAME_REFUSAL_WORD = {
   setup_changed: "Someone else just changed this game. Look again, then save.",
   scores_changed: "A score just came in. Try again.",
   person_not_in_pool: "Someone you picked has left. Take them out, then save.",
+  finish_it_yourself: "You run this game now, so you can finish it.",
+  scored_lately: "Someone just changed a score. You can ask once it's been 3 days.",
 } as const;
 
 /** To a player who enters a score that can't be saved. */

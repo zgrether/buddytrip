@@ -68,7 +68,7 @@ export const INVITE_KINDS = ["person", "crew_link"] as const;
 /** An invite email to someone. None: nothing is on its way, and nothing went wrong. */
 export const INVITE_SEND_STATES = ["sending", "failed"] as const;
 export const HOME_ITEM_KINDS = ["game", "competition", "trip"] as const;
-export const EVENT_KINDS = ["standings_compute", "push_send", "email_send", "crew_purge"] as const;
+export const EVENT_KINDS = ["standings_compute", "push_send", "email_send", "crew_purge", "game_finish"] as const;
 export const EVENT_STATUSES = ["queued", "claimed", "done", "dead"] as const;
 
 export type CrewRole = (typeof CREW_ROLES)[number];

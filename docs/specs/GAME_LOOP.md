@@ -125,17 +125,20 @@ One migration per part, each pushed before the code that reads it. Grants and RL
 |---|---|
 | A | `games.sheet`. Take direct DELETE on the three score tables away from logins (#1799) |
 | A | Remove a player who has scores: their entries are cleared and the seat goes, in one transaction, before Finish only. Today a seat with scores can't be removed |
-| B | A `game_finish` event for the worker, and who asked for a finish and when |
+| B | A `game_finish` event for the worker, who asked for a finish and when, and when a clear arrived |
 | C | `put_game_in_crew(game, crew, seats)`: a no-crew game joins a crew, with each typed name matched to a crew person or left a name (D32, p-AddToCrew). Only by the person whose game it is, who must be in the crew |
 | C | `create_crew_from_game(game, name, color, mark, emails)`, as designed in `CREWS_FOUNDATION.md`, item 47 |
 
 **Finishing on its own** (P0-106, P0-107, both by the worker, neither sends anything when it finishes):
-- **Seven days after the last score**, a game that reached its end finishes as it stands. In this phase that's golf with
-  every hole in. A blank sheet has no end to reach, so it waits for a person.
-- **Three days after someone asks.** A player can ask once nobody has scored for 3 days. The organizer gets one push. A
-  new score calls it off. Asking again changes nothing.
+- **Three days after someone asks (Part B).** Someone playing who can't finish the game themselves can ask, once nobody
+  has scored for 3 days. An entry, a correction or a clear counts, from when it reaches the database, and calls an ask
+  off. Asking again changes nothing. The organizer sees it on the sheet; the push comes with P4-08.
+- **Seven days after the last score (Part D, with golf)**, a game that reached its end finishes as it stands: golf with
+  every hole in. A blank sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
+  `private.finish_due` is the one answer to when a game finishes, and `private.queue_finish` queues the look.
 
-Each is one event per game, moved when a score lands, never a scan of all games.
+Each is one event per game, never a scan of all games. A score doesn't move the event, which would cost a write per
+score: when it comes due, the worker looks at the game again, and puts the event back if it isn't time (Zach, 27 Dec).
 
 ## 7. What each screen costs
 
@@ -165,7 +168,7 @@ Each part is one thread, starts with a Phase 0 report and stops. Each ends with 
 8. The small Home. **STOP: the whole loop, start to finish.**
 
 **Part B: everyone sees it (P2-10).** #1800 and #1801 first. Then live scores on the sheet and on Home, what a player who
-doesn't run the game sees, the newer-score notice, asking to finish, and finishing on its own.
+doesn't run the game sees, the newer-score notice, asking to finish, and finishing three days after someone asks.
 Also, since this part changes how the sheet gets its data (Zach, 27 Dec):
 - **The sheet draws at once.** Opening a game from Home shows the real frame straight away with what Home already has
   (name, crew, players), TOTAL and the keypad. Only the scores arrive later, and nothing moves when they do. The keypad
@@ -181,6 +184,7 @@ crew from a game; first open, the free sheet and signing up from it. **STOP: sig
 
 **Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables,
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
+Finishing on its own seven days after the last score, with every hole in (section 6, p-GolfAllIn).
 **STOP: nine holes.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,
