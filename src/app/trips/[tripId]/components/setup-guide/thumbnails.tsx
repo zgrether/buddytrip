@@ -1,6 +1,5 @@
 "use client";
 
-import { useTheme } from "next-themes";
 
 // ── Step thumbnails ──────────────────────────────────────────────────────
 //
@@ -44,13 +43,11 @@ import { useTheme } from "next-themes";
  * called it before the numbers did. Keep the ratio, not the alpha.
  */
 function useThumbnailTones() {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   return {
-    DIM: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.11)",
-    DIM_BRIGHTER: isDark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.22)",
-    TEXT_DIM: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.44)",
-    TEXT_DIMMER: isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.275)",
+    DIM: "rgba(0,0,0,0.11)",
+    DIM_BRIGHTER: "rgba(0,0,0,0.22)",
+    TEXT_DIM: "rgba(0,0,0,0.44)",
+    TEXT_DIMMER: "rgba(0,0,0,0.275)",
   };
 }
 

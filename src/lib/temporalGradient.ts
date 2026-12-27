@@ -25,13 +25,10 @@ const STOPS: Array<[number, number, number, number, number]> = [
  */
 export function temporalGradient(
   tripDate: Date | string | null | undefined,
-  isDark: boolean,
 ): string {
   if (!tripDate) {
     // No date set — neutral blue/teal
-    return isDark
-      ? "linear-gradient(160deg, hsl(210, 50%, 18%) 0%, hsl(185, 45%, 12%) 100%)"
-      : "linear-gradient(160deg, hsl(210, 55%, 94%) 0%, hsl(185, 45%, 90%) 100%)";
+    return "linear-gradient(160deg, hsl(210, 55%, 94%) 0%, hsl(185, 45%, 90%) 100%)";
   }
 
   const parsed = typeof tripDate === "string" ? new Date(tripDate) : tripDate;
@@ -39,9 +36,7 @@ export function temporalGradient(
 
   const [, h1, s1, h2, s2] = STOPS.find(([max]) => daysUntil <= max)!;
 
-  return isDark
-    ? `linear-gradient(160deg, hsl(${h1}, ${s1}%, 20%) 0%, hsl(${h2}, ${s2}%, 13%) 100%)`
-    : `linear-gradient(160deg, hsl(${h1}, ${s1 + 10}%, 92%) 0%, hsl(${h2}, ${s2 + 5}%, 86%) 100%)`;
+  return `linear-gradient(160deg, hsl(${h1}, ${s1 + 10}%, 92%) 0%, hsl(${h2}, ${s2 + 5}%, 86%) 100%)`;
 }
 
 /**
@@ -60,9 +55,7 @@ const IDEA_GRADIENTS = [
   { h1: 20, h2: 40 },   // warm amber
 ];
 
-export function ideaGradient(index: number, isDark: boolean): string {
+export function ideaGradient(index: number): string {
   const { h1, h2 } = IDEA_GRADIENTS[index % IDEA_GRADIENTS.length];
-  return isDark
-    ? `linear-gradient(160deg, hsl(${h1}, 50%, 22%) 0%, hsl(${h2}, 40%, 12%) 100%)`
-    : `linear-gradient(160deg, hsl(${h1}, 55%, 92%) 0%, hsl(${h2}, 45%, 85%) 100%)`;
+  return `linear-gradient(160deg, hsl(${h1}, 55%, 92%) 0%, hsl(${h2}, 45%, 85%) 100%)`;
 }

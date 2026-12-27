@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useTheme } from "next-themes";
 import { Avatar } from "@/components/Avatar";
 import {
   ThumbsUp,
@@ -110,8 +109,6 @@ function IdeaCard({
   onDelete: (idea: Idea) => void;
 }) {
   const departedNames = useDepartedNames(tripId);
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const utils = trpc.useUtils();
   const [editingField, setEditingField] = useState<"title" | "location" | "description" | "pros" | "cons" | "golfCourses" | "activities" | "accommodation" | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -239,7 +236,7 @@ function IdeaCard({
       <div
         className="relative overflow-hidden min-h-[160px]"
         style={{
-          background: idea.image_url ? undefined : temporalGradient(tripStartDate, isDark),
+          background: idea.image_url ? undefined : temporalGradient(tripStartDate),
         }}
       >
         {idea.image_url && (
@@ -337,9 +334,9 @@ function IdeaCard({
             const titleColor = idea.image_url ? "#ffffff" : "var(--color-bt-text)";
             const subColor = idea.image_url ? "rgba(255,255,255,0.85)" : "var(--color-bt-text-dim)";
             const dimColor = idea.image_url ? "rgba(255,255,255,0.5)" : "var(--color-bt-text-dim)";
-            const inputBg = isDark ? "bg-black/30" : "bg-white/50";
-            const inputText = isDark ? "text-white placeholder:text-white/40" : "text-black placeholder:text-black/40";
-            const cancelColor = isDark ? "text-white/70" : "text-black/50";
+            const inputBg = "bg-white/50";
+            const inputText = "text-black placeholder:text-black/40";
+            const cancelColor = "text-black/50";
 
             return (
               <>

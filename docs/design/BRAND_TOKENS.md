@@ -249,10 +249,10 @@ Three checks, each proved able to fail before it is trusted (CLAUDE.md, "prove t
 1. **This file against ds.py, and every pair against its minimum:** `python3 docs/design/canvas/check_tokens.py`
    reads the `@theme` block above, compares every value with the ds.py constant it names, and measures every row of
    `PAIRS`. Run it after any change to either file. Both halves were proved to fail on a bad value.
-2. **The app against this file (to build):** a test that reads `globals.css`'s `@theme` block and asserts it
-   equals the block above, so the drawings and the app can't drift apart unnoticed.
-3. **No hex outside the token file (to build):** a source guard, modeled on `vocabulary.guard.test.ts`, failing on
-   a hex or `rgb(` color literal in a component. Its allowlist holds art: the glyph SVGs, the logo, the cup trophy's
+2. **The app against this file:** `src/app/look.guard.test.ts` reads `globals.css`'s `@theme` block and asserts it
+   equals the block above (and the type roles equal TYPOGRAPHY.md's), so the drawings and the app can't drift apart unnoticed.
+3. **No hex outside the token file:** the same test fails on a hex, an `rgb(` or a size of its own in a drawn part
+   or a screen made of them. Its allowlist holds art: the glyph SVGs, the logo, the cup trophy's
    engraving (`CupTrophy.tsx`) and the medal rosette's gradients.
 
 v1's four color and type issues (#946 the type scale, #1343 and #1353 light-mode values nobody checked, #1703

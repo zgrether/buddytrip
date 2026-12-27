@@ -3,7 +3,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 
 /**
- * T5 — the match ramp is symmetric in LIGHT, and dark is untouched.
+ * T5 — the match ramp is symmetric.
  *
  * The defect was not low contrast. The ramp encoded the winner as VALUE —
  * bright for A, dark for B — so which side you could see depended on what
@@ -14,15 +14,10 @@ import { resolve } from "path";
  * So the assertion is a RATIO OF RATIOS, not a floor. A build that gives both
  * constants light values and clears 4.5 on each still fails if one side reads
  * twice as loud as the other, which is the fix that looks right.
- *
- * D3b scopes this to light. Dark keeps its existing asymmetry deliberately:
- * there it is quiet-vs-loud rather than present-vs-absent, nobody has reported
- * it, and retuning it would put a Cup surface on the dark delta list.
  */
 
 const CSS = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
-const ROOT = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(".dark {"));
-const DARK = CSS.slice(CSS.indexOf(".dark {"), CSS.indexOf("@theme inline"));
+const ROOT = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf("@theme inline"));
 
 function token(block: string, name: string): string {
   const m = block.match(new RegExp(`--${name}:\\s*([^;]+);`));
@@ -79,40 +74,5 @@ describe("T5 — the light ramp is symmetric", () => {
   it("halved carries no hue — a cast leans toward one member of a cool/warm pair", () => {
     const h = hex(token(ROOT, "color-bt-match-halved"));
     expect(Math.max(...h) - Math.min(...h)).toBeLessThanOrEqual(6);
-  });
-});
-
-describe("T3a — dark is unchanged, asserted on the RESOLVED value", () => {
-  /**
-   * Not "the `.dark` block looks right" — a token defined only in `:root` is
-   * INHERITED by dark, so an empty override reads as clean and is precisely
-   * the bug. These assert what dark actually resolves to.
-   */
-  const resolvedDark = (name: string) => {
-    const m = DARK.match(new RegExp(`--${name}:\\s*([^;]+);`));
-    return m ? m[1].trim().replace(/\s*\/\*.*$/, "") : token(ROOT, name);
-  };
-
-  it("keeps the ramp's original dark values", () => {
-    expect(resolvedDark("color-bt-match-a")).toBe("#eaeef4");
-    expect(resolvedDark("color-bt-match-b")).toBe("#566275");
-    expect(resolvedDark("color-bt-match-halved")).toBe("#8c97a8");
-  });
-
-  it("keeps dark's original asymmetry — D3b ruled light only", () => {
-    const darkCard = hex(resolvedDark("color-bt-card"));
-    const ratio =
-      contrast(hex(resolvedDark("color-bt-match-a")), darkCard) /
-      contrast(hex(resolvedDark("color-bt-match-b")), darkCard);
-    // ~5.3x. Asserted so that "fixing" dark too becomes a deliberate act.
-    expect(ratio).toBeGreaterThan(4);
-  });
-
-  it("each ramp token is overridden in .dark, not left to inherit", () => {
-    // The :root trap, asserted directly: if any of these falls out of the
-    // `.dark` block, changing its light value silently changes dark.
-    for (const n of ["color-bt-match-a", "color-bt-match-b", "color-bt-match-halved"]) {
-      expect(DARK).toMatch(new RegExp(`--${n}:`));
-    }
   });
 });

@@ -1,9 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTheme } from "next-themes";
 import { getLocationInfo } from "@/lib/locationUtils";
-import { temporalGradient } from "@/lib/temporalGradient";
 
 interface LocationHeroProps {
   /** Location string used to derive the gradient color and state watermark */
@@ -11,7 +9,6 @@ interface LocationHeroProps {
   /** Trip name, used as fallback for hue if location is empty */
   tripName: string;
   /** Trip start date — drives the temporal gradient color temperature */
-  tripStartDate?: string | null;
   /** Top rows (title, location, dates) — the state watermark is vertically centered behind these. */
   topContent: ReactNode;
   /** Optional content rendered full-width below the top rows (e.g. countdown bar). */
@@ -52,24 +49,15 @@ export function parseLocation(location: string): { city: string; region: string 
  */
 export function LocationHero({
   location,
-  tripStartDate,
   topContent,
   children,
   topRightAction,
   showStateWatermark = true,
 }: LocationHeroProps) {
-  const { resolvedTheme } = useTheme();
   const { outline, cityPin, showPin, rotation } = getLocationInfo(location);
 
-  const isDark = resolvedTheme === "dark";
 
-  // Dark mode: temporal gradient background with state watermark
-  // Light mode: white card with accent left border — no washed-out gradient
-  const darkStyle = {
-    background: temporalGradient(tripStartDate ?? null, true),
-    boxShadow: "var(--shadow-raised)",
-  };
-  const lightStyle = {
+  const cardStyle = {
     background: "var(--color-bt-card)",
     borderLeft: "4px solid var(--color-bt-accent)",
     boxShadow: "var(--shadow-raised)",
@@ -78,7 +66,7 @@ export function LocationHero({
   return (
     <div
       className="relative overflow-hidden rounded-2xl"
-      style={isDark ? darkStyle : lightStyle}
+      style={cardStyle}
       data-testid="location-hero"
     >
       {/* Absolute top-right action slot — sits above all content, doesn't affect layout.

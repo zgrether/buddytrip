@@ -1,6 +1,5 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { MapPin } from "lucide-react";
 import { getLocationInfo } from "@/lib/locationUtils";
 import { DOMAIN_COLORS } from "@/lib/domainColors";
@@ -25,8 +24,6 @@ export function LocationGraphic({
 }) {
   const accent = DOMAIN_COLORS.home.color;
   const accentFaint = DOMAIN_COLORS.home.faint;
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const { outline, cityPin, showPin, rotation } = getLocationInfo(location);
 
   return (
@@ -73,8 +70,8 @@ export function LocationGraphic({
              * light, and stroke-against-its-own-fill is 2.07 dark against 1.75
              * light. Light is the SOFTER of the two, not the harder — dropping
              * to 0.25 would take that separation to 1.53. */
-            fill={isDark ? "rgba(255,255,255,0.10)" : "var(--color-bt-state-fill)"}
-            stroke={isDark ? "rgba(255,255,255,0.30)" : "rgba(0,0,0,0.30)"}
+            fill="var(--color-bt-state-fill)"
+            stroke="rgba(0,0,0,0.30)"
             strokeWidth={1.2}
           />
           {showPin && cityPin && (

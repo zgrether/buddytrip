@@ -24,7 +24,6 @@ Last reviewed: 26 Dec 2026, at the end of the stack refresh.
 | lucide-react | 1.96 | The rebuild's icon set (`ds.icon`) | current | Copy the redrawn icons to `docs/design/icons` with any update |
 | @tabler/icons-react | 3 | v1 only, 4 files | | Goes as the rebuild replaces those screens |
 | @dnd-kit core/sortable | 6 / 10 | v1 reordering | No releases since Dec 2024; the author moved to `@dnd-kit/react` | Decide when the reorder screens are rebuilt |
-| next-themes | 0.4 | Light and dark | No releases since Mar 2025; works with Next 16 | none |
 | GitHub Actions | majors in the workflows | CI and the migrations workflow | per action | Check for new majors at each review: Dependabot doesn't open them |
 
 ## Held back on purpose

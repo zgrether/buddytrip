@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
 import { MapPin, Flag, Check, Plus, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc-client";
 import { ideaGradient } from "@/lib/temporalGradient";
@@ -54,8 +53,6 @@ export function ArchivedIdeasBrowser({
   mode = "import",
   hideHeader = false,
 }: ArchivedIdeasBrowserProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const [expanded, setExpanded] = useState(false);
 
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -163,7 +160,7 @@ export function ArchivedIdeasBrowser({
                       loading="lazy"
                     />
                   ) : (
-                    <div className="h-full w-full" style={{ background: ideaGradient(index, isDark) }} />
+                    <div className="h-full w-full" style={{ background: ideaGradient(index) }} />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
 

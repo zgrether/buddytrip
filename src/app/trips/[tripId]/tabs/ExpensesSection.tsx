@@ -6,7 +6,6 @@ import {
   UserMinus,
   UserPlus,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { Avatar } from "@/components/Avatar";
 import { SampleHeader, SampleCard } from "@/components/SampleSection";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -574,8 +573,6 @@ export function ExpensesSection({
 }) {
   const departedNames = useDepartedNames(tripId);
   const currentUser = useCurrentUser();
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const utils = trpc.useUtils();
 
   // ── Modal state ──
@@ -938,7 +935,7 @@ export function ExpensesSection({
                       style={{
                         background: i % 2 === 0
                           ? "var(--color-bt-card)"
-                          : isDark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.018)",
+                          : "rgba(0,0,0,0.018)",
                         borderBottom: i < balanceRows.length - 1
                           ? "1px solid var(--color-bt-border)"
                           : undefined,
