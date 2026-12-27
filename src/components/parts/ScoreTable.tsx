@@ -73,8 +73,12 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
                 const { value, text, unsaved } = cellAt(c.id, r);
                 const on = selected?.unitId === c.id && r === round;
                 const pick = onSelect?.(c.id);
-                const look = `flex items-center justify-center ${on ? "m-0.5 rounded-md bg-chosen shadow-[inset_0_0_0_2px_var(--color-pen-text)]" : ""}`;
-                const face = <span className={`${BOX} ${unsaved ? "text-waiting-text" : ""}`}>{text ?? (value === null ? "" : scoreText(value))}</span>;
+                const look = "flex justify-center p-0.5";
+                const face = (
+                  <span className={`flex w-full max-w-[76px] items-center justify-center ${on ? "rounded-md bg-chosen shadow-[inset_0_0_0_2px_var(--color-pen-text)]" : ""}`}>
+                    <span className={`${BOX} ${unsaved ? "text-waiting-text" : ""}`}>{text ?? (value === null ? "" : scoreText(value))}</span>
+                  </span>
+                );
                 const label = `${c.name}, ${r === START_ROUND ? SHEET_WORD.start : `${roundWord} ${r}`}: ${value ?? "empty"}${unsaved ? ", not saved" : ""}`;
                 return pick ? (
                   <button key={c.id} type="button" role="gridcell" aria-label={label} aria-selected={on} className={`cursor-pointer touch-manipulation ${look}`} onClick={() => pick(r)}>{face}</button>
@@ -88,8 +92,8 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
         <div role="row" className="h-[50px] shrink-0 border-t-2 border-ink" style={grid}>
           <span role="rowheader" className="flex items-center justify-center type-label text-quiet">{SHEET_WORD.total}</span>
           {columns.map((c) => (
-            <span key={c.id} role="gridcell" data-leads={c.leads} aria-label={`${c.name}: ${c.total}`} className={`flex items-center justify-center ${c.leads ? "m-1.5 rounded-lg bg-ink text-paper" : ""}`}>
-              <span className={BOX}>{scoreText(c.total)}</span>
+            <span key={c.id} role="gridcell" data-leads={c.leads} aria-label={`${c.name}: ${c.total}`} className="flex justify-center p-1.5">
+              <span className={`flex w-full max-w-[68px] items-center justify-center ${c.leads ? "rounded-lg bg-ink text-paper" : ""}`}><span className={BOX}>{scoreText(c.total)}</span></span>
             </span>
           ))}
         </div>

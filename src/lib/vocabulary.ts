@@ -681,7 +681,7 @@ export const SHEET_KEYS_WORD = [
   ["0\u20139", "type a score"],
   ["+ \u2212", "add or take away a piece"],
   ["Enter", "Next"],
-  ["\u2191 \u2193", "pick a round to fix"],
+  ["\u2190 \u2191 \u2193 \u2192", "pick a score"],
   ["Esc", "back out"],
 ] as const;
 /** Scores still on this phone after it stopped trying by itself. */

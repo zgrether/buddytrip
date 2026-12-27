@@ -221,7 +221,7 @@ rules = (f'<div style="width: 390px; box-sizing: border-box; padding: 20px 16px;
          f'<span style="{t("sub", Q)}">{GO_OUT_SAYS["They collect"]}</span></div></div>')
 entry = (
   row(item('The score table', RULED, 'Zach, 1 Dec · adopted as drawn', count_up.replace(keypad(), '').replace(entry_line(ask('Round 3', 'Gina'), sum_shown([10, 10, 5], 25)), ''),
-           'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip and its name is underlined. TOTAL in the label role; the leader in an Ink pill.', 460),
+           'A column per player, row numbers in meta, scores in the score role. The chosen cell is tinted like a chosen chip, at most 76px wide, and its name is underlined as wide. TOTAL in the label role; the leader in an Ink pill, at most 68px.', 460),
       item('Count up: the keypad', RULED, 'SCORE_SHEET_PATTERNS.md · The keypad', count_up,
            'Golf’s digits in the same place, with a narrow gray column each side. Right, the arithmetic: + · − · =. − first makes a number negative (Sam’s −5, in Ink, never red); between two numbers it subtracts. + counts a hand in pieces (10 + 10 + 5); = settles the sum without moving on. Left, the shortcuts: +1 · −1 · Rest. Above the keys, the round first, then who: Round 3: Gina. Only the total is kept, and no key is ever disabled.', 460),
       item('Rest, on a fixed pool', RULED, 'SCORE_SHEET_PATTERNS.md · Rest', rest,

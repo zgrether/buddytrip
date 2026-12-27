@@ -61,7 +61,10 @@ export function SheetNames({ names, chosen, cell }: {
           </span>
         );
         return cell ? cell(n.id, label) : (
-          <span key={n.id} role="columnheader" className={`flex min-w-0 items-center justify-center px-0.5 ${n.id === chosen ? "shadow-[inset_0_-4px_0_var(--color-pen-text)]" : ""}`}>{label}</span>
+          <span key={n.id} role="columnheader" className="relative flex min-w-0 items-center justify-center px-0.5">
+            {label}
+            {n.id === chosen && <span aria-hidden="true" className="absolute inset-x-0.5 bottom-0 mx-auto h-1 max-w-[76px] bg-pen-text" />}
+          </span>
         );
       })}
     </div>

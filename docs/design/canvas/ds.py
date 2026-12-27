@@ -500,7 +500,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
     scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
     keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
-    like a chosen chip. totals: one per column; leader: the column index in the Ink pill,
+    like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
+    columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, at most 68px wide,
     or several when they're tied."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
@@ -523,7 +524,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     else:
         fs, fw = fit_names(plain)
         labels = players
-    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%' + (f'; box-shadow: inset 0 -4px 0 {PENP}' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
+    head = ''.join(f'<span style="display: flex; flex-direction: {"column" if two else "row"}; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; line-height: 1.2; {t("rowTitle")}; font-size: {fs}px; font-stretch: {fw}%' + (f'; background: linear-gradient({PENP}, {PENP}) center bottom / min(76px, calc(100% - 4px)) 4px no-repeat' if i == sc else '') + f'">{p}</span>' for i, p in enumerate(labels))
     body = ''
     for r, (label, cells) in enumerate(rows):
         cs = ''
@@ -534,7 +535,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
             note = (mark if (mark != 'out' or len(v) == 3) else None) if isinstance(v, tuple) else None
             note = note or ('\u00a0' if noted else None)
             on = sel == (r, c)
-            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px; {edge(2)}' if on else edge(0)
+            look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}; border-radius: 6px; margin: 2px auto; width: calc(100% - 4px); max-width: 76px; {edge(2)}' if on else edge(0)
             color = WON['text_light'] if gold else INK
             nt = f'<span style="{t("meta", m["quiet"])}; white-space: nowrap">{note}</span>' if note else ''
             cs += f'<span style="{look}">{box(num(val), t("score", color))}{nt}</span>'
@@ -542,7 +543,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     tot = ''
     if totals:
         leaders = leader if isinstance(leader, (tuple, list)) else (leader,)
-        tc = ''.join((f'<span style="{edge(6)}; margin: 6px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
+        tc = ''.join((f'<span style="{edge(6)}; margin: 6px auto; width: calc(100% - 12px); max-width: 68px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
     if scroll:
