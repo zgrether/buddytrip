@@ -347,6 +347,19 @@ def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_na
             f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
             f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
 
+def golf_step_header(step, name='Golf', sub='Up to 4 players', pencil=False, strip=None, right=''):
+    """RULED (p2-GolfHow, p2-GolfWho, p2-GolfOptions, Zach 27 Dec): the band of golf's steps in + Start. Who's playing's band, with the
+    step it is on, and under the name what has been chosen so far ("Stroke play · Pine Ridge · 4 playing"). The pencil only
+    on Who's playing."""
+    m = MODES['dark']
+    top = f'border-top: 5px solid {strip}; ' if strip else ''
+    return (f'<div style="{top}background: {m["band"]}; padding: 6px 8px 18px; display: flex; flex-direction: column; gap: 10px">'
+            f'<div style="height: 44px; display: flex; align-items: center; gap: 6px"><span style="width: 40px; display: inline-flex; justify-content: center; color: {PAPER}">{lu(I["back"], 22, 2.4)}</span>'
+            f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">{step}</span>{right}</div>'
+            f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph("stroke-play", 33), "#C2DEC9", 56)}'
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name}{lu(I["pencil"], 16) if pencil else ""}</span>'
+            f'<span style="{t("sub", m["band_quiet"])}">{sub}</span></span></div></div>')
+
 def start_layer(band, body, start='', wide=False):
     """RULED (p2-Start, p2-Who, d2-Start, d2-Who, Zach 27 Dec): + Start is a layer over the page it was opened on, never a page.
     A phone: the whole screen. wide: a dialog 480 wide in the middle of the dimmed page. Cancel along the bottom, to the left of
@@ -1217,9 +1230,10 @@ def player_rows(names):
 def score_mark(score, par, size=22):
     """RULED (Zach, 4 Dec: shapes without color): how far from par, the printed-card way, in Ink. Eagle or better a
     double circle, birdie a circle, par plain, bogey a square, double bogey or worse a double square. The second line
-    sits outside the shape so the number keeps its room."""
-    d = score - par
-    base = f'display: inline-flex; align-items: center; justify-content: center; width: {size}px; height: {size}px; box-sizing: border-box; {t("time")}'
+    sits outside the shape so the number keeps its room. In the entry screen's box it is 30 wide, in the score role. par
+    None: no course, so plain."""
+    d = 0 if par is None else score - par
+    base = f'display: inline-flex; align-items: center; justify-content: center; width: {size}px; height: {size}px; box-sizing: border-box; {t("score" if size >= 30 else "time")}'
     dbl = f'outline: 1.5px solid {INK}; outline-offset: 1.5px'
     if d <= -2: return f'<span style="{base}; border-radius: 50%; border: 1.5px solid {INK}; {dbl}">{score}</span>'
     if d == -1: return f'<span style="{base}; border-radius: 50%; border: 1.5px solid {INK}">{score}</span>'
@@ -1531,15 +1545,40 @@ def game_bar(name, organizer=True, crew=None, strip=None):
 def hole_strip(hole, par, yds, hdcp, glorious=False):
     """RULED (Zach, 6 Dec): the hole selector, ‹ HOLE n › with par, yards and stroke index. Its middle is the scorecard
     button: the scorecard icon sits left of HOLE n and tapping the middle opens the scorecard; the arrows move between
-    holes. A glorious hole carries the ×2 tag (option B, 4 Dec)."""
+    holes. A glorious hole carries the ×2 tag (option B, 4 Dec). par None: no course, so no line under it."""
     m = MODES['dark']
+    about = '' if par is None else f'<span style="{t("meta", MODES["light"]["quiet"])}">Par {par} · {yds} yds · Hdcp {hdcp}</span>'
     arrow = lambda flip: (f'<span style="width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; '
                           f'border: 1.5px solid {m["line"]}; background: #FFFFFF; color: {INK}; transform: {"scaleX(-1)" if flip else "none"}">{lu(I["back"], 18, 2.4)}</span>')
     tag = (f'<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 6px; background: {INK}; {t("label", PAPER)}">×2</span>' if glorious else '')
     return (f'<div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px">{arrow(False)}'
             f'<span style="display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="display: inline-flex; align-items: center; gap: 6px">'
             f'<span style="display: inline-flex; color: {INK}">{lu(TABLE2, 16)}</span><span style="{t("day")}">Hole {hole}</span>{tag}</span>'
-            f'<span style="{t("meta", MODES["light"]["quiet"])}">Par {par} · {yds} yds · Hdcp {hdcp}</span></span>{arrow(True)}</div>')
+            f'{about}</span>{arrow(True)}</div>')
+
+def hole_segments(done, holes=18):
+    """RULED (p2-GolfScore, Zach 27 Dec): under the hole strip, a segment for each hole: played, the one on screen, to play."""
+    seg = lambda n: HALVED if n < done else PENP if n == done else PAGE['line']
+    return f'<div style="display: flex; gap: 3px; padding: 0 16px">{"".join(f"""<span style="flex: 1; height: 4px; border-radius: 2px; background: {seg(n)}"></span>""" for n in range(holes))}</div>'
+
+def golf_player_row(name, about, total, score=None, par=None, on=False, last=False):
+    """RULED (p2-GolfScore, p2-GolfScoreNoCourse, d2-GolfScore, Zach 27 Dec): a player on one hole. Their face, name and "thru 7";
+    their own number so far (to par, points in Stableford, total strokes with no course), in Ink; and the box that takes this
+    hole's score, with its score mark. on: the keypad is on them. The rows sit in one card."""
+    look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}' if on else f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}'
+    return (f'<div style="display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px; {"" if last else "border-bottom: 1px solid " + PAGE["ground"]}">{avatar(name)}'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name}</span><span style="{t("meta", PAGE["quiet"])}">{about}</span></span>'
+            f'<span style="min-width: 40px; text-align: right; {t("score")}">{total}</span>'
+            f'<span style="width: 52px; height: 46px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; {look}">{"" if score is None else score_mark(score, par, 30)}</span></div>')
+
+def course_row(name='', about=''):
+    """RULED (p2-GolfHow, p2-GolfHowNoCourse, Zach 27 Dec): the course a round is on, with Change; without one, the way to pick it.
+    Change also goes back to no course."""
+    right = f'<span style="{t("rowTitle", PENP)}">Change</span>' if name else f'<span style="color: {PAGE["quiet"]}; display: inline-flex">{lu(icon("chevron-right"), 18)}</span>'
+    return (f'<div style="min-height: 60px; padding: 0 14px 0 10px; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}; display: flex; align-items: center; gap: 12px">'
+            f'<span style="width: 40px; height: 40px; border-radius: 10px; background: #C2DEC9; display: inline-flex; align-items: center; justify-content: center">{lu(icon("flag"), 19)}</span>'
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{name or "Pick a course"}</span>'
+            f'<span style="{t("sub", PAGE["quiet"])}">{about or "For par, handicaps and Stableford."}</span></span>{right}</div>')
 
 HASH = '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>'
 def total_points_row(label, value, count, customize=False):

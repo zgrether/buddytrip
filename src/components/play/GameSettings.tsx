@@ -13,6 +13,8 @@ import { PlayerRows } from "@/components/parts/PlayerRows";
 import { SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
 import { useOverlay } from "@/hooks/useOverlay";
 import type { GamePlayer } from "@/lib/playedGame";
+import { titleOf } from "@/lib/gameArt";
+import { isStrokePlay } from "@/lib/golf";
 import { deleteGame, seatsOf } from "@/lib/playSetup";
 import { rulesOf, sheetById } from "@/lib/sheets/library";
 import { unitName } from "@/lib/sheets/result";
@@ -46,7 +48,7 @@ export function GameSettings() {
       {manage && (
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 px-3 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
           {!locked && !correcting && <Playing />}
-          {locked && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
+          {locked && !isStrokePlay(game) && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
           <Danger />
         </div>
       )}
@@ -63,21 +65,23 @@ function Playing() {
   const finish = useFinish(() => router.replace(gamePath(game.id)));
   const sheet = sheetById(game.sheet);
   const rules = rulesOf(game.config);
+  /** Golf's Finish, players and scoring rows come with its finished screen. */
+  const golf = isStrokePlay(game);
   const player = open?.startsWith(PLAYER) && game.players.find((p) => p.id === open.slice(PLAYER.length));
 
   return (
     <>
       <div className="px-1 pt-1">
-        <NameInPlace value={game.name ?? ""} fallback={sheet?.name ?? ""} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
+        <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
       </div>
-      <SettingsRow
+      {!golf && <SettingsRow
         icon={CircleCheckBig}
         tone="done"
         title={GEAR_WORD.finish}
         sub={finish.failed ? <span className="text-waiting-text">{unsavedWords(finish.failed)}</span> : finish.leaders.length ? winWords(finish.leaders.map((p) => unitName(game, p.unitId)), finish.leaders[0].total) : FINISH_REFUSAL_WORD.noScores}
         disabled={!finish.ready}
         onClick={finish.run}
-      />
+      />}
 
       <SettingsZone label={GEAR_WORD.scoring} />
       {sheet?.mayChange.wins && (
@@ -97,20 +101,24 @@ function Playing() {
         onClick={() => show(RULES)}
       />
 
-      <SettingsZone label={GEAR_WORD.management} />
-      <SettingsRow icon={Users} title={GEAR_WORD.players} sub={GEAR_WORD.playersHint} open={!shut.includes("players")} onClick={() => toggle("players")}>
-        <PlayerRows
-          players={game.players.map(faceOf)}
-          onOpen={(id) => show(PLAYER + id)}
-          onOrder={(ids) => {
-            const players = ids.flatMap((id) => game.players.find((p) => p.id === id) ?? []);
-            saveSetup({ setup: { players: seatsOf(players) }, shown: { players } });
-          }}
-        />
-        <div className="flex flex-col p-3">
-          <Button kind="add" size="full" onClick={() => show(ADD)}>+ {GEAR_WORD.addPlayer}</Button>
-        </div>
-      </SettingsRow>
+      {!golf && (
+        <>
+          <SettingsZone label={GEAR_WORD.management} />
+          <SettingsRow icon={Users} title={GEAR_WORD.players} sub={GEAR_WORD.playersHint} open={!shut.includes("players")} onClick={() => toggle("players")}>
+            <PlayerRows
+              players={game.players.map(faceOf)}
+              onOpen={(id) => show(PLAYER + id)}
+              onOrder={(ids) => {
+                const players = ids.flatMap((id) => game.players.find((p) => p.id === id) ?? []);
+                saveSetup({ setup: { players: seatsOf(players) }, shown: { players } });
+              }}
+            />
+            <div className="flex flex-col p-3">
+              <Button kind="add" size="full" onClick={() => show(ADD)}>+ {GEAR_WORD.addPlayer}</Button>
+            </div>
+          </SettingsRow>
+        </>
+      )}
       {open === RULES && <SpecialRules onClose={close} />}
       {open === ADD && <AddPlayer onClose={close} />}
       {player && <PlayerSheet key={player.id} player={player} onClose={close} />}

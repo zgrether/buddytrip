@@ -1,5 +1,6 @@
 import { Delete } from "lucide-react";
 import type { ReactNode } from "react";
+import type { GolfKey } from "@/lib/golfEntry";
 import type { KeypadKey } from "@/lib/sheets/typing";
 import { SHEET_WORD } from "@/lib/vocabulary";
 
@@ -25,6 +26,28 @@ export function Keypad({ onPress, inert }: { onPress: (key: KeypadKey) => void; 
       {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}{sign("-", "Minus", "\u2212")}
       <span />{digit("7")}{digit("8")}{digit("9")}{sign("=", "Equals", "=")}
       <span />{key("back", "Delete", <Delete aria-hidden="true" size={22} />, DIGIT)}{digit("0")}
+      {key("next", SHEET_WORD.next, SHEET_WORD.next, `${KEY} bg-pen text-on-pen type-button active:opacity-80`)}<span />
+    </div>
+  );
+}
+
+/**
+ * `ds.keypad(golf=True)`: 10+ where 0 is, no arithmetic, and the score already in the box is marked. The digits sit
+ * where every other sheet has them.
+ */
+export function GolfKeypad({ onPress, chosen, inert }: { onPress: (key: GolfKey) => void; chosen: number | null; inert?: boolean }) {
+  const key = (k: GolfKey, label: string, face: ReactNode, look: string, on?: boolean) => (
+    <button type="button" aria-label={label} aria-pressed={on} className={look} onClick={() => onPress(k)}>{face}</button>
+  );
+  const pick = (k: GolfKey, on: boolean, type: string) => key(k, k, k, `${KEY} ${type} ${on ? "bg-chosen shadow-[inset_0_0_0_2px_var(--color-pen-text)]" : "border-[1.5px] border-line bg-card active:bg-raised"}`, on);
+  const digit = (d: GolfKey) => pick(d, chosen === Number(d), "type-score");
+  const shortcut = (k: GolfKey, label: string, face: string) => key(k, label, face, `${SIDE} type-chip`);
+  return (
+    <div role="group" aria-label="Keypad" inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
+      {shortcut("+1", "Add 1", "+1")}{digit("1")}{digit("2")}{digit("3")}<span />
+      {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}<span />
+      <span />{digit("7")}{digit("8")}{digit("9")}<span />
+      <span />{key("back", "Delete", <Delete aria-hidden="true" size={22} />, DIGIT)}{pick("10+", chosen !== null && chosen >= 10, "type-chip")}
       {key("next", SHEET_WORD.next, SHEET_WORD.next, `${KEY} bg-pen text-on-pen type-button active:opacity-80`)}<span />
     </div>
   );

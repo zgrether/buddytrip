@@ -24,8 +24,20 @@ describe("whose scores a player may enter", () => {
     ["not playing: nobody's", { sheet: "blank_sheet" }, null, false, ""],
     ["on a trip: their own", { sheet: "blank_sheet", tripId: "t" }, "bob", false, "bob g1"],
     ["in a competition: their own", { sheet: "blank_sheet", competitionId: "c" }, "bob", false, "bob g1"],
-    ["golf: their own", {}, "bob", false, "bob g1"],
-  ] as const)("%s", (_, more, meId, manage, whose) => expect(may(more, meId, manage)).toBe(whose));
+    ["stroke play: their own group's", {}, "bob", false, "ann bob g1"],
+    ["stroke play, in a group of one's own: their own", {}, "cat", false, "cat g2"],
+    ["stroke play, in no group when others are: their own", { players: [...players, player("dan")] }, "dan", false, ""],
+    ["stroke play with no groups: everyone's", { players: ["ann", "bob", "cat"].map((id) => player(id)) }, "bob", false, "ann bob cat"],
+    ["stroke play, not playing: nobody's", {}, null, false, ""],
+    ["stroke play on a trip: their own", { tripId: "t" }, "bob", false, "bob g1"],
+    ["a match: both sides", { gameTypeId: "gtt_match_play", matches: [{ id: "m", number: 1, aId: "g1", bId: "g2" }] }, "bob", false, "bob g1 g2"],
+    ["a match of others: not theirs", { gameTypeId: "gtt_match_play", players: ["ann", "bob", "cat"].map((id) => player(id)), matches: [{ id: "m", number: 1, aId: "ann", bId: "bob" }] }, "cat", false, "cat"],
+    ["skins: their own group's", { gameTypeId: "gtt_skins" }, "bob", false, "bob g1"],
+  ] as [string, Partial<PlayedGame>, string | null, boolean, string][])("%s", (_, more, meId, manage, whose) => expect(may(more, meId, manage)).toBe(whose));
+  it("a match's holes are its players' to say", () => {
+    const g = game({ gameTypeId: "gtt_match_play", matches: [{ id: "m", number: 1, aId: "ann", bId: "bob" }] });
+    expect(["ann", "cat"].map((meId) => scoresFor(g, { manage: false, meId })("m"))).toEqual([true, false]);
+  });
 });
 
 describe("stroke play", () => {
@@ -37,6 +49,10 @@ describe("stroke play", () => {
   it("has a result with one player, over nine holes", () => {
     const g = game({ players: [player("ann")], scorecardSchema: { units: { count: 9, labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9"], metadata: { par: Array(9).fill(4) } } }, scores: round("ann", 4, 4, 4, 4, 4, 4, 4, 4, 4) });
     expect(places(g)).toEqual([["ann", 36, 1]]);
+  });
+  it("has a result over nine holes without a course", () => {
+    const g = game({ players: [player("ann"), player("bob")], scorecardSchema: { units: { count: 9 } }, scores: [...round("ann", ...Array(9).fill(5)), ...round("bob", ...Array(8).fill(4))] });
+    expect(places(g)).toEqual([["ann", 45, 1]]);
   });
   it("counts Stableford points, most first", () => {
     const g = game({

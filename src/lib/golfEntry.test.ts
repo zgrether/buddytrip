@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { goesRound, holeInPlay, nextEmpty, pressGolf, type GolfKey } from "./golfEntry";
+
+const typed = (...keys: Exclude<GolfKey, "next">[]) => keys.reduce<number | null>(pressGolf, null);
+
+describe("golf's keypad", () => {
+  it("takes a score in one tap, and the next digit replaces it", () => {
+    expect(typed("4")).toBe(4);
+    expect(typed("4", "5")).toBe(5);
+  });
+  it("10+ is ten, then one more each time", () => {
+    expect(typed("10+")).toBe(10);
+    expect(typed("4", "10+")).toBe(10);
+    expect(typed("10+", "10+", "10+")).toBe(12);
+  });
+  it("+1 and \u22121 move the score, and never below 1", () => {
+    expect(typed("5", "+1")).toBe(6);
+    expect(typed("1", "-1")).toBe(1);
+    expect(typed("+1")).toBe(1);
+    expect(typed("-1")).toBeNull();
+  });
+  it("\u232b empties the box, a two-digit score too", () => {
+    expect(typed("10+", "10+", "back")).toBeNull();
+  });
+  it("stops at 99", () => {
+    expect(pressGolf(99, "10+")).toBe(99);
+    expect(pressGolf(99, "+1")).toBe(99);
+  });
+});
+
+describe("what comes next", () => {
+  it("is the next player with nothing on the hole, round to the first", () => {
+    const values = { a: {}, b: { "1": 4 }, c: {} };
+    expect(nextEmpty(["a", "b", "c"], values, "1", "a")).toBe("c");
+    expect(nextEmpty(["a", "b", "c"], values, "1", "c")).toBe("a");
+    expect(nextEmpty(["b"], values, "1", "b")).toBeNull();
+  });
+
+  /** Scores in the order they were entered, a minute apart: "a10" is a's on hole 10. */
+  const played = (count: number, ...entries: string[]) => {
+    const holes = Array.from({ length: count }, (_, i) => ({ label: String(i + 1) }));
+    const values: Record<string, Record<string, number>> = { a: {}, b: {} };
+    const scores = entries.map((e, i) => {
+      values[e[0]][e.slice(1)] = 4;
+      return { label: e.slice(1), value: 4, at: new Date(Date.UTC(2026, 11, 28, 9, i)).toISOString() };
+    });
+    return [holes, ["a", "b"], values, scores] as const;
+  };
+  const both = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => [`a${from + i}`, `b${from + i}`]).flat();
+  const hole = (...entries: string[]) => holeInPlay(...played(18, ...entries)) + 1;
+
+  it("opens on the hole being played", () => {
+    expect(hole()).toBe(1);
+    expect(hole("a1")).toBe(1);
+    expect(hole(...both(1, 1))).toBe(2);
+    expect(hole(...both(1, 18)), "stays on the last").toBe(18);
+    expect(hole(...both(1, 4), "a5", ...both(6, 18)), "someone missing on 5").toBe(18);
+    expect(hole(...both(1, 4), ...both(6, 18)), "5 skipped").toBe(18);
+  });
+  it("a round that starts on 10 goes on from 1 after 18", () => {
+    expect(hole(...both(10, 12))).toBe(13);
+    expect(hole(...both(10, 17), "a18")).toBe(18);
+    expect(hole(...both(10, 18))).toBe(1);
+    expect(hole(...both(10, 18), "a1")).toBe(1);
+    expect(hole(...both(10, 18), ...both(1, 1))).toBe(2);
+    expect(hole(...both(10, 18), ...both(1, 8), "a9"), "the last hole they play").toBe(9);
+    expect(hole(...both(10, 18), ...both(1, 9)), "all in").toBe(18);
+  });
+  it("knows one from the other with scores not sent yet, which have no time", () => {
+    const [holes, players, values, scores] = played(18, ...both(10, 18), ...both(1, 1));
+    expect(holeInPlay(holes, players, values, scores.map((s) => (s.label === "1" ? { ...s, at: undefined } : s)))).toBe(1);
+  });
+  it("shows a way on after 18 only while a round that began later has holes nobody has played", () => {
+    expect(goesRound(...played(18, ...both(10, 18)))).toBe(true);
+    expect(goesRound(...played(18, ...both(10, 18), ...both(1, 9)))).toBe(false);
+    expect(goesRound(...played(18, ...both(1, 18)))).toBe(false);
+    expect(goesRound(...played(18, ...both(1, 4), ...both(6, 18))), "began on 1").toBe(false);
+  });
+});

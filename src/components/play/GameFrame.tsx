@@ -5,15 +5,18 @@ import { getQueryKey } from "@trpc/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { titleOf } from "@/lib/gameArt";
 import type { HomeItem } from "@/lib/home";
+import { isStrokePlay } from "@/lib/golf";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { scoresFor, type PlayedGame } from "@/lib/playedGame";
-import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { AfterButtons, Correcting, Result, SaveButton } from "./Finished";
 import { SheetIcons } from "./GameScreen";
+import { GolfRound } from "./GolfRound";
+import { useGolfSeen } from "./golfSeen";
 import { settingsPath } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
 import { Screen } from "./Screen";
@@ -38,20 +41,23 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
     return () => clearTimeout(timer);
   }, [gameId]);
 
+  const seen = useGolfSeen(gameId);
   const game = played(known);
+  const golf = known ? isStrokePlay(game) : seen;
+  const waiting = { says: late ? SHEET_WORD.loading : null };
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const manage = !!known?.game?.manage;
   const mine = scoresFor(game, { manage, meId: known?.game?.meId ?? null });
   return (
-    <Screen title={titleOf(known)} crew={known?.crew?.color} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} />}>
-      <ScoreSheet
+    <Screen title={nameOf(known)} crew={known?.crew?.color} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} />}>
+      {golf ? <GolfRound game={game} mayScore={(id) => !locked && mine(id)} onEnter={() => {}} waiting={waiting} /> : <ScoreSheet
         game={game}
         mayScore={(unitId) => !locked && mine(unitId)}
         onEnter={() => {}}
         top={locked ? <Result game={{ ...game, finishedAt: known!.at }} /> : correcting && <Correcting />}
         foot={locked ? <AfterButtons correct={manage} /> : correcting && manage && <SaveButton />}
-        waiting={{ says: late ? SHEET_WORD.loading : null }}
-      />
+        waiting={waiting}
+      />}
     </Screen>
   );
 }
@@ -64,12 +70,12 @@ export function PageFrame({ gameId }: { gameId: string }) {
     const homes = queries.getQueriesData<inferRouterOutputs<AppRouter>["home"]["get"]>({ queryKey: getQueryKey(trpc.home.get) });
     return homes.flatMap(([, home]) => (home ? [...home.current, ...home.recent] : [])).find((i) => i.id === gameId) ?? null;
   });
-  return settings ? <Screen title={titleOf(known)} crew={known?.crew?.color} /> : <GameFrame gameId={gameId} known={known} />;
+  return settings ? <Screen title={nameOf(known)} crew={known?.crew?.color} /> : <GameFrame gameId={gameId} known={known} />;
 }
 
-const titleOf = (known: HomeItem | null) => known?.title ?? sheetById(known?.sheet)?.name ?? "";
+const nameOf = (known: HomeItem | null) => (known ? titleOf({ ...known, name: known.title }) : "");
 
-/** A sheet game as far as Home knows it. */
+/** A game as far as Home knows it. */
 const played = (known: HomeItem | null): PlayedGame => ({
   id: known?.id ?? "", crewId: known?.crew?.id ?? null, tripId: null, competitionId: null, gameTypeId: known?.gameTypeId ?? null, sheet: known?.sheet ?? null,
   name: known?.title ?? null, status: (known?.state as PlayedGame["status"] | undefined) ?? "active", scoringEnabled: true, correctionsOpen: !!known?.game?.correctionsOpen,

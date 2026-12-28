@@ -8,10 +8,10 @@ import { StandingsLine } from "@/components/parts/StandingsLine";
 import { showOverlay } from "@/hooks/useOverlay";
 import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
-import { artOf } from "@/lib/gameArt";
+import { artOf, titleOf } from "@/lib/gameArt";
+import { isStrokePlay } from "@/lib/golf";
 import { standingsOf, type HomeItem } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
-import { sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
 import { GameFrame } from "./GameFrame";
@@ -23,13 +23,13 @@ const PRESS_MS = 3000;
 const COLUMN = "flex w-full max-w-[680px] flex-col gap-1.5 max-xl:mx-auto";
 /** Today where the reader is, as YYYY-MM-DD. */
 const today = () => new Date().toLocaleDateString("en-CA");
-/** What has a screen so far: a game on a score sheet. */
-const playable = (i: HomeItem) => i.kind === "game" && !!i.sheet;
-const nameOf = (i: HomeItem) => i.title ?? sheetById(i.sheet)?.name ?? "";
+/** What has a screen so far. */
+const playable = (i: HomeItem) => i.kind === "game" && (!!i.sheet || isStrokePlay(i));
+const nameOf = (i: HomeItem) => titleOf({ ...i, name: i.title });
 
-/** The standings of a live game, and who's in it until someone has a score. */
-function lineOf({ state, game }: HomeItem) {
-  const standings = state === "active" && game && standingsOf(game);
+/** The standings of a live score sheet game, and who's in it until someone has a score. Golf has only the names until its line is built. */
+function lineOf({ state, sheet, game }: HomeItem) {
+  const standings = state === "active" && sheet && game && standingsOf(game);
   return standings ? <StandingsLine {...standings} /> : nameList(game?.players.map((p) => p.name) ?? []);
 }
 

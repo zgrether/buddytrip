@@ -14,6 +14,7 @@ import {
   type CourseSummary,
 } from "@/lib/courseService";
 import { validateStrokeIndex, applyStrokeIndexSwap, type IndexEntry } from "@/lib/courseIndex";
+import { COURSE_WORD } from "@/lib/vocabulary";
 import { courseSearchLine } from "@/lib/courseSearchWords";
 import { CourseApiAtCapError } from "@/lib/golfApiCap";
 import { NavArrow, HoleProgress } from "../entryChrome";
@@ -76,9 +77,12 @@ export function blankDraft(holeCount: 9 | 18): Draft {
 export function CoursePicker({
   onApply,
   onClose,
+  onNone,
 }: {
   onApply: (course: { id: string; name: string; teeName?: string }) => void;
   onClose: () => void;
+  /** Play without a course, where the round already has one to drop. */
+  onNone?: () => void;
 }) {
   const [screen, setScreen] = useState<Screen>("search");
   const [query, setQuery] = useState("");
@@ -109,7 +113,7 @@ export function CoursePicker({
 
   const recent = trpc.courses.list.useQuery({ limit: 8 });
   const createCourse = trpc.courses.create.useMutation();
-  // Daily golfcourseapi cap (50/day, UTC). atCap disables the wider-search +
+  // Daily golfcourseapi cap (GOLF_API_DAILY_LIMIT, UTC). atCap disables the wider-search +
   // import and steers to the manual floor; local typeahead is never affected.
   const utils = trpc.useUtils();
   const apiUsage = trpc.courses.apiUsage.useQuery(undefined, { staleTime: 0 });
@@ -371,16 +375,19 @@ export function CoursePicker({
           setQuery={onQueryChange}
           localResults={(localSearch.data as RecentCourse[]) ?? []}
           localSearching={localSearch.isFetching && debouncedQuery.length >= 2}
+          noneMatch={debouncedQuery === query.trim() && localSearch.isFetched && !localSearch.isFetching && !localSearch.data?.length}
           apiResults={apiResults}
           apiSearching={apiSearching}
           apiSearched={apiSearched}
           apiFailed={apiFailed}
           onSearchFull={searchFullDatabase}
           atCap={atCap}
+          hasSaved={recent.isPending ? null : !!recent.data?.length}
           recent={(recent.data as RecentCourse[]) ?? []}
           pulling={pulling}
           onPick={pull}
           onPickCourse={reviewRecent}
+          onNone={onNone}
           onManual={() => {
             setEdited(false);
             setIndexOptedIn(false);
@@ -452,40 +459,49 @@ export interface RecentCourse {
 
 // ── Search (two-stage: local typeahead → explicit full-database) ──────────────
 // Typing searches OUR library only (free, instant, cap-proof). The full
-// golfcourseapi database is reached ONLY via the explicit control below the
-// local results — one API call per click, never per keystroke.
+// golfcourseapi database is reached ONLY via the explicit control — right under
+// the box when no saved course matches, below the local results when some do —
+// one API call per click (or Enter), never per keystroke.
 function SearchScreen({
   query,
   setQuery,
   localResults,
   localSearching,
+  noneMatch,
   apiResults,
   apiSearching,
   apiSearched,
   apiFailed,
   onSearchFull,
   atCap,
+  hasSaved,
   recent,
   pulling,
   onPick,
   onPickCourse,
   onManual,
+  onNone,
 }: {
   query: string;
   setQuery: (q: string) => void;
   localResults: RecentCourse[];
   localSearching: boolean;
+  /** This name was looked for among the saved courses and none has it. Not true while someone is still typing. */
+  noneMatch: boolean;
   apiResults: CourseSummary[];
   apiSearching: boolean;
   apiSearched: boolean;
   apiFailed: boolean;
   onSearchFull: () => void;
   atCap: boolean;
+  /** Null until it's known. */
+  hasSaved: boolean | null;
   recent: RecentCourse[];
   pulling: boolean;
   onPick: (c: CourseSummary) => void;
   onPickCourse: (c: RecentCourse) => void;
   onManual: () => void;
+  onNone?: () => void;
 }) {
   const showResults = query.trim().length >= 2;
   const courseSub = (c: RecentCourse) => {
@@ -506,11 +522,24 @@ function SearchScreen({
               if (!localSearching && localResults.length === 0) onSearchFull();
             }
           }}
-          placeholder="Search your courses"
+          placeholder={hasSaved === null ? "" : hasSaved ? COURSE_WORD.searchSaved : COURSE_WORD.search}
+          aria-label={COURSE_WORD.search}
           className="w-full bg-transparent py-2.5 text-sm outline-none"
           style={{ color: "var(--color-bt-text)" }}
         />
       </div>
+
+      {/* With nothing saved to pick, looking further is the thing to do. One call for each tap, so not again for the same name. */}
+      {showResults && noneMatch && !atCap && (!apiSearched || apiFailed) && (
+        <button
+          onClick={onSearchFull}
+          disabled={apiSearching}
+          className="mt-3 w-full disabled:opacity-40"
+          style={{ height: 52, borderRadius: 12, background: "var(--color-bt-accent)", color: "#0d1f1a", fontSize: 16, fontWeight: 600 }}
+        >
+          {apiSearching ? COURSE_WORD.searching : COURSE_WORD.searchAll}
+        </button>
+      )}
 
       {pulling && <p style={{ fontSize: 13, color: "var(--color-bt-text-dim)", marginTop: 14 }}>Pulling scorecard…</p>}
 
@@ -542,7 +571,7 @@ function SearchScreen({
                 Course search is temporarily unavailable — you can add the course manually below.
               </span>
             </div>
-          ) : (
+          ) : localResults.length > 0 && (
             <button
               onClick={onSearchFull}
               disabled={apiSearching}
@@ -551,7 +580,7 @@ function SearchScreen({
             >
               <Search size={15} style={{ color: "var(--color-bt-text-dim)" }} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>
-                {apiSearching ? "Searching the full database…" : "Don't see it? Search the full course database →"}
+                {apiSearching ? COURSE_WORD.searching : COURSE_WORD.searchAllToo}
               </span>
             </button>
           )}
@@ -597,6 +626,15 @@ function SearchScreen({
       <p style={{ fontSize: 12, color: "var(--color-bt-text-dim)", marginTop: 8, textAlign: "center" }}>
         No course found, or no signal? Enter par + index by hand.
       </p>
+      {onNone && (
+        <button
+          onClick={onNone}
+          className="mt-5 flex w-full items-center justify-center rounded-xl border px-3 py-3"
+          style={{ borderColor: "var(--color-bt-border)", background: "var(--color-bt-card-raised)", color: "var(--color-bt-text)", fontSize: 14, fontWeight: 600 }}
+        >
+          {COURSE_WORD.playWithout}
+        </button>
+      )}
     </div>
   );
 }

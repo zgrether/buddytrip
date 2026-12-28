@@ -27,9 +27,9 @@ export const maxDuration = 60;
  * which was false. They now say they couldn't search and keep manual entry.
  * `[]` means the search ran and found nothing.
  *
- * NOTE: golfcourseapi.com's free tier is 50 requests/day. The daily counter +
+ * NOTE: golfcourseapi.com's free tier is 35 requests/day. The daily counter +
  * local-first search live one layer up (the picker only hits this route on an
- * explicit "Search the full database" click). The cap itself is enforced HERE,
+ * explicit "Search all courses" click). The cap itself is enforced HERE,
  * by `takeGolfApiCall`, so a request straight to the route counts too.
  */
 

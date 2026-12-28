@@ -9,19 +9,18 @@ import {
   type MatchState,
 } from "./matchPlay";
 import type { ModifiersMap } from "./modifiers";
-import { computeSkinsStandings, skinsGloriousConfig, tallySkins, type SkinsOutcomeRow } from "./skins";
-import { scoringOf } from "./stableford";
+import type { ScoreUnit } from "@/components/games/types";
+import { computeSkinsStandings, skinsGloriousConfig, tallySkins, type SkinsGroupingTally, type SkinsOutcomeRow } from "./skins";
+import { scoringOf, type StablefordRubric } from "./stableford";
 import { rulesOf } from "./sheets/library";
 import { sheetState, sheetUnits } from "./sheets/result";
 import type { GameStatus, PersonMark } from "./storedNames";
 import {
   computeStrokePlayStandings,
-  netStrokeEntries,
   netStrokeEntriesByHole,
   stablefordEntries,
-  type RawStrokeEntry,
 } from "./strokePlay";
-import { strokeIndexOf, unitsFromSchema } from "./strokePlayConfig";
+import { holesOf, strokeIndexOf } from "./strokePlayConfig";
 
 /**
  * One game as the server sends it, and what its scores come to (P1-24).
@@ -97,7 +96,7 @@ export interface PlayedGame {
   entryMode: "score" | "outcome";
   config: Record<string, unknown>;
   modifiers: ModifiersMap;
-  scorecardSchema: { units?: { count?: number; labels?: string[]; metadata?: { par?: number[]; handicap_index?: number[] } } } | null;
+  scorecardSchema: { units?: { count?: number; labels?: string[]; metadata?: { par?: number[]; handicap_index?: number[]; tee?: { name: string; yards?: (number | null)[] } } } } | null;
   players: GamePlayer[];
   groups: GameGroup[];
   matches: GameMatch[];
@@ -106,16 +105,33 @@ export interface PlayedGame {
   skins: { groupId: string; hole: number; result: "won" | "tied"; winnerId: string | null; at?: string }[];
   clears?: ClearedCell[];
 }
+/** What golf's rules need of a game. */
+export type GolfGame = Pick<PlayedGame, "gameTypeId" | "entryMode" | "config" | "modifiers" | "scorecardSchema" | "players" | "groups" | "matches" | "scores" | "holes" | "skins">;
 
 /**
- * Whose scores a player may enter while the game takes them: the same rule as `private.score_access`, for the screen.
- * Whoever runs it: everyone's. Playing a score sheet game outside a trip and a competition: everyone's too (Zach, 27
- * Dec). Otherwise their own, or their group's. Not playing: nobody's.
+ * Whose scores a player may enter while the game takes them: the same rule as `private.can_score`, for the screen.
+ * `unitId` is a player's, a group's, or a match's for who won a hole.
+ *
+ * Whoever runs it: everyone's. Not playing: nobody's. In a match: both sides'. Outside a trip and a competition
+ * (Zach, 27 Dec), a score sheet game: everyone's, and stroke play: their own group's, or everyone's when nobody is in
+ * a group. Otherwise their own, or their group's.
  */
-export function scoresFor(game: Pick<PlayedGame, "sheet" | "tripId" | "competitionId" | "players">, who: { manage: boolean; meId: string | null }): (unitId: string) => boolean {
+export function scoresFor(game: Pick<PlayedGame, "gameTypeId" | "sheet" | "tripId" | "competitionId" | "players" | "matches">, who: { manage: boolean; meId: string | null }): (unitId: string) => boolean {
   const me = game.players.find((p) => p.id === who.meId);
-  if (who.manage || (me && game.sheet && !game.tripId && !game.competitionId)) return () => true;
-  return (unitId) => !!me && (unitId === me.id || unitId === me.groupId);
+  if (who.manage) return () => true;
+  if (!me) return () => false;
+  const alone = !game.tripId && !game.competitionId;
+  if (game.sheet && alone) return () => true;
+  const mine = [me.id, me.groupId];
+  const together = game.gameTypeId === "gtt_stroke_play" && alone;
+  const grouped = game.players.some((p) => p.groupId);
+  return (unitId) => {
+    const matches = game.matches.filter((m) => [m.id, m.aId, m.bId].includes(unitId));
+    if (matches.length) return matches.some((m) => mine.includes(m.aId) || mine.includes(m.bId));
+    if (mine.includes(unitId)) return true;
+    const player = together && game.players.find((p) => p.id === unitId);
+    return !!player && (grouped ? !!me.groupId && player.groupId === me.groupId : true);
+  };
 }
 
 /** A finishing order entered by hand, best first. Tied players share a place. */
@@ -141,9 +157,9 @@ export interface GameResult {
 }
 
 /** Where each match stands, by match id. A match with a side missing isn't in it. */
-export function matchStates(game: PlayedGame): Map<string, MatchState & { holesPlayed: number }> {
+export function matchStates(game: GolfGame): Map<string, MatchState & { holesPlayed: number }> {
   const units = game.scorecardSchema?.units;
-  const holeCount = units?.count;
+  const holeCount = holesOf(game.scorecardSchema).length;
   const glorious = gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
   const strokes = new Map([...game.players, ...game.groups].map((s) => [s.id, effectiveStrokes({ handicap_strokes: s.strokes })]));
   const gross = new Map<string, Record<string, number | null>>();
@@ -192,30 +208,44 @@ function sheetResults(game: PlayedGame): ResultRow[] {
   }));
 }
 
+/** A round of stroke play as its card reads: the same holes, strokes and rubric for the entry screen, Home and the result. */
+export interface StrokeCard {
+  /** With a par on every hole, or on none: no course, no par. */
+  units: ScoreUnit[];
+  /** Gross, by player and then by hole. */
+  values: Record<string, Record<string, number>>;
+  /** The holes each player gets a stroke on. */
+  pips: Record<string, Set<string>>;
+  /** Null: strokes are counted, not points. Points need a par. */
+  rubric: StablefordRubric | null;
+  parByHole: Record<string, number>;
+}
+export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" | "players" | "scores">): StrokeCard {
+  const units = holesOf(game.scorecardSchema);
+  const strokeIndex = strokeIndexOf(units);
+  const parByHole = Object.fromEntries(units.flatMap((u) => (u.par == null ? [] : [[u.label, u.par]])));
+  const values: StrokeCard["values"] = Object.fromEntries(game.players.map((p) => [p.id, {}]));
+  for (const s of game.scores) if (s.value !== null && values[s.unitId]) values[s.unitId][s.label] = s.value;
+  return {
+    units, values, parByHole,
+    pips: Object.fromEntries(game.players.map((p) => [
+      p.id, new Set([...strokeHoles(effectiveStrokes({ handicap_strokes: p.strokes }), strokeIndex)].map((h) => units[h - 1].label)),
+    ])),
+    rubric: units.every((u) => u.par != null) ? scoringOf(game.config).rubric : null,
+  };
+}
+/** Every score on the card, each hole's stroke taken off. */
+export const netEntries = ({ values, pips }: StrokeCard) =>
+  netStrokeEntriesByHole(Object.entries(values).flatMap(([id, holes]) => Object.entries(holes).map(([label, value]) => ({ participant_id: id, unit_label: label, value }))), pips);
+
 /** Net, or Stableford points. Only someone who finished the round has a place: no scores is not a perfect round. */
 function strokeResults(game: PlayedGame): ResultRow[] {
-  const units = unitsFromSchema(game.scorecardSchema);
-  const strokeIndex = strokeIndexOf(units);
-  const { type: scoring, rubric } = scoringOf(game.config);
-  const stroked = Object.fromEntries(
-    game.players.map((p) => [
-      p.id,
-      new Set([...strokeHoles(effectiveStrokes({ handicap_strokes: p.strokes }), strokeIndex)].map(String)),
-    ]),
-  );
-  const entries: RawStrokeEntry[] = game.scores.map((s) => ({ participant_id: s.unitId, unit_label: s.label, value: s.value }));
-  const scored =
-    scoring === "stableford" && rubric
-      ? stablefordEntries(
-          netStrokeEntriesByHole(entries, stroked),
-          Object.fromEntries(units.map((u) => [u.label, u.par ?? 0])),
-          rubric,
-        )
-      : netStrokeEntries(entries, stroked);
+  const card = strokeCard(game);
+  const net = netEntries(card);
   return computeStrokePlayStandings(
     game.players.map((p) => p.id),
-    scored,
-    { requiredUnits: units.length, scoring },
+    card.rubric ? stablefordEntries(net, card.parByHole, card.rubric) : net,
+    { requiredUnits: card.units.length, scoring: card.rubric ? "stableford" : "traditional" },
   ).map((s) => ({ playerId: s.entityId, valueKind: "rank", rawScore: s.rawScore, position: s.position }));
 }
 
@@ -245,18 +275,24 @@ function matchResults(game: PlayedGame): GameResult {
   return out;
 }
 
-/** Skins won, over the whole field. A group that never recorded a hole has no place: 0 is a real score. */
-function skinsResults(game: PlayedGame): ResultRow[] {
-  const field = game.players.flatMap((p) => (p.groupId ? [{ userId: p.id, groupingId: p.groupId }] : []));
+/** Each group's skins, by its id. */
+export function skinsTallies(game: Pick<PlayedGame, "gameTypeId" | "modifiers" | "scorecardSchema" | "players" | "skins">): Record<string, SkinsGroupingTally> {
   const rows: Record<string, SkinsOutcomeRow[]> = {};
   for (const s of game.skins) (rows[s.groupId] ??= []).push({ hole: s.hole, result: s.result, winnerId: s.winnerId });
-  const tallies = tallySkins(
-    [...new Set(field.map((p) => p.groupingId))],
+  return tallySkins(
+    [...new Set(game.players.flatMap((p) => p.groupId ?? []))],
     rows,
-    unitsFromSchema(game.scorecardSchema).length || 18,
+    holesOf(game.scorecardSchema).length,
     skinsGloriousConfig(game.gameTypeId, game.modifiers),
   );
-  return computeSkinsStandings(field, tallies)
+}
+/** Skins won, over the whole field, and whether each player's group has played a hole. */
+export const skinsStandings = (game: Parameters<typeof skinsTallies>[0]) =>
+  computeSkinsStandings(game.players.flatMap((p) => (p.groupId ? [{ userId: p.id, groupingId: p.groupId }] : [])), skinsTallies(game));
+
+/** A group that never recorded a hole has no place: 0 is a real score. */
+function skinsResults(game: PlayedGame): ResultRow[] {
+  return skinsStandings(game)
     .filter((s) => s.started)
     .map((s) => ({ playerId: s.entityId, valueKind: "rank", rawScore: s.skins, position: s.position }));
 }

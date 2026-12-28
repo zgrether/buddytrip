@@ -2,11 +2,12 @@ import { TRPCError } from "@trpc/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { sendEmail } from "@/lib/email";
+import { roundIsIn } from "@/lib/golf";
 import { inviteEmail, type InviteMail } from "@/lib/inviteEmail";
 import type { EVENT_KINDS } from "@/lib/storedNames";
 import { afterResponse } from "./afterResponse";
 import { answerOrThrow, doneOrThrow } from "./dbRefusal";
-import { readGame, resultMoved, resultOf } from "./playedGames";
+import { readGame, resultMoved, resultOf, toGame } from "./playedGames";
 
 /**
  * The worker (P1-21): does what the database queued in `events`. It runs with the service role, so only where
@@ -27,6 +28,13 @@ interface WorkerEvent {
 /** "postponed": it is back in the queue for later, so there is nothing to finish. */
 type Handler = (admin: SupabaseClient, event: WorkerEvent) => Promise<void | "postponed">;
 
+/** Null for a game deleted since. The database is still asked, so the event ends the way it would for any other. */
+const rowOrNull = (admin: SupabaseClient, gameId: string) =>
+  readGame(admin, gameId).catch((e) => {
+    if (e instanceof TRPCError && e.code === "FORBIDDEN") return null;
+    throw e;
+  });
+
 const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
   /** Deletes a crew for good, 30 days on. One that was brought back is left alone: `purge_crew` checks. */
   crew_purge: async (admin, { payload }) => {
@@ -43,12 +51,17 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
   game_finish: async (admin, { id, attempts, payload }) => {
     const claim = { p_event_id: id, p_attempt: attempts };
     for (let tries = 1; ; tries++) {
-      const step: "finish" | "later" | "never" | "lost" = answerOrThrow(await admin.rpc("game_finish_step", claim), "game");
+      // Golf is due seven days after its last score once the round is in, and what that means is worked out here,
+      // by the same rules as the screens. The database keeps the days.
+      const row = await rowOrNull(admin, payload.gameId);
+      const roundIn = !!row && roundIsIn(toGame(row));
+      const step: "finish" | "later" | "never" | "lost" = answerOrThrow(await admin.rpc("game_finish_step", { ...claim, p_round_in: roundIn }), "game");
       if (step === "never") return;
       if (step !== "finish") return "postponed";
+      if (!row) throw new Error("the game wasn't there to read");
       let result;
       try {
-        result = resultOf(await readGame(admin, payload.gameId));
+        result = resultOf(row);
       } catch (e) {
         // Nothing to store, such as every score cleared. Another try would find the same, so it stays open.
         if (e instanceof TRPCError && e.code === "PRECONDITION_FAILED") return;
@@ -56,7 +69,7 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
       }
       // No scores key: the database gives one only to a login. A score can't slip in all the same, because it calls
       // the ask off, and finish_game_itself looks for that with the game held.
-      const saved = await admin.rpc("finish_game_itself", { ...claim, p_version: result.version, p_scores_key: null, p_results: result.results, p_matches: result.matches });
+      const saved = await admin.rpc("finish_game_itself", { ...claim, p_version: result.version, p_scores_key: null, p_results: result.results, p_matches: result.matches, p_round_in: roundIn });
       // Someone scored (false), or changed the game, while this was worked out.
       if (tries < 3 && (saved.data === false || resultMoved(saved.error))) continue;
       doneOrThrow(saved, "game");

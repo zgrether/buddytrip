@@ -10,6 +10,8 @@ export interface StartDraft {
   names: { id: string; name: string; isMe?: boolean }[];
   /** A crew person's id or a typed name's, in seat order. */
   picked: string[];
+  /** Golf: a handicap, by the same ids. */
+  strokes?: Record<string, number>;
 }
 
 export const newDraft = (gameId: string, me: { personId: string } | { id: string; name: string }): StartDraft =>
@@ -26,10 +28,11 @@ export const swapSeats = (d: StartDraft, a: string, b: string): StartDraft => ({
 
 /** The players `play.start` takes. Someone no longer in the crew is left out. */
 export function playersOf(d: StartDraft, crew: readonly string[], newId: () => string) {
-  type Player = { id: string; name?: string; isMe?: boolean; personId?: string };
+  type Player = { id: string; strokes?: number; name?: string; isMe?: boolean; personId?: string };
   return d.picked.flatMap((id): Player[] => {
     const typed = d.names.find((n) => n.id === id);
-    if (typed) return [{ id: newId(), name: typed.name, ...(typed.isMe && { isMe: true }) }];
-    return crew.includes(id) ? [{ id: newId(), personId: id }] : [];
+    const strokes = d.strokes?.[id] ? { strokes: d.strokes[id] } : {};
+    if (typed) return [{ id: newId(), name: typed.name, ...(typed.isMe && { isMe: true }), ...strokes }];
+    return crew.includes(id) ? [{ id: newId(), personId: id, ...strokes }] : [];
   }).map((p, seat) => ({ ...p, seat }));
 }

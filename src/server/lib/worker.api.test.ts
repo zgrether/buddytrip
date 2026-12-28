@@ -190,6 +190,57 @@ describe("a game someone asked to finish", () => {
     expect(landed).toBe(true);
     expect((await ann.play.get({ gameId })).status).toBe("active");
   });
+
+  describe("and golf, which nobody has to ask about", () => {
+    /** Ann and Bob over two holes, the last score this many days old, and its event due. */
+    async function round(days: number, scores: [who: "a" | "b", hole: string, value: number][], setup: object = {}) {
+      const [gameId, a, b] = [randomUUID(), randomUUID(), randomUUID()];
+      await ann.play.start({ gameId, crewId, gameTypeId: "gtt_stroke_play", setup: { scorecardSchema: { units: { count: 2, labels: ["1", "2"] } }, players: [{ id: a, personId: people.ann }, { id: b, personId: people.bob }], ...setup } });
+      for (const [who, label, value] of scores) await bob.play.setScore({ gameId, playerId: { a, b }[who], label, value, enteredAt: new Date().toISOString() });
+      await must(admin.from("score_entries").update({ submitted_at: ago(days), entered_at: ago(days) }).eq("game_id", gameId));
+      const [e] = (await must(admin.from("events").update({ run_after: ago(0) }).eq("kind", "game_finish").eq("dedupe_key", gameId).eq("status", "queued").select("id")))!;
+      return { gameId, a, b, due: e.id as number };
+    }
+    const status = async (gameId: string) => (await ann.play.get({ gameId })).status;
+    const ALL = [["a", "1", 5], ["a", "2", 4], ["b", "1", 4], ["b", "2", 4]] as Parameters<typeof round>[1];
+
+    it("finishes seven days after the last score, with every hole in", async () => {
+      const { gameId, a, b, due } = await round(7.1, ALL);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("done");
+      const game = await ann.play.get({ gameId });
+      expect(game.status).toBe("complete");
+      expect(game.results.map((r) => [r.player_id, r.position, r.raw_score]).sort()).toEqual([[a, 2, 9], [b, 1, 8]].sort());
+    });
+    it("waits for the seventh day", async () => {
+      const { gameId, due } = await round(6, ALL);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("queued");
+      expect(await status(gameId)).toBe("active");
+    });
+    it("never finishes a round that stopped short, unless someone asks", async () => {
+      const { gameId, due } = await round(30, [["a", "1", 5], ["a", "2", 4], ["b", "1", 4]]);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("done");
+      expect(await status(gameId)).toBe("active");
+      await bob.play.askToFinish({ gameId });
+      await askedAgo(gameId, 4);
+      await runWorker(admin);
+      expect(await status(gameId)).toBe("complete");
+    });
+    it("counts the seven days again from a score that lands while the result is being worked out", async () => {
+      const { gameId, a } = await round(8, ALL);
+      const rpc = admin.rpc.bind(admin);
+      let landed = false;
+      vi.spyOn(admin, "rpc").mockImplementation(((name: string, args: object) => {
+        if (name !== "finish_game_itself" || landed) return rpc(name, args);
+        landed = true;
+        return ann.play.setScore({ gameId, playerId: a, label: "2", value: 3, enteredAt: new Date().toISOString() }).then(() => rpc(name, args));
+      }) as unknown as typeof admin.rpc);
+      await runWorker(admin);
+      expect([landed, await status(gameId)]).toEqual([true, "active"]);
+    });
+  });
 });
 
 describe("its door", () => {

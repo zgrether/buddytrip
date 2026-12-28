@@ -30,6 +30,15 @@ sign-up emails sent through it. Read through search results on 26 Dec 2026, not 
 |---|---|---|---|---|---|
 | Emails sent in a day | Resend → Emails | 0 (none sent yet) | 50 | 100 (invites wait until midnight UTC) | Resend Pro, $20 a month for 50,000 with no daily limit: Zach's call |
 
+## Golf course search (golfcourseapi.com, free plan) · `src/lib/golfApiCap.ts`
+
+35 requests a day, back to zero at midnight UTC (its site, 28 Dec 2026). A search is one request, and opening a course
+from it is another. Saved courses use none.
+
+| Measure | Source | Now | Investigate | Hurts | Then |
+|---|---|---|---|---|---|
+| Course requests in a day | `api_usage_daily`, provider `golfcourseapi` | not measured yet | 25 | 35 (search stops until midnight UTC; saved courses and adding one by hand still work) | The next plan, $9.99 a month for 10,000 a day: Zach's call |
+
 ## Live updates (Supabase Realtime, private channels) · D26, P1-33
 
 Pro plan limits: 10,000 connections and 2,500 messages a second, with the spend cap on or off (Supabase's docs, 26 Dec

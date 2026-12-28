@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SHEETS } from "@/lib/sheets/library";
-import { NO_CREW, START, START_CREW, startAt, whoStep } from "./paths";
+import { GOLF_STEPS, golfStep, NO_CREW, START, START_CREW, startAt, whoStep } from "./paths";
 
 describe("where + Start is", () => {
   it("reads back every step it can write", () => {
@@ -11,6 +11,13 @@ describe("where + Start is", () => {
       expect(startAt(whoStep(id, crewId))).toEqual({ step: "who", sheetId: id, crewId });
       expect(startAt(whoStep(id, null))).toEqual({ step: "who", sheetId: id, crewId: NO_CREW });
     }
+  });
+  it("reads back golf's steps", () => {
+    for (const on of GOLF_STEPS) {
+      expect(startAt(golfStep(on, "c1"))).toEqual({ step: "golf", on, crewId: "c1" });
+      expect(startAt(golfStep(on, null))).toEqual({ step: "golf", on, crewId: NO_CREW });
+    }
+    for (const open of ["start.golf", "start.golf.how", "start.golf.putt.c1"]) expect(startAt(open)).toBeNull();
   });
   it("is closed for a page's own sheets, and for half an address", () => {
     for (const open of [null, "rules", "player:1", "start.who", "start.who.blank_sheet"]) expect(startAt(open)).toBeNull();

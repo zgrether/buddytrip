@@ -160,7 +160,7 @@ describe("courses router — global library", () => {
 
 describe("courses router — golfcourseapi daily counter (Phase 4)", () => {
   it("record_api_call increments under the limit then caps at it (atomic gate)", async () => {
-    // Throwaway provider + tiny limit so the cap is reachable without 50 calls
+    // Throwaway provider + tiny limit so the cap is reachable without 35 calls
     // and the real golfcourseapi counter is untouched.
     const P = `__test_cap_${Date.now()}__`;
     const c1 = await ctx.admin.rpc("record_api_call", { p_provider: P, p_limit: 2 });
@@ -172,19 +172,16 @@ describe("courses router — golfcourseapi daily counter (Phase 4)", () => {
     await ctx.admin.from("api_usage_daily").delete().eq("provider", P);
   });
 
-  it("a call taken as a signed-in user shows in apiUsage", async () => {
-    // The golf routes take the cap with the caller's own client
-    // (`takeGolfApiCall`), so this is the same call through the same grant.
+  it("a call the server takes shows in apiUsage", async () => {
+    // As the golf routes take it (`takeGolfApiCall`): only the server may (#1742).
     const before = await ctx.caller().courses.apiUsage();
-    const { data: count, error } = await ctx
-      .authedClient("owner")
-      .rpc("record_api_call", { p_provider: "golfcourseapi", p_limit: 50 });
+    const { data: count, error } = await ctx.admin.rpc("record_api_call", { p_provider: "golfcourseapi", p_limit: 35 });
     expect(error).toBeNull();
     expect(count).toBe(before.count + 1);
 
     const after = await ctx.caller().courses.apiUsage();
     expect(after.count).toBe(before.count + 1);
-    expect(after.limit).toBe(50);
+    expect(after.limit).toBe(35);
     expect(after.atCap).toBe(false);
 
     // Clean up today's golfcourseapi row — no real API calls happen in test, so

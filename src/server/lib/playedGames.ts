@@ -16,7 +16,7 @@ const SCORE = "player_id, play_group_id, unit_label, value, entered_at, submitte
 /** A person as their circle needs them. */
 const FACE = "id, name, account:accounts(id, avatar_mark, avatar_url)";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
-  config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, crew:crews(name, color, mark),
+  config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, crew:crews(name, color, mark), course:courses!games_course_id_fkey(name),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
@@ -50,6 +50,7 @@ interface GameRow {
   id: string;
   crew_id: string | null;
   crew: { name: string; color: CrewColor; mark: CrewMark } | null;
+  course: { name: string } | null;
   trip_id: string | null;
   competition_id: string | null;
   game_type_id: string | null;

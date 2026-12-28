@@ -28,12 +28,11 @@ export const PARKED: Record<string, { count: { vitest: number; e2e: number }; vi
   },
   /** Home, golf courses and pushes. */
   P4: {
-    count: { vitest: 5, e2e: 1 },
+    count: { vitest: 4, e2e: 1 },
     vitest: [
       "src/server/lib/pushCurrentMembers.db.test.ts",
       "src/server/lib/pushSendLog.test.ts",
       "src/server/lib/sideGamePush.test.ts",
-      "src/server/routers/courses.test.ts",
       "src/server/routers/notifications.gameResultsPreference.test.ts",
     ],
     e2e: [
