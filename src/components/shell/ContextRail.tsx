@@ -52,14 +52,11 @@ import { listStateOf, type ListQuery, type ListState } from "@/lib/listState";
  * path's batch window.
  *
  * ── The cache policy on this key is DELIBERATELY not shared (#764) ───────────
- * `trips.list` has three observers (this rail, `DashboardClient`,
- * `FeedbackModal`) and they all resolve to the SAME React Query key —
+ * `trips.list` has two observers (this rail and `FeedbackModal`) and both resolve to the SAME React Query key —
  * `undefined` input is omitted from the tRPC key, so there is one query, not
- * three. (It was five until #812 removed the unreachable `TripSwitcher` and
- * `TopNav`'s query, which existed only to feed it.) This site is the ONLY one
+ * two. This site is the ONLY one
  * that overrides the cache policy, and the
- * override is intentional and bounded. Read `DashboardClient`'s note beside its
- * own `trips.list` call before changing either one; the two are a pair.
+ * override is intentional and bounded.
  *
  * WHY `STRUCTURE_QUERY` IS SAFE HERE, precisely. It is NOT because the list
  * can't go stale — it can, and nothing on this key can invalidate the ways it
@@ -77,15 +74,10 @@ import { listStateOf, type ListQuery, type ListState } from "@/lib/listState";
  * (`shouldFetchOnMount` → `isStale`, query-core) — so within one page session
  * this observer refetches on an explicit invalidate and on nothing else. The
  * 30-minute `gcTime` only produces a refetch when EVERY observer has been
- * unmounted for longer than that. The actual in-session refresh comes from
- * `DashboardClient`'s observer, which inherits the 60s default and is mounted
- * at `lg+` too (`AppShell.tsx` keeps `home` under `lg:hidden`) — so any visit
- * to Home refreshes the shared cache and this rail reads the result.
- *
- * THE CONSEQUENCE, stated so the next reader doesn't have to rediscover it:
- * putting `DashboardClient` on this same policy would remove the only path
- * that refreshes this key inside a session. Don't "converge" the two without
- * first adding invalidation on the membership mutations.
+ * unmounted for longer than that. The in-session refresh came from
+ * v1's Home, which read this key with the 60s default. That page is gone (Phase
+ * 2, Part E), so whoever brings this rail back has to give the key a refresh of
+ * its own: invalidation on the membership mutations, or a shorter `staleTime`.
  */
 
 /** True once the browser reports it's idle, or after one tick as a fallback

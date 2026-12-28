@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * PHASE 0 MEASUREMENT — the three slow paths, instrumented at identical marks.
+ * PHASE 0 MEASUREMENT — the slow paths, instrumented at identical marks.
  *
- *   1. tap Home           → /dashboard painted
+ *   1. tap Home: left with v1's Home (Phase 2, Part E)
  *   2. tap "Correct a score" → the CTA reads "Save scoring changes"
  *   3. tap "Save scoring changes" → the game panel is gone
  *
@@ -306,47 +306,6 @@ function timeline(m: Marks, label: string) {
   console.log(`SETTLED at ${(m.settled - m.tap).toFixed(1)} ms from tap`);
   console.log(`procedure counts in span: ${duplicates(m.fetches.filter((x) => x.start >= m.tap - 5))}`);
 }
-
-// ───────────────────────────────────────────────────────────────────────────
-// PATH 1 — Home
-// ───────────────────────────────────────────────────────────────────────────
-test.describe("PATH 1", () => {
-  // MOBILE, necessarily: `AppTabBar` is the mobile chrome — at `lg+` the Home
-  // destination lives in `TopNav` instead, so `app-tab-home` renders but is not
-  // visible. The report is a mobile one, so this is the faithful viewport rather
-  // than a workaround. Paths 2+3 stay on the desktop profile deliberately, to
-  // remain comparable with #835's numbers.
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test("tap Home from a trip → /dashboard painted", async ({ page }) => {
-  test.setTimeout(300_000);
-  await instrument(page);
-
-  const spans: number[] = [];
-  const samples: Marks[] = [];
-  for (let i = 0; i < ITERATIONS; i++) {
-    await page.goto(`/trips/${tripId}/leaderboard`);
-    await page.locator('[data-testid="open-game-panel"]').first().waitFor({ state: "visible", timeout: 30_000 });
-    await page.waitForTimeout(1500);
-
-    // Settle = the dashboard's own content is in the DOM. A trip section renders
-    // AFTER `tripsLoading`'s early-return spinner, so it marks the paint rather
-    // than the mount.
-    await arm(page, '[data-testid="app-tab-home"]', '[data-testid^="section-"]');
-    await page.locator('[data-testid="app-tab-home"]').click();
-    await page.locator('[data-testid^="section-"]').first().waitFor({ state: "visible", timeout: 60_000 });
-    await page.waitForTimeout(2000);
-
-    const m = await readMarks(page);
-    samples.push(m);
-    spans.push(m.settled - m.tap);
-  }
-
-  console.log(`\n=== PATH 1 · Home route change (production build, local Supabase, mobile 390×844, n=${ITERATIONS}) ===`);
-  report("TAP Home → /dashboard painted", spans);
-  timeline(samples[samples.length - 1], "Home");
-  });
-});
 
 // ───────────────────────────────────────────────────────────────────────────
 // PATHS 2 + 3 — correction, then re-lock — for BOTH formats

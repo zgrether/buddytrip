@@ -13,8 +13,8 @@ const OWN_SCREEN = new Set(["/", "/login", "/sheet", "/welcome", "/auth/reset-pa
  * Suppressed where the page is a whole screen of its own: First open (`/`),
  * which has the same links, and signing in, the free sheet and /welcome.
  *
- * Also suppressed on every route that renders `AppShell` (`/dashboard`,
- * `/trips/[tripId]` and its sub-routes — but NOT the standalone `/trips/new`
+ * Also suppressed on every route that renders `AppShell` (`/trips/[tripId]`
+ * and its sub-routes — but NOT the standalone `/trips/new`
  * form) — those pages own their own persistent bottom navigation (AppTabBar /
  * FaceBottomNav), and this footer is a normal in-flow block that trails
  * AFTER the whole page regardless. That's harmless on an ordinarily-scrolling
@@ -29,7 +29,6 @@ const OWN_SCREEN = new Set(["/", "/login", "/sheet", "/welcome", "/auth/reset-pa
 export function SiteFooter() {
   const pathname = usePathname();
   const isAppShellRoute =
-    pathname === "/dashboard" ||
     pathname.startsWith("/game/") ||
     pathname === "/you" ||
     (pathname.startsWith("/trips/") && !pathname.startsWith("/trips/new"));

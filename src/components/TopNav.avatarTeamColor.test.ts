@@ -25,8 +25,7 @@ import { resolve, join } from "path";
  *
  * ── Why `topBar` is the right scope ──────────────────────────────────────────
  * A `TopNav` inside a `topBar={…}` render prop is a shell-hosted bar spanning
- * Home · Trip · Cup · Chat, and it always has a current trip in hand (directly,
- * or as the dashboard's `remoteTripId`). The standalone bars — profile, archived
+ * Home · Trip · Cup · Chat, and it always has a current trip in hand. The standalone bars — profile, archived
  * ideas, /trips/new — are context-free routes with no trip and no team, and are
  * correctly excluded rather than exempted.
  */
@@ -68,7 +67,7 @@ describe("TopNav — the shell-hosted app bar always receives avatarTeamColor", 
     // A guard that matches zero call sites passes forever and protects nothing —
     // the same "reads as coverage" failure a silently-skipped test has.
     const hosts = topNavElements().filter((e) => codeOf(join(ROOT, e.file)).includes("topBar={"));
-    expect(hosts.length).toBeGreaterThanOrEqual(2); // dashboard + trip page
+    expect(hosts.length).toBeGreaterThanOrEqual(1); // the trip page
   });
 
   it("every TopNav in a topBar render prop passes avatarTeamColor", () => {
@@ -90,7 +89,7 @@ describe("TopNav — the shell-hosted app bar always receives avatarTeamColor", 
   it("the colour is resolved through the shared hook, not re-derived per host", () => {
     // Two hosts computing "my team colour" from different data is how they drift
     // — one reading the bootstrap, one a roster query, disagreeing after an edit.
-    for (const file of ["app/dashboard/DashboardClient.tsx", "app/trips/[tripId]/page.tsx"]) {
+    for (const file of ["app/trips/[tripId]/page.tsx"]) {
       expect(codeOf(join(ROOT, file)), `${file} should use useMyTeamColor`).toContain(
         "useMyTeamColor",
       );

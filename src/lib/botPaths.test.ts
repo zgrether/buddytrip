@@ -48,7 +48,7 @@ describe("middleware matcher", () => {
   const MATCHER_TABLE: Array<[string, boolean, string]> = [
     // — matched: auth applies —
     ["/api/trpc/users.getMe", true, "token refresh + 401 JSON"],
-    ["/dashboard", true, "real page route"],
+    ["/you", true, "real page route"],
     ["/trips/11111111-2222-4333-8444-555555555555", true, "real trip route"],
     ["/login", true, "matched; isPublicRoute lets it through in the body"],
     ["/", true, "matched; the marketing/root route is public in the body"],
@@ -77,7 +77,7 @@ describe("middleware matcher", () => {
   });
 
   it("the exclusion list did not swallow a real page route", () => {
-    for (const p of ["/", "/login", "/privacy", "/terms", "/dashboard", "/profile",
+    for (const p of ["/", "/login", "/privacy", "/terms", "/you", "/profile",
                      "/invite", "/courses/new", "/trips/new",
                      "/auth/callback", "/auth/reset-password"]) {
       expect(isMatched(p)).toBe(true);
@@ -120,7 +120,7 @@ describe("isObviouslyBogusPath", () => {
     "/login",
     "/privacy",
     "/terms",
-    "/dashboard",
+    "/you",
     "/invite",
     "/courses/new",
     "/trips/new",

@@ -5,7 +5,7 @@ import { join } from "node:path";
 /**
  * Source guard — the cache policy on `trips.list` (#764).
  *
- * `trips.list` is read from three call sites and every one of them resolves to
+ * `trips.list` is read from two call sites and every one of them resolves to
  * the SAME React Query key: the input is `undefined` everywhere, and tRPC omits
  * an undefined input from the key (`getQueryKeyInternal`). So there is ONE
  * query, and the effective freshness of that query is set by whichever mounted
@@ -20,9 +20,7 @@ import { join } from "node:path";
  * that grep, run on every push instead of remembered.
  *
  * THE RULE IT PINS: exactly one call site (`ContextRail`) may set a cache
- * policy on this key. Everything else inherits the global defaults, and the
- * dashboard's inherited 60s is specifically what refreshes the shared cache
- * inside a session (see the note at its call site). A second policy appearing
+ * policy on this key. Everything else inherits the global defaults. A second policy appearing
  * anywhere is the thing that breaks, so a second policy is what fails here.
  *
  * A comment could not enforce this — CLAUDE.md #22 is the same lesson from the
@@ -92,9 +90,9 @@ describe("trips.list cache policy", () => {
     //
     // Was 4 when this guard landed (#814), lowered to 3 by #812: `TripSwitcher`
     // was deleted as unreachable, and `TopNav`'s query went with it (it existed
-    // only to resolve the switcher's current trip). Lower this ONLY alongside a
+    // only to resolve the switcher's current trip). Then 2, when v1's Home left. Lower this ONLY alongside a
     // deliberate removal — a drop you didn't intend is the signal.
-    expect(callSites.length).toBeGreaterThanOrEqual(3);
+    expect(callSites.length).toBeGreaterThanOrEqual(2);
   });
 
   it("has exactly one site setting a cache policy on the shared key", () => {
@@ -120,15 +118,13 @@ describe("trips.list cache policy", () => {
       "A second cache policy on `trips.list` changes freshness at every other " +
         "call site, and which policy wins depends on the route. If this is " +
         "intended, add the file to POLICY_OWNERS and document the split at " +
-        "BOTH sites — see ContextRail and DashboardClient."
+        "BOTH sites — see ContextRail."
     ).toEqual([]);
   });
 
   it("keeps ContextRail's documented override in place", () => {
-    // The other half of the pair: if the rail's override is removed, the
-    // explanation at DashboardClient describing why the two differ becomes a
-    // lie, and this test should be revisited rather than left asserting a
-    // split that no longer exists.
+    // If the rail's override is removed, revisit this test rather than leave it
+    // asserting a split that no longer exists.
     const rail = readFileSync(join(SRC, "components/shell/ContextRail.tsx"), "utf8");
     expect(rail).toContain("STRUCTURE_QUERY");
   });

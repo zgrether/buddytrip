@@ -122,8 +122,4 @@ describe("T6 — no opacity- or alpha-as-dimming at the named sites", () => {
     const src = codeOf(resolve(SRC, "app/trips/[tripId]/components/setup-guide/SetDatesFlipCard.tsx"));
     expect(src).not.toMatch(/opacity:\s*inMonth\s*\?\s*1\s*:\s*0\.45/);
   });
-
-  it("the trip card's dates no longer use rgba(0,0,0,*) as a text colour", () => {
-    expect(codeOf(resolve(SRC, "components/TripCard.tsx"))).not.toMatch(/rgba\(0,\s*0,\s*0,\s*0\.45\)/);
-  });
 });
