@@ -46,7 +46,14 @@ function gitSha(): string {
 const buildDate = gitDate();
 const buildSha = gitSha();
 
+/**
+ * Old addresses that open Home. Temporary (307), since browsers keep a permanent redirect for good and a later phase may
+ * use the address again. These run before the middleware, so nobody is asked to sign in first.
+ */
+const OLD_ADDRESSES = ["/quick-game"];
+
 const nextConfig: NextConfig = {
+  redirects: async () => OLD_ADDRESSES.map((source) => ({ source, destination: "/", permanent: false })),
   /**
    * Build output directory. `.next` unless overridden.
    *

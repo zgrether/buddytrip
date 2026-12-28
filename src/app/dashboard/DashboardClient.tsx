@@ -1,21 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { GameGlyph } from "@/components/parts/GameGlyph";
-import type { GlyphName } from "@/components/parts/glyphPaths";
-import {
-  readAllQuickGames,
-  quickGameSubtitle,
-  QUICK_GAME_LABEL,
-  QUICK_GAME_TILE_FORMATS,
-  type QuickGameFormat,
-  type QuickGameState,
-} from "@/lib/quickGame";
 import { compareActive, comparePast, compareIdea } from "@/lib/tripSort";
 import { HelperCards } from "@/components/HelperCards";
-import { QuickGameSetupSheet } from "@/components/games/quick/QuickGameSetupSheet";
 import { trpc } from "@/lib/trpc-client";
 import { AppShell } from "@/components/shell/AppShell";
 import { TopNav } from "@/components/TopNav";
@@ -26,9 +14,6 @@ import { listStateOf } from "@/lib/listState";
 import { CreateTripModal } from "@/components/trips/CreateTripModal";
 import { getTripStatus, type TripStatus } from "@/components/StatusBadge";
 import type { TripRole } from "@/server/middleware";
-
-/** The glyph on each quick game tile. A `Record`, so a new format without one doesn't compile. */
-const QUICK_TILE_GLYPH: Record<QuickGameFormat, GlyphName> = { stroke: "stroke-play", match: "match-play", skins: "skins", rack: "rack-n-stack" };
 
 interface TripRow {
   id: string;
@@ -72,16 +57,7 @@ function partitionTrips(trips: TripRow[]): Record<TripStatus, TripRow[]> {
   return sections;
 }
 
-export default function DashboardClient({
-  lastTripId,
-  openSetupFormat = null,
-}: {
-  lastTripId: string | null;
-  /** From `?setup=` — a Quick Game tile whose setup sheet should open on
-   *  arrival, already validated by the server. Null on an ordinary visit. */
-  openSetupFormat?: QuickGameFormat | null;
-}) {
-  const router = useRouter();
+export default function DashboardClient({ lastTripId }: { lastTripId: string | null }) {
   /** Past starts EXPANDED — a finished trip is still where people go back for
    *  scores, so hiding the list behind a tap made the common case the extra
    *  step. The toggle stays, for folding a long history out of the way. */
@@ -93,68 +69,6 @@ export default function DashboardClient({
    * wants, so they still show the unselected pair.
    */
   const [creating, setCreating] = useState(false);
-  /** Which format's setup sheet is open, if any (§3). Null = none. */
-  const [setupFormat, setSetupFormat] = useState<QuickGameFormat | null>(null);
-
-  /**
-   * Open the sheet `?setup=` asked for, and take the parameter back out of the
-   * URL — in that order, and one commit apart, which is the whole point.
-   *
-   * ── Why not just seed `useState(openSetupFormat)` ─────────────────────────
-   *
-   * Because the parameter has to GO. Left in place it is not a one-shot intent
-   * any more: refresh and the sheet reopens, navigate into a trip and come back
-   * and the sheet reopens, over a round you already dealt with.
-   *
-   * ── Why the URL is cleaned BEFORE the sheet mounts ────────────────────────
-   *
-   * `AddEditSheet` pushes a phantom history entry on mount so Android back
-   * closes it, and pops it on unmount only while the current entry is still
-   * ITS entry. Seeding the state and rewriting the URL in the same commit puts
-   * the rewrite AFTER that push — it would overwrite the phantom, the sheet's
-   * cleanup would then find an entry that is not its own, and back would stop
-   * closing the sheet. Deferring the open by one commit lands the phantom on
-   * top of a URL that is already clean. Same race as the one that made "Resume
-   * round" read as dead; it is not worth re-creating from the other end.
-   *
-   * `history.replaceState` with the CURRENT state object, not `router.replace`:
-   * only the URL string changes, so Next's router is not asked to re-render the
-   * page it is already on, and nothing it holds is invalidated.
-   */
-  useEffect(() => {
-    if (!openSetupFormat) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot navigation intent, deliberately deferred a commit (see above)
-    setSetupFormat(openSetupFormat);
-    window.history.replaceState(window.history.state, "", "/dashboard");
-  }, [openSetupFormat]);
-
-  /**
-   * Quick Golf Games — one tile per format (§1 of the per-format-slots
-   * redesign), read from local storage, the ONLY place this state lives (no
-   * DB, no tRPC). `readAllQuickGames` returns whatever's saved for EACH format
-   * in one call, so this and the rail's list can't enumerate "what's in
-   * progress" two different, driftable ways.
-   *
-   * A tile's OWN label (`QUICK_GAME_LABEL[format]`) never depends on whether
-   * anything is saved for it — that's the fix for the bug this redesign
-   * replaces rather than patches: the single card used to announce whatever
-   * format happened to be saved (or "Quick Stroke Play" by default when
-   * nothing was), so an empty entry point promised a specific format behind
-   * what was actually a picker. Two tiles, each always named for what it is,
-   * removes the case where a label can be wrong.
-   *
-   * Initialized empty (not read synchronously) and corrected in an effect, not
-   * a `useState` initializer — `localStorage` is undefined during SSR, and
-   * reading it on the client's first render would mismatch whatever the server
-   * sent. Same reasoning `/quick-game` itself documents for its own
-   * resume-from-storage read.
-   */
-  const [quickGames, setQuickGames] = useState<Partial<Record<QuickGameFormat, QuickGameState>>>({});
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQuickGames(readAllQuickGames());
-  }, []);
-
   // ── Current user ──────────────────────────────────────────────────────────
   const { data: me } = trpc.users.getMe.useQuery();
 
@@ -268,19 +182,6 @@ export default function DashboardClient({
       <main
         className="mx-auto max-w-[896px] px-4 pb-24 pt-4"
       >
-        {/* Quick Golf Games — a user-level scratch section, relocated here from
-            the app header (which is trip/competition-scoped). Always
-            available on the dashboard, regardless of trip context and ABOVE
-            the "My Trips" heading (#879 item 1d) — it isn't a trip, and
-            sitting inside that section read as one.
-            ONE TILE PER FORMAT, not one slot behind a picker (the redesign
-            this replaces): each tile IS its format, labeled by what it is
-            whether or not a round is saved, and either starts one or resumes
-            one. `data-testid="quick-game-strip"` stays on the SECTION
-            wrapper (not either tile) so `e2e/slow-paths-latency.spec.ts`'s
-            existing "dashboard has painted" marker keeps working — it only
-            ever used this element's PRESENCE as a settle signal, never its
-            content. */}
         {/* Welcome line, above everything (§1). Split from the "My Trips"
             header it used to sit on: it greets the PERSON, so it belongs at
             the top of their page rather than introducing one section of it.
@@ -291,66 +192,6 @@ export default function DashboardClient({
             Welcome back{me?.name ? `, ${me.name.split(" ")[0]}` : ""}
           </p>
         )}
-
-        {/* MOBILE ONLY (#1088). Quick Play is a phone-in-your-pocket surface:
-            you are on a course, not at a laptop. Hidden from `lg` up rather
-            than removed — the route still resolves, so a round started on a
-            phone opens if its URL is pasted into a browser, and a tablet on a
-            cart still gets it. `lg` is the same threshold `TopNav` treats as
-            desktop, so "desktop" means one thing. */}
-        <div className="mb-6 lg:hidden" data-testid="quick-game-strip">
-          {/* Same treatment as "My Trips" (§1) — these are two peer sections of
-              one page, and a small-caps eyebrow over one of them read as a
-              subheading of whatever came before it. */}
-          <h2 className="mb-2 text-2xl font-bold" style={{ color: "var(--color-bt-text)" }}>
-            Quick Games
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            {QUICK_GAME_TILE_FORMATS.map((format) => {
-              const saved = quickGames[format] ?? null;
-              return (
-                <button
-                  key={format}
-                  /* §3 — the tile opens the add/edit sheet over the dashboard
-                     rather than navigating to a setup page. Add when this
-                     format has no saved round, edit when it does; the sheet
-                     reads which for itself. Starting or resuming is what
-                     navigates. */
-                  onClick={() => setSetupFormat(format)}
-                  data-testid={`quick-game-tile-${format}`}
-                  className="flex flex-col items-start gap-2 rounded-xl px-4 py-3.5 text-left transition-all duration-100 hover:opacity-90 active:scale-[0.98] active:opacity-80"
-                  style={{ background: "var(--color-bt-card)", border: "1px solid var(--color-bt-border)" }}
-                >
-                  <span
-                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: "var(--color-bt-accent-faint)", color: "var(--color-bt-accent)" }}
-                  >
-                    <GameGlyph name={QUICK_TILE_GLYPH[format]} size={20} />
-                  </span>
-                  <div className="w-full min-w-0">
-                    <div className="text-[14px] font-semibold" style={{ color: "var(--color-bt-text)" }}>
-                      {QUICK_GAME_LABEL[format]}
-                    </div>
-                    {/* No second line at all when nothing's saved — the pitch
-                        line ("Keep score right now…") added a row of text no
-                        tile needed. When a round IS in progress, this WRAPS
-                        (no `truncate`) rather than pushing past the tile: with
-                        `items-start` on the button, a flex child sizes to its
-                        OWN content unless explicitly given `w-full` (above) —
-                        without it, a subtitle longer than the tile just grew
-                        past the button's edge instead of clipping or wrapping
-                        inside it. */}
-                    {saved && (
-                      <div className="mt-0.5 text-[12px] leading-snug" style={{ color: "var(--color-bt-text-dim)" }}>
-                        {quickGameSubtitle(saved)}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         {/* ── Header — hidden when the user has no trips. The empty
             state has its own centered "New trip" CTA, so the welcome
@@ -484,40 +325,6 @@ export default function DashboardClient({
 
         {/* The create flow, over Home rather than instead of it. */}
         {creating && <CreateTripModal onClose={() => setCreating(false)} />}
-        {/* Quick Game setup — the add/edit sheet the tiles open (§3). Mounted
-            here so the dashboard stays behind it: setting up a round is a task
-            over the page you came from, not a place you navigate to. */}
-        {setupFormat && (
-          <QuickGameSetupSheet
-            key={setupFormat}
-            format={setupFormat}
-            onClose={() => {
-              setSetupFormat(null);
-              // The sheet may have written a round (an edit that changed the
-              // roster); re-read so the tiles show the truth on dismiss.
-              setQuickGames(readAllQuickGames());
-            }}
-            navigatesOnCommit
-            /* The "play the whole round as skins?" nudge. Remounts the sheet on
-               the skins tile's draft — `key` is the format, so React discards
-               the old draft rather than carrying a stroke roster's handicaps
-               into a format that has none. */
-            onSwitchFormat={setSetupFormat}
-            onStarted={(f) => {
-              // REPLACE, and do NOT unmount the sheet first.
-              //
-              // Both halves matter. The sheet holds a phantom history entry so
-              // Android back closes it; unmounting it runs a cleanup whose
-              // `history.back()` raced this navigation and undid it, so Start /
-              // Resume round read as doing nothing at all. `navigatesOnCommit`
-              // hands that entry over instead of popping it, and `replace`
-              // spends it on the round — so back from the round returns here
-              // rather than to a dead entry. The route change is what unmounts
-              // the sheet; nothing needs to close it by hand.
-              router.replace(`/quick-game?format=${f}`);
-            }}
-          />
-        )}
       </main>
       }
     />

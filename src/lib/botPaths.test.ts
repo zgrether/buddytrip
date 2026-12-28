@@ -78,7 +78,7 @@ describe("middleware matcher", () => {
 
   it("the exclusion list did not swallow a real page route", () => {
     for (const p of ["/", "/login", "/privacy", "/terms", "/dashboard", "/profile",
-                     "/invite", "/quick-game", "/courses/new", "/trips/new",
+                     "/invite", "/courses/new", "/trips/new",
                      "/auth/callback", "/auth/reset-password"]) {
       expect(isMatched(p)).toBe(true);
     }
@@ -122,7 +122,6 @@ describe("isObviouslyBogusPath", () => {
     "/terms",
     "/dashboard",
     "/invite",
-    "/quick-game",
     "/courses/new",
     "/trips/new",
     "/trips/11111111-2222-4333-8444-555555555555",

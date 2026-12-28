@@ -1,7 +1,7 @@
 import { MATCH_LEVEL_WORD, ptsWord } from "./vocabulary";
 import { RESULT_WORD } from "@/lib/vocabulary";
 import { fmtToPar } from "./rackNStack";
-import { fmtSkins } from "./quickGame";
+import { fmtSkins } from "./skins";
 
 /**
  * THE VIEWER'S OWN STANDING in a live game they are playing in (#1599), and the

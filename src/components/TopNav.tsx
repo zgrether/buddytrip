@@ -181,10 +181,6 @@ export const TopNav: FC<TopNavProps> = ({
           </div>
         )}
 
-        {/* Quick Game moved OUT of the app header (trip/competition-scoped chrome)
-            to the user's dashboard, where a scratch game belongs — it's a
-            user-level action, not trip context. See the dashboard strip. */}
-
         {/* No divider before the avatar. There used to be a "tools | identity"
             rule here, earned when the left side of it held a cluster —
             chat, news, feedback, Quick Game. Those left one at a time (Quick
