@@ -222,11 +222,16 @@ export function golfSeats(game: PlayedGame): { add: boolean; remove: boolean } {
 }
 
 const WEEK_MS = 7 * 86_400_000;
+/** When a round with nothing left to play finishes by itself, seven days after its last score. Null is that it won't. */
+export function roundFinishesAt(game: PlayedGame, lastScoredAt: string | null): Date | null {
+  return game.status === "active" && lastScoredAt && roundIsIn(game) ? new Date(Date.parse(lastScoredAt) + WEEK_MS) : null;
+}
 /** What finishing a round now would say, on the Finish row, or why it can't be. */
 export function golfFinish(game: PlayedGame, lastScoredAt: string | null): { ready: boolean; words: string } {
   const refusal = finishRefusal(game, gameResult(game));
   if (refusal) return { ready: false, words: refusal };
-  const by = game.status === "active" && roundIsIn(game) && lastScoredAt ? [GEAR_WORD.finishesOn(dayWords(new Date(Date.parse(lastScoredAt) + WEEK_MS)))] : [];
+  const at = roundFinishesAt(game, lastScoredAt);
+  const by = at ? [GEAR_WORD.finishesOn(dayWords(at))] : [];
   const card = strokeCard(game);
   const counted = countedHoles(game, card).length;
   const short = game.gameTypeId === "gtt_stroke_play" && counted < card.units.length ? [GOLF_WORD.holes(counted)] : [];
