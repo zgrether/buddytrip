@@ -210,12 +210,12 @@ From `docs/design/REDESIGN_PLAN.md` (read at `eae2b834`):
 | `GameRow` `<Link href>` branches | **delete candidate** | `GameRow.tsx:630-642`, `:975-984` cannot render (§1). Safe once `gameHref` loses its callers. |
 | `/trips/[id]/leaderboard` alias | **keep until the redesign** | 4 uses in merge-blocking E2E, the Schedule tab button (`ScheduleTab.tsx:1220` → `?tab=comp`), `TripIdProvider.test.ts:70`. Re-point the button at `gamesPageHref`, change the specs to `?view=cup`, then drop it. Possible old links (`?tab=comp`, bookmarks) — **needs outside check**. |
 | `/trips/new` | **keep; replace in the redesign** with the first-run flow | Only the signup redirect reaches it (`callback/route.ts:93`). Do not delete before the redirect moves. |
-| `/quick-game` | **replace in the redesign** (Phase 2, D8/X4) | Mobile-only entry; keep until the no-account score sheet ships. **(needs outside check)** for old bookmarks. |
-| `/dashboard` | **replace in the redesign** (Home, Phase 4) | In use today. |
+| `/quick-game` | **deleted** (Phase 2, Part E, 28 Dec 2026; D8/X4) | The address opens Home. |
+| `/dashboard` | **deleted** (Phase 2, Part E, 28 Dec 2026): the new Home replaced it | The address opens Home. So do `/trips/...` and `/courses/new` until their phases rebuild them; their code stays. |
 | `/courses/new` | **keep** (X8) | None. |
 | `/auth/*`, `/invite`, `/privacy`, `/terms`, `/login`, `/` | **keep** | None. |
 | `src/components/BottomNav.tsx` components | **delete candidate** | Move the `TabId` type to its own file (3 importers), then remove the two components, `TripTabBar.test.tsx`'s cases for them, and the guard-table row at `bottomNavInset.guard.test.ts:69`. |
-| `InvitationCard.tsx`, `TeamMemberChip.tsx` | **delete candidate** | Nothing. |
+| `InvitationCard.tsx`, `TeamMemberChip.tsx` | **deleted** (Phase 2, Part E, 28 Dec 2026) | Nothing. |
 | `src/lib/trpc.ts` | **delete candidate** | Correct `DOMAIN_AND_EMAIL.md:23,134`. |
 | `@trpc/next` | **delete candidate** | `package.json` + lockfile only. |
 | Never called, and either untested or tested only by their own tests: `games.listTypes`, `games.removeOrganizer`, `pickem.setPointsTotal`, `matches.reorder` (no test at all); `competitions.teamAssignmentCounts`, `datePoll.returnToPoll`, `teamAssignments.rosterFingerprint`, `playGroups.setParticipantStrokes` (tests only) | **delete candidate** | Edit `TRACKER.md:361` and `PERMISSIONS.md:256,407`; remove the 3 + 3 + 2 + 4 test call lines that exercise the last four. |

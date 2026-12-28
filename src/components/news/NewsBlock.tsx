@@ -40,7 +40,7 @@ function imageUrl(url: string | null | undefined): string | null {
 }
 
 // ── @Crew person chip ─────────────────────────────────────────────────────
-// Renders like the app's member chips (TeamMemberChip): the person's real
+// Renders like a member chip: the person's real
 // Avatar (their Tabler icon, or initials) backed by their team color, plus
 // their plain name — no "@". The chip is tinted by the same color so a team
 // captain's pill reads as their team's.
