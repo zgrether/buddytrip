@@ -1,5 +1,4 @@
 import type { ScoreUnit } from "@/components/games/types";
-import type { GameScore } from "./playedGame";
 
 /** Entering a round of golf: what the keypad's keys do, and who and which hole come next (Phase 2, Part D). No React in it. */
 
@@ -21,8 +20,11 @@ export function pressGolf(value: number | null, key: Exclude<GolfKey, "next">): 
   }
 }
 
-/** Gross scores by player and then by hole, as `strokeCard` has them. */
-type Values = Record<string, Record<string, number>>;
+/**
+ * What's entered, by who it's for and then by hole. Scores belong to a player, or to a side of a match; who won a hole
+ * belongs to the match, and a skin to its group, and then there is one of them and not several.
+ */
+export type Values = Record<string, Record<string, unknown>>;
 
 /** The next player with nothing on this hole, going round from `after`. Null: everyone is in. */
 export function nextEmpty(players: readonly string[], values: Values, hole: string, after: string | null = null): string | null {
@@ -31,7 +33,7 @@ export function nextEmpty(players: readonly string[], values: Values, hole: stri
 }
 
 type Holes = readonly Pick<ScoreUnit, "label">[];
-type Entered = readonly Pick<GameScore, "label" | "value" | "at">[];
+type Entered = readonly { label: string; value: unknown; at?: string }[];
 
 /** Whether the round began past the first hole, by its earliest score. One still on this phone has no time yet, so it's the latest. */
 function startedLater(units: Holes, scores: Entered): boolean {

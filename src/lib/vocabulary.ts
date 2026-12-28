@@ -635,6 +635,14 @@ export const GEAR_WORD = {
   playersHint: "In order around the table",
   addPlayer: "Add a player",
   startsAt: "Starts at",
+  finishesOn: (day: string) => `finishes on its own ${day}`,
+  gameManagement: "Game management",
+  course: "Course",
+  noCourse: "No course",
+  format: "Format",
+  oneGroup: (n: number) => (n === 1 ? "One player" : `One group of ${["two", "three", "four"][n - 2] ?? n}`),
+  handicapsHint: "Set strokes per player",
+  resetHintGolf: "Clears every score. The players and course stay.",
   name: "Name",
   removeFromGame: "Remove from game",
   remove: "Remove",
@@ -678,6 +686,17 @@ export const GOLF_LINE_WORD = {
   skins: (count: number) => `${count} ${count === 1 ? "skin" : "skins"}`,
   worth: (hole: number, skins: number) => `hole ${hole} worth ${skins}`,
 } as const;
+/** What the hole on screen is worth in skins, and why it's more than one. */
+export const skinsWords = {
+  worth: (hole: number, skins: number) => `Hole ${hole} is worth ${skins} ${skins === 1 ? "skin" : "skins"}`,
+  carried: (holes: readonly number[], skins: number) => (holes.length === 1 ? `Hole ${holes[0]} was tied, so its ${skins === 1 ? "skin" : "skins"} carried over.` : `Holes ${list.format(holes.map(String))} were tied, so their skins carried over.`),
+  lastTied: (hole: number) => `Hole ${hole} was tied`,
+  nobody: (skins: number) => `Nobody wins its ${skins} ${skins === 1 ? "skin" : "skins"}.`,
+  dead: (hole: number, skins: number) => `Hole ${hole} was tied, so nobody won its ${skins} ${skins === 1 ? "skin" : "skins"}.`,
+} as const;
+/** Under who won a finished round: "Match play \u00b7 Pine Ridge \u00b7 Dec 28". */
+export const golfResultLine = ({ what, course, finishedAt }: { what: string; course: string | null; finishedAt: string | null }, now = new Date()) =>
+  [what, course, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
@@ -714,18 +733,44 @@ export const startWords = (picked: number, least: number) =>
 /** Golf, from + Start to the scorecard. */
 export const GOLF_WORD = {
   name: "Golf",
-  about: "Stroke play.",
+  about: "Stroke play, match play or skins.",
   how: "How to score",
   upTo: "Up to 4 players",
   ways: "Ways to score",
   strokePlay: "Stroke play",
   strokePlayAbout: "Lowest total wins.",
+  matchPlay: "Match play",
+  matchPlayAbout: "Head to head. Win the most holes.",
+  skins: "Skins",
+  skinsAbout: "Win a hole outright to take its skin. Ties carry over.",
   options: "Round options",
   scoring: "Scoring",
   traditional: "Traditional",
   stableford: "Stableford",
   handicaps: "Handicaps",
   noHandicaps: "None",
+  sides: "Sides",
+  versus: "vs",
+  partner: (name: string) => `${name}\u2019s partner:`,
+  byOutcome: "Who won the hole",
+  byScore: "Enter scores",
+  handicap: "Handicap",
+  even: "Even",
+  extras: "Extras",
+  double: "Last holes count double",
+  doubleMatch: "Every hole at the end is worth two, so a match can swing late.",
+  doubleSkins: "Every hole at the end is worth two skins.",
+  howManyDouble: "How many holes",
+  startOnTen: "Start on hole 10",
+  whoWon: (hole: string) => `Who won hole ${hole}?`,
+  tied: "Tied",
+  finish: "Finish",
+  final: "Final",
+  won: "Won",
+  worthDouble: "Worth double",
+  holes: (n: number) => `${n} holes`,
+  wonMatch: (names: readonly string[]) => `${list.format(names)} won`,
+  tiedMatch: (a: readonly string[], b: readonly string[]) => `${list.format(a)} tied ${list.format(b)}`,
   playing: (n: number) => `${n} playing`,
   next: "Next",
   start: "Start the round",
@@ -753,6 +798,8 @@ export const GOLF_PLAYERS_WORD = {
   namesHint: "If you need more names for the scorecard, add them here and invite them to sign up later.",
   everyoneHint: "Add up to 4.",
 } as const;
+/** How many may play each way: what the hint and the button say. `most` is always 4. */
+export const golfersHint = (format: string) => (format === "gtt_match_play" ? "Pick 2 or 4." : format === "gtt_skins" ? "Pick 2 to 4." : GOLF_PLAYERS_WORD.crewHint);
 export const COURSE_WORD = {
   title: "Course",
   pick: "Pick a course",

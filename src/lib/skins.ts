@@ -149,7 +149,9 @@ export function tallyGrouping(
   groupingId: string,
   rows: SkinsOutcomeRow[],
   holeCount: number,
-  weighting: GloriousConfig = NO_GLORIOUS
+  weighting: GloriousConfig = NO_GLORIOUS,
+  /** The holes in the order they were played: a round that starts on 10 carries a tie on 18 over to 1. */
+  order: readonly number[] = Array.from({ length: holeCount }, (_, i) => i + 1)
 ): SkinsGroupingTally {
   const byHole = new Map<number, SkinsOutcomeRow>();
   for (const r of rows) byHole.set(r.hole, r);
@@ -159,7 +161,7 @@ export function tallyGrouping(
   let carried = 0;
   let potIsDead = false;
 
-  for (let hole = 1; hole <= holeCount; hole++) {
+  for (const hole of order) {
     const ownValue = holeWeight(hole, weighting);
     const carriedIn = carried;
     const pot = ownValue + carriedIn;
@@ -173,9 +175,9 @@ export function tallyGrouping(
       lines.push({ hole, ownValue, carriedIn, pot, status: "tied", winnerId: null });
       carried = pot;
       // A tie on the LAST hole is where the pot dies. Recorded as its own flag
-      // rather than left for a reader to infer from `hole === holeCount`,
+      // rather than left for a reader to infer from the hole's number,
       // because the consequence — nobody is paid — is not visible in `carried`.
-      potIsDead = hole === holeCount;
+      potIsDead = hole === order.at(-1);
       continue;
     }
     // Won. `winnerId` is non-null by the table's CHECK, but this module is also

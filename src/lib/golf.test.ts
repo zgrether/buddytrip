@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { golfLine, roundIsIn, strokeTotals } from "./golf";
-import { strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
+import { deadPot, golfFinish, golfLine, golfPlaces, golfWinner, roundIsIn, skinsHole, strokeTotals } from "./golf";
+import { matchLeads, matchStates, strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
 import { golfLineWords } from "./vocabulary";
 
@@ -122,5 +122,77 @@ describe("each player's own number, beside their box", () => {
   });
   it("is nothing before a first score", () => {
     expect(totals({ scorecardSchema: course() })).toEqual({ Zach: { total: null, thru: 0 }, Brandon: { total: null, thru: 0 } });
+  });
+});
+
+const pair = (more: Partial<PlayedGame> = {}) => game({
+  gameTypeId: "gtt_match_play", entryMode: "outcome", players: [player("Zach", { groupId: "x" }), player("Mom", { groupId: "x" }), player("Dad", { groupId: "y" }), player("Kate", { groupId: "y" })],
+  groups: ["x", "y"].map((id) => ({ id, name: null, teeTime: null, strokes: null })), matches: [{ id: "m", number: 1, aId: "x", bId: "y" }], ...more,
+});
+type Won = PlayedGame["holes"][number]["result"];
+/** Each hole a minute after the one before it. */
+const at = (n: number) => new Date(Date.UTC(2026, 11, 28, 9, n)).toISOString();
+const matchHoles = (order: number[], result: (hole: number) => Won) => order.map((hole, i) => ({ matchId: "m", hole, result: result(hole), at: at(i) }));
+const FROM_TEN = [...Array.from({ length: 9 }, (_, i) => i + 10), ...Array.from({ length: 9 }, (_, i) => i + 1)];
+
+describe("a round that starts on 10", () => {
+  it("wins a match on the hole it was won, and playing on changes nothing", () => {
+    // Up 9 after the back nine, so 10&8 on hole 1. In hole order it would have been level until 10.
+    const holes = matchHoles(FROM_TEN, (h) => (h >= 10 || h === 1 ? "side_a" : "side_b"));
+    const state = matchStates(pair({ holes })).get("m")!;
+    expect(state).toMatchObject({ over: true, leader: "A", margin: "10&8", thru: 10 });
+    const leads = matchLeads(pair({ holes }), "m");
+    expect([leads.get(10), leads.get(18), leads.get(1), leads.get(2)]).toEqual([1, 9, 10, undefined]);
+  });
+  const trio = ["Zach", "Mom"].map((id) => player(id, { groupId: "g1" }));
+  const skins = (list: [number, string | null][]) => game({
+    gameTypeId: "gtt_skins", entryMode: "outcome", players: trio, groups: [{ id: "g1", name: null, teeTime: null, strokes: null }],
+    skins: list.map(([hole, winnerId], i) => ({ groupId: "g1", hole, result: winnerId ? "won" as const : "tied" as const, winnerId, at: at(i) })),
+  });
+  it("carries a tie on 18 over to 1, and ends on 9", () => {
+    const through18 = FROM_TEN.slice(0, 9).map((h): [number, string | null] => [h, h === 18 ? null : "Zach"]);
+    expect(skinsHole(skins(through18), "g1", 1)).toEqual({ title: "Hole 1 is worth 2 skins", sub: "Hole 18 was tied, so its skin carried over." });
+    expect(deadPot(skins(through18))).toBeNull();
+    const all = FROM_TEN.map((h): [number, string | null] => [h, h === 9 ? null : "Zach"]);
+    expect(deadPot(skins(all))).toEqual({ hole: 9, pot: 1 });
+    expect(skinsHole(skins(all), "g1", 9)).toEqual({ title: "Hole 9 was tied", sub: "Nobody wins its 1 skin." });
+  });
+  it("from 1, a tie on 18 is the end of it", () => {
+    const all = FROM_TEN.toSorted((a, b) => a - b).map((h): [number, string | null] => [h, h >= 17 ? null : "Zach"]);
+    expect(deadPot(skins(all))).toEqual({ hole: 18, pot: 2 });
+    expect(skinsHole(skins(all.slice(0, 6)), "g1", 7)).toEqual({ title: "Hole 7 is worth 1 skin", sub: undefined });
+    expect(skinsHole(skins([[4, "Mom"], [5, null], [6, null]]), "g1", 7).sub).toBe("Holes 5 and 6 were tied, so their skins carried over.");
+  });
+});
+
+describe("a finished round", () => {
+  it("names who won, with everyone who shares it", () => {
+    const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", ...Array(9).fill(5))];
+    expect(golfWinner(game({ scorecardSchema: course(), scores }))).toEqual({ title: "Zach and Brandon tied", what: "9 holes" });
+  });
+  it("names a match's side, and both when it's level", () => {
+    const all = Array.from({ length: 18 }, (_, i) => i + 1);
+    expect(golfWinner(pair({ holes: matchHoles(all, () => "side_b") })).title).toBe("Dad and Kate won");
+    expect(golfWinner(pair({ holes: matchHoles(all, () => "halved") })).title).toBe("Zach and Mom tied Dad and Kate");
+  });
+  it("lists strokes with to par, and no par without a course", () => {
+    const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", 4, 4)];
+    expect(golfPlaces(game({ scorecardSchema: course(), scores }))).toEqual([
+      { id: "Zach", place: 1, note: "+9", score: "45" }, { id: "Brandon", place: null, note: "thru 2", score: null },
+    ]);
+    expect(golfPlaces(game({ scorecardSchema: { units: { count: 9 } }, scores }))[0]).toEqual({ id: "Zach", place: 1, note: null, score: "45" });
+  });
+});
+
+describe("the Finish row", () => {
+  const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", ...Array(9).fill(4))];
+  it("has the leader, and the day it finishes by itself once the round is in", () => {
+    expect(golfFinish(game({ scorecardSchema: course(), scores }), "2026-12-16T18:00:00Z")).toEqual({ ready: true, words: "Brandon E · finishes on its own Dec 23" });
+    expect(golfFinish(game({ scorecardSchema: course(), scores: scores.slice(0, -1) }), "2026-12-16T18:00:00Z")).toEqual({ ready: true, words: "Zach +9" });
+  });
+  it("says why a round can't be finished", () => {
+    expect(golfFinish(game({ scorecardSchema: course(), scores: scores.slice(0, 3) }), null)).toEqual({ ready: false, words: "Nobody has finished the round yet." });
+    expect(golfFinish(pair({ correctionsOpen: true, status: "complete", holes: matchHoles([1, 2], () => "side_a") }), null).ready).toBe(false);
+    expect(golfFinish(pair({ holes: matchHoles([1, 2], () => "side_a") }), null)).toEqual({ ready: true, words: "Zach & Mom 2 up thru 2" });
   });
 });

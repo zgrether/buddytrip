@@ -9,7 +9,7 @@ import { showOverlay } from "@/hooks/useOverlay";
 import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { artOf, titleOf } from "@/lib/gameArt";
-import { isStrokePlay } from "@/lib/golf";
+import { isGolf } from "@/lib/golf";
 import { standingsOf, type HomeItem } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
@@ -24,7 +24,7 @@ const COLUMN = "flex w-full max-w-[680px] flex-col gap-1.5 max-xl:mx-auto";
 /** Today where the reader is, as YYYY-MM-DD. */
 const today = () => new Date().toLocaleDateString("en-CA");
 /** What has a screen so far. */
-const playable = (i: HomeItem) => i.kind === "game" && (!!i.sheet || isStrokePlay(i));
+const playable = (i: HomeItem) => i.kind === "game" && (!!i.sheet || isGolf(i));
 const nameOf = (i: HomeItem) => titleOf({ ...i, name: i.title });
 
 /** The standings of a live score sheet game, and who's in it until someone has a score. Golf has only the names until its line is built. */

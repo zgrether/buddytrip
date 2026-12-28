@@ -14,7 +14,7 @@ import { SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
 import { useOverlay } from "@/hooks/useOverlay";
 import type { GamePlayer } from "@/lib/playedGame";
 import { titleOf } from "@/lib/gameArt";
-import { isStrokePlay } from "@/lib/golf";
+import { isGolf } from "@/lib/golf";
 import { deleteGame, seatsOf } from "@/lib/playSetup";
 import { rulesOf, sheetById } from "@/lib/sheets/library";
 import { unitName } from "@/lib/sheets/result";
@@ -48,7 +48,7 @@ export function GameSettings() {
       {manage && (
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 px-3 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
           {!locked && !correcting && <Playing />}
-          {locked && !isStrokePlay(game) && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
+          {locked && !isGolf(game) && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
           <Danger />
         </div>
       )}
@@ -66,7 +66,7 @@ function Playing() {
   const sheet = sheetById(game.sheet);
   const rules = rulesOf(game.config);
   /** Golf's Finish, players and scoring rows come with its finished screen. */
-  const golf = isStrokePlay(game);
+  const golf = isGolf(game);
   const player = open?.startsWith(PLAYER) && game.players.find((p) => p.id === open.slice(PLAYER.length));
 
   return (

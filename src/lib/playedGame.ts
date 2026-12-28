@@ -1,16 +1,17 @@
 import { effectiveStrokes } from "./handicap";
-import { gloriousConfig } from "./gloriousHoles";
+import { gloriousConfig, holeWeight } from "./gloriousHoles";
 import {
   buildDecided,
   buildDecidedFromOutcomes,
   matchState,
   strokeHoles,
+  type DecidedHole,
   type HoleOutcomeResult,
   type MatchState,
 } from "./matchPlay";
 import type { ModifiersMap } from "./modifiers";
 import type { ScoreUnit } from "@/components/games/types";
-import { computeSkinsStandings, skinsGloriousConfig, tallySkins, type SkinsGroupingTally, type SkinsOutcomeRow } from "./skins";
+import { computeSkinsStandings, skinsGloriousConfig, tallyGrouping, type SkinsGroupingTally } from "./skins";
 import { scoringOf, type StablefordRubric } from "./stableford";
 import { rulesOf } from "./sheets/library";
 import { sheetState, sheetUnits } from "./sheets/result";
@@ -156,8 +157,27 @@ export interface GameResult {
   matches: MatchResultRow[];
 }
 
-/** Where each match stands, by match id. A match with a side missing isn't in it. */
-export function matchStates(game: GolfGame): Map<string, MatchState & { holesPlayed: number }> {
+/**
+ * The holes in the order they're played: from 10 round to 9 when the first thing entered was on the back nine, and
+ * otherwise from 1. Nothing about it is stored (Zach, 28 Dec). An entry still on this phone has no time yet, so it's
+ * the latest.
+ */
+export function playOrder(holeCount: number, entered: readonly { hole: number; at?: string }[]): number[] {
+  const holes = Array.from({ length: holeCount }, (_, i) => i + 1);
+  if (holeCount !== 18) return holes;
+  const when = (e: { at?: string }) => (e.at ? Date.parse(e.at) : Infinity);
+  const first = [...entered].sort((a, b) => (when(a) === when(b) ? a.hole - b.hole : when(a) - when(b)))[0];
+  return first && first.hole > 9 ? [...holes.slice(9), ...holes.slice(0, 9)] : holes;
+}
+
+interface PlayedMatch {
+  id: string;
+  /** Its holes with a result, in the order they were played. */
+  decided: DecidedHole[];
+  state: MatchState & { holesPlayed: number };
+}
+/** Each match with both its sides. */
+function playedMatches(game: GolfGame): PlayedMatch[] {
   const units = game.scorecardSchema?.units;
   const holeCount = holesOf(game.scorecardSchema).length;
   const glorious = gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
@@ -165,12 +185,16 @@ export function matchStates(game: GolfGame): Map<string, MatchState & { holesPla
   const gross = new Map<string, Record<string, number | null>>();
   for (const s of game.scores) gross.set(s.unitId, { ...gross.get(s.unitId), [s.label]: s.value });
 
-  const states = new Map<string, MatchState & { holesPlayed: number }>();
-  for (const m of game.matches) {
-    if (!m.aId || !m.bId) continue;
+  return game.matches.flatMap((m) => {
+    if (!m.aId || !m.bId) return [];
+    const holes = game.holes.filter((h) => h.matchId === m.id);
+    const order = playOrder(
+      holeCount,
+      game.entryMode === "outcome" ? holes : game.scores.flatMap((s) => (s.value !== null && (s.unitId === m.aId || s.unitId === m.bId) ? [{ hole: Number(s.label), at: s.at }] : [])),
+    );
     const decided =
       game.entryMode === "outcome"
-        ? buildDecidedFromOutcomes(game.holes.filter((h) => h.matchId === m.id))
+        ? buildDecidedFromOutcomes(holes)
         : buildDecided(
             gross.get(m.aId) ?? {},
             gross.get(m.bId) ?? {},
@@ -179,9 +203,27 @@ export function matchStates(game: GolfGame): Map<string, MatchState & { holesPla
             units?.metadata?.handicap_index,
             holeCount,
           );
-    states.set(m.id, { ...matchState(decided, holeCount, glorious), holesPlayed: decided.length });
-  }
-  return states;
+    decided.sort((a, b) => order.indexOf(a.hole) - order.indexOf(b.hole));
+    return [{ id: m.id, decided, state: { ...matchState(decided, holeCount, glorious), holesPlayed: decided.length } }];
+  });
+}
+/** Where each match stands, by match id. A match with a side missing isn't in it. */
+export const matchStates = (game: GolfGame): Map<string, PlayedMatch["state"]> => new Map(playedMatches(game).map((m) => [m.id, m.state]));
+
+/**
+ * A match hole by hole, for its scorecard: how far ahead each hole left side A, below zero for B. Holes played on
+ * after it was won aren't in it.
+ */
+export function matchLeads(game: GolfGame, matchId: string): Map<number, number> {
+  const match = playedMatches(game).find((m) => m.id === matchId);
+  const glorious = gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
+  let lead = 0;
+  return new Map(match?.decided.slice(0, match.state.thru).map(({ hole, result }) => [hole, (lead += result === "H" ? 0 : (result === "W" ? 1 : -1) * holeWeight(hole, glorious))]));
+}
+/** The holes worth double, by number. */
+export function doubleHoles(game: Pick<PlayedGame, "gameTypeId" | "modifiers" | "entryMode" | "scorecardSchema">): Set<number> {
+  const glorious = game.gameTypeId === "gtt_skins" ? skinsGloriousConfig(game.gameTypeId, game.modifiers) : gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
+  return new Set(holesOf(game.scorecardSchema).flatMap((_, i) => (holeWeight(i + 1, glorious) === 2 ? [i + 1] : [])));
 }
 
 /** What a finished game stores. */
@@ -220,7 +262,8 @@ export interface StrokeCard {
   rubric: StablefordRubric | null;
   parByHole: Record<string, number>;
 }
-export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" | "players" | "scores">): StrokeCard {
+/** `players` are whoever has scores of their own: in a match, its sides. */
+export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" | "scores"> & { players: readonly Pick<GamePlayer, "id" | "strokes">[] }): StrokeCard {
   const units = holesOf(game.scorecardSchema);
   const strokeIndex = strokeIndexOf(units);
   const parByHole = Object.fromEntries(units.flatMap((u) => (u.par == null ? [] : [[u.label, u.par]])));
@@ -275,16 +318,14 @@ function matchResults(game: PlayedGame): GameResult {
   return out;
 }
 
-/** Each group's skins, by its id. */
+/** Each group's skins, by its id. Its lines are in the order the holes were played. */
 export function skinsTallies(game: Pick<PlayedGame, "gameTypeId" | "modifiers" | "scorecardSchema" | "players" | "skins">): Record<string, SkinsGroupingTally> {
-  const rows: Record<string, SkinsOutcomeRow[]> = {};
-  for (const s of game.skins) (rows[s.groupId] ??= []).push({ hole: s.hole, result: s.result, winnerId: s.winnerId });
-  return tallySkins(
-    [...new Set(game.players.flatMap((p) => p.groupId ?? []))],
-    rows,
-    holesOf(game.scorecardSchema).length,
-    skinsGloriousConfig(game.gameTypeId, game.modifiers),
-  );
+  const holeCount = holesOf(game.scorecardSchema).length;
+  const glorious = skinsGloriousConfig(game.gameTypeId, game.modifiers);
+  return Object.fromEntries([...new Set(game.players.flatMap((p) => p.groupId ?? []))].map((id) => {
+    const rows = game.skins.filter((s) => s.groupId === id);
+    return [id, tallyGrouping(id, rows, holeCount, glorious, playOrder(holeCount, rows))];
+  }));
 }
 /** Skins won, over the whole field, and whether each player's group has played a hole. */
 export const skinsStandings = (game: Parameters<typeof skinsTallies>[0]) =>

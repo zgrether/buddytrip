@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { CrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
-import { isStrokePlay } from "@/lib/golf";
+import { isGolf } from "@/lib/golf";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { GEAR_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
@@ -40,7 +40,7 @@ export function GameScreen() {
   const { game, title, manage, mayScore, enter, enterScore, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
   const { open, show, close } = useOverlay();
   useEffect(() => leaveSheet, [leaveSheet]);
-  const golf = isStrokePlay(game);
+  const golf = isGolf(game);
   useEffect(() => {
     if (golf) rememberGolf(game.id);
   }, [golf, game.id]);

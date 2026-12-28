@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { titleOf } from "@/lib/gameArt";
 import type { HomeItem } from "@/lib/home";
-import { isStrokePlay } from "@/lib/golf";
+import { isGolf } from "@/lib/golf";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { scoresFor, type PlayedGame } from "@/lib/playedGame";
 import { trpc } from "@/lib/trpc-client";
@@ -43,7 +43,7 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
 
   const seen = useGolfSeen(gameId);
   const game = played(known);
-  const golf = known ? isStrokePlay(game) : seen;
+  const golf = known ? isGolf(game) : seen;
   const waiting = { says: late ? SHEET_WORD.loading : null };
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const manage = !!known?.game?.manage;
