@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { createAdminClient } from "@/lib/supabase-admin";
 import { CREW_ROLES, PERSON_STATES, type CrewRole, type InviteSendState, type PersonMark, type PersonState } from "@/lib/storedNames";
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess, type AccessContext } from "../access";
-import { answerOrThrow, changedOrThrow, dbRefusal, doneOrThrow } from "../lib/dbRefusal";
+import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
+import { emailCheck } from "../lib/emailCheck";
 import { contains, pageOf, rowsAfter } from "../lib/keyset";
 import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
@@ -144,28 +144,9 @@ export const peopleRouter = router({
     doneOrThrow(await ctx.supabase.rpc("remove_person", { p_person_id: me.id }), "crew");
   }),
 
-  /**
-   * Does this email have an account: yes or no, never whose (D37). For the crew's admins, 60 times an hour each.
-   *
-   * It is a hint beside a field, and adding someone never waits for it. So past the limit, or with no service
-   * key (a preview has none), the answer is "unknown" and not an error.
-   */
-  checkEmail: authedProcedure
-    .input(z.object({ crewId: z.uuid(), email }))
-    .query(async ({ ctx, input }): Promise<"account" | "none" | "unknown"> => {
-      await requireAccess(ctx, "crew", input.crewId, "manage");
-      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return "unknown";
-      const { data, error } = await createAdminClient().rpc("email_has_account", {
-        p_asker: ctx.user.id,
-        p_crew_id: input.crewId,
-        p_email: input.email,
-      });
-      if (error) {
-        const refused = dbRefusal(error);
-        if (refused) throw refused;
-        if (error.hint !== "lookup_limit") console.error(JSON.stringify({ tag: "query-failed", what: "email check", code: error.code }));
-        return "unknown";
-      }
-      return data ? "account" : "none";
-    }),
+  /** Does this email have an account? For the crew's admins. */
+  checkEmail: authedProcedure.input(z.object({ crewId: z.uuid(), email })).query(async ({ ctx, input }) => {
+    await requireAccess(ctx, "crew", input.crewId, "manage");
+    return emailCheck("email_has_account", { p_asker: ctx.user.id, p_crew_id: input.crewId, p_email: input.email });
+  }),
 });

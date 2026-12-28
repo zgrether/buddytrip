@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { comingUp, currentItems, RECENT, type HomeGame, type HomeItem } from "@/lib/home";
+import { GOLF_FORMAT_IDS } from "@/lib/golf";
+import { comingUp, currentItems, NO_CREW, RECENT, type FinishedGame, type HomeGame, type HomeItem } from "@/lib/home";
+import { pageOf, rowsAfter } from "../lib/keyset";
 import { MATCHES, matchesOf, type MatchRow } from "../lib/playedGames";
 import { rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
@@ -121,18 +123,94 @@ const finishedGames = (db: SupabaseClient, me: string) =>
     .eq("account_id", me).eq("kind", "game").eq("state", "complete")
     .not("game.scores.of.sheet", "is", null)
     .is("open.archived_at", null).or("crew_id.is.null,open.not.is.null")
-    .order("sort_at", { ascending: false }).order("thing").limit(RECENT)
+    .order("sort_at", { ascending: false }).order("thing").limit(RECENT + 1)
     .overrideTypes<Row[], { merge: false }>();
 
+/** Your games: one row each, with who won and none of the scores. */
+const FINISHED = `thing, title, sort_at, crew:crews(id, name, color, mark),
+  game:games!inner(game_type_id, sheet,
+    players:game_players(id, name, play_group_id, seat, created_at, person:people(name), listed:competition_names(name)),
+    groups:play_groups(id, display_name),
+    first:game_results(player_id, play_group_id), matches:game_matches(margin))` as const;
+interface FinishedRow {
+  thing: string;
+  title: string | null;
+  sort_at: string;
+  crew: HomeItem["crew"];
+  game: {
+    game_type_id: string | null;
+    sheet: string | null;
+    players: { id: string; name: string | null; play_group_id: string | null; seat: number | null; created_at: string; person: { name: string } | null; listed: { name: string } | null }[];
+    groups: { id: string; display_name: string | null }[];
+    first: { player_id: string | null; play_group_id: string | null }[];
+    matches: { margin: string | null }[];
+  };
+}
+/** The games that have a screen: on a score sheet, or a format of golf. */
+const PLAYABLE = `sheet.not.is.null,game_type_id.in.(${GOLF_FORMAT_IDS.join(",")})`;
+
+function toFinished({ thing, title, sort_at, crew, game }: FinishedRow): FinishedGame {
+  const players = [...game.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map((p) => ({ id: p.id, name: p.person?.name ?? p.listed?.name ?? p.name ?? "", groupId: p.play_group_id }));
+  const seat = (r: FinishedRow["game"]["first"][number]) => players.findIndex((p) => p.id === r.player_id || (!!p.groupId && p.groupId === r.play_group_id));
+  const first = [...game.first].sort((a, b) => seat(a) - seat(b));
+  // A side of a match is its players. A pair on a sheet is what the sheet called it.
+  const names = (r: (typeof first)[number]) => {
+    const group = game.sheet ? game.groups.find((g) => g.id === r.play_group_id)?.display_name : null;
+    return group ? [group] : players.filter((p) => p.id === r.player_id || (!!r.play_group_id && p.groupId === r.play_group_id)).map((p) => p.name);
+  };
+  return {
+    id: thing, title, at: sort_at, crew, gameTypeId: game.game_type_id, sheet: game.sheet,
+    winners: first.flatMap(names), tied: first.length > 1, margin: first.length === 1 ? (game.matches[0]?.margin ?? null) : null,
+  };
+}
+
+/** Every finished game of mine, or those of one crew, or of none. */
+const myFinished = z.object({
+  crew: z.union([z.uuid(), z.literal(NO_CREW)]).nullish(),
+  cursor: z.object({ at: z.string(), id: z.uuid() }).nullish(),
+  limit: z.number().int().min(1).max(50).default(30),
+});
+
 export const homeRouter = router({
+  /**
+   * Your games: every finished one, the newest first, a page at a time. An archived crew's are here too (D16). One on a
+   * trip or in a competition is that trip's or competition's (D35 (5)), so it has no row to find.
+   */
+  finished: authedProcedure.input(myFinished).query(async ({ ctx, input: { crew, cursor, limit } }) => {
+    let query = ctx.supabase.from("home_items").select(FINISHED)
+      .eq("account_id", ctx.user.id).eq("kind", "game").eq("state", "complete")
+      .or(PLAYABLE, { referencedTable: "game" }).eq("game.first.position", 1);
+    if (crew) query = crew === NO_CREW ? query.is("crew_id", null) : query.eq("crew_id", crew);
+    // `lte` says nothing the `or` doesn't; it is what lets the index start at the cursor.
+    if (cursor) query = query.lte("sort_at", cursor.at).or(rowsAfter("sort_at", "down", { value: cursor.at, id: cursor.id }, "thing"));
+    const rows = rowsOrThrow(await query.order("sort_at", { ascending: false }).order("thing").limit(limit + 1).overrideTypes<FinishedRow[], { merge: false }>(), "games");
+    const { page, next } = pageOf(rows.map(toFinished), limit, (g) => g.at);
+    return { games: page, nextCursor: next && { at: next.value, id: next.id } };
+  }),
+
+  /** What Your games can be narrowed to: the crews with a finished game of mine, and whether any has no crew. */
+  finishedIn: authedProcedure.query(async ({ ctx: { supabase, user } }) => {
+    const [crews, loose] = await Promise.all([
+      supabase.from("crews").select("id, name, mine:home_items!inner(thing)")
+        .eq("mine.account_id", user.id).eq("mine.kind", "game").eq("mine.state", "complete")
+        .order("name").order("id").limit(1, { referencedTable: "mine" })
+        .overrideTypes<{ id: string; name: string }[], { merge: false }>(),
+      supabase.from("home_items").select("thing").eq("account_id", user.id).eq("kind", "game").eq("state", "complete").is("crew_id", null).limit(1),
+    ]);
+    return { crews: rowsOrThrow(crews, "crews").map(({ id, name }) => ({ id, name })), loose: rowsOrThrow(loose, "games").length > 0 };
+  }),
+
   get: authedProcedure.input(z.object({ today: z.iso.date() })).query(async ({ ctx, input: { today } }) => {
     const { supabase, user } = ctx;
     const [open, dated, finished] = await Promise.all([openGames(supabase, user.id), events(supabase, user.id, today), finishedGames(supabase, user.id)]);
     const eventItems = rowsOrThrow(dated, "events").map(toItem(user.id));
+    const recent = rowsOrThrow(finished, "games").map(toItem(user.id));
     return {
       current: currentItems(rowsOrThrow(open, "games").map(toItem(user.id)), eventItems, today),
       comingUp: comingUp(eventItems, today),
-      recent: rowsOrThrow(finished, "games").map(toItem(user.id)),
+      recent: recent.slice(0, RECENT),
+      /** Your games has more than these. */
+      more: recent.length > RECENT,
     };
   }),
 });

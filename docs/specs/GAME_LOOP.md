@@ -236,7 +236,7 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   (`accounts.named_at`); an existing account keeps its own. "Don't save it" is the way out: it asks, deletes the sheet
   and goes on.
 - **On a computer** these screens have the same header as on a phone, with the way back and the title, over a column that
-  stays narrow (Zach, 28 Dec; not the wordmark bar in d2-SignUp). First open keeps its own look.
+  stays narrow (Zach, 28 Dec). First open keeps its own look.
 - **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers
   Google or a password. Resend takes over once a domain is owned (`DOMAIN_AND_EMAIL.md`). CAPTCHA is a launch task.
 - **Who can sign up while it's tested:** only an address in `private.sign_up_allowlist`. Supabase's Before User Created
@@ -245,16 +245,23 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 
 **A game gets a crew**
 - Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
-  Test Crew". A game with no crew shows a dashed dot in the bar.
+  Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Which crew?**: their crews, who isn't
+  in each, New crew, and **Who's who** for the crew that's picked. The first crew with everyone in it is picked to begin
+  with. Someone who isn't in the crew stays a name. This one sheet replaces p-AddToCrew (Zach, 28 Dec).
 - Everything played stays as it was, golf too. The owner's seat becomes their person in the crew.
 - **Add it to Mom, Dad & me?** shows only when exactly one crew has exactly one person for every typed name. The server
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
-  and spaces at the ends don't count. The card names the crew. Not now isn't asked again for that game.
+  and spaces at the ends don't count. The card names the crew, and everyone by name: "Zach, Mom and Dad are all in
+  that crew.", not p-NoCrewMatch's "You" (Zach, 28 Dec). Not now isn't asked again for that game.
+- **Make a crew with Sam?** is asked in its place when none of their crews has everyone. When two do, nothing is asked.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
   address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
+  Someone without an email isn't in the crew, and stays a name on the game. The page says so while anyone has none, and
+  Make the crew is off until somebody has one, so nobody makes a crew of one by accident (Zach, 28 Dec).
 
-**Your games** is finished games, newest first, by month, paged. The filters are hidden when there's only one. All games
+**Your games** is finished games, newest first, by month, paged, 30 at a time. Each says who won, from the stored result.
+‹ on a game opened from it goes back to where the list was. The filters are hidden when there's only one. All games
 shows on Home when there's more than Recent holds. You has a Your games row. Games on trips and in competitions wait
 for Phase 5.
 
@@ -292,7 +299,8 @@ score: when it comes due, the worker looks at the game again, and puts the event
 | One score | one save, one message to the game's topic. Nobody refetches |
 | Home | three short reads, with the scores of the games on it, and once more after joining. It listens to each game that's on (20 at most): a score there reads nothing. The rows don't ask for a game's page before the tap |
 | First open, the free sheet | nothing until someone signs up |
-| Your games | one page of 30, by date |
+| Your games | one page of 30, by date, without scores; and two small reads for the filters |
+| A finished game of yours in no crew | three short reads, once, for what it asks |
 | An open sheet where nothing changes | nothing, except the slow backstop |
 
 Before any screen uses live updates, the first join waits for the sign-in token (#1800), and the phone catches up

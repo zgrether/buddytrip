@@ -86,6 +86,29 @@ export function withScores<H extends { current: HomeItem[] }>(home: H, gameId: s
   };
 }
 
+/** A row of Your games. */
+export interface FinishedGame extends Pick<HomeItem, "id" | "title" | "at" | "crew" | "gameTypeId" | "sheet"> {
+  /** Whoever came first, from the stored result. A pair or a side is every name in it. */
+  winners: string[];
+  /** Two or more shared first. */
+  tied: boolean;
+  /** A match's: "3&2". */
+  margin: string | null;
+}
+/** In place of a crew's id. */
+export const NO_CREW = "none";
+
+/** A list that is newest first, by month where the reader is. */
+export function byMonth<T extends { at: string }>(games: readonly T[], monthOf: (at: Date) => string): { month: string; games: T[] }[] {
+  const months: { month: string; games: T[] }[] = [];
+  for (const g of games) {
+    const month = monthOf(new Date(g.at));
+    if (months.at(-1)?.month === month) months.at(-1)!.games.push(g);
+    else months.push({ month, games: [g] });
+  }
+  return months;
+}
+
 export const COMING_UP = 2;
 /** The last finished games, every one a row of its own (Zach, 27 Dec). */
 export const RECENT = 3;

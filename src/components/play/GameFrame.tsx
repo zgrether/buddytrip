@@ -18,6 +18,7 @@ import { SheetIcons } from "./GameScreen";
 import { GolfFinishedFrame } from "./GolfFinished";
 import { GolfRound } from "./GolfRound";
 import { useGolfSeen } from "./golfSeen";
+import { useWayBack } from "./openedFrom";
 import { settingsPath } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
 import { Screen } from "./Screen";
@@ -49,8 +50,9 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const manage = !!known?.game?.manage;
   const mine = scoresFor(game, { manage, meId: known?.game?.meId ?? null });
+  const back = useWayBack(gameId);
   return (
-    <Screen title={nameOf(known)} crew={known?.crew?.color} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} />}>
+    <Screen title={nameOf(known)} crew={known?.crew?.color} back={back} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} mine={manage} />}>
       {golf ? (
         // A finished round's scores aren't on Home.
         (known ? locked : seen?.finished) ? <GolfFinishedFrame correct={manage} says={waiting.says} />

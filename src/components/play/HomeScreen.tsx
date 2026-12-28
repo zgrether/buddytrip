@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
@@ -15,7 +16,8 @@ import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
 import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
 import { GameFrame } from "./GameFrame";
-import { gamePath, START } from "./paths";
+import { openedFromHome } from "./openedFrom";
+import { gamePath, START, YOUR_GAMES } from "./paths";
 import { TabScreen } from "./TabScreen";
 
 /** How long a game read on a press waits to be opened. */
@@ -45,7 +47,10 @@ export function HomeScreen() {
   // The game starts loading as the finger goes down, and is asked for once however often that happens.
   const opens = (gameId: string) => ({
     onPress: () => void utils.play.get.prefetch({ gameId }, { staleTime: PRESS_MS, gcTime: PRESS_MS }),
-    onOpen: () => open(gameId),
+    onOpen: () => {
+      openedFromHome();
+      open(gameId);
+    },
   });
   const [opening, open] = useState<string | null>(null);
   const game = opening && [...current, ...recent].find((g) => g.id === opening);
@@ -74,7 +79,10 @@ export function HomeScreen() {
       )}
       {recent.length > 0 && (
         <section className={COLUMN}>
-          <div className="px-1"><SectionLabel>{HOME_WORD.recent}</SectionLabel></div>
+          <div className="flex items-end justify-between px-1">
+            <SectionLabel>{HOME_WORD.recent}</SectionLabel>
+            {data?.more && <Link href={YOUR_GAMES} className="-my-3 flex min-h-11 items-center type-chip text-pen-text">{HOME_WORD.all}</Link>}
+          </div>
           <ul>
             {recent.map((g) => (
               <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} {...opens(g.id)} /></li>

@@ -604,7 +604,15 @@ play_parts = (
                  + game_row('Thursday night at the lake house', 'Christopher 1240 \u00b7 4 more', 'live', 'any-game', '#C8D6FB', strip='#167F2F', home=True) + '</div>'),
            'The badge ends the name\u2019s line and the standings get the full width. In a cup\u2019s own list the badge stays before the second line.'),
       item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),
-           'The last finished games, each its own row. No second line without a crew.')) +
+           'The last finished games, each its own row. No second line without a crew. All games stands at the end of the label\u2019s line when there are more.')) +
+  row(item('A row in Your games', RULED, 'p2-YourGames \u00b7 ds.finished_row', _page('<div style="border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #CDD2DB">'
+                 + finished_row('Rummy', 'Mom and Dad tied \u00b7 Test Crew', 'Dec 13') + finished_row('Golf', 'Zach and Mom won 3&2 \u00b7 No crew', 'Dec 12', 'match-play', '#C2DEC9', last=True) + '</div>'),
+           'Under its month. An older year is said once, in the month\u2019s label.'),
+      item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it')),
+           'Once it\u2019s finished, to the person whose game it is. The other one asks to make a crew. Not now is for good.'),
+      item('Who\u2019s who', RULED, 'p-AddToCrew \u00b7 ds.whos_who', _page(whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Which crew?, for the crew that\u2019s picked.')) +
+  row(item('A crew\u2019s color', RULED, 'p-CrewFromGame, p-NameCrew \u00b7 ds.color_row', _page(color_row(7)), 'The nine, the default first.'),
+      item('A crew\u2019s icon', RULED, 'p-CrewIcon \u00b7 ds.mark_picker', _page(mark_picker('#8B3DFF')), 'The brand\u2019s own is above these, and is called Default.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),
       item('The side bar', RULED, 'd-Home \u00b7 Zach, 27 Dec \u00b7 ds.side_bar', side_bar(), 'From 1280px, beside every page. Only the tabs that work so far.'))
 ) + row(

@@ -671,8 +671,84 @@ export const HOME_WORD = {
   quiet: "All quiet",
   keepScore: "Keep score",
   recent: "Recent",
+  all: "All games",
   live: "Live",
   failed: "Your games couldn\u2019t be loaded.",
+} as const;
+/** As the crew screens are drawn: "Mom, Dad and Kate". */
+const people = new Intl.ListFormat("en-GB", { type: "conjunction" });
+/** A game with no crew, and the crew it could be in (GAME_LOOP.md section 5b). */
+export const GAME_CREW_WORD = {
+  /** The dashed dot in a game's bar. */
+  dot: "No crew. Put this game in one",
+  addAsk: (crew: string) => `Add it to ${crew}?`,
+  addLine: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in that crew.` : `${people.format(names)} are ${names.length === 2 ? "both" : "all"} in that crew.`),
+  add: "Add it",
+  makeAsk: (names: readonly string[]) => `Make a crew with ${few(names)}?`,
+  makeLine: (names: readonly string[]) => `A crew keeps your games with ${few(names)} together.`,
+  make: "Make a crew",
+  notNow: "Not now",
+  which: "Which crew?",
+  newCrew: "New crew",
+  /** Under a crew that has everyone in the game, or some of them. */
+  allIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in it` : `${few(names)} are ${names.length === 2 ? "both" : "all"} in it`),
+  notIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} isn\u2019t in it` : `${few(names)} aren\u2019t in it`),
+  /** Under a crew when nobody else is in the game. */
+  people: (some: readonly string[], count: number) => (count === 1 ? "Just you" : count - 1 <= some.length ? some.join(", ") : `${count} people`),
+  whosWho: "Who\u2019s who",
+  whoIs: (name: string) => `Who is ${name}?`,
+  justAName: "Just a name",
+  justANameLine: "They stay a name on this game.",
+  addTo: (crew: string) => `Add to ${crew}`,
+  forGood: "A game stays in its crew.",
+} as const;
+/** "Mom, Dad and Kate", and past four "Mom, Dad, Kate and 3 more". */
+const few = (names: readonly string[]) => people.format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
+
+/** A new crew, made from a game. */
+export const NEW_CREW_WORD = {
+  title: "New crew",
+  name: "Name",
+  namePlaceholder: "Crew name",
+  color: "Color",
+  icon: "Icon",
+  defaultIcon: "Default",
+  iconGroups: { play: "Play", winning: "Winning", together: "Together", outdoors: "Outdoors" },
+  people: "People",
+  hint: "Only people with an email join the crew. Tap a name to add one.",
+  addSomeone: "Add someone",
+  goesIn: (game: string) => `${game} goes in this crew.`,
+  make: "Make the crew",
+  nameOn: (game: string) => `A name on ${game}`,
+  nameHere: "Name in this crew",
+  email: "Email",
+  role: "Role",
+  roles: { member: "Member", admin: "Admin" },
+  save: "Save",
+  remove: "Take them out",
+  /** What the check beside an email says. Nothing about an invite email: none goes out yet (P3-07). */
+  check: { account: "Already on Put Me Down For. We\u2019ll ask them to join.", none: "No account yet." },
+  twice: "Someone in this crew already has that email.",
+  /** What a new crew is called until it's named: "Scrabble night", "Saturday golf". */
+  nightOf: (game: string) => `${game} night`,
+  gameNight: "Game night",
+  golfOn: (at: Date) => `${at.toLocaleDateString("en-US", { weekday: "long" })} golf`,
+} as const;
+
+/** Your games: who won, and where. "Zach and Mom won 3&2 \u00b7 Test Crew", "Mom and Dad tied \u00b7 No crew". */
+export const YOUR_GAMES_WORD = {
+  title: "Your games",
+  hint: "Every game you\u2019ve finished",
+  filter: "Which games",
+  all: "All",
+  noCrew: "No crew",
+  empty: "Games you finish show up here.",
+  more: "Show more",
+  loading: "Loading\u2026",
+  line: ({ winners, tied, margin, crew }: { winners: readonly string[]; tied: boolean; margin: string | null; crew: { name: string } | null }) =>
+    [winners.length > 0 && `${list.format(winners)} ${tied ? "tied" : "won"}${margin && !tied ? ` ${margin.replace("UP", "up")}` : ""}`, crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
+  /** "December", and its year once that's over. */
+  month: (at: Date, now = new Date()) => at.toLocaleDateString("en-US", { month: "long", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) }),
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
 /**

@@ -454,6 +454,49 @@ def recent_row(name, day, crew='', glyph_name='any-game'):
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid {PAGE["line"]}"><span style="color: {q}; display: inline-flex">{glyph(glyph_name, 18)}</span>'
             f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("body")}">{name}</span>{under}</span><span style="{t("sub", q)}">{day}</span></div>')
 
+def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=False):
+    """RULED (p2-YourGames, Zach 28 Dec): a finished game in Your games: its tile, its name over who won and its crew, the
+    day. A month's rows share one white card with a line around it."""
+    q = MODES['light']['quiet']
+    return (f'<div style="display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 8px 11px; box-sizing: border-box; {"" if last else "border-bottom: 1px solid " + PAGE["line"]}">{tile(glyph(glyph_name, 20), tint, 38)}'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{name}</span><span style="{t("sub", q)}">{line}</span></span>'
+            f'<span style="{t("sub", q)}">{day}</span></div>')
+
+def offer_card(title, line, yes, no='Not now'):
+    """RULED (p-NoCrewMatch, p-NoCrewNew): under a finished game with no crew, what the app offers to do. A white card with a
+    line around it, the Pen button twice as wide as Not now."""
+    grow = lambda b, n: b.replace('display: inline-flex', f'display: flex; flex: {n}', 1)
+    return (f'<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'<span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{line}</span>'
+            f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div></div>')
+
+def whos_who(rows):
+    """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is just a name."""
+    q = MODES['light']['quiet']
+    out = ''
+    for i, (name, person) in enumerate(rows):
+        who = (f'{avatar(person, size=26)}<span style="{t("rowTitle")}">{person}</span>' if person else f'<span style="{t("body", q)}">Just a name</span>')
+        out += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; {"border-top: 1px solid " + PAGE["ground"] if i else ""}">'
+                f'<span style="width: 25%; min-width: 56px; {t("body")}">{name}</span><span style="color: {q}">\u2192</span>'
+                f'<span style="flex: 1; display: flex; align-items: center; gap: 8px">{who}</span>{chevron("down")}</div>')
+    return f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden">{out}</div>'
+
+def color_row(chosen=0):
+    """RULED (p-CrewFromGame, p-NameCrew): a crew's color, the nine in one row, the default first. The chosen one has a ring
+    of its own color."""
+    colors = [CREW_DEFAULT[0]] + [c for _, c in CREW_COLORS]
+    ring = lambda c: f'; box-shadow: 0 0 0 2px {PAGE["ground"]}, 0 0 0 4px {c}'
+    return ('<div style="display: flex; justify-content: space-between">'
+            + ''.join(f'<span style="width: 34px; height: 34px; border-radius: 50%; background: {c}{ring(c) if i == chosen else ""}"></span>' for i, c in enumerate(colors)) + '</div>')
+
+def mark_picker(color, chosen='spade'):
+    """RULED (p-CrewIcon): a crew's icon, in its color: the brand's own, then CREW_MARKS in its four groups."""
+    ring = f'border-radius: 50%; box-shadow: 0 0 0 2px {PAGE["ground"]}, 0 0 0 4px {color}'
+    row = lambda ns: ('<div style="display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; gap: 12px 0">'
+                      + ''.join(f'<span style="display: inline-flex; {ring if n == chosen else ""}">{dot(color, n, 40)}</span>' for n in ns) + '</div>')
+    return ('<div style="display: flex; flex-direction: column; gap: 12px">'
+            + ''.join(f'<div style="display: flex; flex-direction: column; gap: 6px">{section_label(g, "light")}{row(ns)}</div>' for g, ns in CREW_MARKS) + '</div>')
+
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).
     only: the tabs that work so far (GAME_LOOP.md, D52: a tab that doesn't work yet isn't shown), e.g. ('Home', 'You')."""
