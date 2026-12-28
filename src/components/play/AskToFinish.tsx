@@ -11,7 +11,7 @@ import { useFinish } from "./useFinish";
 
 /**
  * Above a live sheet nobody has scored on for three days: a player who can't finish it can ask, and everyone sees
- * that someone has and when it finishes by itself.
+ * that someone has and when it finishes by itself. While it can't be finished it says why, with nothing to tap.
  */
 export function AskToFinish() {
   const { game, manage, reload } = useThisGame();
@@ -20,14 +20,14 @@ export function AskToFinish() {
   const { organizer } = game.finishing;
   const state = askState(game, openedAt);
   if (!state) return null;
-  if (state.kind === "asked") return <PersonCard {...askedCard(game.finishing, state.finishesAt)} action={manage && <FinishNow />} />;
+  if (state.kind === "asked") return <PersonCard {...askedCard(game.finishing, state)} action={manage && !state.refusal && <FinishNow />} />;
   if (manage || !game.meId) return null;
   return (
     <PersonCard
       face={organizer}
       title={ASK_WORD.quiet(dayWords(state.since))}
-      sub={organizer ? ASK_WORD.organizer(organizer.name) : undefined}
-      action={<Button kind="outline" disabled={ask.isPending || ask.isSuccess} onClick={() => ask.mutate({ gameId: game.id })}>{ASK_WORD.ask(organizer?.name)}</Button>}
+      sub={state.refusal ?? (organizer ? ASK_WORD.organizer(organizer.name) : undefined)}
+      action={!state.refusal && <Button kind="outline" disabled={ask.isPending || ask.isSuccess} onClick={() => ask.mutate({ gameId: game.id })}>{ASK_WORD.ask(organizer?.name)}</Button>}
     />
   );
 }
