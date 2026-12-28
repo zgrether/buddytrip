@@ -62,8 +62,9 @@ Where the plan's older text says otherwise, the later ruling wins:
 
 | Step | Phone | Desktop |
 |---|---|---|
-| First open, signed out | p-Start (to redraw) | to draw |
-| The free sheet, and sign up | p-ScorePadFirst, p-SignUp (to redraw) | to draw |
+| First open, signed out | p2-FirstOpen | d2-FirstOpen |
+| The free sheet | p2-FreeNames, p2-FreeSheet | the same |
+| Sign up from it, and in | p2-SignUp, p2-SignUpCode, p2-WhichOne | d2-SignUp |
 | Home, the small version | p2-Home, p2-HomeNew | d-Home, d-HomeQuiet |
 | + Start: which game, which crew. A layer over the page you're on, never a page (Zach, 27 Dec) | p2-Start; Which crew? is on p-Main | d2-Start |
 | Who's playing, the layer's second step | p2-Who, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | d2-Who |
@@ -77,7 +78,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Your late score lost to a newer one | p2-Newer, p2-NewerMany, p2-NewerCleared | the same, under the table |
 | No crew yet | p-NoCrewMatch, p-NoCrewNew, p-AddToCrew, p-CrewFromGame and its person sheets | the same |
 | Never finished | p-AskFinish, p-AskedFinish, p-AskFinishOrg, p-GolfAllIn | the same |
-| Your games | p-YourGames (to redraw) | to draw |
+| Your games, and All games on Home | p2-YourGames, p2-HomeAll | d2-YourGames |
 | Golf: starting stroke play | p2-GolfStart, p2-GolfHow, p2-GolfHowNoCourse, p2-GolfWho, p2-GolfOptions | d2-GolfHow |
 | Golf: scoring stroke play | p2-GolfScore, p2-GolfScoreDone, p2-GolfScoreNoCourse; the scorecard is p-Golf3CardStroke | d2-GolfScore |
 | Golf: starting match play and skins | p2-MatchOptions, p2-SkinsOptions; the rest is stroke play's | the same |
@@ -85,11 +86,11 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Golf: scoring skins | p2-Skins, p2-SkinsWon, p2-SkinsLastTied | d2-Skins |
 | Golf: finished | p2-GolfDone, p2-MatchDone, p2-SkinsDone | d2-GolfDone |
 
-The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
+The p2- and d2- boards are on the canvas page "Phase 2 · Play one game" (Zach: OK, Part A's on 26 Dec, Part C's on 28 Dec). Where one differs from
 the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
 
-**To draw before the part that builds it (P2-15):** the other screens marked above; "Which one is you?" after signing up
-from the free sheet.
+Part C's undrawn states (a wrong or expired code, the email limit, a failed save and the like) are built from today's
+parts and looked at on its preview.
 
 ## 5. The score sheet
 
@@ -209,6 +210,46 @@ setting.
 - **A match in a competition doesn't change.** The match card and the side rows are one part each, with teams or
   without, so Phase 5 uses the same parts with its colors, points and bar.
 
+## 5b. Keeping it
+
+Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
+
+**The free sheet**
+- A blank sheet for up to 4 names, with no gear and no Finish. It stays on the phone until sign-up, and survives a
+  refresh. Keep score on First open goes back to an unfinished one, with a quiet "Start over".
+- Signing up saves it in one call, `save_free_sheet`, under the game id the phone made. So a lost reply, a second tap, or
+  Google sending the browser away and back can't make two games. The phone deletes its copy only once the server says
+  it's saved.
+- First open replaces v1's marketing page. The logo's blank is its own part that takes the words: "game night" for now,
+  and P2-18 will rotate them. Quick Game stays until Part E.
+
+**Signing up and in**
+- An email gets a 6-digit code, typed on the same page, never a link: a link can open another browser, where the free
+  sheet isn't. A code lasts 15 minutes. Google and passwords stay.
+- **Which one is you?** lists the game's names and "I'm not playing", which then asks for your name. Without a free
+  sheet, a new account is asked "What's your name?". The name becomes the account's only if nobody has chosen one yet
+  (`accounts.named_at`); an existing account keeps its own.
+- **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers
+  Google or a password. Resend takes over once a domain is owned (`DOMAIN_AND_EMAIL.md`). CAPTCHA is a launch task.
+- **Who can sign up while it's tested:** only an address in `private.sign_up_allowlist`. Supabase's Before User Created
+  hook asks `may_sign_up`, and it is turned on before sign-ups are. Addresses are added in the dashboard only, never in
+  the repo, a migration, the seed or a PR. The hook comes off at launch.
+
+**A game gets a crew**
+- Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
+  Test Crew". A game with no crew shows a dashed dot in the bar.
+- Everything played stays as it was, golf too. The owner's seat becomes their person in the crew.
+- **Add it to Mom, Dad & me?** shows only when exactly one crew has exactly one person for every typed name. The server
+  looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
+  and spaces at the ends don't count. The card names the crew. Not now isn't asked again for that game.
+- **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
+  address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
+  badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
+
+**Your games** is finished games, newest first, by month, paged. The filters are hidden when there's only one. All games
+shows on Home when there's more than Recent holds. You has a Your games row. Games on trips and in competitions wait
+for Phase 5.
+
 ## 6. What the database needs
 
 One migration per part, each pushed before the code that reads it. Grants and RLS are stated for anything new.
@@ -219,8 +260,9 @@ One migration per part, each pushed before the code that reads it. Grants and RL
 | A | Remove a player who has scores: their entries are cleared and the seat goes, in one transaction, before Finish only. Today a seat with scores can't be removed |
 | B | A `game_finish` event for the worker, who asked for a finish and when, and when a clear arrived |
 | D | Migration 014 (#1814): who may score stroke play, golf's seven days, and hole winners and skins that send the change itself |
+| C | Migration 015: everything below, and `save_free_sheet`, `accounts.named_at`, `crew_for_game`, `games.crew_declined` and the sign-up allowlist (section 5b) |
 | C | `put_game_in_crew(game, crew, seats)`: a no-crew game joins a crew, with each typed name matched to a crew person or left a name (D32, p-AddToCrew). Only by the person whose game it is, who must be in the crew |
-| C | `create_crew_from_game(game, name, color, mark, emails)`, as designed in `CREWS_FOUNDATION.md`, item 47 |
+| C | `create_crew_from_game(game, name, color, mark, people)`, as designed in `CREWS_FOUNDATION.md`, item 47 |
 
 **Finishing on its own** (P0-106, P0-107, both by the worker, neither sends anything when it finishes):
 - **Three days after someone asks (Part B).** Someone playing who can't finish the game themselves can ask, once nobody
@@ -274,7 +316,9 @@ Also, since this part changes how the sheet gets its data (Zach, 27 Dec):
 **STOP: one game on two phones.**
 
 **Part C: keep it (P2-07, P2-08).** Your games; a no-crew game into a crew, from the crew dot or once it's finished; a new
-crew from a game; first open, the free sheet and signing up from it. **STOP: signed out to a saved game.**
+crew from a game; first open, the free sheet and signing up from it. The rulings are in section 5b. Three PRs (Zach, 28 Dec):
+migration 015; signed out to a saved game, ending at the STOP; then Your games, and a game into a crew.
+**STOP: signed out to a saved game.**
 
 **Part D: golf (P2-03, P2-09).** How to score, for golf's formats. Stroke play, match play and skins on the new tables,
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.

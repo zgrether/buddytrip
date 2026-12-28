@@ -160,7 +160,8 @@ SQL: Appendix B, B2 and B3.
   the invited one, and the invite still works while they wait. **An invite is to the crew and nothing inside it** (D45 (4)): joining invites to no trip,
   and a draft trip row stays a draft until that trip's organizer invites them in the app. A deleted crew can't be joined; a crew link honours its expiry and limit.
 - **Nothing is found by email, by a login.** D37's `checkEmail` says only yes or no: `email_has_account(asker,
-  crew, email)`, which only the service role can run, for an admin of that crew, 60 times an hour per login. The
+  crew, email)`, which only the service role can run, for an admin of that crew, 60 times an hour per login. Its
+  twin for someone making a crew from their own game, `email_has_account_for_game(asker, game, email)`, shares the sixty. The
   address is on `auth.users`. A preview without the service key can't answer, and adding someone never needs it.
 
 ---
@@ -954,6 +955,17 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 118 | Golf is looked at seven days after a score (P2-09) | the first score queues it, later ones write nothing; one that found holes missing is done, and the next score or clear queues another; not a score sheet's, a competition's, or a correction | queue nothing; every game; a competition's; a finished one |
 | 119 | It finishes when the round is in | not before seven days, with holes missing, or if they went missing since; no login does it | don't wait; holes missing or not; don't ask again; let a login; a score sheet too |
 | 120 | A score at the last moment, or an ask first | the score puts it off seven days; with an ask, the earlier of the two | don't look again; the later of the two |
+| 121 | A name is a guess until someone chooses it (P2-08) | `accounts.named_at` is empty at sign-up, whatever Google or the email gave; changing the name sets it, keeping the same one too; a new face doesn't; a login can't write it | set at sign-up; any change counts; a login writes it; never set |
+| 122 | The free sheet is saved once | under the phone's own game id: its players in order, which is me, its scores, on my Home; sent again, or twice at once, it's done and nothing changes, a crew since then or not; another login is refused and sees nothing; signed out is refused | refuse it again; tell anyone it's done; a crew hides it; forget which is me; touch the scores |
+| 123 | A free sheet is small, whole, and not from the future | 1 to 4 players and 2,000 scores at most, me one of them, a score for nobody saves nothing; a time ahead of the server's becomes the server's | each limit; take any player as me; keep the phone's time |
+| 124 | The name you pick is a new account's only | the player you are, or the name you type if you aren't playing; new with no name is refused and saves nothing; an account with a chosen name keeps it | don't take it; save without one; rename everyone |
+| 125 | A game into a crew: what was played stays | stroke play, a 2v2 match and skins, on and finished: scores, holes, groups, matches, strokes and results are the same rows; the owner's seat is their person, a matched name is that person, any other stays a name | lose the scores; lose strokes; leave the owner a name; ignore the match |
+| 126 | Only its owner, into a crew they're in | not an admin of that crew, a stranger, a crew they aren't in or an archived one; not a person of another crew, one person as two players, or another game's player; refused changes nothing; sent twice it's done; never to another crew | each guard; no organizer; refuse the second; say it moved |
+| 127 | A new crew from a game (D46 (10)) | only its owner; each name with an email is invited, an account or not, admin if picked, and sees nothing until they tap Join; no email is sent; a name without one stays a name; one bad email leaves no crew behind; sent twice, one crew | anyone; in at once; drop the role; leave the seats; make another |
+| 128 | Which crew a game is suggested for | only crews the caller is a member of now, and only when exactly one has exactly one person for every typed name; capitals and spaces at the ends don't count; another account's crew with the same names is never suggested; nor one they've left, an archived one, or either of two that match; a crew's name is never looked at | each condition; every crew; a crew they left; its name |
+| 129 | Not now | said once, by the game's owner, for that game only; not a change to the setup; the game can still go in a crew | ask again; count it as setup |
+| 130 | The email check for a crew from a game | yes or no, for the owner of a game with no crew; one sixty an hour with the crew's check; never from a login | anyone's game; don't count it; let a login |
+| 131 | Who may sign up while it's being tested | only an address on `private.sign_up_allowlist`, whatever its capitals; an empty list lets nobody in; no login asks or reads it | everyone; open when empty; let a login ask; let it read; the sign-in service can't ask |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -965,7 +977,8 @@ green on plain PostgreSQL and false on Supabase).
 - every table in `public` has RLS on, and a stated grant (`migrationGrants.guard.test.ts`, carried);
 - no policy is `FOR ALL`; every UPDATE policy has a `WITH CHECK`;
 - no function in `public` or `private` is executable by `anon` or `PUBLIC`, except `invite_preview`; none of
-  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`, and 007's four) is
+  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`, 007's four, and 015's
+  `email_has_account_for_game` and `may_sign_up`) is
   executable by `authenticated`; every function `authenticated` can execute is in a list in the test, so a new
   one is a decision; every `SECURITY DEFINER` function sets `search_path = ''`. Run with Supabase's default
   function grants on;
@@ -1026,13 +1039,13 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
    pool, added to nothing new, and on their old results by name.
 47. **A crew made from a finished no-crew game asks for the names' emails** (Zach, 21 Dec, D46 (10)). Everyone but
    its maker was a name on that game. Each name opens the person sheet (name in this crew, email with the account
-   check, role: Zach, 22 Dec), and the maker carries the ADMIN chip under their face; each name given an email joins
-   the crew as an invited person (or a member, if the address has an account) and takes over that name's seat in
-   the game; a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
-   color, mark, emails)`, run only by the game's maker, does it in one transaction. It is the one place a name
+   check, role: Zach, 22 Dec), and the maker carries the ADMIN chip under their face; each name given an email is
+   invited and takes over that name's seat in the game, an address with an account the same as any other: they
+   join by tapping Join (Zach, 28 Dec); a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
+   color, mark, people)`, run only by the game's maker, does it in one transaction. It is the one place a name
    becomes a person, because it happens as the crew is made, before the game has any other audience. Adding a
-   finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec). Designed in
-   the phase that builds no-crew games (Phase 2), not in this baseline.
+   finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec). Built in
+   migration 015 (Phase 2, Part C).
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
 in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are ruled above.

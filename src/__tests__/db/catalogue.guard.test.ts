@@ -21,6 +21,7 @@ const NOT_ABOUT_A_CONTAINER = [
   "public.invite_preview(uuid)", // an invite's token
   "public.register_push(text,text,text,text)",
   "public.request_to_join(uuid)", // a link's token
+  "public.save_free_sheet(uuid,text,jsonb,jsonb,jsonb,uuid,text)", // the caller's own new game (row 122)
 ];
 /** Uuid columns that point at nothing on purpose, and why. */
 const NO_KEY: Record<string, string> = {
@@ -51,7 +52,7 @@ async function catalogue(db: GuardDb) {
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.proname <> 'invite_preview' AND has_function_privilege('anon', p.oid, 'EXECUTE')`), "signed out runs only invite_preview").toEqual([]);
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosrc LIKE '%pmdf.%'`), "no function reads a setting").toEqual([]);
 
-  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'claim_events', 'finish_event', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call', 'queue_invites', 'invite_to_send', 'end_invite_send', 'postpone_event') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
+  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'email_has_account_for_game', 'may_sign_up', 'claim_events', 'finish_event', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call', 'queue_invites', 'invite_to_send', 'end_invite_send', 'postpone_event') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
 
   const unkeyed = await list(db, `
     SELECT c.relname || '.' || a.attname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -92,6 +93,8 @@ async function answersAboutTheCaller(db: GuardDb) {
   await db.sql("UPDATE team_members SET is_captain = true WHERE person_id = $1", [w.p.cat]);
   const sam = await db.oneAs<string>(w.dan, "SELECT suggest_person($1, 'Sam', 'sam@guard.test')", [w.crew]);
   await db.as(w.ann, "SELECT add_person($1, 'Dan', 'dan.too@guard.test')", [w.crew]);
+  await db.sql("INSERT INTO game_players (game_id, name) VALUES ($1, 'Bob')", [w.ownGame]);
+  const loose = await newGame(db, w.cat, { owner_account_id: w.cat.id });
   const spare = { trip: await db.oneAs<string>(w.ann, "SELECT create_trip($1, 'S')", [w.crew]), comp: await db.oneAs<string>(w.ann, "SELECT create_competition($1, 'S', 'cup', 'head_to_head')", [w.crew]), game: await newGame(db, w.ann, { crew_id: w.crew }) };
 
   // The caller's own sets: a call with no argument.
@@ -135,6 +138,9 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.reset_game(uuid,timestamp with time zone)", `'${g}'`],
     ["public.remove_player(uuid,uuid)", `'${g}', '${w.seat[g].bob}'`],
     ["public.ask_to_finish(uuid)", `'${g}'`],
+    ["public.crew_for_game(uuid)", `'${w.ownGame}'`, w.cat],
+    ["public.put_game_in_crew(uuid,uuid,jsonb)", `'${w.ownGame}', '${w.crew}'`, w.cat],
+    ["public.create_crew_from_game(uuid,text,text,text,jsonb)", `'${loose}', 'New', 'orange', 'home'`, w.cat],
     ["public.delete_trip(uuid)", `'${spare.trip}'`],
     ["public.delete_competition(uuid)", `'${spare.comp}'`],
     ["public.delete_game(uuid)", `'${spare.game}'`],
