@@ -136,8 +136,8 @@ describe("invites", () => {
     [
       { name: "any member asks", mutate: breakFunction("public.email_has_account(uuid,uuid,text)", " AND p.role = 'admin'", ""), fails: "only for an admin" },
       { name: "an admin of anything asks", mutate: breakFunction("public.email_has_account(uuid,uuid,text)", "p.crew_id = p_crew_id AND ", ""), fails: "of that crew" },
-      { name: "no limit", mutate: breakFunction("public.email_has_account(uuid,uuid,text)", "l.count < c_per_hour OR", "true OR"), fails: "sixty an hour" },
-      { name: "the hour never ends", mutate: breakFunction("public.email_has_account(uuid,uuid,text)", "l.count < c_per_hour OR l.hour_began <= now() - interval '1 hour'", "l.count < c_per_hour"), fails: "an hour later" },
+      { name: "no limit", mutate: breakFunction("private.look_up_account(uuid,text)", "l.count < c_per_hour OR", "true OR"), fails: "sixty an hour" },
+      { name: "the hour never ends", mutate: breakFunction("private.look_up_account(uuid,text)", "l.count < c_per_hour OR l.hour_began <= now() - interval '1 hour'", "l.count < c_per_hour"), fails: "an hour later" },
     ],
   );
 });

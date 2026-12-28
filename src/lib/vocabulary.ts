@@ -557,6 +557,9 @@ export const GAME_REFUSAL_WORD = {
   scores_changed: "A score just came in. Try again.",
   person_not_in_pool: "Someone you picked has left. Take them out, then save.",
   finish_it_yourself: "You run this game now, so you can finish it.",
+  game_has_crew: "This game is already in a crew.",
+  person_twice: "One person can't be two players. Change one of them.",
+  your_name_needed: "Enter your name.",
   scored_lately: "Someone just changed a score. You can ask once it's been 3 days.",
 } as const;
 
