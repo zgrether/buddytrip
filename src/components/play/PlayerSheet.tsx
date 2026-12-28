@@ -6,6 +6,7 @@ import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { BottomSheet } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
+import { golfSeats, isGolf } from "@/lib/golf";
 import type { GamePlayer } from "@/lib/playedGame";
 import { seatsOf } from "@/lib/playSetup";
 import { rulesOf } from "@/lib/sheets/library";
@@ -35,7 +36,7 @@ export function PlayerSheet({ player, onClose }: { player: GamePlayer; onClose: 
           <TextField aria-label={GEAR_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         </>
       )}
-      {game.players.length > rulesOf(game.config).players.least &&
+      {(isGolf(game) ? golfSeats(game).remove : game.players.length > rulesOf(game.config).players.least) &&
         (asking ? (
           <ConfirmCard
             question={words.ask}

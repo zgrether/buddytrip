@@ -26,7 +26,7 @@ export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(acc
         clock,
         storage: typeof window === "undefined" ? null : window.localStorage,
         send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
-        whoEntered: ({ unitId, label, owner }) => client.play.whoEntered.query({ gameId, label, ...(owner === "group" ? { groupId: unitId } : { playerId: unitId }) }),
+        whoEntered: ({ kind, unitId, label, owner }) => client.play.whoEntered.query({ gameId, kind, label, [kind === "hole" ? "matchId" : kind === "skin" || owner === "group" ? "groupId" : "playerId"]: unitId }),
         sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
       }),
     [client, accountId, gameId],

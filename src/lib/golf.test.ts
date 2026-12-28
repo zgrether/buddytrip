@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { deadPot, golfFinish, golfLine, golfPlaces, golfWinner, roundIsIn, skinsHole, strokeTotals } from "./golf";
 import { matchLeads, matchStates, strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
-import { golfLineWords } from "./vocabulary";
+import { standingsWords } from "./vocabulary";
 
 const player = (id: string, more: Partial<GamePlayer> = {}): GamePlayer => ({
   id, name: id, personId: null, mark: null, avatarUrl: null, groupId: null, strokes: null, seat: null, ...more,
@@ -17,7 +17,7 @@ const course = (count = 9) => ({ units: { count, labels: holes(count), metadata:
 const round = (unitId: string, ...values: (number | null)[]) => values.map((value, i) => ({ unitId, label: String(i + 1), value }));
 const line = (more: Partial<PlayedGame>, fit = Infinity) => {
   const l = golfLine(game(more));
-  return l && golfLineWords(l.standings.slice(0, fit), l.of, l.last);
+  return l && standingsWords(l.standings.slice(0, fit), l.of, l.last);
 };
 
 describe("a stroke play line on Home", () => {

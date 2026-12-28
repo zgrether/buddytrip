@@ -1,6 +1,8 @@
 import type { Entered } from "./entryOrder";
-import type { ClearedCell, GameScore, PlayedGame } from "./playedGame";
+import { golfLine, isGolf } from "./golf";
+import type { GameMatch, PlayedGame } from "./playedGame";
 import { rulesOf } from "./sheets/library";
+import { scoreText } from "@/components/parts/scoreText";
 import { sheetState, sheetUnits, unitName } from "./sheets/result";
 import type { CrewColor, CrewMark } from "./storedNames";
 
@@ -32,42 +34,54 @@ export interface HomeItem {
 }
 
 /** What Home knows of a game: enough for its card, and to draw its sheet before the sheet has been read. */
-export interface HomeGame {
-  config: PlayedGame["config"];
+export interface HomeGame extends Pick<PlayedGame, "entryMode" | "config" | "modifiers" | "scorecardSchema" | "scores" | "holes" | "skins" | "clears"> {
   /** In the order they sit. */
-  players: { id: string; name: string; groupId: string | null }[];
-  groups: { id: string; name: string | null }[];
+  players: { id: string; name: string; groupId: string | null; strokes: number | null }[];
+  groups: { id: string; name: string | null; strokes: number | null }[];
+  matches: GameMatch[];
   /** Which player is the signed-in person. */
   meId: string | null;
   /** They run it. */
   manage: boolean;
   /** Finished, and open for a correction. */
   correctionsOpen: boolean;
-  scores: GameScore[];
-  /** Cleared since Home was read. */
-  clears?: ClearedCell[];
 }
 
-export interface Standing {
-  name: string;
-  total: number;
+/** A game as far as Home knows it. */
+export const playedOf = (known: HomeItem | null): PlayedGame => ({
+  id: known?.id ?? "", crewId: known?.crew?.id ?? null, tripId: null, competitionId: null, gameTypeId: known?.gameTypeId ?? null, sheet: known?.sheet ?? null,
+  name: known?.title ?? null, status: (known?.state as PlayedGame["status"] | undefined) ?? "active", scoringEnabled: true, correctionsOpen: !!known?.game?.correctionsOpen,
+  entryMode: known?.game?.entryMode ?? "score", config: known?.game?.config ?? {}, modifiers: known?.game?.modifiers ?? {}, scorecardSchema: known?.game?.scorecardSchema ?? null,
+  players: (known?.game?.players ?? []).map((p) => ({ ...p, personId: null, mark: null, avatarUrl: null, seat: null })),
+  groups: (known?.game?.groups ?? []).map((g) => ({ ...g, teeTime: null })),
+  matches: known?.game?.matches ?? [], scores: known?.game?.scores ?? [], holes: known?.game?.holes ?? [], skins: known?.game?.skins ?? [],
+});
+
+export interface Standings {
+  /** Best first. */
+  standings: { name: string; score: string }[];
+  /** Everyone playing, with a score or without. */
+  of: number;
+  /** Stays however little room there is: "thru 7". */
+  last: string | null;
 }
-/** Who's winning a live score sheet game: everyone with a score, best first, and how many are playing. Null before the first. */
-export function standingsOf(game: HomeGame): { standings: Standing[]; of: number } | null {
+/** Who's winning a live game: everyone with a score, and how many are playing. Null before there is anything to say. */
+export function standingsOf(item: HomeItem): Standings | null {
+  const game = playedOf(item);
+  if (isGolf(game)) return golfLine(game);
   const rules = rulesOf(game.config);
   const units = sheetUnits(rules, game);
   const { places } = sheetState(rules, units, game.scores);
-  return places.length ? { standings: places.map((p) => ({ name: unitName(game, p.unitId), total: p.total })), of: units.length } : null;
+  return places.length ? { standings: places.map((p) => ({ name: unitName(game, p.unitId), score: scoreText(p.total) })), of: units.length, last: null } : null;
 }
 
-/** Home with a live message's scores in one of its games. */
+/** Home with a live message's scores, hole winners or skins in one of its games. */
 export function withScores<H extends { current: HomeItem[] }>(home: H, gameId: string, change: (game: Entered) => Entered): H {
   return {
     ...home,
     current: home.current.map((i) => {
       if (i.id !== gameId || !i.game) return i;
-      const { scores, clears } = change({ scores: i.game.scores, clears: i.game.clears, holes: [], skins: [] });
-      return { ...i, game: { ...i.game, scores, clears } };
+      return { ...i, game: change(i.game) };
     }),
   };
 }

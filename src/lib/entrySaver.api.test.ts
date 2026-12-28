@@ -74,7 +74,7 @@ function phone(who: typeof cat, gameId: string, { clockOff = 0, storage = memory
     clock: createPhoneClock(() => Date.now() + clockOff),
     send: (entry, enteredAt) => sendEntry(api, gameId, entry, enteredAt),
     sendReset: (enteredAt) => over(enteredAt, () => play.reset({ gameId, enteredAt })),
-    whoEntered: ({ unitId, label }) => play.whoEntered({ gameId, playerId: unitId, label }),
+    whoEntered: ({ kind, unitId, label }) => play.whoEntered({ gameId, kind, [{ score: "playerId", hole: "matchId", skin: "groupId" }[kind]]: unitId, label }),
     wait: async () => {},
   });
   const look = async () => {
@@ -365,6 +365,26 @@ describe("a score that arrived late and lost to someone else's newer one", () =>
       expect([game.scores.find((s) => s.unitId === cell.unitId)?.value ?? null, told(cats)]).toEqual([value, []]);
     }
     expect(await stored(gameId)).toBeUndefined();
+  });
+  it.each(["a hole's winner", "a skin"])("is told of %s too, with who changed it, and can go back", async (kind) => {
+    const { gameId, cell, one, two } = await KINDS[kind]();
+    const [cats, bobs] = [phone(cat, gameId), phone(bob, gameId)];
+    await cats.look();
+    await bobs.look();
+    cats.net.down = true;
+    cats.saver.enter(cell, one);
+    await cats.quiet();
+    bobs.saver.enter(cell, two);
+    await bobs.quiet();
+    cats.net.down = false;
+    cats.saver.retryAll();
+    await cats.quiet();
+    await expect.poll(() => told(cats)).toEqual([{ was: one, now: two, by: "Bob", label: cell.label }]);
+    await cats.look();
+    expect(told(cats), "another read says nothing new").toHaveLength(1);
+    cats.saver.useOlder(cellKey(cell));
+    await cats.quiet();
+    expect([cats.saver.show(await cats.look())[cell.kind === "hole" ? "holes" : "skins"], told(cats)]).toEqual([[expect.objectContaining(typeof one === "object" ? one : { result: one })], []]);
   });
   it("is told once: keeping the newer closes it", async () => {
     const { gameId, cats, key } = await late();

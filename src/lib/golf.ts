@@ -1,9 +1,11 @@
 import { gameResult, matchStates, netEntries, skinsStandings, skinsTallies, strokeCard, type GameMatch, type GamePlayer, type GolfGame, type PlayedGame, type StrokeCard } from "./playedGame";
 import { RELOCK_BLOCKED_MATCHES } from "./gameLifecycle";
+import type { MatchState } from "./matchPlay";
+import { hasScores } from "./playSetup";
 import { fmtToPar } from "./rackNStack";
 import { unitName } from "./sheets/result";
 import { computeStrokeLeaderboard } from "./strokePlay";
-import { dayWords, FINISH_REFUSAL_WORD, GEAR_WORD, GOLF_LINE_WORD, GOLF_WORD, golfLineWords, MATCH_LEVEL_WORD, skinsWords, wonWords } from "./vocabulary";
+import { dayWords, FINISH_REFUSAL_WORD, GEAR_WORD, GOLF_LINE_WORD, GOLF_WORD, standingsWords, MATCH_LEVEL_WORD, skinsWords, wonWords } from "./vocabulary";
 
 /** What a round of golf says about itself while it's played (Phase 2, Part D). Client-safe; the rules are the carried modules. */
 
@@ -14,6 +16,8 @@ export const GOLF_FORMATS = {
   gtt_skins: { name: GOLF_WORD.skins, about: GOLF_WORD.skinsAbout },
 } as const;
 export type GolfFormat = keyof typeof GOLF_FORMATS;
+/** One group, for now. */
+export const MOST_GOLFERS = 4;
 export const GOLF_FORMAT_IDS = Object.keys(GOLF_FORMATS) as GolfFormat[];
 
 /** Played on golf's own screen. */
@@ -181,6 +185,14 @@ export function golfWinner(game: PlayedGame): { title: string; what: string } {
   return { title: wonWords(names(first.map((p) => p.id))), what };
 }
 
+/** A match card's middle: "2 up" and "thru 7", "AS", "3&2" and "Won", or that it hasn't started. */
+export function matchWords(st: MatchState | undefined, finished = false): { leader: "A" | "B" | null; status: string; sub: string } {
+  if (!st?.thru) return { leader: null, status: GOLF_WORD.noLead, sub: MATCH_LEVEL_WORD.not_started };
+  const thru = GOLF_LINE_WORD.thru(st.thru);
+  if (!st.leader) return { leader: null, status: MATCH_LEVEL_WORD.level, sub: thru };
+  return { leader: st.leader, status: st.over ? st.margin! : GOLF_WORD.up(st.up), sub: st.over && !finished ? GOLF_WORD.won : thru };
+}
+
 /** What a hole of skins says above who won it: what it's worth, and which ties made it so. */
 export function skinsHole(game: PlayedGame, groupId: string, hole: number): { title: string; sub?: string } {
   const { lines } = skinsTallies(game)[groupId];
@@ -199,6 +211,14 @@ export function deadPot(game: PlayedGame): { hole: number; pot: number } | null 
   return last ? { hole: last.hole, pot: last.pot } : null;
 }
 
+/** Who can still come and go. A match has its sides, and a skin is only fair among those who began it. */
+export function golfSeats(game: PlayedGame): { add: boolean; remove: boolean } {
+  if (game.gameTypeId === "gtt_match_play") return { add: false, remove: false };
+  const skins = game.gameTypeId === "gtt_skins";
+  const open = !skins || !hasScores(game);
+  return { add: open && game.players.length < MOST_GOLFERS, remove: open && game.players.length > (skins ? 2 : 1) };
+}
+
 const WEEK_MS = 7 * 86_400_000;
 /** What finishing a round now would say, on the Finish row, or why it can't be. */
 export function golfFinish(game: PlayedGame, lastScoredAt: string | null): { ready: boolean; words: string } {
@@ -211,7 +231,7 @@ export function golfFinish(game: PlayedGame, lastScoredAt: string | null): { rea
 }
 /** "Brandon +3", "Zach & Mom won 3&2" or "Zach 3 skins", and everyone who shares first. */
 function leading(game: PlayedGame): string {
-  if (game.gameTypeId === "gtt_match_play") return golfLineWords(golfLine(game)?.standings ?? [], 0, null);
+  if (game.gameTypeId === "gtt_match_play") return standingsWords(golfLine(game)?.standings ?? [], 0);
   const first = golfPlaces(game).filter((p) => p.place === 1);
   const names = first.map((p) => unitName(game, p.id)).join(" & ");
   return `${names} ${game.gameTypeId === "gtt_skins" ? GOLF_LINE_WORD.skins(Number(first[0].score)) : (first[0].note ?? first[0].score)}`;

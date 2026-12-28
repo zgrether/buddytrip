@@ -41,7 +41,7 @@ interface Outcome {
  * which a screen works out from the scores it already has (`matchStates`).
  */
 export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G) => G) | null {
-  const scored = scoresChange(message) ?? outcomesChange(message);
+  const scored = entriesChange(message);
   if (scored) return scored;
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
     return (game) => ({
@@ -56,8 +56,10 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   return null;
 }
 
-/** The scores a message carries, or null. */
-export function scoresChange(message: LiveMessage): (<G extends Entered>(game: G) => G) | null {
+/** The scores, hole winners or skins a message carries, or null. */
+export const entriesChange = (message: LiveMessage) => scoresChange(message) ?? outcomesChange(message);
+
+function scoresChange(message: LiveMessage): (<G extends Entered>(game: G) => G) | null {
   if (message.kind !== "scores" || !Array.isArray(message.cells)) return null;
   const cells = message.cells as Cell[];
   return (game) => withCells(game, cells);
@@ -114,13 +116,13 @@ export function gameListener(gameId: string, cache: GameCache): LiveListener {
 }
 
 /**
- * One of the games on Home. Its scores go straight in; for anything else, and after joining, Home reads itself again.
+ * One of the games on Home. What is entered goes straight in; for anything else, and after joining, Home reads itself again.
  * Waking is left to Home's own topic, so twenty games don't ask twenty times.
  */
 export function homeGameListener(update: (change: <G extends Entered>(game: G) => G) => void, lookSoon: () => void): LiveListener {
   return {
     onMessage(message) {
-      const change = scoresChange(message);
+      const change = entriesChange(message);
       if (change) update(change);
       else if (message.kind !== "matches") lookSoon();
     },

@@ -13,14 +13,15 @@ import { rowOrThrow, rowsOrThrow } from "./rowOrThrow";
  */
 
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at, submitted_at";
+export const MATCHES = "matches:game_matches(id, match_number, display_order, side_a_player_id, side_a_group_id, side_b_player_id, side_b_group_id)" as const;
 /** A person as their circle needs them. */
 const FACE = "id, name, account:accounts(id, avatar_mark, avatar_url)";
 const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
-  config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, crew:crews(name, color, mark), course:courses!games_course_id_fkey(name),
+  config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, course_id, crew:crews(name, color, mark), course:courses!games_course_id_fkey(name),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
-  matches:game_matches(id, match_number, display_order, side_a_player_id, side_a_group_id, side_b_player_id, side_b_group_id),
+  ${MATCHES},
   scores:score_entries(${SCORE}),
   holes:match_hole_outcomes(match_id, hole_number, result, entered_at, submitted_at),
   skins:skins_hole_outcomes(grouping_id, hole_number, result, winner_player_id, entered_at, submitted_at),
@@ -46,10 +47,20 @@ interface PlayerRow {
   person: { name: string; account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null } | null;
   listed: { name: string } | null;
 }
+export interface MatchRow {
+  id: string;
+  match_number: number | null;
+  display_order: number;
+  side_a_player_id: string | null;
+  side_a_group_id: string | null;
+  side_b_player_id: string | null;
+  side_b_group_id: string | null;
+}
 interface GameRow {
   id: string;
   crew_id: string | null;
   crew: { name: string; color: CrewColor; mark: CrewMark } | null;
+  course_id: string | null;
   course: { name: string } | null;
   trip_id: string | null;
   competition_id: string | null;
@@ -69,7 +80,7 @@ interface GameRow {
   finished_at: string | null;
   players: PlayerRow[];
   groups: { id: string; display_name: string | null; tee_time: string | null; handicap_strokes: number | null; created_at: string }[];
-  matches: { id: string; match_number: number | null; display_order: number; side_a_player_id: string | null; side_a_group_id: string | null; side_b_player_id: string | null; side_b_group_id: string | null }[];
+  matches: MatchRow[];
   scores: { player_id: string | null; play_group_id: string | null; unit_label: string; value: number | null; entered_at: string; submitted_at: string }[];
   holes: { match_id: string; hole_number: number; result: PlayedGame["holes"][number]["result"]; entered_at: string; submitted_at: string }[];
   skins: { grouping_id: string; hole_number: number; result: "won" | "tied"; winner_player_id: string | null; entered_at: string; submitted_at: string }[];
@@ -145,9 +156,9 @@ const lastScored = (row: GameRow): string | null =>
   [...row.scores.map((s) => s.submitted_at), ...row.holes.map((h) => h.submitted_at), ...row.skins.map((s) => s.submitted_at), ...row.clears.map((c) => c.arrived_at)]
     .reduce<string | null>((last, at) => (last && Date.parse(last) >= Date.parse(at) ? last : at), null);
 
-const toMatch = (m: GameRow["matches"][number]): GameMatch => ({
+export const matchesOf = (rows: readonly MatchRow[]): GameMatch[] => [...rows].sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id)).map((m) => ({
   id: m.id, number: m.match_number, aId: m.side_a_player_id ?? m.side_a_group_id, bId: m.side_b_player_id ?? m.side_b_group_id,
-});
+}));
 const byMade = (a: { created_at: string; id: string }, b: { created_at: string; id: string }) =>
   a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
@@ -165,7 +176,7 @@ export const toGame = (row: GameRow): PlayedGame => ({
   entryMode: row.entry_mode, config: row.config, modifiers: row.modifiers, scorecardSchema: row.scorecard_schema,
   players: [...row.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map(toPlayer),
   groups: [...row.groups].sort(byMade).map((g) => ({ id: g.id, name: g.display_name, teeTime: g.tee_time, strokes: g.handicap_strokes })),
-  matches: [...row.matches].sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id)).map(toMatch),
+  matches: matchesOf(row.matches),
   scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value, at: s.entered_at })),
   holes: row.holes.map((h) => ({ matchId: h.match_id, hole: h.hole_number, result: h.result, at: h.entered_at })),
   skins: row.skins.map((s) => ({ groupId: s.grouping_id, hole: s.hole_number, result: s.result, winnerId: s.winner_player_id, at: s.entered_at })),

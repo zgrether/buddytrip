@@ -27,10 +27,10 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const playable = (i: HomeItem) => i.kind === "game" && (!!i.sheet || isGolf(i));
 const nameOf = (i: HomeItem) => titleOf({ ...i, name: i.title });
 
-/** The standings of a live score sheet game, and who's in it until someone has a score. Golf has only the names until its line is built. */
-function lineOf({ state, sheet, game }: HomeItem) {
-  const standings = state === "active" && sheet && game && standingsOf(game);
-  return standings ? <StandingsLine {...standings} /> : nameList(game?.players.map((p) => p.name) ?? []);
+/** A live game's standings, and who's in it until there are any. */
+function lineOf(item: HomeItem) {
+  const standings = item.state === "active" && item.game && standingsOf(item);
+  return standings ? <StandingsLine {...standings} /> : nameList(item.game?.players.map((p) => p.name) ?? []);
 }
 
 /** Home, at /: what's on, and the last few games. */

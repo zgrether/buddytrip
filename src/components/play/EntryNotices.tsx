@@ -1,5 +1,7 @@
 import { NewerScore } from "@/components/parts/NewerScore";
+import { scoreText } from "@/components/parts/scoreText";
 import { StatusChip } from "@/components/parts/StatusChip";
+import type { EntryValue } from "@/lib/entryOrder";
 import type { Replaced } from "@/lib/entrySaver";
 import { SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
 
@@ -11,13 +13,16 @@ export interface EntryNoticesProps {
   newer?: { replaced: Replaced[]; answered: number; use: (key: string) => void; keep: (key: string) => void };
   /** One about the cell they're on waits until they move on. */
   tell: (replaced: Replaced) => boolean;
-  nameOf: (unitId: string) => string;
+  /** Null: what's entered is who won, and not anyone's score. */
+  nameOf: (unitId: string) => string | null;
+  /** What was entered, in words. A score is its number. */
+  textOf?: (value: EntryValue) => string;
   /** "Round 3", "Hole 7". */
   unitOf: (label: string) => string;
 }
 
 /** Under the scores and above the keypad: a newer score that replaced this person's, and scores that aren't saved. */
-export function EntryNotices({ unsaved, onRetry, newer, tell, nameOf, unitOf }: EntryNoticesProps) {
+export function EntryNotices({ unsaved, onRetry, newer, tell, nameOf, textOf = (v) => scoreText(v as number), unitOf }: EntryNoticesProps) {
   const told = (newer?.replaced ?? []).filter(tell);
   const failed = Object.keys(unsaved?.status ?? {}).filter((k) => unsaved!.status[k] === "error");
   const refused = failed.map((k) => unsaved!.refusals[k]).find(Boolean);
@@ -29,8 +34,8 @@ export function EntryNotices({ unsaved, onRetry, newer, tell, nameOf, unitOf }: 
           by={told[0].by}
           whose={nameOf(told[0].unitId)}
           unit={unitOf(told[0].label)}
-          was={told[0].was}
-          now={told[0].now}
+          was={textOf(told[0].was)}
+          now={told[0].now === null ? null : textOf(told[0].now)}
           place={newer.answered + 1}
           of={newer.answered + told.length}
           onUse={() => newer.use(told[0].key)}

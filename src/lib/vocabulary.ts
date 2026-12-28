@@ -1,7 +1,6 @@
 import type { ScoringModel } from "./gameTypes";
 import type { SlateResult } from "./pickemScoring";
 import type { MatchLevel } from "./matchPlay";
-import { scoreText } from "@/components/parts/scoreText";
 
 /**
  * THE APP'S VOCABULARY — the one home for its domain TERMS (#1619).
@@ -671,11 +670,11 @@ export const HOME_WORD = {
   failed: "Your games couldn\u2019t be loaded.",
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
-/** On a live game's card: "Mom 54 · Dad 30 · 3 more", with everyone playing in one or the other. */
-export const standingsWords = (shown: readonly { name: string; total: number }[], of: number) =>
-  [...shown.map((s) => `${s.name} ${scoreText(s.total)}`), ...(of > shown.length ? [`${of - shown.length} more`] : [])].join(" \u00b7 ");
-/** Golf's: "Brandon +3 \u00b7 Zach +5 \u00b7 2 more \u00b7 thru 7". The last part always stays (Zach, 27 Dec). */
-export const golfLineWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null) =>
+/**
+ * On a live game's card: "Mom 54 \u00b7 Dad 30 \u00b7 3 more", with everyone playing in one or the other. Golf's ends in how
+ * far they are, "Brandon +3 \u00b7 Zach +5 \u00b7 2 more \u00b7 thru 7", and that always stays (Zach, 27 Dec).
+ */
+export const standingsWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null = null) =>
   [...shown.map((s) => [s.name, s.score].filter(Boolean).join(" ")), ...(of > shown.length ? [`${of - shown.length} more`] : []), ...(last ? [last] : [])].join(" \u00b7 ");
 export const GOLF_LINE_WORD = {
   /** How many holes, not which one: a round that starts on 10 is "thru 9" after 18. */
@@ -767,6 +766,9 @@ export const GOLF_WORD = {
   finish: "Finish",
   final: "Final",
   won: "Won",
+  up: (holes: number) => `${holes} up`,
+  noLead: "\u2013",
+  lead: "Lead",
   worthDouble: "Worth double",
   holes: (n: number) => `${n} holes`,
   wonMatch: (names: readonly string[]) => `${list.format(names)} won`,
@@ -833,8 +835,13 @@ export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n
 
 /** Someone's newer score took the place of one this person entered. */
 export const NEWER_WORD = {
-  title: (by: string | null, whose: string, now: string | null) =>
+  title: (by: string | null, whose: string, now: string | null): string =>
     now === null ? (by ? `${by} cleared ${whose}'s score` : `${whose}'s score was cleared`) : by ? `${by} changed ${whose}'s score to ${now}` : `${whose}'s score changed to ${now}`,
+  /** A hole that has a winner and no score. */
+  hole: (by: string | null, unit: string, now: string | null): string => {
+    const it = by ? `${unit[0].toLowerCase()}${unit.slice(1)}` : unit;
+    return now === null ? (by ? `${by} cleared ${it}` : `${it} was cleared`) : by ? `${by} changed ${it} to ${now}` : `${it} changed to ${now}`;
+  },
   was: (unit: string, was: string) => `${unit}. It was ${was}.`,
   use: (was: string) => `Use ${was}`,
   keep: (now: string | null) => (now === null ? "Leave empty" : `Keep ${now}`),
