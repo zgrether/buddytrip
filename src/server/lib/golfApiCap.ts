@@ -16,7 +16,7 @@ import { GOLF_API_DAILY_LIMIT, GOLF_API_PROVIDER } from "@/lib/golfApiCap";
  *    the cap": the call does not go out.
  *
  * `record_api_call` checks and increments atomically, so two requests racing
- * at 49 cannot both pass. Only the server may call it (#1742): with a login's own key,
+ * at 34 cannot both pass. Only the server may call it (#1742): with a login's own key,
  * anyone signed in could use up the day's searches for everyone.
  */
 export async function takeGolfApiCall(): Promise<NextResponse | null> {

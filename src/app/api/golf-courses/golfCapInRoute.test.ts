@@ -78,7 +78,7 @@ describe("the golf routes enforce the daily cap themselves", () => {
   it.each(ROUTES)("%s: CONTROL — under the cap, one call is counted and goes out", async (_n, call) => {
     await call();
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("record_api_call", { p_provider: "golfcourseapi", p_limit: 50 });
+    expect(rpc).toHaveBeenCalledWith("record_api_call", { p_provider: "golfcourseapi", p_limit: 35 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

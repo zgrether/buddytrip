@@ -114,7 +114,7 @@ export const coursesRouter = router({
   // search — LOCAL typeahead against the global library (name ILIKE). This is
   // the free, always-on first stage of the two-stage picker: keystroke search
   // hits THIS, never golfcourseapi, so it's unaffected by the daily API cap.
-  // The explicit "Search the full database" control is the only API path.
+  // The explicit "Search all courses" control is the only API path.
   search: authedProcedure
     .input(
       z.object({
@@ -142,7 +142,7 @@ export const coursesRouter = router({
     }),
 
   // apiUsage — today's golfcourseapi call count (UTC), for the picker to gate the
-  // "Search the full database" control. Read-only; never increments.
+  // "Search all courses" control. Read-only; never increments.
   apiUsage: authedProcedure.query(async ({ ctx }) => {
     const today = new Date().toISOString().slice(0, 10); // UTC day (matches the DB key)
     const { data } = await ctx.supabase

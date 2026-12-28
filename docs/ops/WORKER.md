@@ -7,6 +7,11 @@ invite emails (P1-37). Standings (P5-04) and pushes (P4-08) are queued to it whe
 Once a minute `pg_cron` looks in the database for something due. Only when there is does `pg_net` call
 `POST /api/worker`, so an idle app gets no calls. It runs on Production only: previews have no service role key.
 
+**Golf course search has the same limit.** Each search is counted in the database first, and only the service role key
+can count one, so on a preview every search is refused and the picker says it couldn't search. That's on purpose:
+previews don't get the key. `GOLFCOURSE_API_KEY` is set on Preview too, and does nothing there until the service role
+key is. On a preview, test with a course added by hand.
+
 ## Setting it up (once)
 
 1. **Make a secret.** Any long random string. On Windows, in PowerShell:
