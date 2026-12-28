@@ -2,15 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 
-const PARAM = "open";
-const params = () => new URLSearchParams(window.location.search);
-const openNow = () => params().get(PARAM);
-const address = (name: string | null) => {
-  const next = params();
-  if (name) next.set(PARAM, name);
-  else next.delete(PARAM);
-  return `${window.location.pathname}${next.size ? `?${next}` : ""}`;
-};
+/**
+ * After the #, which the server never sees. As a `?open=`, a refreshed page and the entries before it counted as
+ * different pages to Next: going back read the page again, and a step taken during that read loaded all of it (#1816).
+ */
+const openNow = () => window.location.hash.slice(1) || null;
+const address = (name: string | null) => `${window.location.pathname}${window.location.search}${name ? `#${name}` : ""}`;
 
 /** How many history entries, this one included, were opened over the bare page. Each entry carries its own. */
 const entryDepth = (state: unknown) => (state as { over?: number } | null)?.over ?? 0;

@@ -229,7 +229,7 @@ test.describe("on a computer", () => {
   test("in a short window the middle scrolls and the buttons stay", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 480 });
     // With no crew, so it's as tall whoever is signed in.
-    await page.goto("/?open=start.who.blank_sheet.none");
+    await page.goto("/#start.who.blank_sheet.none");
     await who(page).getByText("Tap to name it").waitFor();
     await expect(who(page).getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
     await expect(who(page).getByRole("button", { name: /^(Start|Pick)/ })).toBeInViewport({ ratio: 1 });
