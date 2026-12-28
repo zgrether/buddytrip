@@ -363,6 +363,24 @@ describe("behind the gear", () => {
 });
 
 describe("finishing", () => {
+  it("ranks a starting number with no rounds, and puts a game finished before that right when its scores are saved again (#1822)", async () => {
+    const [gameId, s] = [id(), { bob: id(), cat: id(), pat: id() }];
+    const players = [{ id: s.bob, personId: bobP, seat: 0 }, { id: s.cat, personId: catP, seat: 1 }, { id: s.pat, name: "Pat", seat: 2 }];
+    await bob.play.start({ gameId, crewId, gameTypeId: SHEET_GAME_TYPE, sheet: SHEETS[0].id, setup: { players } });
+    for (const [playerId, label, value] of [[s.bob, "1", 5], [s.bob, "2", 49], [s.cat, START_LABEL, 75]] as const) await bob.play.setScore({ gameId, playerId, label, value, enteredAt: tap() });
+    await bob.play.finish({ gameId });
+    const right = [["Cat", 75, 1], ["Bob", 54, 2]];
+    expect(await places(gameId), "Pat has nothing saved").toEqual(right);
+
+    // As it was stored before.
+    await admin.from("game_results").delete().eq("game_id", gameId).eq("player_id", s.cat);
+    await admin.from("game_results").update({ position: 1 }).eq("game_id", gameId).eq("player_id", s.bob);
+    const { finishedAt } = await bob.play.get({ gameId });
+    await bob.play.reopen({ gameId });
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual(right);
+    expect((await bob.play.get({ gameId })).finishedAt, "on the day it was played").toBe(finishedAt);
+  });
   it("says so when a game was finished with another result than the one sent", async () => {
     const { gameId, s: seat } = await started("gtt_generic_card");
     await bob.play.finish({ gameId, placements: [{ playerId: seat.bob, position: 1 }, { playerId: seat.cat, position: 2 }] });

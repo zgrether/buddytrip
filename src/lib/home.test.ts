@@ -56,6 +56,9 @@ describe("a live game's card", () => {
     expect(line({}), "a starting number counts").toBe("Bob 35 \u00b7 Ann 12");
     expect(line({ players: people("Mom", "Dad", "Kate"), scores: [score("Dad", "1", -4), score("Kate", "1", 9)] })).toBe("Kate 9 \u00b7 Dad \u22124 \u00b7 1 more");
   });
+  it("has someone with a starting number and no round", () => {
+    expect(line({ scores: [score("ann", "1", 5), score("ann", "2", 49), score("bob", "start", 75)] })).toBe("Bob 75 \u00b7 Ann 54");
+  });
   it("goes by the game's own rule, and ties keep seat order", () => {
     const over = { players: people("Mom", "Dad", "Kate"), scores: [score("Kate", "1", 7), score("Dad", "1", 7), score("Mom", "1", 30)] };
     expect(line(over)).toBe("Mom 30 \u00b7 Dad 7 \u00b7 Kate 7");
