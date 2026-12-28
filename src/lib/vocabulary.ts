@@ -682,11 +682,7 @@ export const GAME_CREW_WORD = {
   /** The dashed dot in a game's bar. */
   dot: "No crew. Put this game in one",
   addAsk: (crew: string) => `Add it to ${crew}?`,
-  /** `names` without me, `playing` when I'm in the game too. */
-  addLine: (names: readonly string[], playing: boolean) => {
-    const all = playing ? ["You", ...names] : names;
-    return all.length === 1 ? `${all[0]} is in that crew.` : `${people.format(all)} are ${all.length === 2 ? "both" : "all"} in that crew.`;
-  },
+  addLine: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in that crew.` : `${people.format(names)} are ${names.length === 2 ? "both" : "all"} in that crew.`),
   add: "Add it",
   makeAsk: (names: readonly string[]) => `Make a crew with ${few(names)}?`,
   makeLine: (names: readonly string[]) => `A crew keeps your games with ${few(names)} together.`,
@@ -719,7 +715,7 @@ export const NEW_CREW_WORD = {
   defaultIcon: "Default",
   iconGroups: { play: "Play", winning: "Winning", together: "Together", outdoors: "Outdoors" },
   people: "People",
-  hint: "Tap a name to add their email.",
+  hint: "Only people with an email join the crew. Tap a name to add one.",
   addSomeone: "Add someone",
   goesIn: (game: string) => `${game} goes in this crew.`,
   make: "Make the crew",

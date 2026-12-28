@@ -247,15 +247,18 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 - Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
   Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Which crew?**: their crews, who isn't
   in each, New crew, and **Who's who** for the crew that's picked. The first crew with everyone in it is picked to begin
-  with. Someone who isn't in the crew stays a name.
+  with. Someone who isn't in the crew stays a name. This one sheet replaces p-AddToCrew (Zach, 28 Dec).
 - Everything played stays as it was, golf too. The owner's seat becomes their person in the crew.
 - **Add it to Mom, Dad & me?** shows only when exactly one crew has exactly one person for every typed name. The server
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
-  and spaces at the ends don't count. The card names the crew. Not now isn't asked again for that game.
+  and spaces at the ends don't count. The card names the crew, and everyone by name: "Zach, Mom and Dad are all in
+  that crew.", not p-NoCrewMatch's "You" (Zach, 28 Dec). Not now isn't asked again for that game.
 - **Make a crew with Sam?** is asked in its place when none of their crews has everyone. When two do, nothing is asked.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
   address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
+  Someone without an email isn't in the crew, and stays a name on the game. The page says so while anyone has none, and
+  Make the crew is off until somebody has one, so nobody makes a crew of one by accident (Zach, 28 Dec).
 
 **Your games** is finished games, newest first, by month, paged, 30 at a time. Each says who won, from the stored result.
 ‹ on a game opened from it goes back to where the list was. The filters are hidden when there's only one. All games

@@ -87,7 +87,7 @@ export function NewCrew({ open }: { open: string }) {
           {make.error && <p role="alert" className="text-center type-sub text-danger-text">{make.error.message}</p>}
           <Button
             size="full"
-            disabled={!name.trim() || busy}
+            disabled={!name.trim() || !people.some((p) => p.email) || busy}
             onClick={() => make.mutate({
               gameId: game.id, name: name.trim(), color, mark,
               people: people.filter((p) => p.email).map(({ id, name, email, role, added }) => ({ ...(!added && { id }), name, email, role })),

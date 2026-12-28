@@ -25,6 +25,7 @@ const typed = ({ players, meId }: ReturnType<typeof useThisGame>["game"]) => pla
 export function CrewOffer() {
   const { game, locked, reload } = useThisGame();
   const names = typed(game).map((p) => p.name);
+  const me = game.players.find((p) => p.id === game.meId);
   const { data: offer } = trpc.gameCrew.suggest.useQuery({ gameId: game.id }, { enabled: game.mine && locked && !game.crewDeclined && names.length > 0, staleTime: Infinity, gcTime: 0 });
   const put = trpc.gameCrew.put.useMutation({ onSuccess: reload, onError: reload });
   const decline = trpc.gameCrew.decline.useMutation({ onSuccess: reload });
@@ -41,7 +42,7 @@ export function CrewOffer() {
     );
   }
   return (
-    <OfferCard title={GAME_CREW_WORD.addAsk(offer.crew.name)} line={GAME_CREW_WORD.addLine(names, !!game.meId)} problem={problem}>
+    <OfferCard title={GAME_CREW_WORD.addAsk(offer.crew.name)} line={GAME_CREW_WORD.addLine([...(me ? [me.name] : []), ...names])} problem={problem}>
       <Button size="full" className="flex-2" disabled={busy} onClick={() => put.mutate({ gameId: game.id, crewId: offer.crew.id, seats: offer.seats })}>{GAME_CREW_WORD.add}</Button>
       {notNow}
     </OfferCard>

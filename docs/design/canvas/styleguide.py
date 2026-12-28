@@ -608,7 +608,7 @@ play_parts = (
   row(item('A row in Your games', RULED, 'p2-YourGames \u00b7 ds.finished_row', _page('<div style="border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #CDD2DB">'
                  + finished_row('Rummy', 'Mom and Dad tied \u00b7 Test Crew', 'Dec 13') + finished_row('Golf', 'Zach and Mom won 3&2 \u00b7 No crew', 'Dec 12', 'match-play', '#C2DEC9', last=True) + '</div>'),
            'Under its month. An older year is said once, in the month\u2019s label.'),
-      item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'You, Mom and Dad are all in that crew.', 'Add it')),
+      item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it')),
            'Once it\u2019s finished, to the person whose game it is. The other one asks to make a crew. Not now is for good.'),
       item('Who\u2019s who', RULED, 'p-AddToCrew \u00b7 ds.whos_who', _page(whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Which crew?, for the crew that\u2019s picked.')) +
   row(item('A crew\u2019s color', RULED, 'p-CrewFromGame, p-NameCrew \u00b7 ds.color_row', _page(color_row(7)), 'The nine, the default first.'),

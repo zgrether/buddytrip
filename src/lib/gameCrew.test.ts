@@ -17,9 +17,9 @@ describe("who a typed name is in a crew", () => {
 });
 
 it("says who is in a crew as it's drawn", () => {
-  expect(GAME_CREW_WORD.addLine(["Mom", "Dad"], true)).toBe("You, Mom and Dad are all in that crew.");
-  expect(GAME_CREW_WORD.addLine(["Mom"], true)).toBe("You and Mom are both in that crew.");
-  expect(GAME_CREW_WORD.addLine(["Mom"], false)).toBe("Mom is in that crew.");
+  expect(GAME_CREW_WORD.addLine(["Zach", "Mom", "Dad"])).toBe("Zach, Mom and Dad are all in that crew.");
+  expect(GAME_CREW_WORD.addLine(["Zach", "Mom"])).toBe("Zach and Mom are both in that crew.");
+  expect(GAME_CREW_WORD.addLine(["Mom"])).toBe("Mom is in that crew.");
   expect(GAME_CREW_WORD.allIn(["Gina", "Jo", "Lu"])).toBe("Gina, Jo and Lu are all in it");
   expect(GAME_CREW_WORD.notIn(["Lu"])).toBe("Lu isn\u2019t in it");
   expect(GAME_CREW_WORD.makeAsk(["A", "B", "C", "D", "E"])).toBe("Make a crew with A, B, C and 2 more?");

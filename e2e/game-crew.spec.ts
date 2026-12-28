@@ -55,12 +55,15 @@ test("a crew from a game, once however often it's sent, and the next game goes i
   await layer.getByText("Default").click();
   await page.getByRole("radio", { name: "Spade" }).click();
   await expect(layer.getByText("Spade")).toBeVisible();
+  await expect(layer.getByText(NEW_CREW_WORD.hint)).toBeVisible();
+  await expect(button(page, NEW_CREW_WORD.make), "a crew of one").toBeDisabled();
   await layer.getByRole("button", { name: "Sam" }).click();
   const sam = page.getByRole("dialog", { name: "Sam" });
   await sam.getByLabel("Email").fill(`sam-${crypto.randomUUID().slice(0, 8)}@example.com`);
   await sam.getByRole("radio", { name: "Admin" }).click();
   await button(page, "Save").click();
   await expect(layer.getByRole("button", { name: /^Sam/ })).toContainText("Admin");
+  await expect(layer.getByText(NEW_CREW_WORD.hint), "Alex still has none").toBeVisible();
 
   let sent = 0;
   await page.route("**/api/trpc/gameCrew.make**", async (route) => {
@@ -85,6 +88,7 @@ test("a crew from a game, once however often it's sent, and the next game goes i
   const next = await finished(page, ["Zed", "sam"]);
   await page.goto(`/game/${next.gameId}`);
   await expect(page.getByRole("heading", { name: "Add it to Scrabble night?" })).toBeVisible();
+  await expect(page.getByText("Zed and sam are both in that crew.")).toBeVisible();
   await button(page, GAME_CREW_WORD.add).click();
   await expect(crewDot(page, "Scrabble night")).toBeVisible();
   await expect(button(page, GAME_CREW_WORD.add)).toHaveCount(0);
