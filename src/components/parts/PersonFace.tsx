@@ -13,9 +13,9 @@ const CELL = "flex min-w-0 cursor-pointer touch-manipulation flex-col items-cent
 const NAME = "line-clamp-2 max-w-full text-center break-words type-chip";
 
 /** `ds.person_face`: who they are in the circle, and a ring once they're picked. */
-export function PersonFace({ face, on, onToggle }: { face: PickableFace; on: boolean; onToggle: () => void }) {
+export function PersonFace({ face, on, chip, onToggle }: { face: PickableFace; /** Undefined where faces are opened, not picked. */ on?: boolean; /** Their role. */ chip?: string; /** None: a face that only shows who. */ onToggle?: () => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onToggle} className={CELL}>
+    <button type="button" aria-pressed={on} disabled={!onToggle} onClick={onToggle} className={`${CELL} disabled:cursor-default`}>
       <span className={`relative flex rounded-full border-[5px] p-0.5 ${on ? "border-pen shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-pen)_28%,transparent)]" : "border-transparent"}`}>
         <Avatar {...face} size={52} />
         {face.pending && (
@@ -25,6 +25,7 @@ export function PersonFace({ face, on, onToggle }: { face: PickableFace; on: boo
         )}
       </span>
       <span className={NAME}>{face.name}</span>
+      {chip && <span className="inline-flex h-5 items-center rounded-full bg-ink px-2 type-label text-paper">{chip}</span>}
     </button>
   );
 }

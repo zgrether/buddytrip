@@ -1,0 +1,96 @@
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fits, type CrewFit } from "@/lib/gameCrew";
+import { CREW_COLORS, CREW_MARKS, CREW_ROLES, type CrewColor, type CrewMark } from "@/lib/storedNames";
+import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
+import { emailCheck } from "../lib/emailCheck";
+import { rowsOrThrow } from "../lib/rowOrThrow";
+import { authedProcedure, router } from "../trpc";
+
+/**
+ * A game with no crew gets one (P2-08; GAME_LOOP.md section 5b): one of mine, or a new one made from the game. Only
+ * the person whose game it is can, and it can't be undone. The database says so (migration 015).
+ */
+
+const game = z.object({ gameId: z.uuid() });
+const name = z.string().trim().min(1).max(80);
+const email = z.string().trim().max(320);
+
+interface MyCrew {
+  id: string;
+  name: string;
+  color: CrewColor;
+  mark: CrewMark;
+  archived_at: string | null;
+  deleted_at: string | null;
+  people: { id: string; name: string }[];
+}
+
+/** The crews I'm a member of now, and which of the game's typed names is who in each. */
+async function crewsFor(supabase: SupabaseClient, me: string, gameId: string): Promise<CrewFit[]> {
+  const [players, mine] = await Promise.all([
+    supabase.from("game_players").select("id, name, account_id").eq("game_id", gameId).order("seat").overrideTypes<{ id: string; name: string | null; account_id: string | null }[], { merge: false }>(),
+    supabase.from("people").select("id, crew:crews!people_crew_id_fkey!inner(id, name, color, mark, archived_at, deleted_at, people:people!people_crew_id_fkey(id, name))")
+      .eq("account_id", me).eq("state", "member").in("crew.people.state", ["member", "pending"]).order("created_at").order("name", { referencedTable: "crew.people" })
+      .overrideTypes<{ id: string; crew: MyCrew }[], { merge: false }>(),
+  ]);
+  const seats = rowsOrThrow(players, "players");
+  const names = seats.filter((p) => p.account_id !== me).map((p) => ({ id: p.id, name: p.name ?? "" }));
+  const playing = seats.some((p) => p.account_id === me);
+  return rowsOrThrow(mine, "crews").filter(({ crew }) => !crew.archived_at && !crew.deleted_at).map(({ id: myId, crew: { people, id, name, color, mark } }) => {
+    const others = people.filter((p) => p.id !== myId);
+    return { id, name, color, mark, count: people.length, some: others.slice(0, 3).map((p) => p.name), seats: fits(names, playing ? others : people) };
+  });
+}
+
+export const gameCrewRouter = router({
+  /**
+   * What a finished game asks. The one crew of mine that everyone in it is in (`crew_for_game`), or to make a crew
+   * when none of mine has them all. Nothing when more than one has. After Not now the screen doesn't ask.
+   */
+  suggest: authedProcedure.input(game).query(async ({ ctx: { supabase, user }, input: { gameId } }) => {
+    const found = rowsOrThrow<{ crew_id: string; player_id: string; person_id: string }>(await supabase.rpc("crew_for_game", { p_game_id: gameId }), "crew");
+    const crews = await crewsFor(supabase, user.id, gameId);
+    const crew = found.length > 0 && crews.find((c) => c.id === found[0].crew_id);
+    if (crew) {
+      const { id, name, color, mark } = crew;
+      return { ask: "add" as const, crew: { id, name, color, mark }, seats: found.map((f) => ({ id: f.player_id, personId: f.person_id })) };
+    }
+    return crews.some((c) => c.seats.every((s) => s.people > 0)) ? null : { ask: "make" as const };
+  }),
+
+  /** Which crew? */
+  crews: authedProcedure.input(game).query(({ ctx, input }) => crewsFor(ctx.supabase, ctx.user.id, input.gameId)),
+
+  /** Into a crew of mine. A seat with no person stays a name. Sent twice, the second does nothing. */
+  put: authedProcedure
+    .input(game.extend({ crewId: z.uuid(), seats: z.array(z.object({ id: z.uuid(), personId: z.uuid() })).max(200) }))
+    .mutation(async ({ ctx, input }) => {
+      doneOrThrow(await ctx.supabase.rpc("put_game_in_crew", { p_game_id: input.gameId, p_crew_id: input.crewId, p_seats: input.seats }), "game");
+    }),
+
+  /** A new crew, which the game goes in. Everyone given an email is invited, and joins by tapping Join. Sent twice, it answers the crew it made. */
+  make: authedProcedure
+    .input(game.extend({
+      name, color: z.enum(CREW_COLORS), mark: z.enum(CREW_MARKS),
+      /** `id` is the seat they take over: none for someone who wasn't in the game. */
+      people: z.array(z.object({ id: z.uuid().optional(), name, email, role: z.enum(CREW_ROLES) })).max(200),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const crewId: string = answerOrThrow(
+        await ctx.supabase.rpc("create_crew_from_game", { p_game_id: input.gameId, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
+        "crew",
+      );
+      return { crewId };
+    }),
+
+  /** Not now: this game doesn't ask again, on any phone. */
+  decline: authedProcedure.input(game).mutation(async ({ ctx, input }) => {
+    changedOrThrow(await ctx.supabase.from("games").update({ crew_declined: true }, { count: "exact" }).eq("id", input.gameId).is("crew_id", null), "game");
+  }),
+
+  /** As `people.checkEmail`, for a crew that isn't made yet. */
+  checkEmail: authedProcedure.input(game.extend({ email })).query(({ ctx, input }) =>
+    emailCheck("email_has_account_for_game", { p_asker: ctx.user.id, p_game_id: input.gameId, p_email: input.email }),
+  ),
+});

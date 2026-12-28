@@ -31,6 +31,20 @@ export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: 
   );
 }
 
+/** `ds.finished_row`: a finished game in Your games, who won it and the day. */
+export function FinishedRow({ href, art, name, line, day, onPress, onOpen }: { href: string; art: GameArt; name: string; line: string; day: string } & Opening) {
+  return (
+    <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="flex min-h-16 items-center gap-[11px] px-[11px] py-2">
+      <GameTile art={art} size={38} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate type-row-title">{name}</span>
+        <span className="line-clamp-2 type-sub text-quiet">{line}</span>
+      </span>
+      <span className="shrink-0 type-sub text-quiet">{day}</span>
+    </Link>
+  );
+}
+
 /** `ds.recent_row`: a finished game, its crew if it has one, and the day. */
 export function RecentRow({ href, art, name, crew, day, onPress, onOpen }: { href: string; art: GameArt; name: string; crew?: string; day: string } & Opening) {
   return (

@@ -99,11 +99,11 @@ const matchHole = game.extend({ enteredAt, matchId: z.uuid(), hole });
 const skin = game.extend({ enteredAt, groupId: z.uuid(), hole });
 
 export const playRouter = router({
-  /** The whole game, which player in it is me, and the server's time, which a phone stamps its entries by. */
+  /** The whole game, which player in it is me, whether it is mine to put in a crew, and the server's time, which a phone stamps its entries by. */
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, courseId: row.course_id, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, mine: !row.crew_id && row.owner_account_id === ctx.user.id, crewDeclined: row.crew_declined, courseId: row.course_id, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**

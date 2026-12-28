@@ -1,4 +1,4 @@
-import type { CrewColor, CrewMark } from "@/lib/storedNames";
+import { CREW_COLORS, type CrewColor, type CrewMark } from "@/lib/storedNames";
 import { CREW_MARK_PATHS } from "./crewMarks";
 
 /** Tailwind finds a class only where it's written out. */
@@ -44,7 +44,25 @@ export function CrewDot({ color, mark, size = 30 }: { color: CrewColor; mark: Cr
 }
 
 /** `ds.no_crew_dot`, as a picture and not a button. */
-export const NoCrewDot = ({ size = 30 }: { size?: number }) => <span aria-hidden="true" className="inline-flex shrink-0 rounded-full border-2 border-dashed border-faint" style={{ width: size, height: size }} />;
+export const NoCrewDot = ({ size = 30, plus = false }: { size?: number; /** It opens Which crew? */ plus?: boolean }) => (
+  <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-dashed border-faint text-faint" style={{ width: size, height: size }}>
+    {/* art: the + is drawn, and sized to its circle */}
+    {plus && <svg width="9" height="9" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="2.4"><path d="M8 1v14M1 8h14" /></svg>}
+  </span>
+);
+
+/** `ds.color_row`: a crew's color, one of the nine. */
+export function CrewColors({ label, value, onPick }: { label: string; value: CrewColor; onPick: (color: CrewColor) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="-mx-1 flex justify-between">
+      {(["default", ...CREW_COLORS.filter((c) => c !== "default")] as const).map((c) => (
+        <button key={c} type="button" role="radio" aria-checked={c === value} aria-label={c} onClick={() => onPick(c)} className="flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center">
+          <span aria-hidden="true" className={`size-[34px] shrink-0 rounded-full ${FILL[c]}`} style={c === value ? { boxShadow: `0 0 0 2px var(--color-page), 0 0 0 4px var(--color-crew-${c})` } : undefined} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** The crew's color along the top of a band (`ds.header_band`'s strip). */
 export const CrewStrip = ({ color }: { color: CrewColor }) => <div aria-hidden="true" className={`h-[5px] ${FILL[color]}`} />;

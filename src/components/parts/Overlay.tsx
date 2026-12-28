@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ScrollLock } from "@/hooks/useScrollLock";
+import type { CrewColor } from "@/lib/storedNames";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { Button } from "./Button";
 
@@ -57,11 +58,11 @@ function Overlay({ label, onClose, stays = false, className, children }: {
 }
 
 /** `ds.sheet`: up from the bottom of a phone, in the middle of a wide screen. `action` stands in for Done; null is no button. `wide` is for a scorecard's eighteen holes. */
-export function BottomSheet({ title, onClose, action, wide = false, children }: { title: string; onClose: () => void; action?: ReactNode; wide?: boolean; children: ReactNode }) {
+export function BottomSheet({ title, head, onClose, action, wide = false, children }: { title: string; /** Drawn in place of the title. */ head?: ReactNode; onClose: () => void; action?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <Overlay label={title} onClose={onClose} className={`max-h-[90dvh] w-full gap-2 overflow-y-auto overscroll-contain rounded-t-[18px] px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] max-lg:mb-0 lg:rounded-[18px] ${wide ? "lg:max-w-[820px]" : "lg:max-w-[420px]"}`}>
       <span aria-hidden="true" className="mb-1.5 h-1 w-9 shrink-0 self-center rounded-sm bg-float-line" />
-      <h2 className="mb-1 type-sheet-title">{title}</h2>
+      {head ?? <h2 className="mb-1 type-sheet-title">{title}</h2>}
       {children}
       {action !== null && <div className="mt-1.5 flex shrink-0 flex-col">{action ?? <Button size="full" onClick={onClose}>{SHEET_WORD.done}</Button>}</div>}
     </Overlay>
@@ -82,10 +83,10 @@ export function DialogCard({ title, onClose, children }: { title: string; onClos
  * `ds.start_layer`: a whole screen of its own over the page, on a phone, and a dialog in the middle of a wide one. The
  * middle scrolls; the band and the buttons stay. A click outside does nothing.
  */
-export function LayerPanel({ label, onClose, band, buttons, children }: { label: string; onClose: () => void; band: ReactNode; buttons: ReactNode; children?: ReactNode }) {
+export function LayerPanel({ label, onClose, band, crew, buttons, children }: { label: string; onClose: () => void; band: ReactNode; /** The band is this crew's own color, and not Ink. */ crew?: CrewColor; buttons: ReactNode; children?: ReactNode }) {
   return (
     <Overlay stays label={label} onClose={onClose} className="w-full overflow-hidden max-lg:h-full lg:max-h-[calc(100dvh-48px)] lg:min-h-[min(400px,calc(100dvh-48px))] lg:w-[480px] lg:rounded-[20px] lg:shadow-dialog">
-      <header className="shrink-0 bg-band pt-[env(safe-area-inset-top)] text-band-text">{band}</header>
+      <header className={`shrink-0 pt-[env(safe-area-inset-top)] ${crew ? "" : "bg-band text-band-text"}`} style={crew && { backgroundColor: `color-mix(in srgb, var(--color-crew-${crew}) 32%, var(--color-card))` }}>{band}</header>
       <div className="flex min-h-0 flex-auto flex-col overflow-y-auto overscroll-contain px-4 pt-[18px] pb-2">{children}</div>
       <div className="flex shrink-0 gap-2.5 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">{buttons}</div>
     </Overlay>

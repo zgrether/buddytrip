@@ -16,7 +16,7 @@ const SCORE = "player_id, play_group_id, unit_label, value, entered_at, submitte
 export const MATCHES = "matches:game_matches(id, match_number, display_order, side_a_player_id, side_a_group_id, side_b_player_id, side_b_group_id)" as const;
 /** A person as their circle needs them. */
 const FACE = "id, name, account:accounts(id, avatar_mark, avatar_url)";
-const GAME = `id, crew_id, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
+const GAME = `id, crew_id, owner_account_id, crew_declined, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, course_id, crew:crews(name, color, mark), course:courses!games_course_id_fkey(name),
   players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
@@ -59,6 +59,9 @@ export interface MatchRow {
 interface GameRow {
   id: string;
   crew_id: string | null;
+  /** Whose it is, while it has no crew. */
+  owner_account_id: string | null;
+  crew_declined: boolean;
   crew: { name: string; color: CrewColor; mark: CrewMark } | null;
   course_id: string | null;
   course: { name: string } | null;

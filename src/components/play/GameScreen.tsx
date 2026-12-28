@@ -3,18 +3,20 @@
 import { ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useReducer, useRef } from "react";
-import { CrewDot } from "@/components/parts/CrewDot";
+import { CrewDot, NoCrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
 import { isGolf, type GolfFormat } from "@/lib/golf";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
-import { GEAR_WORD } from "@/lib/vocabulary";
+import { GAME_CREW_WORD, GEAR_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
 import { AskToFinish } from "./AskToFinish";
+import { GameCrew } from "./GameCrew";
 import { GolfFinished } from "./GolfFinished";
 import { GolfRound, type GolfRoundProps } from "./GolfRound";
 import { rememberGolf } from "./golfSeen";
-import { settingsPath } from "./paths";
+import { useWayBack } from "./openedFrom";
+import { GAME_CREW, settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
@@ -25,7 +27,7 @@ const CARD = "card";
 const ICON = "flex h-11 w-9 cursor-pointer items-center justify-center";
 
 /** The top right of a sheet: its rules, its settings, and its crew. */
-export function SheetIcons({ gameId, manage, rules, onRules, crew }: { gameId: string; manage: boolean; rules: boolean; onRules?: () => void; crew: { name: string; color: CrewColor; mark: CrewMark } | null }) {
+export function SheetIcons({ gameId, manage, rules, onRules, crew, mine = false, onCrew }: { gameId: string; manage: boolean; rules: boolean; onRules?: () => void; crew: { name: string; color: CrewColor; mark: CrewMark } | null; /** Theirs, and in no crew yet. */ mine?: boolean; onCrew?: () => void }) {
   return (
     <div className="flex items-center">
       {(manage || rules) && (
@@ -33,6 +35,7 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew }: { gameId: s
       )}
       {manage && <Link href={settingsPath(gameId)} aria-label={GEAR_WORD.settings} className={ICON}><Settings aria-hidden="true" size={20} /></Link>}
       {crew && <span role="img" aria-label={crew.name} className="inline-flex pr-1 pl-1.5"><CrewDot color={crew.color} mark={crew.mark} /></span>}
+      {!crew && mine && <button type="button" aria-label={GAME_CREW_WORD.dot} aria-haspopup="dialog" onClick={onCrew} className="flex size-11 cursor-pointer items-center justify-center"><NoCrewDot plus /></button>}
     </div>
   );
 }
@@ -67,6 +70,7 @@ export function GameScreen() {
   const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
   const { open, show, close } = useOverlay();
   useEffect(() => leaveSheet, [leaveSheet]);
+  const back = useWayBack(game.id);
   const golf = isGolf(game);
   const card = { open: open === CARD, onOpen: () => show(CARD), onClose: close };
   useEffect(() => {
@@ -75,8 +79,9 @@ export function GameScreen() {
   return (
     <Screen
       title={title}
+      back={back}
       crew={game.crew?.color}
-      right={<SheetIcons gameId={game.id} manage={manage} rules={!!game.specialRules} onRules={() => show(RULES)} crew={game.crew} />}
+      right={<SheetIcons gameId={game.id} manage={manage} rules={!!game.specialRules} onRules={() => show(RULES)} crew={game.crew} mine={game.mine} onCrew={() => show(GAME_CREW)} />}
     >
       {golf && locked ? <GolfFinished card={card} />
       : golf ? <LiveGolf key={correcting ? "correcting" : "live"} covered={!!open} card={card} />
@@ -87,6 +92,7 @@ export function GameScreen() {
         game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
       />}
       {open === RULES && <SpecialRules onClose={close} />}
+      <GameCrew open={open} />
     </Screen>
   );
 }

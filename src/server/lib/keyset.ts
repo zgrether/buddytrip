@@ -2,7 +2,7 @@
  * Paging a list by its last row (P1-22). The next page starts after that row in the list's own index, so it costs
  * the same however far down it is, and a row added meanwhile neither repeats nor hides another.
  *
- * Every list is ordered by one column and then by `id`, which settles ties. A null in the column has its place
+ * Every list is ordered by one column and then by `id`, or what stands for it, which settles ties. A null in the column has its place
  * too: last where the column goes up, first where it goes down, as Postgres orders them.
  */
 
@@ -16,13 +16,13 @@ export interface After<V> {
 const quoted = (value: string | number) => `"${String(value).replace(/[\\"]/g, "\\$&")}"`;
 
 /** For `.or()`: the rows that come after `last`. */
-export function rowsAfter(column: string, direction: "up" | "down", last: After<string | number | null>): string {
+export function rowsAfter(column: string, direction: "up" | "down", last: After<string | number | null>, idColumn = "id"): string {
   if (last.value === null) {
-    const sameNull = `and(${column}.is.null,id.gt.${last.id})`;
+    const sameNull = `and(${column}.is.null,${idColumn}.gt.${last.id})`;
     return direction === "up" ? sameNull : `${sameNull},${column}.not.is.null`;
   }
   const value = quoted(last.value);
-  const later = `${column}.${direction === "up" ? "gt" : "lt"}.${value},and(${column}.eq.${value},id.gt.${last.id})`;
+  const later = `${column}.${direction === "up" ? "gt" : "lt"}.${value},and(${column}.eq.${value},${idColumn}.gt.${last.id})`;
   return direction === "up" ? `${later},${column}.is.null` : later;
 }
 

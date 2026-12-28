@@ -1,6 +1,9 @@
+import { NO_CREW } from "@/lib/home";
+
 /** Where the screens of one game live. */
 export const HOME = "/";
 export const YOU = "/you";
+export const YOUR_GAMES = "/you/games";
 export const gamePath = (gameId: string) => `/game/${gameId}`;
 export const settingsPath = (gameId: string) => `${gamePath(gameId)}/settings`;
 
@@ -8,9 +11,21 @@ export const settingsPath = (gameId: string) => `${gamePath(gameId)}/settings`;
 export const START = "start";
 export const START_CREW = "start.crew";
 const WHO = "start.who";
-/** In place of a crew's id. */
-export const NO_CREW = "none";
+export { NO_CREW };
 export const whoStep = (sheetId: string, crewId: string | null) => `${WHO}.${sheetId}.${crewId ?? NO_CREW}`;
+
+/** A game with no crew: Which crew?, who a typed name is, and a new one. */
+export const GAME_CREW = "crew";
+const CREW_WHO = "crew.who.";
+export const crewWho = (playerId: string) => CREW_WHO + playerId;
+export const CREW_NEW = "crew.new";
+export const CREW_ICON = "crew.new.icon";
+export const CREW_ADD = "crew.new.add";
+const CREW_PERSON = "crew.new.person.";
+export const crewPerson = (id: string) => CREW_PERSON + id;
+const after = (open: string | null, step: string) => (open?.startsWith(step) ? open.slice(step.length) : null);
+export const crewWhoAt = (open: string | null) => after(open, CREW_WHO);
+export const crewPersonAt = (open: string | null) => after(open, CREW_PERSON);
 
 /** Golf's own steps. The course picker opens over the first, and the handicaps over the last. */
 export const GOLF_STEPS = ["how", "course", "who", "options", "handicaps"] as const;

@@ -14,6 +14,7 @@ import { rulesOf } from "@/lib/sheets/library";
 import { sheetState, sheetUnits, unitName } from "@/lib/sheets/result";
 import { trpc } from "@/lib/trpc-client";
 import { FINISHED_WORD, GOLF_WORD, resultLine, wonWords } from "@/lib/vocabulary";
+import { CrewOffer } from "./GameCrew";
 import { useThisGame } from "./GameProvider";
 import { rememberGolf } from "./golfSeen";
 import { gamePath } from "./paths";
@@ -43,13 +44,16 @@ export function AfterFinish({ onCard }: { onCard?: () => void }) {
   const again = isGolf(game) ? golfRematch : rematchOf;
   const rematch = !game.crewId || crew ? again(game, game.meId, crew?.map((f) => f.id), () => crypto.randomUUID()) : null;
   return (
-    <AfterButtons
-      card={!!onCard}
-      onCard={onCard}
-      onAgain={rematch?.setup.players.length && !start.isPending && !start.isSuccess ? () => start.mutate({ gameId, ...rematch }) : undefined}
-      correct={manage}
-      onCorrect={reopening ? undefined : reopen}
-    />
+    <>
+      <CrewOffer />
+      <AfterButtons
+        card={!!onCard}
+        onCard={onCard}
+        onAgain={rematch?.setup.players.length && !start.isPending && !start.isSuccess ? () => start.mutate({ gameId, ...rematch }) : undefined}
+        correct={manage}
+        onCorrect={reopening ? undefined : reopen}
+      />
+    </>
   );
 }
 /** Without what they do, they're off. `card`: golf's, which has its scorecard beside them. */
