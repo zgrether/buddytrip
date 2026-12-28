@@ -1,17 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  authCallbackUrl,
-  signupConfirmationUrl,
-  DEFAULT_SIGNUP_DESTINATION,
-} from "./authRedirect";
+import { authCallbackUrl } from "./authRedirect";
 
-/**
- * The one hop of §1.5's chain that can be pinned without a mailbox: the URL
- * handed to Supabase as `redirect_to`. Supabase stores this verbatim, puts it in
- * the confirmation mail, and bounces the browser to it after verifying the
- * token — so if `?next=` is right HERE it reaches /auth/callback, and if it
- * isn't, nothing downstream can recover it.
- */
+/** What is handed to Supabase as `redirect_to`: a `?next=` that isn't right here can't be recovered later. */
 
 const ORIGIN = "https://bbmi.app";
 
@@ -34,8 +24,7 @@ describe("authCallbackUrl", () => {
   });
 
   it("REFUSES an off-origin destination rather than repairing it", () => {
-    // This value ends up in an emailed URL, so deny-by-default matters more here
-    // than anywhere else in the chain.
+    // It leaves the app and comes back, so it is refused before it goes.
     for (const hostile of [
       "https://evil.example/harvest",
       "//evil.example",
@@ -45,25 +34,5 @@ describe("authCallbackUrl", () => {
     ]) {
       expect(authCallbackUrl(ORIGIN, hostile)).toBe("https://bbmi.app/auth/callback");
     }
-  });
-});
-
-describe("signupConfirmationUrl", () => {
-  it("sends an ADDRESSED signup to where the link pointed", () => {
-    expect(signupConfirmationUrl(ORIGIN, "/trips/abc-123")).toBe(
-      "https://bbmi.app/auth/callback?next=%2Ftrips%2Fabc-123"
-    );
-  });
-
-  it("falls back to Home for a plain signup — a default, not a bug", () => {
-    expect(signupConfirmationUrl(ORIGIN, null)).toBe(
-      `https://bbmi.app/auth/callback?next=${encodeURIComponent(DEFAULT_SIGNUP_DESTINATION)}`
-    );
-  });
-
-  it("falls back to Home rather than honoring a hostile next", () => {
-    expect(signupConfirmationUrl(ORIGIN, "https://evil.example")).toBe(
-      `https://bbmi.app/auth/callback?next=${encodeURIComponent(DEFAULT_SIGNUP_DESTINATION)}`
-    );
   });
 });

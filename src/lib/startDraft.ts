@@ -14,8 +14,11 @@ export interface StartDraft {
   strokes?: Record<string, number>;
 }
 
-export const newDraft = (gameId: string, me: { personId: string } | { id: string; name: string }): StartDraft =>
-  "personId" in me
+/** `me` is null for someone signed out: nobody knows who they are yet. */
+export const newDraft = (gameId: string, me: { personId: string } | { id: string; name: string } | null): StartDraft =>
+  !me
+    ? { gameId, title: "", names: [], picked: [] }
+    : "personId" in me
     ? { gameId, title: "", names: [], picked: [me.personId] }
     : { gameId, title: "", names: [{ ...me, isMe: true }], picked: [me.id] };
 

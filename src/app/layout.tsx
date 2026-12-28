@@ -81,9 +81,7 @@ export default function RootLayout({
         </Script>
         <Providers>
           {children}
-          {/* Global legal footer — Privacy/Terms on every page incl. pre-auth
-              login (Google verification). Hides itself on `/` (MarketingFooter
-              carries the links there). */}
+          {/* Global legal footer: Privacy and Terms. First open carries its own. */}
           <SiteFooter />
         </Providers>
       </body>

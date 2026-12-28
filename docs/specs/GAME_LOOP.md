@@ -223,12 +223,20 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 - First open replaces v1's marketing page. The logo's blank is its own part that takes the words: "game night" for now,
   and P2-18 will rotate them. Quick Game stays until Part E.
 
+- A sheet that was sent once and is scored again signed out goes on as a game of its own: the first may be saved, and
+  its next save would drop the new scores.
+
 **Signing up and in**
+- Every sign-in lands on `/welcome`: it saves the free sheet, asks a new account's name, and goes on to where the person
+  was going. Home sends back anyone who left before finishing it.
 - An email gets a 6-digit code, typed on the same page, never a link: a link can open another browser, where the free
   sheet isn't. A code lasts 15 minutes. Google and passwords stay.
 - **Which one is you?** lists the game's names and "I'm not playing", which then asks for your name. Without a free
   sheet, a new account is asked "What's your name?". The name becomes the account's only if nobody has chosen one yet
-  (`accounts.named_at`); an existing account keeps its own.
+  (`accounts.named_at`); an existing account keeps its own. "Don't save it" is the way out: it asks, deletes the sheet
+  and goes on.
+- **On a computer** these screens have the same header as on a phone, with the way back and the title, over a column that
+  stays narrow (Zach, 28 Dec; not the wordmark bar in d2-SignUp). First open keeps its own look.
 - **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers
   Google or a password. Resend takes over once a domain is owned (`DOMAIN_AND_EMAIL.md`). CAPTCHA is a launch task.
 - **Who can sign up while it's tested:** only an address in `private.sign_up_allowlist`. Supabase's Before User Created
@@ -283,6 +291,7 @@ score: when it comes due, the worker looks at the game again, and puts the event
 | Opening a sheet | drawn from what Home has; `play.get` from the press, one join to the game's topic, one catch-up |
 | One score | one save, one message to the game's topic. Nobody refetches |
 | Home | three short reads, with the scores of the games on it, and once more after joining. It listens to each game that's on (20 at most): a score there reads nothing. The rows don't ask for a game's page before the tap |
+| First open, the free sheet | nothing until someone signs up |
 | Your games | one page of 30, by date |
 | An open sheet where nothing changes | nothing, except the slow backstop |
 

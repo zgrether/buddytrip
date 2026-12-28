@@ -264,6 +264,8 @@ const NO_HASH_REFRESH_ALLOWED = [
   "src/components/games/bracket/BracketScoringSurface.tsx",
   // The rebuild's game screens save on `setup_version`, which the server hands back, and never read `configHash`.
   "src/components/play/GameProvider.tsx",
+  // `play.saveFreeSheet` makes a new game, and that game's screens don't read `configHash` either.
+  "src/components/signed-out/WelcomeScreen.tsx",
   // (`course/CourseRowContent.tsx` was here for its uncontrolled mode's course
   // writes; #1624 retired that mode, so it writes nothing and left this list.)
   "src/hooks/useGameCorrection.ts",

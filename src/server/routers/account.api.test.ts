@@ -57,7 +57,7 @@ beforeEach(() => {
 
 describe("your profile", () => {
   it("is your name and face, with the login's email", async () => {
-    expect(await bob.api.users.getMe()).toEqual({ id: bob.id, name: "Bob", email: bob.email, avatar_url: null, avatar_icon: null });
+    expect(await bob.api.users.getMe()).toEqual({ id: bob.id, name: "Bob", email: bob.email, avatar_url: null, avatar_icon: null, named: false });
   });
 
   it("changes your name and face, and nobody else's", async () => {

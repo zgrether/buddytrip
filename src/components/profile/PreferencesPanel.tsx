@@ -18,7 +18,7 @@ import {
   isDeleteConfirmed,
   normalizeDeleteConfirmationInput,
 } from "@/lib/accountDeletionConfirm";
-import { DELETE_ACCOUNT_WORD, needsAdminWords } from "@/lib/vocabulary";
+import { DELETE_ACCOUNT_WORD, needsAdminWords, PASSWORD_LENGTH } from "@/lib/vocabulary";
 import { useNotificationPreference } from "@/lib/useNotificationPreference";
 import {
   NOTIFICATION_TYPES,
@@ -1008,7 +1008,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
     }
     if (newPassword.length < 6) {
       setStatus("error");
-      setErrorMsg("Password must be at least 6 characters.");
+      setErrorMsg(`Password must be at least ${PASSWORD_LENGTH} characters.`);
       return;
     }
     setStatus("loading");
@@ -1033,7 +1033,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           required
-          minLength={6}
+          minLength={PASSWORD_LENGTH}
           autoFocus
           className="w-full rounded-lg px-3 py-2.5 text-sm outline-none"
           style={{
@@ -1048,7 +1048,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           required
-          minLength={6}
+          minLength={PASSWORD_LENGTH}
           className="w-full rounded-lg px-3 py-2.5 text-sm outline-none"
           style={{
             background: "var(--color-bt-card-raised)",

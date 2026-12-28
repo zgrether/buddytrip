@@ -215,7 +215,7 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+otp_expiry = 900
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -226,6 +226,15 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# A code, not a link: a link can open another browser, where the free sheet isn't. PMDF's own are set in its
+# dashboard, with the same text (docs/ops/DOMAIN_AND_EMAIL.md). A new address gets the first, a known one the second.
+[auth.email.template.confirmation]
+subject = "{{ .Token }} is your Put Me Down For code"
+content_path = "./supabase/templates/code.html"
+[auth.email.template.magic_link]
+subject = "{{ .Token }} is your Put Me Down For code"
+content_path = "./supabase/templates/code.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

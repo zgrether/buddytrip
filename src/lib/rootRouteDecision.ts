@@ -5,8 +5,8 @@
  * bad signal is never shown the signed-out page (#1094). Home's own reads check who they are, so a dead session goes
  * the ordinary way from there.
  */
-export function rootRouteDecision({ timedOut, hasUser, hasSessionCookie }: { timedOut: boolean; hasUser: boolean; hasSessionCookie: boolean }): "home" | "marketing" {
-  return (timedOut ? hasSessionCookie : hasUser) ? "home" : "marketing";
+export function rootRouteDecision({ timedOut, hasUser, hasSessionCookie }: { timedOut: boolean; hasUser: boolean; hasSessionCookie: boolean }): "home" | "first-open" {
+  return (timedOut ? hasSessionCookie : hasUser) ? "home" : "first-open";
 }
 
 /** Supabase's session cookie, whole or in parts: `sb-<project>-auth-token`, `...-auth-token.0`. */

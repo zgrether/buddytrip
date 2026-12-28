@@ -8,7 +8,7 @@ import { CrewDot, CrewStrip, NoCrewDot } from "@/components/parts/CrewDot";
 import { GameTile } from "@/components/parts/GameGlyph";
 import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
-import { WrittenAnswer } from "@/components/parts/WrittenAnswer";
+import { LogoBlank } from "@/components/parts/LogoBlank";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { CATEGORY_ART } from "@/lib/gameArt";
@@ -62,7 +62,7 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
           </div>
           <h1 className="flex flex-col px-4 pt-1 pb-4">
             <span className="type-display">{START_WORD.lead}</span>
-            <WrittenAnswer>{START_WORD.answer}</WrittenAnswer>
+            <LogoBlank words={START_WORD.answer} />
           </h1>
         </>
       }

@@ -629,8 +629,15 @@ play_parts = (
            'What the hole is worth, then who won it. Tapping the chosen row again clears it.'),
       item('A finished round', RULED, 'p2-GolfDone, p2-SkinsDone, d2-GolfDone \u00b7 Zach, 28 Dec \u00b7 ds.places_list, ds.place_ribbon',
            _page(places_list([(1, 'Zach', '+9', 81), (2, 'Mom', '+12', 84), (2, 'Dad', '+12', 84), (4, 'Kate', '+20', 92)])),
-           'Best first, and ties share a place. No course: strokes without to par. Stableford shows points; skins, skins.'))
-f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 3250)
+           'Best first, and ties share a place. No course: strokes without to par. Stableford shows points; skins, skins.')) + row(
+      item('The logo\u2019s blank', RULED, 'p2-Start, p2-FirstOpen \u00b7 Zach, 28 Dec \u00b7 ds.logo_blank', _band(logo_blank('a game') + '<br>' + logo_blank('game night', 50), 358, 16),
+           'It takes any words. First open says \u201cgame night\u201d for now.'),
+      item('The code from the email', RULED, 'p2-SignUpCode \u00b7 Zach, 28 Dec \u00b7 ds.code_field, ds.text_button', _page(code_field('417') + text_button('Send a new code')),
+           'Six digits, checked as the last one goes in.'),
+      item('Before signing in', RULED, 'p2-SignUp, d2-SignUp \u00b7 Zach, 28 Dec \u00b7 ds.google_button',
+           _page(google_button() + text_button('Use a password')),
+           'Under the ordinary band at every width, in a column that stays narrow.'))
+f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 3560)
 
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),

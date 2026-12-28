@@ -44,7 +44,7 @@ describe("the look is the docs'", () => {
 });
 
 /** Where the drawn parts and the screens made of them live. */
-const DRAWN = ["src/components/parts", "src/components/play", "src/app/(play)"];
+const DRAWN = ["src/components/parts", "src/components/play", "src/components/signed-out", "src/app/(play)"];
 /** What a drawn file may not say, and why. */
 const BANNED: [string, RegExp][] = [
   ["a color typed by hand", /#[0-9a-f]{3,8}\b(?=["'`\s;,)\]])|\b(?:rgba?|hsla?)\(/i],

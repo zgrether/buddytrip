@@ -317,6 +317,14 @@ def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True,
             f'<div style="height: 48px; display: flex; align-items: center; gap: 4px">{bk}<span style="flex: 1; min-width: 0; {t("title", m["band_text"])}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>{right}</div>{extra}'
             + (f'<div style="margin: 0 -8px">{tb}</div>' if tb else '') + '</div>')
 
+def logo_blank(words, size=38):
+    """RULED (p2-Start, p2-FirstOpen; Zach 28 Dec: its own part, which takes the words): the blank in "Put me down for ____",
+    filled in by the logo's own hand, Caveat Brush. 38 in + Start's band; on First open 50, and 68 on a wide screen."""
+    return (f'<span style="position: relative; display: inline-flex; align-items: flex-end; min-width: {round(size * 3.95)}px; height: {round(size * 1.21)}px; padding: 0 {round(size * .16)}px {round(size * .21)}px 0; box-sizing: border-box">'
+            f'<span style="font-family: \'Caveat Brush\', cursive; font-size: {size}px; line-height: 1; color: {PEN}; white-space: nowrap">{words}</span>'
+            f'<svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; width: 100%; height: {round(size * .21)}px">'
+            f'<path d="M2 5.2 C 18 3.4, 30 6.4, 48 4.6 S 80 3.2, 98 4.8" fill="none" stroke="{PEN}" stroke-width="{3.2 if size < 50 else 4}" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>')
+
 def start_header(crew, color, mark, strip=None, answer='a game'):
     """RULED (p2-Start, Zach 26 Dec; no X and the chip on the left, 27 Dec): + Start's band. The crew chip (tap: Which crew?),
     and the logo's line with its blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle.
@@ -330,10 +338,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
     return (f'<div style="{top}background: {m["band"]}; padding: 0 16px 16px">'
             f'<div style="height: 56px; display: flex; align-items: center; justify-content: flex-start">{chip}</div>'
             f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
-            f'<span style="position: relative; display: inline-flex; align-items: flex-end; min-width: 150px; height: 46px; padding: 0 6px 8px 0; box-sizing: border-box">'
-            f'<span style="font-family: \'Caveat Brush\', cursive; font-size: 38px; line-height: 1; color: {PEN}; white-space: nowrap">{answer}</span>'
-            f'<svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; width: 100%; height: 8px">'
-            f'<path d="M2 5.2 C 18 3.4, 30 6.4, 48 4.6 S 80 3.2, 98 4.8" fill="none" stroke="{PEN}" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span></div>')
+            f'{logo_blank(answer)}</div>')
 
 def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
     """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
@@ -415,6 +420,23 @@ def wordmark(size=26):
     """RULED (p2-Home): PMDF and its blank, on the band. 26 at the top of a phone's tab, 30 in the side bar."""
     return (f'<span style="display: inline-flex; align-items: flex-start; font-family: \'Archivo\', system-ui, sans-serif; font-stretch: 62%; font-size: {size}px; font-weight: 800; line-height: 1; letter-spacing: .005em; color: {PAPER}">PMDF'
             f'<svg aria-hidden="true" width="24" height="11" viewBox="0 0 24 11" style="margin: {round(size * .7)}px 0 0 5px"><path d="M2.55 5.68 C4.3 5.17 8.2 5.93 12.5 5.55 S20.2 5.17 21.45 5.68" fill="none" stroke="{PEN}" stroke-width="2.55" stroke-linecap="round"/></svg></span>')
+
+_GOOGLE = '''<path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-2 3.3-4.8 3.3-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.300-1.900-6.200-4.500H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.200a6.600 6.600 0 0 1 0-4.300V7H2.200a11 11 0 0 0 0 9.900z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.600 4.200 1.600l3.200-3.200A11 11 0 0 0 2.200 7l3.600 2.800C6.700 7.200 9.100 5.400 12 5.400z"/>'''
+def google_button():
+    """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""
+    return btn(f'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">{_GOOGLE}</svg>Continue with Google', 'outline', 'full', mode='light').replace('display: inline-flex', 'display: flex; width: 100%', 1).replace('gap: 6px', 'gap: 10px', 1)
+
+def text_button(label, quiet=False):
+    """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger."""
+    return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
+
+def code_field(digits='', focus=True):
+    """RULED (p2-SignUpCode): six boxes for the code in the email. One real field lies over them, so a paste and the phone's own
+    suggestion fill all six. The box that is next wears the choice look."""
+    def box(i):
+        look = f'background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}' if focus and i == len(digits) else f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}'
+        return f'<span style="flex: 1; height: 56px; border-radius: 12px; {look}; display: inline-flex; align-items: center; justify-content: center; {t("score")}">{digits[i:i + 1]}</span>'
+    return f'<div style="display: flex; gap: 8px">{"".join(box(i) for i in range(6))}</div>'
 
 def side_bar(chosen='Home', only=('Home', 'You')):
     """RULED (d-Home; Zach 27 Dec: only the tabs that work so far): a wide screen's tabs, 260px, beside every page. + New starts

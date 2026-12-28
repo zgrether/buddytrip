@@ -36,7 +36,7 @@ Values:
 - **Local (`.env.local`):** `http://localhost:3000`
 
 > The auth callback (`src/app/auth/callback/route.ts`) and signup
-> (`src/app/login/LoginClient.tsx`) use `window.location.origin` / the request
+> (`src/components/signed-out/LoginScreen.tsx`) use `window.location.origin` / the request
 > origin, so they follow whatever domain is serving the request automatically —
 > no env needed.
 
@@ -48,7 +48,7 @@ Two **separate** email paths share one Resend account + one verified domain:
 
 | Path | Sent by | Emails | Sender controlled by |
 |------|---------|--------|----------------------|
-| **A. Auth** | **Supabase** (not app code) | signup confirmation, password reset, magic link | **Supabase → Auth → SMTP → Sender email** |
+| **A. Auth** | **Supabase** (not app code) | sign-in codes, password reset | **Supabase → Auth → SMTP → Sender email** |
 | **B. App** | `src/lib/email.ts` (Resend API) | crew invites (through the worker, `WORKER.md`), beta feedback | `RESEND_FROM` env var |
 
 ### Env vars (app path B)
@@ -67,6 +67,38 @@ to an address on it, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.
 **Names in an email.** Mail apps make a link of anything shaped like an address, so every name goes through `nameInEmail`
 (`src/lib/nameInEmail.ts`), which takes the shape apart ("evil. com") and shortens it to 40 characters. The inviter's note
 can't have a link at all: `queue_invites` refuses it.
+
+### Signing in on PMDF (auth path A)
+An email gets a 6-digit code and never a link, because a link can open another browser, where the free sheet isn't
+(`GAME_LOOP.md` section 5b). All of it is in the Supabase dashboard, and `supabase/config.toml` sets the same for the
+local stack.
+
+| Where | Setting |
+|---|---|
+| Email Templates, **Confirm sign up** and **Magic link or OTP** | Both: subject `{{ .Token }} is your Put Me Down For code`, body `supabase/templates/code.html`. A new address gets the first one, a known address the second |
+| Email Templates, **Reset password** | Stays a link. It opens `/auth/reset-password` |
+| Sign In / Providers, **Email** | Confirm email on, OTP length 6, OTP expiration 900 seconds (`pendingCode.ts` counts on it) |
+| URL Configuration, **Redirect URLs** | `/auth/callback` and `/auth/reset-password`, on Production's address and on previews. Google and the reset link need them. Previews are `https://*-zgrether-1030s-projects.vercel.app/**`, until launch |
+| Sign In / Providers, **Google** | Off for now, so its button fails. Zach sets it up before the real sign-up test |
+| Hooks, **Before User Created** | `public.may_sign_up`, on before sign-ups are. It lets in only `private.sign_up_allowlist`. Addresses go in from the dashboard only, never in the repo. Off at launch |
+
+PMDF uses Supabase's built-in email for now: 2 an hour for the whole project, and only to addresses on the Supabase
+team. When they run out, the code page says so and offers Google or a password.
+
+**The real sign-up test,** on Production, in this order:
+1. Set up Google. A code can't reach a new address that isn't on the Supabase team.
+2. Add the test addresses to `private.sign_up_allowlist`, in the SQL Editor.
+3. Turn on the Before User Created hook, and only then sign-ups.
+4. Sign up with a listed address. Then try one that isn't listed: it has to be refused.
+5. Turn sign-ups off again, and leave the hook on.
+
+**At launch,** for signing in:
+1. Remove the `https://*-zgrether-1030s-projects.vercel.app/**` redirect URL. Anyone could name a Vercel project to match
+   it, and be sent someone's sign-in.
+2. In the Email settings, set the minimum password length to 8, and `PASSWORD_LENGTH` in `src/lib/vocabulary.ts` to 8 in the
+   same release. "At least 6 characters" and the fields follow it.
+3. In the same settings, turn on "Prevent use of leaked passwords". A leaked one has its own message already.
+4. Set up custom SMTP (below) and CAPTCHA, then turn off the hook and turn on sign-ups.
 
 ### Supabase custom SMTP (auth path A)
 Supabase → Project Settings → Authentication → SMTP Settings:
@@ -96,8 +128,8 @@ Supabase → Project Settings → Authentication → URL Configuration:
   - `http://localhost:3000/auth/callback`
 
 If the callback URL isn't on the allowlist, Supabase silently falls back to the
-Site URL after email confirmation and the user lands signed-out on the marketing
-page (the bug fixed in the auth-callback work).
+Site URL after email confirmation and the user lands signed-out on First
+open (the bug fixed in the auth-callback work).
 
 ---
 

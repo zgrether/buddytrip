@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase-server";
-import { MarketingPage } from "@/components/marketing/MarketingPage";
 import { HomeScreen } from "@/components/play/HomeScreen";
 import { PlayFrame } from "@/components/play/PlayFrame";
+import { FirstOpen } from "@/components/signed-out/FirstOpen";
+import { WelcomeGate } from "@/components/signed-out/WelcomeGate";
 import {
   resolveWithTimeout,
   authProbeLine,
@@ -13,7 +14,7 @@ import {
 import { isSessionCookie, rootRouteDecision } from "@/lib/rootRouteDecision";
 
 /**
- * `/`: Home for someone signed in, and the marketing page for everyone else. It is the installed app's `start_url`, so
+ * `/`: Home for someone signed in, and First open for everyone else. It is the installed app's `start_url`, so
  * it answers on the server, and never waits long for auth to do it (#691, #1094).
  */
 export default async function RootPage() {
@@ -43,9 +44,10 @@ export default async function RootPage() {
     hasUser: resolved.timedOut ? false : !!resolved.value.data.user,
     hasSessionCookie: cookieStore.getAll().some((c) => isSessionCookie(c.name)),
   });
-  if (shown === "marketing") return <MarketingPage />;
+  if (shown === "first-open") return <FirstOpen />;
   return (
     <PlayFrame>
+      <WelcomeGate />
       <HomeScreen />
     </PlayFrame>
   );

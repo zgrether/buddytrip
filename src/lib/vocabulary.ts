@@ -580,6 +580,8 @@ export const SHEET_WORD = {
   start: "Start",
   loading: "Loading",
   gone: "This game isn't here, or you can't see it.",
+  notLoaded: "That couldn\u2019t be loaded.",
+  notSaved: "That wasn\u2019t saved. Try again.",
 } as const;
 const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 /** Who's ahead, on the Finish row, and who won, once it's finished. */
@@ -700,6 +702,96 @@ export const skinsWords = {
 export const golfResultLine = ({ what, course, finishedAt }: { what: string; course: string | null; finishedAt: string | null }, now = new Date()) =>
   [what, course, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
 export const nameList = (names: readonly string[]) => names.join(", ");
+
+/** Before there's an account (GAME_LOOP.md section 5b). */
+export const FIRST_OPEN_WORD = {
+  lead: "Put me down for",
+  /** What the logo's blank says. */
+  blank: "game night",
+  tagline: "Same crew. Every game. Anywhere.",
+  keepScore: "Keep score",
+  signIn: "Sign up or sign in",
+  privacy: "Privacy",
+  terms: "Terms",
+} as const;
+export const FREE_SHEET_WORD = {
+  upTo: "Up to 4.",
+  start: "Start",
+  signUp: "Sign up",
+  toSave: "to save this game.",
+  startOver: "Start over",
+  startOverAsk: "Start over?",
+  startOverLine: "This sheet\u2019s names and scores will be deleted.",
+} as const;
+/** Supabase refuses a shorter one, so its setting changes with this (`DOMAIN_AND_EMAIL.md`). */
+export const PASSWORD_LENGTH = 6;
+export const SIGN_IN_WORD = {
+  title: "Sign up or sign in",
+  save: "Save this game",
+  saveLine: "Sign up or sign in, and it\u2019s yours to keep.",
+  google: "Continue with Google",
+  or: "or",
+  email: "Email",
+  emailExample: "you@example.com",
+  emailCode: "Email me a code",
+  usePassword: "Use a password",
+  useCode: "Email me a code instead",
+  password: "Password",
+  signIn: "Sign in",
+  createAccount: "Create an account",
+  createLine: `At least ${PASSWORD_LENGTH} characters. We\u2019ll email a code to check the address.`,
+  haveAccount: "I have an account",
+  forgot: "Forgot your password?",
+  forgotTitle: "Reset your password",
+  forgotLine: "We\u2019ll email you a link.",
+  sendLink: "Email me a link",
+  linkSent: (email: string) => `If ${email} has an account, a link is on its way. Open it on this device.`,
+  checkEmail: "Check your email",
+  codeSent: (email: string) => `We sent a 6-digit code to ${email}.`,
+  code: "6-digit code",
+  newCode: "Send a new code",
+  newCodeSent: "We sent a new code. Only the newest one works.",
+  noCodes: "No more codes right now",
+  newPassword: "New password",
+  newPasswordLine: `At least ${PASSWORD_LENGTH} characters.`,
+  savePassword: "Save the password",
+  invited: (by: string | null, to: string) => (by ? `${by} invited you to ${to}.` : `You\u2019re invited to ${to}.`),
+} as const;
+/** What went wrong signing in, and what to do about it. */
+export const SIGN_IN_PROBLEM = {
+  wrongCode: "That code is wrong or too old. Check it, or send a new one.",
+  noMoreCodes: "We\u2019ve sent all the emails we can for now. Use Google or a password, or try again in an hour.",
+  tooManyTries: "Too many tries. Wait 5 minutes, then try again.",
+  closed: "New accounts aren\u2019t open yet. If you already have one, use the email it\u2019s under.",
+  cantEmail: "We can\u2019t email that address yet. Use Google or a password.",
+  badEmail: "Check the email address.",
+  wrongPassword: "Wrong email or password.",
+  weakPassword: `Pick a longer password, at least ${PASSWORD_LENGTH} characters.`,
+  leakedPassword: "That password has turned up in a data leak, so it isn\u2019t safe. Pick a different one.",
+  samePassword: "That\u2019s your password now. Pick a new one.",
+  hasAccount: "That email already has an account. Sign in, or get a code.",
+  notConfirmed: "That email hasn\u2019t been checked yet. Get a code to finish.",
+  linkExpired: "That link is too old or was already used. Ask for a new one.",
+  google: "Google didn\u2019t sign you in. Try again, or use your email.",
+  failed: "That didn\u2019t work. Check your connection and try again.",
+} as const;
+export const waitWords = (seconds: number) => `You just asked for one. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+/** Right after signing in. */
+export const WELCOME_WORD = {
+  title: "Welcome",
+  which: "Which one is you?",
+  notPlaying: "I\u2019m not playing",
+  save: "Save the game",
+  name: "What\u2019s your name?",
+  nameLine: "It\u2019s what your crews and games will show.",
+  goOn: "Continue",
+  failed: "The game wasn\u2019t saved. It\u2019s still on this phone.",
+  refused: "This game can\u2019t be saved to your account.",
+  notNow: "Not now",
+  remove: "Delete it from this phone",
+  dontSave: "Don\u2019t save it",
+  dontSaveAsk: "Don\u2019t save it?",
+} as const;
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
 export const START_WORD = {

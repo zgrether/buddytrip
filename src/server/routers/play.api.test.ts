@@ -71,6 +71,30 @@ const places = async (gameId: string) => {
   return g.results.map((r) => [g.players.find((p) => p.id === r.player_id)!.name, r.raw_score, r.position]).sort((a, b) => Number(a[2]) - Number(b[2]) || String(a[0]).localeCompare(String(b[0])));
 };
 
+describe("the free sheet", () => {
+  const sheet = () => {
+    const [gameId, me, mom] = [id(), id(), id()];
+    loose.push(gameId);
+    return { gameId, title: "Darts" as string | null, players: [{ id: me, name: "Ann" }, { id: mom, name: "Mom" }], scores: [{ playerId: mom, label: "1", value: 9, enteredAt: tap() }], me };
+  };
+  it("becomes a live game of mine, once, however often it's sent", async () => {
+    const s = sheet();
+    expect(await ann.play.saveFreeSheet(s)).toEqual({ id: s.gameId });
+    const g = await ann.play.get({ gameId: s.gameId });
+    expect(g).toMatchObject({ name: "Darts", status: "active", scoringEnabled: true, crewId: null, sheet: SHEETS[0].id, config: { rules: DEFAULT_RULES }, meId: s.me });
+    expect(g.scores).toMatchObject([{ unitId: s.players[1].id, label: "1", value: 9 }]);
+    await ann.play.saveSetup({ gameId: s.gameId, version: g.version, setup: { name: "Cricket" } });
+    expect(await ann.play.saveFreeSheet(s), "a late retry").toEqual({ id: s.gameId });
+    expect(await ann.play.get({ gameId: s.gameId })).toMatchObject({ name: "Cricket" });
+    await expect(eve.play.saveFreeSheet(s)).rejects.toMatchObject(FORBIDDEN);
+  });
+  it("needs an account, and is four names at most", async () => {
+    const s = sheet();
+    await expect(as().play.saveFreeSheet(s)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(ann.play.saveFreeSheet({ ...s, players: Array.from({ length: 5 }, () => ({ id: id(), name: "X" })), scores: [], me: null })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
 describe("starting", () => {
   it("makes a game that is set up and open, whose names are all there, and says which player is me", async () => {
     const { gameId, s, version } = await started("gtt_stroke_play");

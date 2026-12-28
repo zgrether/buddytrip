@@ -4,14 +4,14 @@ import { join } from "path";
 import { isSessionCookie, rootRouteDecision } from "./rootRouteDecision";
 
 describe("what the root route shows", () => {
-  it("is Home for someone signed in, and the marketing page for anyone else, whatever cookies they have", () => {
+  it("is Home for someone signed in, and First open for anyone else, whatever cookies they have", () => {
     expect(rootRouteDecision({ timedOut: false, hasUser: true, hasSessionCookie: true })).toBe("home");
-    for (const hasSessionCookie of [true, false]) expect(rootRouteDecision({ timedOut: false, hasUser: false, hasSessionCookie })).toBe("marketing");
+    for (const hasSessionCookie of [true, false]) expect(rootRouteDecision({ timedOut: false, hasUser: false, hasSessionCookie })).toBe("first-open");
   });
   it("goes by the session cookie when auth doesn't answer, never by a user nobody confirmed", () => {
     for (const hasUser of [true, false]) {
       expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: true })).toBe("home");
-      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: false })).toBe("marketing");
+      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: false })).toBe("first-open");
     }
   });
   it("knows a session cookie, whole or in parts, from the code a sign-in leaves", () => {
@@ -43,6 +43,6 @@ describe("the root route actually uses the guard", () => {
     // reads as coverage.
     expect(source).toContain("rootRouteDecision({");
     // ...and the inline branching it replaced is gone.
-    expect(source).not.toMatch(/if \(!user\) \{\s*return <MarketingPage/);
+    expect(source).not.toMatch(/if \(!user\) \{\s*return <FirstOpen/);
   });
 });

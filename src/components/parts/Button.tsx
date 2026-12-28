@@ -4,6 +4,8 @@ const KIND = {
   /** The one action that settles something. */
   settle: "bg-pen text-on-pen",
   outline: "border-[1.5px] border-line bg-card text-ink",
+  /** Beside the main action, on Ink. */
+  band: "border-[1.5px] border-band-line text-band-text",
   /** Opens the question before something is removed. */
   danger: "border-[1.5px] border-danger-line bg-card text-danger-text",
   /** Adds a row. */
@@ -18,4 +20,9 @@ export const buttonLook = (kind: keyof typeof KIND = "settle", size: keyof typeo
 /** `ds.btn`: `full` is a page's or a sheet's main action, and `small` goes in a card. */
 export function Button({ kind, size, className = "", ...rest }: ComponentProps<"button"> & { kind?: keyof typeof KIND; size?: keyof typeof SIZE }) {
   return <button type="button" className={`${buttonLook(kind, size)} ${className}`} {...rest} />;
+}
+
+/** `ds.text_button`: an action that is only its words. */
+export function TextButton({ quiet = false, className = "", ...rest }: ComponentProps<"button"> & { quiet?: boolean }) {
+  return <button type="button" className={`min-h-11 cursor-pointer px-4 type-chip disabled:cursor-default disabled:text-faint ${quiet ? "text-quiet" : "text-pen-text"} ${className}`} {...rest} />;
 }

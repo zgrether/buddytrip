@@ -22,6 +22,8 @@ export interface ScoreSheetProps extends Pick<EntryNoticesProps, "unsaved" | "on
   covered?: boolean;
   /** Above the names. */
   top?: ReactNode;
+  /** Right under the scores, whether or not the panel is open. */
+  under?: ReactNode;
   /** Beneath everything else. */
   foot?: ReactNode;
   panels?: typeof ENTRY_PANELS;
@@ -38,7 +40,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, newer, top, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, newer, top, under, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -114,6 +116,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
           nameOf={nameOf}
           unitOf={(label) => unitOf(roundOf(label))}
         />
+        {under}
         {!panelAt && foot}
       </div>
       {panelAt && (
