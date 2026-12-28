@@ -757,6 +757,12 @@ export const COURSE_WORD = {
   title: "Course",
   pick: "Pick a course",
   pickHint: "For par, handicaps and Stableford.",
+  /** The box, with no saved courses to look through, and with some. */
+  search: "Search for a course",
+  searchSaved: "Search your courses",
+  searchAll: "Search all courses",
+  searchAllToo: "Don\u2019t see it? Search all courses",
+  searching: "Searching all courses\u2026",
   change: "Change",
   without: "Or play without one:",
   playWithout: "Play without a course",

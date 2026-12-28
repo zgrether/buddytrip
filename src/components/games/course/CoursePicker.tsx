@@ -113,7 +113,7 @@ export function CoursePicker({
 
   const recent = trpc.courses.list.useQuery({ limit: 8 });
   const createCourse = trpc.courses.create.useMutation();
-  // Daily golfcourseapi cap (50/day, UTC). atCap disables the wider-search +
+  // Daily golfcourseapi cap (GOLF_API_DAILY_LIMIT, UTC). atCap disables the wider-search +
   // import and steers to the manual floor; local typeahead is never affected.
   const utils = trpc.useUtils();
   const apiUsage = trpc.courses.apiUsage.useQuery(undefined, { staleTime: 0 });
@@ -375,12 +375,14 @@ export function CoursePicker({
           setQuery={onQueryChange}
           localResults={(localSearch.data as RecentCourse[]) ?? []}
           localSearching={localSearch.isFetching && debouncedQuery.length >= 2}
+          noneMatch={debouncedQuery === query.trim() && localSearch.isFetched && !localSearch.isFetching && !localSearch.data?.length}
           apiResults={apiResults}
           apiSearching={apiSearching}
           apiSearched={apiSearched}
           apiFailed={apiFailed}
           onSearchFull={searchFullDatabase}
           atCap={atCap}
+          hasSaved={recent.isPending ? null : !!recent.data?.length}
           recent={(recent.data as RecentCourse[]) ?? []}
           pulling={pulling}
           onPick={pull}
@@ -457,19 +459,22 @@ export interface RecentCourse {
 
 // ── Search (two-stage: local typeahead → explicit full-database) ──────────────
 // Typing searches OUR library only (free, instant, cap-proof). The full
-// golfcourseapi database is reached ONLY via the explicit control below the
-// local results — one API call per click, never per keystroke.
+// golfcourseapi database is reached ONLY via the explicit control — right under
+// the box when no saved course matches, below the local results when some do —
+// one API call per click (or Enter), never per keystroke.
 function SearchScreen({
   query,
   setQuery,
   localResults,
   localSearching,
+  noneMatch,
   apiResults,
   apiSearching,
   apiSearched,
   apiFailed,
   onSearchFull,
   atCap,
+  hasSaved,
   recent,
   pulling,
   onPick,
@@ -481,12 +486,16 @@ function SearchScreen({
   setQuery: (q: string) => void;
   localResults: RecentCourse[];
   localSearching: boolean;
+  /** This name was looked for among the saved courses and none has it. Not true while someone is still typing. */
+  noneMatch: boolean;
   apiResults: CourseSummary[];
   apiSearching: boolean;
   apiSearched: boolean;
   apiFailed: boolean;
   onSearchFull: () => void;
   atCap: boolean;
+  /** Null until it's known. */
+  hasSaved: boolean | null;
   recent: RecentCourse[];
   pulling: boolean;
   onPick: (c: CourseSummary) => void;
@@ -513,11 +522,24 @@ function SearchScreen({
               if (!localSearching && localResults.length === 0) onSearchFull();
             }
           }}
-          placeholder="Search your courses"
+          placeholder={hasSaved === null ? "" : hasSaved ? COURSE_WORD.searchSaved : COURSE_WORD.search}
+          aria-label={COURSE_WORD.search}
           className="w-full bg-transparent py-2.5 text-sm outline-none"
           style={{ color: "var(--color-bt-text)" }}
         />
       </div>
+
+      {/* With nothing saved to pick, looking further is the thing to do. One call for each tap, so not again for the same name. */}
+      {showResults && noneMatch && !atCap && (!apiSearched || apiFailed) && (
+        <button
+          onClick={onSearchFull}
+          disabled={apiSearching}
+          className="mt-3 w-full disabled:opacity-40"
+          style={{ height: 52, borderRadius: 12, background: "var(--color-bt-accent)", color: "#0d1f1a", fontSize: 16, fontWeight: 600 }}
+        >
+          {apiSearching ? COURSE_WORD.searching : COURSE_WORD.searchAll}
+        </button>
+      )}
 
       {pulling && <p style={{ fontSize: 13, color: "var(--color-bt-text-dim)", marginTop: 14 }}>Pulling scorecard…</p>}
 
@@ -549,7 +571,7 @@ function SearchScreen({
                 Course search is temporarily unavailable — you can add the course manually below.
               </span>
             </div>
-          ) : (
+          ) : localResults.length > 0 && (
             <button
               onClick={onSearchFull}
               disabled={apiSearching}
@@ -558,7 +580,7 @@ function SearchScreen({
             >
               <Search size={15} style={{ color: "var(--color-bt-text-dim)" }} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>
-                {apiSearching ? "Searching the full database…" : "Don't see it? Search the full course database →"}
+                {apiSearching ? COURSE_WORD.searching : COURSE_WORD.searchAllToo}
               </span>
             </button>
           )}
