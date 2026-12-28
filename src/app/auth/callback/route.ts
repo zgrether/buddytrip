@@ -1,34 +1,19 @@
 import { NextResponse } from "next/server";
-import type {
-  AuthError,
-  EmailOtpType,
-  Session,
-  User,
-} from "@supabase/supabase-js";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase-server";
 import { safeNextPath } from "@/lib/nextPath";
+import { googleProblem } from "@/lib/signInProblem";
+import { WELCOME } from "@/lib/welcome";
 
 /**
- * Auth callback — handles every email/OAuth flow that lands a user back in the
- * app and needs a session established: email confirmation (signup), magic link,
- * OAuth, and recovery. It supports BOTH link formats Supabase can send:
+ * Where Google sends people back, and any link in an email. It makes the session and goes to `?next=`, or to /welcome,
+ * which saves a free sheet and asks a new account's name. Both kinds of link work:
  *
- *   • `?code=…`                 → PKCE / OAuth → exchangeCodeForSession()
- *   • `?token_hash=…&type=…`    → email OTP (signup confirm, recovery, etc.)
- *                                 → verifyOtp({ token_hash, type })
+ *   • `?code=…`               → exchangeCodeForSession()
+ *   • `?token_hash=…&type=…`  → verifyOtp()
  *
- * Either way we end up with a session whose cookies are written onto the
- * redirect response (route handlers allow cookie mutation), so the user is
- * fully signed in when they arrive.
- *
- * Destination, in order:
- *   1. `?next=` — explicit override (signup confirm passes `/dashboard`;
- *      invite flows pass a specific trip after the guest→member merge).
- *   2. New user (no trip memberships) → /trips/new — the most useful next step.
- *   3. Returning user → "/" — the home-page smart redirect picks their trip.
- *
- * If `?next=` is supplied we honor it without the trip-count lookup, so signup
- * and invite redirects stay fast.
+ * The session's cookies are written onto the redirect. When it doesn't work, the sign-in page says why, and keeps
+ * where they were going.
  */
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -47,54 +32,23 @@ export async function GET(request: Request) {
   // rather than being repaired.
   const next = safeNextPath(searchParams.get("next"));
 
+  const signIn = (problem?: "google" | "closed") => {
+    const query = new URLSearchParams({ ...(problem && { problem }), ...(next && { next }) }).toString();
+    return NextResponse.redirect(`${origin}/login${query && `?${query}`}`);
+  };
+
+  // They pressed Cancel at Google, or `may_sign_up` said no.
+  if (searchParams.has("error")) return signIn(googleProblem(searchParams.get("error_description"), searchParams.get("error_code")));
+
   const supabase = await createClient();
-
-  // Establish the session from whichever flow Supabase sent.
-  let sessionData: { user: User | null; session: Session | null } | null = null;
-  let authError: AuthError | null = null;
   if (tokenHash && type) {
-    // Email OTP flow (signup confirmation, recovery, email change, …).
-    const { data, error } = await supabase.auth.verifyOtp({
-      type,
-      token_hash: tokenHash,
-    });
-    sessionData = data;
-    authError = error;
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (error) return signIn();
   } else if (code) {
-    // PKCE / OAuth / magic-link code flow.
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-    sessionData = data;
-    authError = error;
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) return signIn("google");
   } else {
-    // Nothing to verify — bounce to login.
-    return NextResponse.redirect(`${origin}/login`);
+    return signIn();
   }
-
-  if (authError) {
-    return NextResponse.redirect(`${origin}/login`);
-  }
-
-  // Explicit destination wins (invite flows, deep links).
-  if (next) {
-    return NextResponse.redirect(`${origin}${next}`);
-  }
-
-  // Look up trip memberships to decide between organic-signup (no trips
-  // yet → /trips/new) and returning-user paths.
-  const userId = sessionData?.user?.id;
-  if (userId) {
-    const { data: memberships, error: memErr } = await supabase
-      .from("trip_members")
-      .select("trip_id")
-      .eq("user_id", userId)
-      .limit(1);
-
-    if (!memErr && (!memberships || memberships.length === 0)) {
-      return NextResponse.redirect(`${origin}/trips/new`);
-    }
-  }
-
-  // Returning user — let the home-page smart redirect pick the
-  // most-relevant trip (or show the empty state).
-  return NextResponse.redirect(`${origin}/`);
+  return NextResponse.redirect(`${origin}${next ?? WELCOME}`);
 }

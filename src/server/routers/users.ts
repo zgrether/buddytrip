@@ -9,17 +9,18 @@ import { answerOrThrow } from "../lib/dbRefusal";
 import { rowOrThrow } from "../lib/rowOrThrow";
 
 /** The signed-in person's own login: a name and a face (P1-25). `avatar_icon` is what today's screens call a mark. */
-const ME = "id, name:display_name, avatar_url, avatar_icon:avatar_mark" as const;
+const ME = "id, name:display_name, avatar_url, avatar_icon:avatar_mark, named_at" as const;
 
 interface MeRow {
   id: string;
   name: string;
   avatar_url: string | null;
   avatar_icon: PersonMark | null;
+  named_at: string | null;
 }
 
-/** The address is the login's and no table holds it. */
-const withEmail = (ctx: { user: { email?: string | null } }, row: MeRow) => ({ ...row, email: ctx.user.email ?? null });
+/** The address is the login's and no table holds it. `named` is whether they chose their name: until then it's a guess. */
+const withEmail = (ctx: { user: { email?: string | null } }, { named_at, ...row }: MeRow) => ({ ...row, named: !!named_at, email: ctx.user.email ?? null });
 
 /** `.single()` makes a write that reached no row an error, so a save that didn't save says so. */
 const saveMe = async (

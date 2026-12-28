@@ -132,12 +132,12 @@ export async function middleware(request: NextRequest) {
   const user = resolved.value;
 
   // Redirect unauthenticated users to /login (except for public routes).
-  // The root route `/` serves the marketing page for unauthenticated visitors
-  // and bounces authenticated users to their most relevant trip via the
-  // client-side wrapper at src/app/page.tsx.
+  // `/` is First open for someone signed out, and /sheet the score sheet they
+  // can keep without an account (GAME_LOOP.md section 5b).
   const isPublicRoute =
     request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname === "/login" ||
+    request.nextUrl.pathname === "/sheet" ||
     request.nextUrl.pathname === "/privacy" ||
     request.nextUrl.pathname === "/terms" ||
     request.nextUrl.pathname.startsWith("/auth/") ||

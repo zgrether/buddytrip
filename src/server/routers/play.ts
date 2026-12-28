@@ -1,9 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { MOST_FREE } from "@/lib/freeSheet";
 import { MAX_STROKES } from "@/lib/handicap";
 import { PLAYABLE_GAME_TYPES } from "@/lib/playedGame";
-import { ENTRY_PATTERNS, rulesFor, SHEET_GAME_TYPE, sheetById, SHEETS, type SheetRules } from "@/lib/sheets/library";
+import { ENTRY_PATTERNS, FREE_SHEET, rulesFor, SHEET_GAME_TYPE, sheetById, SHEETS, type SheetRules } from "@/lib/sheets/library";
 import { ENTRY_MODES, HOLE_RESULTS, SKIN_RESULTS } from "@/lib/storedNames";
 import { GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
 import { accessTo, requireAccess } from "../access";
@@ -132,6 +133,31 @@ export const playRouter = router({
         if (error) console.error("[play.start] a game was left without its setup:", error.message);
         throw e;
       }
+    }),
+
+  /**
+   * The sheet someone kept while signed out becomes their game (GAME_LOOP.md section 5b). Its ids are the phone's, so
+   * sending it again finds the game it already made. `me` is which player they are, and `myName` a new account's name.
+   */
+  saveFreeSheet: authedProcedure
+    .input(game.extend({
+      title: text(80),
+      players: z.array(z.object({ id: z.uuid(), name: z.string().trim().min(1).max(80) })).min(1).max(MOST_FREE),
+      scores: z.array(z.object({ playerId: z.uuid(), label, value: points, enteredAt })).max(2000),
+      me: id,
+      myName: text(80),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { supabase } = ctx;
+      doneOrThrow(await supabase.rpc("save_free_sheet", {
+        p_game_id: input.gameId, p_sheet: FREE_SHEET.id, p_config: { rules: rulesFor(FREE_SHEET) },
+        p_players: input.players, p_scores: input.scores, p_me: input.me ?? null, p_my_name: input.myName ?? null,
+      }), "game");
+      if (input.title) {
+        // Zero rows is fine: it has a name already, and a late retry must not undo a newer one.
+        doneOrThrow(await supabase.from("games").update({ name: input.title }).eq("id", input.gameId).is("name", null), "game");
+      }
+      return { id: input.gameId };
     }),
 
   /** Refused if someone saved since `version` was read. */

@@ -11,10 +11,7 @@ import type { MetadataRoute } from "next";
  * (dark). The app is dark-mode-forced, so the splash/background must
  * match the dark page background or launch flashes white.
  *
- * start_url "/" is correct as-is: the root route server-redirects an
- * authed user to their last-visited trip (or /dashboard) and shows the
- * marketing/login page otherwise — exactly the right open behavior for
- * an installed app.
+ * start_url "/" is Home for someone signed in, and First open otherwise.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

@@ -30,25 +30,30 @@ for (const { email, name, file } of LOGINS) setup(`authenticate as ${name}`, asy
   const admin = createClient(url, serviceKey);
   const { data: list, error: listErr } = await admin.auth.admin.listUsers();
   if (listErr) throw new Error(`Failed to list users: ${listErr.message}`);
-  if (!list?.users?.some((u) => u.email === email)) {
-    const { error } = await admin.auth.admin.createUser({
+  let id = list?.users?.find((u) => u.email === email)?.id;
+  if (!id) {
+    const { data, error } = await admin.auth.admin.createUser({
       email,
       password: PASSWORD,
       email_confirm: true,
       user_metadata: { name },
     });
     if (error) throw new Error(`Failed to create ${email}: ${error.message}`);
+    id = data.user.id;
   }
+  // They have chosen their name, so signing in doesn't ask for it.
+  const named = await admin.from("accounts").update({ display_name: name }).eq("id", id);
+  if (named.error) throw new Error(`Failed to name ${email}: ${named.error.message}`);
 
   // 2. Log in through the UI (the real signInWithPassword path).
   await page.goto("/login");
-  await page.locator("#email").fill(email);
-  await page.locator("#password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Use a password" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-  // 3. The middleware bounces an authenticated user off /login → wait until we
-  //    leave it (proves the cookie is set and accepted).
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+  // 3. Home, by way of /welcome: the cookie is set and the server accepts it.
+  await page.waitForURL("/", { timeout: 30_000 });
 
   // 4. Persist the session for the dependent project.
   await page.context().storageState({ path: resolve(__dirname, ".auth", file) });

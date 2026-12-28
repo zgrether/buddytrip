@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const OWN_SCREEN = new Set(["/", "/login", "/sheet", "/welcome", "/auth/reset-password"]);
+
 /**
  * SiteFooter — a minimal, low-emphasis legal footer rendered globally (root
- * layout) so Privacy + Terms are reachable from EVERY page, including the
- * pre-auth login screen (required for Google OAuth brand verification).
+ * layout) so Privacy + Terms are reachable from EVERY page, First open
+ * included (required for Google OAuth brand verification).
  *
- * Suppressed on the marketing home (`/`), which renders its own branded
- * `MarketingFooter` carrying the same links — so the two never stack. Chrome-
- * quiet: text-dim links, subtle top border, tokens only (no CTA emphasis).
+ * Suppressed where the page is a whole screen of its own: First open (`/`),
+ * which has the same links, and signing in, the free sheet and /welcome.
  *
  * Also suppressed on every route that renders `AppShell` (`/dashboard`,
  * `/trips/[tripId]` and its sub-routes — but NOT the standalone `/trips/new`
@@ -40,7 +41,7 @@ export function SiteFooter() {
     pathname.startsWith("/game/") ||
     pathname === "/you" ||
     (pathname.startsWith("/trips/") && !pathname.startsWith("/trips/new"));
-  if (pathname === "/" || isAppShellRoute) return null;
+  if (OWN_SCREEN.has(pathname) || isAppShellRoute) return null;
 
   const link: React.CSSProperties = {
     fontSize: 12,

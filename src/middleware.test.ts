@@ -64,6 +64,13 @@ const expectNotCacheable = (res: NextResponse) => {
 const expectRotated = (res: NextResponse) =>
   expect(Buffer.from(sessionCookie(res)!.slice("base64-".length), "base64url").toString()).toContain("rt-rotated");
 
+describe("signed out", () => {
+  it("First open, the free sheet and the sign-in page are open, and /welcome isn't", async () => {
+    for (const path of ["/", "/sheet", "/login"]) expect((await visit(path, null)).headers.get("location"), path).toBeNull();
+    expect((await visit("/welcome", null)).headers.get("location")).toBe("https://app.test/login?next=%2Fwelcome");
+  });
+});
+
 describe("middleware replies carry the session it wrote", () => {
   it("a page, after a refresh: the new session to the browser AND to the page being rendered", async () => {
     refresh = "rotate";

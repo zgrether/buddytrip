@@ -80,6 +80,9 @@ export const SHEETS: readonly SheetDefinition[] = [
   },
 ];
 
+/** What someone signed out can play (GAME_LOOP.md section 5b). */
+export const FREE_SHEET = SHEETS[0];
+
 /** What `games.game_type_id` holds for every sheet. */
 export const SHEET_GAME_TYPE = "gtt_generic_card";
 

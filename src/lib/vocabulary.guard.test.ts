@@ -314,12 +314,11 @@ const RETIRED = /\b(races?|tourneys?|ryder|presidents\s+cup|solheim|walker\s+cup
 const CODE_WORD = /\bcompetitions?\b/i;
 
 /** Files whose copy uses "competition" as plain English for the ACTIVITY, not
- *  as the name of the container: the app's own description and the marketing
- *  page. Each entry is a deliberate decision, not a convenience. */
+ *  as the name of the container: the app's own description. Each entry is a
+ *  deliberate decision, not a convenience. */
 const PLAIN_ENGLISH = new Set([
   path.join("app", "layout.tsx"), // <meta> description: "Group trip planning and competition app"
   path.join("app", "manifest.ts"), // PWA description
-  path.join("components", "marketing", "HeroSection.tsx"), // "live competition scoring"
 ]);
 
 describe("no screen uses a retired word or the code's word", () => {
@@ -432,7 +431,6 @@ const MONEY = new Set([
   path.join("app", "trips", "[tripId]", "tabs", "ExpensesSection.tsx"), // "Paid by", "who paid"
   path.join("app", "trips", "[tripId]", "tabs", "ExpensesTab.tsx"), // "Track who paid for what"
   path.join("components", "HelperCards.tsx"), // the expenses helper card
-  path.join("components", "marketing", "FeaturesSection.tsx"), // the expenses feature
   path.join("server", "routers", "expenses.ts"), // "a receipt you paid for"
   path.join("server", "routers", "tripMembers.ts"), // "expenses they paid"
 ]);
