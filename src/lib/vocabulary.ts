@@ -723,6 +723,8 @@ export const FREE_SHEET_WORD = {
   startOverAsk: "Start over?",
   startOverLine: "This sheet\u2019s names and scores will be deleted.",
 } as const;
+/** Supabase refuses a shorter one, so its setting changes with this (`DOMAIN_AND_EMAIL.md`). */
+export const PASSWORD_LENGTH = 6;
 export const SIGN_IN_WORD = {
   title: "Sign up or sign in",
   save: "Save this game",
@@ -737,7 +739,7 @@ export const SIGN_IN_WORD = {
   password: "Password",
   signIn: "Sign in",
   createAccount: "Create an account",
-  createLine: "At least 6 characters. We\u2019ll email a code to check the address.",
+  createLine: `At least ${PASSWORD_LENGTH} characters. We\u2019ll email a code to check the address.`,
   haveAccount: "I have an account",
   forgot: "Forgot your password?",
   forgotTitle: "Reset your password",
@@ -751,7 +753,7 @@ export const SIGN_IN_WORD = {
   newCodeSent: "We sent a new code. Only the newest one works.",
   noCodes: "No more codes right now",
   newPassword: "New password",
-  newPasswordLine: "At least 6 characters.",
+  newPasswordLine: `At least ${PASSWORD_LENGTH} characters.`,
   savePassword: "Save the password",
   invited: (by: string | null, to: string) => (by ? `${by} invited you to ${to}.` : `You\u2019re invited to ${to}.`),
 } as const;
@@ -764,7 +766,8 @@ export const SIGN_IN_PROBLEM = {
   cantEmail: "We can\u2019t email that address yet. Use Google or a password.",
   badEmail: "Check the email address.",
   wrongPassword: "Wrong email or password.",
-  weakPassword: "Pick a longer password, at least 6 characters.",
+  weakPassword: `Pick a longer password, at least ${PASSWORD_LENGTH} characters.`,
+  leakedPassword: "That password has turned up in a data leak, so it isn\u2019t safe. Pick a different one.",
   samePassword: "That\u2019s your password now. Pick a new one.",
   hasAccount: "That email already has an account. Sign in, or get a code.",
   notConfirmed: "That email hasn\u2019t been checked yet. Get a code to finish.",
@@ -786,6 +789,8 @@ export const WELCOME_WORD = {
   refused: "This game can\u2019t be saved to your account.",
   notNow: "Not now",
   remove: "Delete it from this phone",
+  dontSave: "Don\u2019t save it",
+  dontSaveAsk: "Don\u2019t save it?",
 } as const;
 
 /** + Start. "Put me down for" and its blank are the brand's line. */

@@ -7,7 +7,7 @@ import { Button, buttonLook } from "@/components/parts/Button";
 import { TextField } from "@/components/parts/TextField";
 import { signInProblem, type SignInProblem } from "@/lib/signInProblem";
 import { createClient } from "@/lib/supabase";
-import { SIGN_IN_PROBLEM, SIGN_IN_WORD } from "@/lib/vocabulary";
+import { PASSWORD_LENGTH, SIGN_IN_PROBLEM, SIGN_IN_WORD } from "@/lib/vocabulary";
 import { WELCOME } from "@/lib/welcome";
 import { LOGIN } from "./paths";
 import { Problem, SignedOutScreen, StepTitle } from "./SignedOutScreen";
@@ -35,7 +35,7 @@ export function NewPasswordScreen() {
     <SignedOutScreen title={SIGN_IN_WORD.forgotTitle}>
       <form onSubmit={save} className="flex flex-col gap-4">
         <StepTitle line={SIGN_IN_WORD.newPasswordLine}>{SIGN_IN_WORD.newPassword}</StepTitle>
-        <TextField type="password" required minLength={6} autoFocus aria-label={SIGN_IN_WORD.newPassword} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField type="password" required minLength={PASSWORD_LENGTH} autoFocus aria-label={SIGN_IN_WORD.newPassword} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <Problem>{typeof problem === "string" && SIGN_IN_PROBLEM[problem]}</Problem>
         {problem === "linkExpired"
           ? <Link href={`${LOGIN}#forgot`} className={buttonLook("settle", "full")}>{SIGN_IN_WORD.sendLink}</Link>

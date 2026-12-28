@@ -26,12 +26,14 @@ const BY_CODE: Record<string, keyof typeof SIGN_IN_PROBLEM> = {
 };
 
 export function signInProblem(error: unknown): SignInProblem {
-  const { code, message = "", name = "", status } = (error ?? {}) as { code?: string; message?: string; name?: string; status?: number };
+  const { code, message = "", name = "", status, reasons } = (error ?? {}) as { code?: string; message?: string; name?: string; status?: number; reasons?: string[] };
   if (message.includes(CLOSED)) return "closed";
   // The same code covers an address asked for again too soon, and a project that has no emails left this hour.
   const wait = code === "over_email_send_rate_limit" && /after (\d+) second/.exec(message);
   if (wait) return { waitSeconds: Number(wait[1]) };
   if (name === "AuthSessionMissingError") return "linkExpired";
+  // Too short is said first: a longer one may be fine.
+  if (code === "weak_password" && reasons?.includes("pwned") && !reasons.includes("length")) return "leakedPassword";
   if (code && BY_CODE[code]) return BY_CODE[code];
   return status === 429 ? "tooManyTries" : "failed";
 }

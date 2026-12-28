@@ -13,7 +13,7 @@ import { authCallbackUrl } from "@/lib/authRedirect";
 import { keepPendingCode, readPendingCode } from "@/lib/pendingCode";
 import { signInProblem, type SignInProblem } from "@/lib/signInProblem";
 import { createClient } from "@/lib/supabase";
-import { SIGN_IN_PROBLEM, SIGN_IN_WORD, waitWords } from "@/lib/vocabulary";
+import { PASSWORD_LENGTH, SIGN_IN_PROBLEM, SIGN_IN_WORD, waitWords } from "@/lib/vocabulary";
 import { welcomePath } from "@/lib/welcome";
 import { SHEET } from "./paths";
 import { Problem, SignedOutScreen, StepTitle } from "./SignedOutScreen";
@@ -159,7 +159,7 @@ export function LoginScreen({ next, invited, problem: cameWith }: { next: string
   );
   const passwordField = (kind: "current-password" | "new-password") => (
     <Labeled label={SIGN_IN_WORD.password}>
-      <TextField type="password" required minLength={kind === "new-password" ? 6 : undefined} autoComplete={kind} value={password} onChange={(e) => setPassword(e.target.value)} />
+      <TextField type="password" required minLength={kind === "new-password" ? PASSWORD_LENGTH : undefined} autoComplete={kind} value={password} onChange={(e) => setPassword(e.target.value)} />
     </Labeled>
   );
   const said = <Problem>{words(problem)}</Problem>;
@@ -215,9 +215,7 @@ export function LoginScreen({ next, invited, problem: cameWith }: { next: string
     <>
       {sheet
         ? <StepTitle line={SIGN_IN_WORD.saveLine}>{SIGN_IN_WORD.save}</StepTitle>
-        : invited
-          ? <StepTitle>{SIGN_IN_WORD.invited(invited.by, invited.to)}</StepTitle>
-          : <div className="hidden lg:block"><StepTitle>{SIGN_IN_WORD.title}</StepTitle></div>}
+        : invited && <StepTitle>{SIGN_IN_WORD.invited(invited.by, invited.to)}</StepTitle>}
       <GoogleButton disabled={busy} onClick={() => void google()} />
       <div className="flex items-center gap-3 type-sub text-quiet before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{SIGN_IN_WORD.or}</div>
       <Form onSubmit={sendCode} busy={busy}>

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, buttonLook } from "@/components/parts/Button";
-import { DialogCard } from "@/components/parts/Overlay";
+import { buttonLook } from "@/components/parts/Button";
 import { HOME } from "@/components/play/paths";
 import { ScoreSheet } from "@/components/play/ScoreSheet";
 import { Screen } from "@/components/play/Screen";
@@ -13,8 +12,9 @@ import { useAuthUser } from "@/lib/auth-context";
 import { freeGame, goOnWith, withFreeScore } from "@/lib/freeSheet";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { FREE_SHEET } from "@/lib/sheets/library";
-import { FREE_SHEET_WORD, GEAR_WORD } from "@/lib/vocabulary";
+import { FREE_SHEET_WORD } from "@/lib/vocabulary";
 import { WELCOME } from "@/lib/welcome";
+import { DeleteSheetAsk } from "./DeleteSheetAsk";
 import { FREE_NAMES, LOGIN } from "./paths";
 
 const everyone = () => true;
@@ -59,15 +59,7 @@ export function FreeSheetScreen() {
           </div>
         }
       />
-      {asking && (
-        <DialogCard title={FREE_SHEET_WORD.startOverAsk} onClose={() => ask(false)}>
-          <p className="type-body text-quiet">{FREE_SHEET_WORD.startOverLine}</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Button kind="outline" size="full" onClick={() => ask(false)}>{GEAR_WORD.cancel}</Button>
-            <Button kind="danger" size="full" className="whitespace-nowrap" onClick={() => keepFreeSheet(null)}>{FREE_SHEET_WORD.startOver}</Button>
-          </div>
-        </DialogCard>
-      )}
+      {asking && <DeleteSheetAsk title={FREE_SHEET_WORD.startOverAsk} action={FREE_SHEET_WORD.startOver} onYes={() => keepFreeSheet(null)} onClose={() => ask(false)} />}
     </Screen>
   );
 }

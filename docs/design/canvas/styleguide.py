@@ -634,9 +634,9 @@ play_parts = (
            'It takes any words. First open says \u201cgame night\u201d for now.'),
       item('The code from the email', RULED, 'p2-SignUpCode \u00b7 Zach, 28 Dec \u00b7 ds.code_field, ds.text_button', _page(code_field('417') + text_button('Send a new code')),
            'Six digits, checked as the last one goes in.'),
-      item('Before signing in', RULED, 'p2-SignUp, d2-SignUp \u00b7 Zach, 28 Dec \u00b7 ds.google_button, ds.signed_out_bar',
-           _page(google_button() + text_button('Use a password')) + f'<div style="width: 358px; border-radius: 12px; overflow: hidden">{signed_out_bar()}</div>',
-           'The bar is a wide screen\u2019s. A phone has the ordinary band.'))
+      item('Before signing in', RULED, 'p2-SignUp, d2-SignUp \u00b7 Zach, 28 Dec \u00b7 ds.google_button',
+           _page(google_button() + text_button('Use a password')),
+           'Under the ordinary band at every width, in a column that stays narrow.'))
 f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 3560)
 
 opens = [

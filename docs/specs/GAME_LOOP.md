@@ -233,7 +233,10 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   sheet isn't. A code lasts 15 minutes. Google and passwords stay.
 - **Which one is you?** lists the game's names and "I'm not playing", which then asks for your name. Without a free
   sheet, a new account is asked "What's your name?". The name becomes the account's only if nobody has chosen one yet
-  (`accounts.named_at`); an existing account keeps its own.
+  (`accounts.named_at`); an existing account keeps its own. "Don't save it" is the way out: it asks, deletes the sheet
+  and goes on.
+- **On a computer** these screens have the same header as on a phone, with the way back and the title, over a column that
+  stays narrow (Zach, 28 Dec; not the wordmark bar in d2-SignUp). First open keeps its own look.
 - **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers
   Google or a password. Resend takes over once a domain is owned (`DOMAIN_AND_EMAIL.md`). CAPTCHA is a launch task.
 - **Who can sign up while it's tested:** only an address in `private.sign_up_allowlist`. Supabase's Before User Created

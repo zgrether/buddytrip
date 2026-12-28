@@ -421,10 +421,6 @@ def wordmark(size=26):
     return (f'<span style="display: inline-flex; align-items: flex-start; font-family: \'Archivo\', system-ui, sans-serif; font-stretch: 62%; font-size: {size}px; font-weight: 800; line-height: 1; letter-spacing: .005em; color: {PAPER}">PMDF'
             f'<svg aria-hidden="true" width="24" height="11" viewBox="0 0 24 11" style="margin: {round(size * .7)}px 0 0 5px"><path d="M2.55 5.68 C4.3 5.17 8.2 5.93 12.5 5.55 S20.2 5.17 21.45 5.68" fill="none" stroke="{PEN}" stroke-width="2.55" stroke-linecap="round"/></svg></span>')
 
-def signed_out_bar():
-    """RULED (d2-SignUp): the top of a wide screen before anyone is signed in: 72px of Ink and the wordmark. On a phone it is header_band."""
-    return f'<div style="background: {MODES["dark"]["band"]}; height: 72px; display: flex; align-items: center; padding: 0 28px">{wordmark(30)}</div>'
-
 _GOOGLE = '''<path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-2 3.3-4.8 3.3-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.300-1.900-6.200-4.500H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.200a6.600 6.600 0 0 1 0-4.300V7H2.200a11 11 0 0 0 0 9.900z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.600 4.200 1.600l3.200-3.200A11 11 0 0 0 2.200 7l3.600 2.800C6.700 7.200 9.100 5.400 12 5.400z"/>'''
 def google_button():
     """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""

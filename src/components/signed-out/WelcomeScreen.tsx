@@ -15,6 +15,7 @@ import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD, WELCOME_WORD } from "@/lib/vocabulary";
 import { markUnnamed, saveLater } from "@/lib/welcome";
+import { DeleteSheetAsk } from "./DeleteSheetAsk";
 import { Problem, SignedOutScreen, StepTitle } from "./SignedOutScreen";
 
 /** Where every sign-in lands: the free sheet becomes a game, and a new account gets its name. With neither to do it goes straight on. */
@@ -54,6 +55,7 @@ function SaveSheet({ sheet, named, onDone }: { sheet: FreeSheet; named: boolean;
   const utils = trpc.useUtils();
   const [me, pick] = useState<string | null | undefined>(sheet.answer?.me);
   const [naming, setNaming] = useState(false);
+  const [asking, ask] = useState(false);
   const save = trpc.play.saveFreeSheet.useMutation({
     meta: { suppressErrorToast: true },
     // Only now does the phone let go of it.
@@ -109,7 +111,9 @@ function SaveSheet({ sheet, named, onDone }: { sheet: FreeSheet; named: boolean;
       <Problem>{problem}</Problem>
       <div className="flex-1" />
       <Button size="full" className="w-full" disabled={me === undefined || busy} onClick={() => (me === null && !named ? setNaming(true) : send({ me: me ?? null }))}>{button}</Button>
-      {wayOut}
+      {wayOut || <div className="flex justify-center"><TextButton quiet disabled={busy} onClick={() => ask(true)}>{WELCOME_WORD.dontSave}</TextButton></div>}
+      {/* With the sheet gone, WelcomeScreen goes on: to the name of a new account, or out. */}
+      {asking && <DeleteSheetAsk title={WELCOME_WORD.dontSaveAsk} action={WELCOME_WORD.dontSave} onYes={() => keepFreeSheet(null)} onClose={() => ask(false)} />}
     </SignedOutScreen>
   );
 }

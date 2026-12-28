@@ -118,6 +118,64 @@ test("someone who isn't playing says their name, and the sheet's name comes alon
   await expect(page.getByRole("heading", { name: "Gina" })).toBeVisible();
 });
 
+const dontSave = async (page: Page) => {
+  await page.getByRole("button", { name: "Don\u2019t save it" }).click();
+  const ask = page.getByRole("dialog", { name: "Don\u2019t save it?" });
+  await expect(ask.getByText("This sheet\u2019s names and scores will be deleted.")).toBeVisible();
+  return ask;
+};
+
+test("Don't save it asks, deletes the sheet and goes on: to the name of a new account, then Home for one that has it", async ({ page }) => {
+  const saves: string[] = [];
+  page.on("request", (r) => r.url().includes("play.saveFreeSheet") && saves.push(r.url()));
+  const email = newEmail();
+  await keepScore(page, ["Ann"], ["7"]);
+  await page.getByRole("link", { name: "Sign up" }).first().click();
+  await signIn(page, email);
+  await (await dontSave(page)).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: "Which one is you?" }), "Cancel keeps it").toBeVisible();
+  await (await dontSave(page)).getByRole("button", { name: "Don\u2019t save it" }).click();
+  await page.getByRole("textbox", { name: "What\u2019s your name?" }).fill("Ann");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL("/");
+
+  await page.context().clearCookies();
+  await keepScore(page, ["Bo"], ["9"]);
+  await page.getByRole("link", { name: "Sign up" }).first().click();
+  await signIn(page, email);
+  await (await dontSave(page)).getByRole("button", { name: "Don\u2019t save it" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: "Which one is you?" })).toHaveCount(0);
+  expect(saves).toEqual([]);
+});
+
+test("on a computer: back goes one step at a time, and from the first to the score sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 820 });
+  await keepScore(page, ["Ann"], ["7"]);
+  await page.getByRole("link", { name: "Sign up" }).first().click();
+  await expect(page.getByRole("heading", { name: "Sign up or sign in" })).toBeVisible();
+  const back = page.getByLabel("Back");
+  const first = page.getByRole("heading", { name: "Save this game" });
+  await emailsAre(page, sent);
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await back.click();
+  await expect(first).toBeVisible();
+  await page.getByRole("button", { name: "Use a password" }).click();
+  for (const [link, heading] of [["Create an account", "Create an account"], ["Forgot your password?", "Reset your password"]]) {
+    await page.getByRole("button", { name: link }).click();
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await back.click();
+    await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  }
+  await back.click();
+  await expect(first).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL("/sheet");
+  await expect(cell(page, "Ann", 1)).toHaveAccessibleName("Ann, Round 1: 7");
+});
+
 test("a new account with no sheet says its name, and then goes where it was going", async ({ page }) => {
   await page.goto("/you");
   await expect(page).toHaveURL("/login?next=%2Fyou");

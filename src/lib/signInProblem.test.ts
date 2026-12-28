@@ -11,6 +11,12 @@ describe("why signing in didn't work", () => {
     expect(signInProblem({ message: "sign_ups_closed", status: 403 })).toBe("closed");
     for (const code of ["otp_disabled", "signup_disabled"]) expect(signInProblem({ code })).toBe("closed");
   });
+  it("tells a leaked password from a short one", () => {
+    const weak = (...reasons: string[]) => signInProblem({ code: "weak_password", status: 422, reasons });
+    expect(weak("pwned")).toBe("leakedPassword");
+    expect(weak("length")).toBe("weakPassword");
+    expect(weak("length", "pwned"), "short is what to fix first").toBe("weakPassword");
+  });
   it("says try again to anything it doesn't know, a lost connection included", () => {
     for (const e of [new TypeError("Failed to fetch"), { code: "something_new", status: 500 }, null, undefined]) expect(signInProblem(e)).toBe("failed");
     expect(signInProblem({ status: 429 })).toBe("tooManyTries");
