@@ -26,7 +26,7 @@ const as = (u: SharedUser) =>
     membershipCache: new Map(),
   });
 type Caller = ReturnType<typeof as>;
-const [ann, bob, eve] = [as(users.owner), as(users.planner), as(users.outsider)];
+const [ann, bob, cat, eve] = [as(users.owner), as(users.planner), as(users.member), as(users.outsider)];
 const FORBIDDEN = { code: "FORBIDDEN", message: NO_ACCESS_WORD };
 
 const crews: string[] = [];
@@ -156,34 +156,35 @@ describe("putting it in one", () => {
 });
 
 describe("Your games", () => {
+  // Cat's, because `lists.api.test.ts` counts what is on Ann's Home and Bob's, and these are later than its games.
   it("is every finished game, newest first, a page at a time, with who won and none of the scores", async () => {
     const [mom, tag] = [own("Mom"), own("Archived")];
-    const old = await crewOf(ann, tag, [mom]);
-    const won = await sheet(ann, [mom], [1, 5]);
-    const tied = await sheet(ann, [mom], [5, 5]);
-    const live = await sheet(ann, [mom]);
-    await ann.gameCrew.put({ gameId: tied.gameId, crewId: old.id, seats: [] });
+    const old = await crewOf(cat, tag, [mom]);
+    const won = await sheet(cat, [mom], [1, 5]);
+    const tied = await sheet(cat, [mom], [5, 5]);
+    const live = await sheet(cat, [mom]);
+    await cat.gameCrew.put({ gameId: tied.gameId, crewId: old.id, seats: [] });
     // A match between two pairs, over early.
     const [gameId, a, b, matchId, ...seats] = Array.from({ length: 8 }, () => randomUUID());
     games.push(gameId);
-    await ann.play.start({
+    await cat.play.start({
       gameId, crewId: null, gameTypeId: "gtt_match_play",
       setup: {
         entryMode: "outcome", scorecardSchema: { units: { count: 9, labels: Array.from({ length: 9 }, (_, i) => String(i + 1)) } }, groups: [{ id: a }, { id: b }],
         players: ["Me", "Lou", "Jo", "Kay"].map((name, seat) => ({ id: seats[seat], name, seat, isMe: seat === 0, groupId: seat % 2 ? b : a })), matches: [{ id: matchId, number: 1, aGroupId: a, bGroupId: b }],
       },
     });
-    for (const hole of [1, 2, 3, 4, 5]) await ann.play.setHole({ gameId, enteredAt: new Date().toISOString(), matchId, hole, result: "side_b" });
-    await ann.play.finish({ gameId });
+    for (const hole of [1, 2, 3, 4, 5]) await cat.play.setHole({ gameId, enteredAt: new Date().toISOString(), matchId, hole, result: "side_b" });
+    await cat.play.finish({ gameId });
     // The two at one moment are told apart by their ids. All are later than any other test's.
     const same = [won.gameId, gameId].sort();
     for (const [id, at] of [[tied.gameId, "2035-01-02"], [won.gameId, "2035-01-01"], [gameId, "2035-01-01"]]) await admin.from("games").update({ finished_at: at }).eq("id", id);
     await admin.from("crews").update({ archived_at: new Date().toISOString() }).eq("id", old.id);
 
     asked = 0;
-    const first = await ann.home.finished({ limit: 2 });
+    const first = await cat.home.finished({ limit: 2 });
     expect(asked, "one read").toBe(1);
-    const second = await ann.home.finished({ limit: 2, cursor: first.nextCursor });
+    const second = await cat.home.finished({ limit: 2, cursor: first.nextCursor });
     const all = [...first.games, ...second.games];
     expect(all.slice(0, 3).map((g) => g.id)).toEqual([tied.gameId, ...same]);
     expect(all.map((g) => g.id)).not.toContain(live.gameId);
@@ -193,9 +194,9 @@ describe("Your games", () => {
     expect(row(gameId)).toMatchObject({ winners: ["Lou", "Kay"], tied: false, margin: "5&4" });
 
     // An archived crew's are kept here, and can be asked for.
-    expect((await ann.home.finished({ crew: old.id })).games.map((g) => g.id)).toEqual([tied.gameId]);
-    expect((await ann.home.finished({ crew: "none", limit: 2 })).games.map((g) => g.id)).toEqual(same);
-    const filters = await ann.home.finishedIn();
+    expect((await cat.home.finished({ crew: old.id })).games.map((g) => g.id)).toEqual([tied.gameId]);
+    expect((await cat.home.finished({ crew: "none", limit: 2 })).games.map((g) => g.id)).toEqual(same);
+    const filters = await cat.home.finishedIn();
     expect(filters.crews).toContainEqual({ id: old.id, name: tag });
     expect(filters.loose).toBe(true);
     expect((await eve.home.finished({ crew: old.id })).games, "someone else's crew").toEqual([]);

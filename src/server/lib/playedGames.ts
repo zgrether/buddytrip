@@ -18,7 +18,7 @@ export const MATCHES = "matches:game_matches(id, match_number, display_order, si
 const FACE = "id, name, account:accounts(id, avatar_mark, avatar_url)";
 const GAME = `id, crew_id, owner_account_id, crew_declined, trip_id, competition_id, game_type_id, sheet, name, status, scoring_enabled, corrections_open, entry_mode,
   config, modifiers, scorecard_schema, setup_version, rules_for_today, started_at, finished_at, course_id, crew:crews(name, color, mark), course:courses!games_course_id_fkey(name),
-  players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at,
+  players:game_players(id, person_id, name, account_id, play_group_id, handicap_strokes, seat, created_at, account:accounts(display_name, avatar_mark, avatar_url),
     person:people(name, account:accounts(id, avatar_mark, avatar_url)), listed:competition_names(name)),
   groups:play_groups(id, display_name, tee_time, handicap_strokes, created_at),
   ${MATCHES},
@@ -44,6 +44,8 @@ interface PlayerRow {
   handicap_strokes: number | null;
   seat: number | null;
   created_at: string;
+  /** The login whose seat it is, in a game with no crew. */
+  account: { display_name: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null;
   person: { name: string; account: { id: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null } | null;
   listed: { name: string } | null;
 }
@@ -129,12 +131,20 @@ export async function readGame(supabase: SupabaseClient, gameId: string): Promis
 export const meIn = (row: GameRow, login: string): string | null =>
   row.players.find((p) => (p.person ? p.person.account?.id : p.account_id) === login)?.id ?? null;
 
+/**
+ * What a seat is called: its person in the crew, its name in the competition, its own login (#1824), or what was typed.
+ * Only its owner sees a game with no crew, so whoever reads the seat may read the login.
+ */
+export const seatName = (p: { name: string | null; person: { name: string } | null; listed: { name: string } | null; account: { display_name: string } | null }) =>
+  p.person?.name ?? p.listed?.name ?? p.account?.display_name ?? p.name;
+
 function toPlayer(p: PlayerRow): GamePlayer {
-  const name = p.person?.name ?? p.listed?.name ?? p.name;
+  const name = seatName(p);
+  const account = p.person ? p.person.account : p.account;
   // Never "Player" (#952). Anyone who sees the game sees the names in it, so this is a failed read.
   if (!name) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't read everyone's names just now. Try again." });
   return {
-    id: p.id, name, personId: p.person_id, mark: p.person?.account?.avatar_mark ?? null, avatarUrl: p.person?.account?.avatar_url ?? null,
+    id: p.id, name, personId: p.person_id, mark: account?.avatar_mark ?? null, avatarUrl: account?.avatar_url ?? null,
     groupId: p.play_group_id, strokes: p.handicap_strokes, seat: p.seat,
   };
 }

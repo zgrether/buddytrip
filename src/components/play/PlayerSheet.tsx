@@ -15,7 +15,7 @@ import { useThisGame } from "./GameProvider";
 
 const LONGEST = 80;
 
-/** One player, tapped behind the gear. A crew person's name is theirs to change, and not this game's. */
+/** One player, tapped behind the gear. A crew person's name, or an account's, is theirs to change, and not this game's. */
 export function PlayerSheet({ player, onClose }: { player: GamePlayer; onClose: () => void }) {
   const { game, saveSetup, removePlayer, savingSetup } = useThisGame();
   const [name, setName] = useState(player.name);
@@ -30,7 +30,7 @@ export function PlayerSheet({ player, onClose }: { player: GamePlayer; onClose: 
   };
   return (
     <BottomSheet title={player.name} onClose={onClose}>
-      {!player.personId && (
+      {!player.personId && player.id !== game.meId && (
         <>
           <SectionLabel>{GEAR_WORD.name}</SectionLabel>
           <TextField aria-label={GEAR_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />

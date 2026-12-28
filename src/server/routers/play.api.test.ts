@@ -88,6 +88,30 @@ describe("the free sheet", () => {
     expect(await ann.play.get({ gameId: s.gameId })).toMatchObject({ name: "Cricket" });
     await expect(eve.play.saveFreeSheet(s)).rejects.toMatchObject(FORBIDDEN);
   });
+  it("shows my account where I said which one is me, and leaves the other names as typed (#1824)", async () => {
+    // A login of its own: the others are shared with test files that run beside this one.
+    const [email, password] = [`play-${id().slice(0, 8)}@example.com`, id()];
+    const user = (await admin.auth.admin.createUser({ email, password, email_confirm: true })).data.user!;
+    try {
+      const { data } = await createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options).auth.signInWithPassword({ email, password });
+      const zed = as({ id: user.id, email, access_token: data.session!.access_token } as SharedUser);
+      const account = (display_name: string) => admin.from("accounts").update({ display_name, avatar_mark: "rocket" }).eq("id", user.id).throwOnError();
+      const { gameId, players, me, scores } = sheet();
+      const names = async () => {
+        const [game, home, list] = [await zed.play.get({ gameId }), await zed.home.get({ today: "2026-12-28" }), await zed.home.finished({})];
+        return { sheet: game.players.map((p) => p.name), home: [...home.current, ...home.recent].flatMap((i) => i.game!.players.map((p) => p.name)), won: list.games.flatMap((g) => g.winners) };
+      };
+      await account("Zed");
+      await zed.play.saveFreeSheet({ gameId, me, players: players.map((p, i) => ({ ...p, name: ["player b", "player c"][i] })), scores: [{ ...scores[0], playerId: me, value: 20 }, ...scores] });
+      expect(await names()).toEqual({ sheet: ["Zed", "player c"], home: ["Zed", "player c"], won: [] });
+      expect((await zed.play.get({ gameId })).players.map((p) => p.mark)).toEqual(["rocket", null]);
+      await zed.play.finish({ gameId });
+      await account("Zedekiah");
+      expect(await names(), "a later name shows too").toEqual({ sheet: ["Zedekiah", "player c"], home: ["Zedekiah", "player c"], won: ["Zedekiah"] });
+    } finally {
+      await admin.auth.admin.deleteUser(user.id);
+    }
+  });
   it("needs an account, and is four names at most", async () => {
     const s = sheet();
     await expect(as().play.saveFreeSheet(s)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
