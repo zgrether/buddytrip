@@ -153,7 +153,7 @@ setting.
 | Match | "Zach & Brandon 2 up thru 13"; level, "All square thru 5"; won but not finished in the app, "Zach won 3&2" |
 | Skins | "Zach 3 skins · Mike 2 · hole 8 worth 2". The last part only when a tie has carried over |
 
-- "thru" is the last hole everyone has finished. When the line is too long, people drop into "2 more", and "thru 7"
+- "thru" is how many holes everyone has finished, not which one: 10 to 18 played is "thru 9" (Zach, 28 Dec). When the line is too long, people drop into "2 more", and "thru 7"
   always stays.
 - Before there is anything to say, the players' names. With no course that lasts until everyone has finished a hole.
 - When the last skin is tied nobody can win its pot, so the line drops it. The finished screen says it wasn't won.
@@ -177,6 +177,8 @@ setting.
   own, thru the holes under their name.
 - **Next** goes to the next player still empty on the hole. Once everyone is in, the keypad gives way to Next hole.
   Tapping a score opens it again.
+- **A round that starts on 10** (Zach, 28 Dec): once everyone is in on 18, Next hole goes to hole 1 while earlier holes
+  are empty. Reopened, it lands on the hole in play: after 18 and then 1, that's hole 2.
 
 ## 6. What the database needs
 

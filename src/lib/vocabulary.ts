@@ -670,7 +670,8 @@ export const standingsWords = (shown: readonly { name: string; total: number }[]
 export const golfLineWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null) =>
   [...shown.map((s) => [s.name, s.score].filter(Boolean).join(" ")), ...(of > shown.length ? [`${of - shown.length} more`] : []), ...(last ? [last] : [])].join(" \u00b7 ");
 export const GOLF_LINE_WORD = {
-  thru: (hole: string | number) => `thru ${hole}`,
+  /** How many holes, not which one: a round that starts on 10 is "thru 9" after 18. */
+  thru: (holes: number) => `thru ${holes}`,
   up: (holes: number, thru: number) => `${holes} up thru ${thru}`,
   level: (thru: number) => `All square thru ${thru}`,
   won: (margin: string) => `won ${margin.replace("UP", "up")}`,

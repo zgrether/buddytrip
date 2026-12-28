@@ -9,7 +9,7 @@ import { GolfKeypad } from "@/components/parts/Keypad";
 import { useHoleEntry } from "@/hooks/useHoleEntry";
 import { cellKey } from "@/lib/entryOrder";
 import { strokeTotals } from "@/lib/golf";
-import { holeInPlay, nextEmpty, pressGolf, type GolfKey } from "@/lib/golfEntry";
+import { goesRound, holeInPlay, nextEmpty, pressGolf, type GolfKey } from "@/lib/golfEntry";
 import { strokeCard, type PlayedGame } from "@/lib/playedGame";
 import { GOLF_LINE_WORD, GOLF_WORD, holeWords } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
@@ -43,10 +43,11 @@ export function GolfRound({ game, courseName = null, mayScore, onEnter, covered 
     send: (playerId, hole, value) => value !== (saved.values[playerId]?.[hole] ?? null) && onEnter(playerId, hole, value),
   });
   const { hole: tappedOn, values: tapped } = entry.tapped;
-  const card = strokeCard({ ...game, scores: [...game.scores.filter((s) => !(s.label === tappedOn && s.unitId in tapped)), ...Object.entries(tapped).map(([unitId, value]) => ({ unitId, label: tappedOn, value }))] });
+  const scores = [...game.scores.filter((s) => !(s.label === tappedOn && s.unitId in tapped)), ...Object.entries(tapped).map(([unitId, value]) => ({ unitId, label: tappedOn, value }))];
+  const card = strokeCard({ ...game, scores });
   const { units, values } = card;
 
-  const [at, setAt] = useState(() => holeInPlay(units, mine.length ? mine : ids, values));
+  const [at, setAt] = useState(() => holeInPlay(units, mine.length ? mine : ids, values, scores));
   const unit = units[at];
   const [chosen, choose] = useState<string | null>(() => nextEmpty(mine, values, unit.label));
   const selected = chosen !== null && mine.includes(chosen) ? chosen : null;
@@ -59,6 +60,8 @@ export function GolfRound({ game, courseName = null, mayScore, onEnter, covered 
     choose(playerId && mine.includes(playerId) ? playerId : nextEmpty(mine, values, units[hole].label));
   };
   const onward = at < units.length - 1 ? () => goTo(at + 1) : undefined;
+  // A round that began on 10 has the front nine to come.
+  const nextHole = onward ?? (goesRound(units, mine, values, scores) ? () => goTo(0) : undefined);
   const back = at > 0 ? () => goTo(at - 1) : undefined;
 
   const onPress = (key: GolfKey) => {
@@ -98,7 +101,7 @@ export function GolfRound({ game, courseName = null, mayScore, onEnter, covered 
         <GolfKeypad onPress={onPress} chosen={selected ? (values[selected][unit.label] ?? null) : null} inert={!!waiting} />
       </>
     );
-  } else if (mine.length && onward) foot = <Button size="full" className="mx-3 lg:mx-0" disabled={!!waiting} onClick={onward}>{GOLF_WORD.nextHole}</Button>;
+  } else if (mine.length && nextHole) foot = <Button size="full" className="mx-3 lg:mx-0" disabled={!!waiting} onClick={nextHole}>{GOLF_WORD.nextHole}</Button>;
 
   return (
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:max-w-[1040px] lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pt-6">

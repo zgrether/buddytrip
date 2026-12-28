@@ -21,9 +21,14 @@ const line = (more: Partial<PlayedGame>, fit = Infinity) => {
 };
 
 describe("a stroke play line on Home", () => {
-  it("has everyone to par by their own holes, best first, through the last hole everyone has finished", () => {
+  it("has everyone to par by their own holes, best first, and how many holes everyone has finished", () => {
     const scores = [...round("Zach", 5, 5, 5, 4), ...round("Brandon", 4, 4, 5)];
     expect(line({ scorecardSchema: course(), scores })).toBe("Brandon +1 · Zach +3 · thru 3");
+  });
+  it("counts the holes in a round that starts on 10", () => {
+    const back = (unitId: string, value: number) => holes(18).slice(9).map((label) => ({ unitId, label, value }));
+    expect(line({ scorecardSchema: course(18), scores: [...back("Zach", 5), ...back("Brandon", 4)] })).toBe("Brandon E · Zach +9 · thru 9");
+    expect(line({ scorecardSchema: { units: { count: 18 } }, scores: [...back("Zach", 5), ...back("Brandon", 4), ...round("Zach", 4)] })).toBe("Brandon 36 · Zach 45 · thru 9");
   });
   it("takes strokes off", () => {
     expect(line({ scorecardSchema: course(), players: [player("Zach", { strokes: 1 }), player("Brandon")], scores: [...round("Zach", 4), ...round("Brandon", 4)] })).toBe("Zach −1 · Brandon E · thru 1");

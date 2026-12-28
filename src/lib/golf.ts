@@ -78,7 +78,7 @@ function strokeLine(game: GolfGame): GolfLine | null {
       .sort((a, b) => a.position - b.position || seat(a.entityId) - seat(b.entityId))
       .map((r) => ({ name: unitName(game, r.entityId), score: strokeNumber(card, r) })),
     of: game.players.length,
-    last: everyone.length ? GOLF_LINE_WORD.thru(everyone[everyone.length - 1]) : null,
+    last: everyone.length ? GOLF_LINE_WORD.thru(everyone.length) : null,
   };
 }
 

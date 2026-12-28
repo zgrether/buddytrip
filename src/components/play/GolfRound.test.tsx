@@ -29,4 +29,13 @@ describe("a round of stroke play", () => {
     expect(html).not.toContain("Next hole</button>");
     expect(html).not.toContain("10+");
   });
+  it("started on the back, has Next hole on the last one until the front is played", () => {
+    const back = ["6", "7", "8", "9"].flatMap((label, i) => on(label, "Zach", "Brandon").map((s) => ({ ...s, at: `2026-12-28T09:0${i}:00Z` })));
+    const front = (...holes: string[]) => holes.flatMap((label) => on(label, "Zach", "Brandon").map((s) => ({ ...s, at: "2026-12-28T10:00:00Z" })));
+    expect(draw(game({ scores: back }))).toContain("Zach, Hole 1: empty");
+    expect(draw(game({ scores: [...back, ...front("1")] })), "reopened").toContain("Zach, Hole 2: empty");
+    const allIn = draw(game({ scores: [...back, ...front("1", "2", "3", "4", "5")] }));
+    expect(allIn).toContain("Zach, Hole 9: 4");
+    expect(allIn).not.toContain("Next hole</button>");
+  });
 });
