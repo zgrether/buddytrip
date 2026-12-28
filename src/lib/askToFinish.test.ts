@@ -27,6 +27,12 @@ describe("asking for a finish", () => {
   it("says when it finishes, three days after the ask", () => {
     expect(askState(game({}, { askedAt: "2026-12-09T08:00:00Z" }), NOW)).toEqual({ kind: "asked", finishesAt: new Date("2026-12-12T08:00:00Z"), refusal: null });
   });
+  it("says the seventh day after the last score when that comes first, and only for a round that is in", () => {
+    const asked = { askedAt: "2026-12-09T08:00:00Z" };
+    expect(askState(game({ scores: on("a", ...holes) }, asked), NOW)).toMatchObject({ finishesAt: new Date("2026-12-11T10:00:01Z") });
+    expect(askState(game({ scores: on("a", ...holes) }, { askedAt: "2026-12-07T11:00:00Z" }), NOW)).toMatchObject({ finishesAt: new Date("2026-12-10T11:00:00Z") });
+    expect(askState(game({ scores: on("a", ...holes.slice(1)) }, asked), NOW)).toMatchObject({ finishesAt: new Date("2026-12-12T08:00:00Z") });
+  });
   it.each<[string, Partial<PlayedGame>, string]>([
     ["stroke play with no hole everyone has played", {}, "There's no hole everyone has played yet."],
     ["a match with no hole both have played", { gameTypeId: "gtt_match_play", matches: [{ id: "m", number: 1, aId: "a", bId: "b" }] }, "No match has been played yet."],

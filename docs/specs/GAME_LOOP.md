@@ -287,7 +287,8 @@ One migration per part, each pushed before the code that reads it. Grants and RL
 **Finishing on its own** (P0-106, P0-107, both by the worker, neither sends anything when it finishes):
 - **Three days after someone asks (Part B).** Someone playing who can't finish the game themselves can ask, once nobody
   has scored for 3 days. An entry, a correction or a clear counts, from when it reaches the database, and calls an ask
-  off. Asking again changes nothing. The organizer sees it on the sheet; the push comes with P4-08. A game that can't be finished as it stands (no hole everyone has
+  off. Asking again changes nothing. The organizer sees it on the sheet; the push comes with P4-08. When the seventh
+  day below comes first, the card names that day. A game that can't be finished as it stands (no hole everyone has
   played) says why in place of the day, with nothing to tap (Zach, 28 Dec, #1818).
 - **Seven days after the last score (Part D, with golf)**, a game that reached its end finishes as it stands: golf with
   every hole in, or its match won. The worker works out whether it is (`roundIsIn`), and the database keeps the days. A

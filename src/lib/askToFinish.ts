@@ -1,4 +1,5 @@
 import { timeOf } from "./entryOrder";
+import { roundFinishesAt } from "./golf";
 import { finishRefusal, gameResult, type PlayedGame } from "./playedGame";
 import { hasScores } from "./playSetup";
 import { ASK_WORD, dayWords } from "./vocabulary";
@@ -24,7 +25,11 @@ export function askState(game: PlayedGame & { finishing: Asked }, now: number): 
   if (!hasScores(game)) return null;
   if (game.status !== "active" || !game.scoringEnabled || game.competitionId) return null;
   const refusal = () => finishRefusal(game, gameResult(game));
-  if (askedAt) return { kind: "asked", finishesAt: new Date(Date.parse(askedAt) + ASK_AFTER_MS), refusal: refusal() };
+  if (askedAt) {
+    // The earlier of the two, as the database has it (private.finish_due, migration 014).
+    const days = [new Date(Date.parse(askedAt) + ASK_AFTER_MS), roundFinishesAt(game, lastScoredAt)].filter((d) => d !== null);
+    return { kind: "asked", finishesAt: new Date(Math.min(...days.map(Number))), refusal: refusal() };
+  }
   if (!lastScoredAt) return null;
   const last = [...game.scores, ...game.holes, ...game.skins, ...(game.clears ?? [])].reduce((t, e) => Math.max(t, timeOf(e.at)), Date.parse(lastScoredAt));
   return now - last >= ASK_AFTER_MS ? { kind: "quiet", since: new Date(last), refusal: refusal() } : null;
