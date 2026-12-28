@@ -44,14 +44,15 @@ export function effectiveStrokes(participant: { handicap_strokes?: number | null
 export function strokeHint(strokes: number, holeCount: number, strokeIndex?: number[] | null): string | null {
   if (strokes <= 0) return null;
   if (strokes >= holeCount) return "a stroke on every hole";
-  if (!strokeIndex) return `${strokes} strokes`;
+  const given = `${strokes} ${strokes === 1 ? "stroke" : "strokes"}`;
+  if (!strokeIndex) return given;
 
   const struck = [...strokeHoles(strokes, strokeIndex)].sort((a, b) => a - b);
   const isSequential = struck.every((h, i) => h === i + 1);
-  if (isSequential) return `${strokes} strokes · first ${strokes} holes`;
-  if (strokes <= 9) return `${strokes} strokes · holes ${struck.join(", ")}`;
+  if (isSequential) return `${given} · ${strokes === 1 ? "first hole" : `first ${strokes} holes`}`;
+  if (strokes <= 9) return `${given} · ${strokes === 1 ? "hole" : "holes"} ${struck.join(", ")}`;
 
   const struckSet = new Set(struck);
   const unstruck = Array.from({ length: holeCount }, (_, i) => i + 1).filter((h) => !struckSet.has(h));
-  return `${strokes} strokes · all but holes ${unstruck.join(", ")}`;
+  return `${given} · all but holes ${unstruck.join(", ")}`;
 }

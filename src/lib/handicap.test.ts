@@ -23,6 +23,9 @@ describe("effectiveStrokes", () => {
 });
 
 describe("strokeHint", () => {
+  it("says one stroke as one", () => {
+    expect([strokeHint(1, 18), strokeHint(1, 18, SEQ)]).toEqual(["1 stroke", "1 stroke · first hole"]);
+  });
   const SEQ = Array.from({ length: 18 }, (_, i) => i + 1); // sequential default
   const REAL = [7, 3, 15, 1, 11, 5, 17, 9, 13, 8, 4, 16, 2, 12, 6, 18, 10, 14];
 
