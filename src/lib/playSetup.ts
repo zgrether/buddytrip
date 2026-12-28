@@ -21,8 +21,8 @@ export function rematchOf(game: PlayedGame & { specialRules: string | null }, me
   } as const;
 }
 
-/** Has anyone scored? Someone who sits down after that picks a number to start at. */
-export const hasScores = (game: Pick<PlayedGame, "scores">) => game.scores.some((s) => s.value !== null);
+/** Has anything been entered? Someone who sits down after that picks a number to start at. */
+export const hasScores = (game: Pick<PlayedGame, "scores" | "holes" | "skins">) => game.scores.some((s) => s.value !== null) || game.holes.length > 0 || game.skins.length > 0;
 
 /**
  * `play.delete`, telling the truth when it's sent twice (#1794). The answer to the first can get lost, and the second

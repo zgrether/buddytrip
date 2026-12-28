@@ -1,4 +1,4 @@
-import { cellKey, heldIn, resetAt, withEntries, type EntryKind, type EntryValue, type Held, type PhoneClock } from "./entryOrder";
+import { cellKey, heldIn, resetAt, sameEntry, withEntries, type EntryKind, type EntryValue, type Held, type PhoneClock } from "./entryOrder";
 import type { PlayedGame } from "./playedGame";
 import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
 
@@ -9,8 +9,8 @@ import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
  *   - It is kept on the phone from the tap until the server answers for it, a clear like a score.
  *   - Only the answer to a cell's latest entry settles the cell. An older one's says nothing about the newer.
  *   - The answer is what the cell holds now, which may be someone else's newer entry. That is what is shown.
- *   - A score that got there late and lost to someone else's newer one is told (`Replaced`). One that was saved and is
- *     changed later isn't: the sheet just shows the new score.
+ *   - An entry that got there late and lost to someone else's newer one is told (`Replaced`). One that was saved and is
+ *     changed later isn't: the sheet just shows the new one.
  *
  * `src/hooks/useEntrySaver.ts` is the React side.
  */
@@ -43,15 +43,12 @@ interface Pending {
   corrections: number;
 }
 
-/** A score this person entered that reached the server late, and the newer one of someone else's that it lost to. */
-export interface Replaced {
+/** What this person entered that reached the server late, and the newer entry of someone else's that it lost to. */
+export interface Replaced extends EntryCell {
   key: string;
-  unitId: string;
-  label: string;
-  owner?: "player" | "group";
-  was: number;
+  was: EntryValue;
   /** Null: cleared. */
-  now: number | null;
+  now: EntryValue | null;
   /** Who entered it, by name. Null: not known. */
   by: string | null;
   at: number;
@@ -184,12 +181,12 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
   const latest = (key: string) =>
     Math.max(game ? (heldIn(game).get(key)?.at ?? -Infinity) : -Infinity, game ? resetAt(game) : -Infinity, resetDone, settled.get(key)?.at ?? -Infinity);
 
-  /** The server's answer to a score, which may be a newer one: someone else's is told, once it's known whose it is. */
+  /** The server's answer to an entry, which may be a newer one: someone else's is told, once it's known whose it is. */
   function compare(entry: Entry, held: { value: EntryValue | null; at: number }) {
-    if (entry.kind !== "score" || entry.value === null || held.value === entry.value) return;
+    if (entry.value === null || sameEntry(held.value, entry.value)) return;
     const key = cellKey(entry);
-    const { unitId, label, owner } = entry;
-    const r = { key, unitId, label, owner, was: entry.value as number, now: held.value as number | null, by: null as string | null, at: held.at, told: false };
+    const { kind, unitId, label, owner } = entry;
+    const r = { key, kind, unitId, label, owner, was: entry.value, now: held.value, by: null as string | null, at: held.at, told: false };
     replaced.set(key, r);
     void whoEntered(entry).catch(() => ({ name: null })).then((who) => {
       if (replaced.get(key) !== r) return;
@@ -198,10 +195,10 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       changed();
     });
   }
-  /** Nothing is told of a game that's finished, of a player who left it, or once a cell has a newer score or was reset. */
+  /** Nothing is told of a game that's finished, of a player who left it, or once a cell has a newer entry or was reset. */
   function forget(held: Map<string, Held>, reset: number) {
     const finished = game!.status === "complete" && !game!.correctionsOpen;
-    const units = new Set([...game!.players, ...game!.groups].map((u) => u.id));
+    const units = new Set([...game!.players, ...game!.groups, ...game!.matches].map((u) => u.id));
     const over = ({ unitId, at }: { unitId: string; at: number }) => finished || !units.has(unitId) || reset >= at;
     const before = replaced.size;
     for (const [key, r] of replaced) if (over(r) || (held.get(key)?.at ?? -Infinity) > r.at) replaced.delete(key);
@@ -296,12 +293,12 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       if (replaced.delete(key)) answered++;
       changed();
     },
-    /** The replaced score again, as a new entry. */
+    /** The replaced one again, as a new entry. */
     useOlder(key: string) {
       const r = replaced.get(key);
       if (!r) return;
       answered++;
-      this.enter({ kind: "score", unitId: r.unitId, label: r.label, owner: r.owner }, r.was);
+      this.enter({ kind: r.kind, unitId: r.unitId, label: r.label, owner: r.owner }, r.was);
     },
     /** The sheet was left: what wasn't answered isn't asked again. */
     leave() {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { golfLine, roundIsIn, strokeTotals } from "./golf";
-import { strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
+import { deadPot, golfFinish, golfLine, golfPlaces, golfWinner, roundIsIn, skinsHole, strokeTotals } from "./golf";
+import { matchLeads, matchStates, strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
-import { golfLineWords } from "./vocabulary";
+import { standingsWords } from "./vocabulary";
 
 const player = (id: string, more: Partial<GamePlayer> = {}): GamePlayer => ({
   id, name: id, personId: null, mark: null, avatarUrl: null, groupId: null, strokes: null, seat: null, ...more,
@@ -17,7 +17,7 @@ const course = (count = 9) => ({ units: { count, labels: holes(count), metadata:
 const round = (unitId: string, ...values: (number | null)[]) => values.map((value, i) => ({ unitId, label: String(i + 1), value }));
 const line = (more: Partial<PlayedGame>, fit = Infinity) => {
   const l = golfLine(game(more));
-  return l && golfLineWords(l.standings.slice(0, fit), l.of, l.last);
+  return l && standingsWords(l.standings.slice(0, fit), l.of, l.last);
 };
 
 describe("a stroke play line on Home", () => {
@@ -122,5 +122,125 @@ describe("each player's own number, beside their box", () => {
   });
   it("is nothing before a first score", () => {
     expect(totals({ scorecardSchema: course() })).toEqual({ Zach: { total: null, thru: 0 }, Brandon: { total: null, thru: 0 } });
+  });
+});
+
+const pair = (more: Partial<PlayedGame> = {}) => game({
+  gameTypeId: "gtt_match_play", entryMode: "outcome", players: [player("Zach", { groupId: "x" }), player("Mom", { groupId: "x" }), player("Dad", { groupId: "y" }), player("Kate", { groupId: "y" })],
+  groups: ["x", "y"].map((id) => ({ id, name: null, teeTime: null, strokes: null })), matches: [{ id: "m", number: 1, aId: "x", bId: "y" }], ...more,
+});
+type Won = PlayedGame["holes"][number]["result"];
+/** Each hole a minute after the one before it. */
+const at = (n: number) => new Date(Date.UTC(2026, 11, 28, 9, n)).toISOString();
+const matchHoles = (order: number[], result: (hole: number) => Won) => order.map((hole, i) => ({ matchId: "m", hole, result: result(hole), at: at(i) }));
+const FROM_TEN = [...Array.from({ length: 9 }, (_, i) => i + 10), ...Array.from({ length: 9 }, (_, i) => i + 1)];
+
+describe("a round that starts on 10", () => {
+  it("wins a match on the hole it was won, and playing on changes nothing", () => {
+    // Up 9 after the back nine, so 10&8 on hole 1. In hole order it would have been level until 10.
+    const holes = matchHoles(FROM_TEN, (h) => (h >= 10 || h === 1 ? "side_a" : "side_b"));
+    const state = matchStates(pair({ holes })).get("m")!;
+    expect(state).toMatchObject({ over: true, leader: "A", margin: "10&8", thru: 10 });
+    const leads = matchLeads(pair({ holes }), "m");
+    expect([leads.get(10), leads.get(18), leads.get(1), leads.get(2)]).toEqual([1, 9, 10, undefined]);
+  });
+  const trio = ["Zach", "Mom"].map((id) => player(id, { groupId: "g1" }));
+  const skins = (list: [number, string | null][]) => game({
+    gameTypeId: "gtt_skins", entryMode: "outcome", players: trio, groups: [{ id: "g1", name: null, teeTime: null, strokes: null }],
+    skins: list.map(([hole, winnerId], i) => ({ groupId: "g1", hole, result: winnerId ? "won" as const : "tied" as const, winnerId, at: at(i) })),
+  });
+  it("carries a tie on 18 over to 1, and ends on 9", () => {
+    const through18 = FROM_TEN.slice(0, 9).map((h): [number, string | null] => [h, h === 18 ? null : "Zach"]);
+    expect(skinsHole(skins(through18), "g1", 1)).toEqual({ title: "Hole 1 is worth 2 skins", sub: "Hole 18 was tied, so its skin carried over." });
+    expect(deadPot(skins(through18))).toBeNull();
+    const all = FROM_TEN.map((h): [number, string | null] => [h, h === 9 ? null : "Zach"]);
+    expect(deadPot(skins(all))).toEqual({ hole: 9, pot: 1 });
+    expect(skinsHole(skins(all), "g1", 9)).toEqual({ title: "Hole 9 was tied", sub: "Nobody wins its 1 skin." });
+  });
+  it("from 1, a tie on 18 is the end of it", () => {
+    const all = FROM_TEN.toSorted((a, b) => a - b).map((h): [number, string | null] => [h, h >= 17 ? null : "Zach"]);
+    expect(deadPot(skins(all))).toEqual({ hole: 18, pot: 2 });
+    expect(skinsHole(skins(all.slice(0, 6)), "g1", 7)).toEqual({ title: "Hole 7 is worth 1 skin", sub: undefined });
+    expect(skinsHole(skins([[4, "Mom"], [5, null], [6, null]]), "g1", 7).sub).toBe("Holes 5 and 6 were tied, so their skins carried over.");
+  });
+});
+
+describe("a finished round", () => {
+  it("names who won, with everyone who shares it", () => {
+    const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", ...Array(9).fill(5))];
+    expect(golfWinner(game({ scorecardSchema: course(), scores }))).toEqual({ title: "Zach and Brandon tied", what: "9 holes" });
+  });
+  it("names a match's side, and both when it's level", () => {
+    const all = Array.from({ length: 18 }, (_, i) => i + 1);
+    expect(golfWinner(pair({ holes: matchHoles(all, () => "side_b") })).title).toBe("Dad and Kate won");
+    expect(golfWinner(pair({ holes: matchHoles(all, () => "halved") })).title).toBe("Zach and Mom tied Dad and Kate");
+  });
+  it("lists strokes with to par, and no par without a course", () => {
+    const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", 4, 4)];
+    expect(golfPlaces(game({ scorecardSchema: course(), scores }))).toEqual([
+      { id: "Zach", place: 1, note: "+9", score: "45" }, { id: "Brandon", place: null, note: "thru 2", score: null },
+    ]);
+    expect(golfPlaces(game({ scorecardSchema: { units: { count: 9 } }, scores }))[0]).toEqual({ id: "Zach", place: 1, note: null, score: "45" });
+  });
+});
+
+describe("the Finish row", () => {
+  const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", ...Array(9).fill(4))];
+  it("has the leader, and the day it finishes by itself once the round is in", () => {
+    expect(golfFinish(game({ scorecardSchema: course(), scores }), "2026-12-16T18:00:00Z")).toEqual({ ready: true, words: "Brandon E · finishes on its own Dec 23" });
+    expect(golfFinish(game({ scorecardSchema: course(), scores: scores.slice(0, -1) }), "2026-12-16T18:00:00Z")).toEqual({ ready: true, words: "Zach +9" });
+  });
+  it("says why a round can't be finished", () => {
+    expect(golfFinish(game({ scorecardSchema: course(), scores: scores.slice(0, 3) }), null)).toEqual({ ready: false, words: "There's no hole everyone has played yet." });
+    expect(golfFinish(pair({ holes: matchHoles([1, 2], () => "side_a") }), null)).toEqual({ ready: true, words: "Zach & Mom 2 up thru 2" });
+  });
+});
+
+describe("a round that stopped early", () => {
+  const short = (...values: number[]) => round("Zach", ...values);
+  /** Dad played 14, and Zach 16. */
+  const scores = [...short(...Array(14).fill(5), 1, 1), ...round("Dad", ...Array(14).fill(4))];
+  const players = [player("Zach"), player("Dad")];
+  const stopped = (more: Partial<PlayedGame> = {}) => game({ scorecardSchema: course(18), players, scores, ...more });
+
+  it("ranks everyone on the holes everyone has played, and says how many", () => {
+    expect(golfWinner(stopped())).toEqual({ title: "Dad won", what: "14 holes" });
+    expect(golfPlaces(stopped())).toEqual([{ id: "Dad", place: 1, note: "E", score: "56" }, { id: "Zach", place: 2, note: "+14", score: "70" }]);
+    expect(golfFinish(stopped(), "2026-12-16T18:00:00Z"), "and never by itself").toEqual({ ready: true, words: "Dad E \u00b7 14 holes" });
+    expect(roundIsIn(stopped())).toBe(false);
+  });
+  it("takes strokes off, but only on those holes", () => {
+    // 18 strokes is one a hole. The four on 15 to 18 don't count.
+    expect(golfPlaces(stopped({ players: [player("Zach", { strokes: 18 }), player("Dad")] })).map((p) => [p.id, p.place, p.score])).toEqual([["Zach", 1, "56"], ["Dad", 1, "56"]]);
+  });
+  it("counts Stableford points, and strokes with no course", () => {
+    const config = { scoringType: "stableford", stableford: { ...STABLEFORD_PRESETS.standard.rubric } };
+    expect(golfPlaces(stopped({ config })).map((p) => [p.id, p.note, p.score])).toEqual([["Dad", null, "28"], ["Zach", null, "14"]]);
+    expect(golfPlaces(stopped({ scorecardSchema: { units: { count: 18 } } })).map((p) => [p.id, p.note, p.score])).toEqual([["Dad", null, "56"], ["Zach", null, "70"]]);
+  });
+  it("counts any holes they share, in any order, and one is enough", () => {
+    const some = (id: string, ...labels: number[]) => labels.map((n) => ({ unitId: id, label: String(n), value: 4 }));
+    expect(golfWinner(stopped({ scores: [...some("Zach", 10, 11, 1), ...some("Dad", 11, 12)] }))).toEqual({ title: "Zach and Dad tied", what: "1 hole" });
+  });
+  it("stays all eighteen once one player has them", () => {
+    const g = stopped({ scores: [...short(...Array(18).fill(5)), ...round("Dad", ...Array(14).fill(4))] });
+    expect(golfWinner(g)).toEqual({ title: "Zach won", what: "18 holes" });
+    expect(golfPlaces(g)).toEqual([{ id: "Zach", place: 1, note: "+18", score: "90" }, { id: "Dad", place: null, note: "thru 14", score: null }]);
+    expect(golfFinish(g, null).words).toBe("Zach +18");
+  });
+  it("can't be finished with no hole everyone has played, or in a competition", () => {
+    const refused = { ready: false, words: "There's no hole everyone has played yet." };
+    expect(golfFinish(stopped({ scores: [{ unitId: "Zach", label: "1", value: 4 }, { unitId: "Dad", label: "2", value: 4 }] }), null)).toEqual(refused);
+    expect(golfFinish(stopped({ players: [...players, player("Mom")] }), null), "Mom has no score").toEqual(refused);
+    expect(golfFinish(stopped({ competitionId: "c" }), null).ready).toBe(false);
+  });
+
+  const upAfter14 = (more: Partial<PlayedGame> = {}) => pair({ holes: matchHoles(Array.from({ length: 14 }, (_, i) => i + 1), (h) => (h === 1 ? "side_a" : "halved")), ...more });
+  it("a match on its own can be put right and stay undecided, and a competition's can't", () => {
+    expect(golfWinner(upAfter14()).title).toBe("Zach and Mom won");
+    const correcting = { status: "complete" as const, correctionsOpen: true };
+    expect(golfFinish(upAfter14(correcting), null)).toEqual({ ready: true, words: "Zach & Mom 1 up thru 14" });
+    expect(golfFinish(upAfter14({ ...correcting, competitionId: "c" }), null)).toEqual({ ready: false, words: "Decide every match to save." });
+    expect(golfFinish(upAfter14({ competitionId: "c" }), null).ready, "the first time it can").toBe(true);
   });
 });

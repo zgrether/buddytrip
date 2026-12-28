@@ -6,15 +6,16 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { titleOf } from "@/lib/gameArt";
-import type { HomeItem } from "@/lib/home";
-import { isStrokePlay } from "@/lib/golf";
+import { playedOf, type HomeItem } from "@/lib/home";
+import { isGolf } from "@/lib/golf";
 import { gameLockState } from "@/lib/gameLifecycle";
-import { scoresFor, type PlayedGame } from "@/lib/playedGame";
+import { scoresFor } from "@/lib/playedGame";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { AfterButtons, Correcting, Result, SaveButton } from "./Finished";
 import { SheetIcons } from "./GameScreen";
+import { GolfFinishedFrame } from "./GolfFinished";
 import { GolfRound } from "./GolfRound";
 import { useGolfSeen } from "./golfSeen";
 import { settingsPath } from "./paths";
@@ -42,15 +43,19 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
   }, [gameId]);
 
   const seen = useGolfSeen(gameId);
-  const game = played(known);
-  const golf = known ? isStrokePlay(game) : seen;
+  const game = playedOf(known);
+  const golf = known ? isGolf(game) : !!seen;
   const waiting = { says: late ? SHEET_WORD.loading : null };
   const { isLocked: locked, isCorrecting: correcting } = gameLockState(game);
   const manage = !!known?.game?.manage;
   const mine = scoresFor(game, { manage, meId: known?.game?.meId ?? null });
   return (
     <Screen title={nameOf(known)} crew={known?.crew?.color} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} crew={known.crew} />}>
-      {golf ? <GolfRound game={game} mayScore={(id) => !locked && mine(id)} onEnter={() => {}} waiting={waiting} /> : <ScoreSheet
+      {golf ? (
+        // A finished round's scores aren't on Home.
+        (known ? locked : seen?.finished) ? <GolfFinishedFrame correct={manage} says={waiting.says} />
+        : <GolfRound game={known ? game : { ...game, gameTypeId: seen!.format }} mayScore={(id) => !locked && mine(id)} onEnter={() => {}} onFinish={manage ? () => {} : undefined} waiting={waiting} />
+      ) : <ScoreSheet
         game={game}
         mayScore={(unitId) => !locked && mine(unitId)}
         onEnter={() => {}}
@@ -74,13 +79,3 @@ export function PageFrame({ gameId }: { gameId: string }) {
 }
 
 const nameOf = (known: HomeItem | null) => (known ? titleOf({ ...known, name: known.title }) : "");
-
-/** A game as far as Home knows it. */
-const played = (known: HomeItem | null): PlayedGame => ({
-  id: known?.id ?? "", crewId: known?.crew?.id ?? null, tripId: null, competitionId: null, gameTypeId: known?.gameTypeId ?? null, sheet: known?.sheet ?? null,
-  name: known?.title ?? null, status: (known?.state as PlayedGame["status"] | undefined) ?? "active", scoringEnabled: true, correctionsOpen: !!known?.game?.correctionsOpen,
-  entryMode: "score", config: known?.game?.config ?? {}, modifiers: {}, scorecardSchema: null,
-  players: (known?.game?.players ?? []).map((p) => ({ ...p, personId: null, mark: null, avatarUrl: null, strokes: null, seat: null })),
-  groups: (known?.game?.groups ?? []).map((g) => ({ ...g, teeTime: null, strokes: null })),
-  matches: [], scores: known?.game?.scores ?? [], holes: [], skins: [],
-});

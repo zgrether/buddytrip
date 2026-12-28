@@ -225,7 +225,8 @@ describe("Home", () => {
         }
         const read = await login.play.get({ gameId });
         expect(item!.game).toEqual({
-          config: read.config, players: read.players.map(({ id, name, groupId }) => ({ id, name, groupId })), groups: [],
+          config: read.config, entryMode: read.entryMode, modifiers: read.modifiers, scorecardSchema: read.scorecardSchema,
+          players: read.players.map(({ id, name, groupId, strokes }) => ({ id, name, groupId, strokes })), groups: [], matches: [], holes: [], skins: [],
           meId: read.meId, manage: read.access === "manage", correctionsOpen: false, scores: [{ unitId: a, label: "1", value: 12, at: expect.any(String) }],
         });
       }
@@ -234,5 +235,44 @@ describe("Home", () => {
     const home = await bob.home.get({ today: "2031-06-15" });
     expect(home.recent.find((i) => i.id === games[0].gameId)!.game).toMatchObject({ manage: false, scores: [{ value: 12 }] });
     await bob.play.delete({ gameId: games[2].gameId });
+  });
+
+  it("brings a live round of golf everything its line says, and a finished one none of its scores", async () => {
+    const [gameId, a, b, matchId] = Array.from({ length: 4 }, () => randomUUID());
+    const enteredAt = new Date().toISOString();
+    const mine = (home: Awaited<ReturnType<typeof ann.home.get>>) => [...home.current, ...home.recent].find((i) => i.id === gameId)!.game!;
+    await ann.play.start({
+      gameId, crewId: null, gameTypeId: "gtt_match_play",
+      setup: {
+        entryMode: "outcome", scorecardSchema: { units: { count: 9, labels: Array.from({ length: 9 }, (_, i) => String(i + 1)) } },
+        players: [{ id: a, name: "Ann", isMe: true, seat: 0 }, { id: b, name: "Lou", seat: 1 }],
+        matches: [{ id: matchId, number: 1, aPlayerId: a, bPlayerId: b }],
+      },
+    });
+    for (const hole of [1, 2, 3, 4, 5]) await ann.play.setHole({ gameId, enteredAt, matchId, hole, result: "side_a" });
+    const live = mine(await ann.home.get({ today: "2031-06-15" }));
+    expect(live.matches).toMatchObject([{ id: matchId }]);
+    expect(live.holes).toHaveLength(5);
+
+    // Recent is the last three, and Ann's other games are dated 2031.
+    const finish = async (gameId: string) => {
+      await ann.play.finish({ gameId });
+      await must(admin.from("games").update({ finished_at: "2032-01-01" }).eq("id", gameId));
+    };
+    await finish(gameId);
+    expect(mine(await ann.home.get({ today: "2031-06-15" }))).toMatchObject({ scores: [], holes: [], skins: [] });
+
+    // Stroke play is where the scores are heavy.
+    const [round, me] = [randomUUID(), randomUUID()];
+    await ann.play.start({
+      gameId: round, crewId: null, gameTypeId: "gtt_stroke_play",
+      setup: { scorecardSchema: { units: { count: 9, labels: Array.from({ length: 9 }, (_, i) => String(i + 1)) } }, players: [{ id: me, name: "Ann", isMe: true, seat: 0 }] },
+    });
+    for (let hole = 1; hole <= 9; hole++) await ann.play.setScore({ gameId: round, enteredAt, playerId: me, label: String(hole), value: 4 });
+    const scores = async () => { const h = await ann.home.get({ today: "2031-06-15" }); return [...h.current, ...h.recent].find((i) => i.id === round)!.game!.scores; };
+    expect(await scores()).toHaveLength(9);
+    await finish(round);
+    expect(await scores()).toEqual([]);
+    for (const id of [gameId, round]) await ann.play.delete({ gameId: id });
   });
 });

@@ -102,7 +102,7 @@ export const playRouter = router({
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, courseId: row.course_id, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**
@@ -136,7 +136,7 @@ export const playRouter = router({
 
   /** Refused if someone saved since `version` was read. */
   saveSetup: authedProcedure
-    .input(game.extend({ version: z.number().int(), setup }))
+    .input(game.extend({ version: z.number().int(), setup: setup.extend({ gameTypeId: z.enum(PLAYABLE_GAME_TYPES).optional() }) }))
     .mutation(async ({ ctx, input }) => ({ version: await saveSetup(ctx, input.gameId, input.version, input.setup) })),
 
   /** A player leaves, and so do their scores. Not from a finished game. */
@@ -152,15 +152,23 @@ export const playRouter = router({
   clearScore: authedProcedure.input(cell).mutation(({ ctx, input }) => clearEntry(ctx, SCORES, scoreCell(input), input.enteredAt)),
 
   /**
-   * Who entered the score a cell holds now, for whoever's own score it replaced. Null when there is nothing to tell them:
-   * it's their own, from another phone, or the game was reset. Who cleared a score isn't kept.
+   * Who entered what a cell holds now, for whoever's own entry it replaced. Null when there is nothing to tell them:
+   * it's their own, from another phone, or the game was reset. Who cleared a cell isn't kept.
    */
   whoEntered: authedProcedure
-    .input(game.extend({ playerId: z.uuid().optional(), groupId: z.uuid().optional(), label }).refine((c) => !c.playerId !== !c.groupId, "a score is a player's or a group's"))
+    .input(
+      game.extend({ kind: z.enum(["score", "hole", "skin"]).default("score"), playerId: z.uuid().optional(), groupId: z.uuid().optional(), matchId: z.uuid().optional(), label })
+        .refine((c) => (c.kind === "score" ? !c.matchId && !c.playerId !== !c.groupId : !c.playerId && (c.kind === "hole" ? !!c.matchId && !c.groupId : !!c.groupId && !c.matchId)), "a cell is a player's, a group's or a match's")
+        .refine((c) => c.kind === "score" || hole.safeParse(Number(c.label)).success, "a hole has a number"),
+    )
     .query(async ({ ctx, input }): Promise<{ name: string | null } | null> => {
-      const at = scoreCell(input);
+      const { kind, gameId, matchId, groupId } = input;
+      const [{ table }, at] =
+        kind === "hole" ? [HOLES, holeCell({ gameId, matchId: matchId!, hole: Number(input.label) })]
+        : kind === "skin" ? [SKINS, skinCell({ gameId, groupId: groupId!, hole: Number(input.label) })]
+        : [SCORES, scoreCell(input)];
       const row = maybeRowOrThrow(
-        await ctx.supabase.from("score_entries").select("by:people!score_entries_submitted_by_fkey(name, account:accounts(id))").match(keyOf(at)).maybeSingle<{ by: { name: string; account: { id: string } | null } | null }>(),
+        await ctx.supabase.from(table).select("by:people!submitted_by(name, account:accounts(id))").match(keyOf(at)).maybeSingle<{ by: { name: string; account: { id: string } | null } | null }>(),
         "score",
       );
       if (row) return row.by?.account?.id === ctx.user.id ? null : { name: row.by?.name ?? null };
@@ -307,10 +315,10 @@ const scoreCell = (c: { gameId: string; playerId?: string; groupId?: string; lab
   const owner = c.playerId ? { column: "player_id" as const, id: c.playerId } : { column: "play_group_id" as const, id: c.groupId! };
   return { gameId: c.gameId, owner, unit: "unit_label", label: c.label, unique: `game_id,${owner.column},unit_label` };
 };
-const holeCell = (c: z.output<typeof matchHole>): EntryCell => ({
+const holeCell = (c: Omit<z.output<typeof matchHole>, "enteredAt">): EntryCell => ({
   gameId: c.gameId, owner: { column: "match_id", id: c.matchId }, unit: "hole_number", label: String(c.hole), unique: "match_id,hole_number",
 });
-const skinCell = (c: z.output<typeof skin>): EntryCell => ({
+const skinCell = (c: Omit<z.output<typeof skin>, "enteredAt">): EntryCell => ({
   gameId: c.gameId, owner: { column: "grouping_id", id: c.groupId }, unit: "hole_number", label: String(c.hole), unique: "grouping_id,hole_number",
 });
 const keyOf = (at: EntryCell) => ({ game_id: at.gameId, [at.owner.column]: at.owner.id, [at.unit]: at.label });

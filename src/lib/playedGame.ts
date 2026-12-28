@@ -1,16 +1,18 @@
 import { effectiveStrokes } from "./handicap";
-import { gloriousConfig } from "./gloriousHoles";
+import { RELOCK_BLOCKED_MATCHES } from "./gameLifecycle";
+import { gloriousConfig, holeWeight } from "./gloriousHoles";
 import {
   buildDecided,
   buildDecidedFromOutcomes,
   matchState,
   strokeHoles,
+  type DecidedHole,
   type HoleOutcomeResult,
   type MatchState,
 } from "./matchPlay";
 import type { ModifiersMap } from "./modifiers";
 import type { ScoreUnit } from "@/components/games/types";
-import { computeSkinsStandings, skinsGloriousConfig, tallySkins, type SkinsGroupingTally, type SkinsOutcomeRow } from "./skins";
+import { computeSkinsStandings, skinsGloriousConfig, tallyGrouping, type SkinsGroupingTally } from "./skins";
 import { scoringOf, type StablefordRubric } from "./stableford";
 import { rulesOf } from "./sheets/library";
 import { sheetState, sheetUnits } from "./sheets/result";
@@ -21,6 +23,7 @@ import {
   stablefordEntries,
 } from "./strokePlay";
 import { holesOf, strokeIndexOf } from "./strokePlayConfig";
+import { FINISH_REFUSAL_WORD } from "./vocabulary";
 
 /**
  * One game as the server sends it, and what its scores come to (P1-24).
@@ -156,8 +159,27 @@ export interface GameResult {
   matches: MatchResultRow[];
 }
 
-/** Where each match stands, by match id. A match with a side missing isn't in it. */
-export function matchStates(game: GolfGame): Map<string, MatchState & { holesPlayed: number }> {
+/**
+ * The holes in the order they're played: from 10 round to 9 when the first thing entered was on the back nine, and
+ * otherwise from 1. Nothing about it is stored (Zach, 28 Dec). An entry still on this phone has no time yet, so it's
+ * the latest.
+ */
+export function playOrder(holeCount: number, entered: readonly { hole: number; at?: string }[]): number[] {
+  const holes = Array.from({ length: holeCount }, (_, i) => i + 1);
+  if (holeCount !== 18) return holes;
+  const when = (e: { at?: string }) => (e.at ? Date.parse(e.at) : Infinity);
+  const first = [...entered].sort((a, b) => (when(a) === when(b) ? a.hole - b.hole : when(a) - when(b)))[0];
+  return first && first.hole > 9 ? [...holes.slice(9), ...holes.slice(0, 9)] : holes;
+}
+
+interface PlayedMatch {
+  id: string;
+  /** Its holes with a result, in the order they were played. */
+  decided: DecidedHole[];
+  state: MatchState & { holesPlayed: number };
+}
+/** Each match with both its sides. */
+function playedMatches(game: GolfGame): PlayedMatch[] {
   const units = game.scorecardSchema?.units;
   const holeCount = holesOf(game.scorecardSchema).length;
   const glorious = gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
@@ -165,12 +187,16 @@ export function matchStates(game: GolfGame): Map<string, MatchState & { holesPla
   const gross = new Map<string, Record<string, number | null>>();
   for (const s of game.scores) gross.set(s.unitId, { ...gross.get(s.unitId), [s.label]: s.value });
 
-  const states = new Map<string, MatchState & { holesPlayed: number }>();
-  for (const m of game.matches) {
-    if (!m.aId || !m.bId) continue;
+  return game.matches.flatMap((m) => {
+    if (!m.aId || !m.bId) return [];
+    const holes = game.holes.filter((h) => h.matchId === m.id);
+    const order = playOrder(
+      holeCount,
+      game.entryMode === "outcome" ? holes : game.scores.flatMap((s) => (s.value !== null && (s.unitId === m.aId || s.unitId === m.bId) ? [{ hole: Number(s.label), at: s.at }] : [])),
+    );
     const decided =
       game.entryMode === "outcome"
-        ? buildDecidedFromOutcomes(game.holes.filter((h) => h.matchId === m.id))
+        ? buildDecidedFromOutcomes(holes)
         : buildDecided(
             gross.get(m.aId) ?? {},
             gross.get(m.bId) ?? {},
@@ -179,9 +205,27 @@ export function matchStates(game: GolfGame): Map<string, MatchState & { holesPla
             units?.metadata?.handicap_index,
             holeCount,
           );
-    states.set(m.id, { ...matchState(decided, holeCount, glorious), holesPlayed: decided.length });
-  }
-  return states;
+    decided.sort((a, b) => order.indexOf(a.hole) - order.indexOf(b.hole));
+    return [{ id: m.id, decided, state: { ...matchState(decided, holeCount, glorious), holesPlayed: decided.length } }];
+  });
+}
+/** Where each match stands, by match id. A match with a side missing isn't in it. */
+export const matchStates = (game: GolfGame): Map<string, PlayedMatch["state"]> => new Map(playedMatches(game).map((m) => [m.id, m.state]));
+
+/**
+ * A match hole by hole, for its scorecard: how far ahead each hole left side A, below zero for B. Holes played on
+ * after it was won aren't in it.
+ */
+export function matchLeads(game: GolfGame, matchId: string): Map<number, number> {
+  const match = playedMatches(game).find((m) => m.id === matchId);
+  const glorious = gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
+  let lead = 0;
+  return new Map(match?.decided.slice(0, match.state.thru).map(({ hole, result }) => [hole, (lead += result === "H" ? 0 : (result === "W" ? 1 : -1) * holeWeight(hole, glorious))]));
+}
+/** The holes worth double, by number. */
+export function doubleHoles(game: Pick<PlayedGame, "gameTypeId" | "modifiers" | "entryMode" | "scorecardSchema">): Set<number> {
+  const glorious = game.gameTypeId === "gtt_skins" ? skinsGloriousConfig(game.gameTypeId, game.modifiers) : gloriousConfig(game.gameTypeId, game.modifiers, game.entryMode);
+  return new Set(holesOf(game.scorecardSchema).flatMap((_, i) => (holeWeight(i + 1, glorious) === 2 ? [i + 1] : [])));
 }
 
 /** What a finished game stores. */
@@ -197,6 +241,22 @@ export function gameResult(game: PlayedGame, placements: Placement[] = []): Game
     default:
       return { results: placements.map((p) => ({ playerId: p.playerId, valueKind: "rank", rawScore: null, position: p.position })), matches: [] };
   }
+}
+
+/** Why a game can't be finished with this result, or null when it can: the screen, the worker and the server all ask here. */
+export function finishRefusal(game: PlayedGame, { results }: GameResult): string | null {
+  if (!results.length) {
+    const none: Record<string, string> = {
+      gtt_stroke_play: FINISH_REFUSAL_WORD.noRound,
+      gtt_match_play: FINISH_REFUSAL_WORD.noMatch,
+      gtt_skins: FINISH_REFUSAL_WORD.noHoles,
+    };
+    return none[game.gameTypeId ?? ""] ?? (game.sheet ? FINISH_REFUSAL_WORD.noScores : FINISH_REFUSAL_WORD.noOrder);
+  }
+  // In a competition a match may be left undecided the first time, and not by a correction (#1431). One on its own can
+  // stay the way it was finished (Zach, 28 Dec).
+  if (game.competitionId && game.correctionsOpen && [...matchStates(game).values()].some((m) => !m.over)) return RELOCK_BLOCKED_MATCHES;
+  return null;
 }
 
 /** Everyone with a score, by the sheet's own rules. */
@@ -220,7 +280,8 @@ export interface StrokeCard {
   rubric: StablefordRubric | null;
   parByHole: Record<string, number>;
 }
-export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" | "players" | "scores">): StrokeCard {
+/** `players` are whoever has scores of their own: in a match, its sides. */
+export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" | "scores"> & { players: readonly Pick<GamePlayer, "id" | "strokes">[] }): StrokeCard {
   const units = holesOf(game.scorecardSchema);
   const strokeIndex = strokeIndexOf(units);
   const parByHole = Object.fromEntries(units.flatMap((u) => (u.par == null ? [] : [[u.label, u.par]])));
@@ -238,14 +299,28 @@ export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" |
 export const netEntries = ({ values, pips }: StrokeCard) =>
   netStrokeEntriesByHole(Object.entries(values).flatMap(([id, holes]) => Object.entries(holes).map(([label, value]) => ({ participant_id: id, unit_label: label, value }))), pips);
 
-/** Net, or Stableford points. Only someone who finished the round has a place: no scores is not a perfect round. */
+/**
+ * The holes a round of stroke play is ranked on, by label. Once anyone has every hole, that's all of them. A round on
+ * its own that stopped short has the ones every player has a score on, and none when there's no such hole (Zach,
+ * 28 Dec). Its Finish row, its result and what's stored all count these.
+ */
+export function countedHoles(game: Pick<PlayedGame, "competitionId" | "players">, { units, values }: StrokeCard): string[] {
+  const has = (id: string, label: string) => values[id][label] !== undefined;
+  const all = units.map((u) => u.label);
+  if (game.competitionId || game.players.some((p) => all.every((label) => has(p.id, label)))) return all;
+  return all.filter((label) => game.players.every((p) => has(p.id, label)));
+}
+
+/** Net, or Stableford points. Only someone with every hole that counts has a place: no scores is not a perfect round. */
 function strokeResults(game: PlayedGame): ResultRow[] {
   const card = strokeCard(game);
-  const net = netEntries(card);
+  const counted = countedHoles(game, card);
+  if (!counted.length) return [];
+  const net = netEntries(card).filter((e) => counted.includes(e.unit_label));
   return computeStrokePlayStandings(
     game.players.map((p) => p.id),
     card.rubric ? stablefordEntries(net, card.parByHole, card.rubric) : net,
-    { requiredUnits: card.units.length, scoring: card.rubric ? "stableford" : "traditional" },
+    { requiredUnits: counted.length, scoring: card.rubric ? "stableford" : "traditional" },
   ).map((s) => ({ playerId: s.entityId, valueKind: "rank", rawScore: s.rawScore, position: s.position }));
 }
 
@@ -256,8 +331,11 @@ function matchResults(game: PlayedGame): GameResult {
   const states = matchStates(game);
   for (const m of game.matches) {
     const st = states.get(m.id);
-    // Nobody has played it: no place, rather than a tie for first.
-    if (!st?.holesPlayed || !m.aId || !m.bId) continue;
+    // Nobody has played it: no place, rather than a tie for first. A correction can clear one that had a winner.
+    if (!st?.holesPlayed || !m.aId || !m.bId) {
+      if (game.correctionsOpen) out.matches.push({ id: m.id, status: "active", result: null, margin: null });
+      continue;
+    }
     const row = (id: string, position: number): ResultRow => ({
       ...(groups.has(id) ? { groupId: id } : { playerId: id }),
       valueKind: "rank",
@@ -275,16 +353,14 @@ function matchResults(game: PlayedGame): GameResult {
   return out;
 }
 
-/** Each group's skins, by its id. */
+/** Each group's skins, by its id. Its lines are in the order the holes were played. */
 export function skinsTallies(game: Pick<PlayedGame, "gameTypeId" | "modifiers" | "scorecardSchema" | "players" | "skins">): Record<string, SkinsGroupingTally> {
-  const rows: Record<string, SkinsOutcomeRow[]> = {};
-  for (const s of game.skins) (rows[s.groupId] ??= []).push({ hole: s.hole, result: s.result, winnerId: s.winnerId });
-  return tallySkins(
-    [...new Set(game.players.flatMap((p) => p.groupId ?? []))],
-    rows,
-    holesOf(game.scorecardSchema).length,
-    skinsGloriousConfig(game.gameTypeId, game.modifiers),
-  );
+  const holeCount = holesOf(game.scorecardSchema).length;
+  const glorious = skinsGloriousConfig(game.gameTypeId, game.modifiers);
+  return Object.fromEntries([...new Set(game.players.flatMap((p) => p.groupId ?? []))].map((id) => {
+    const rows = game.skins.filter((s) => s.groupId === id);
+    return [id, tallyGrouping(id, rows, holeCount, glorious, playOrder(holeCount, rows))];
+  }));
 }
 /** Skins won, over the whole field, and whether each player's group has played a hole. */
 export const skinsStandings = (game: Parameters<typeof skinsTallies>[0]) =>

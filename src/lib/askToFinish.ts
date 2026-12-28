@@ -1,5 +1,6 @@
 import { timeOf } from "./entryOrder";
 import type { PlayedGame } from "./playedGame";
+import { hasScores } from "./playSetup";
 import { ASK_WORD, dayWords } from "./vocabulary";
 
 /** Asking whoever runs a game to finish it (GAME_LOOP.md section 6; the database's side is migration 012). */
@@ -16,14 +17,14 @@ export type AskState = { kind: "asked"; finishesAt: Date } | { kind: "quiet"; si
  * What a live game's sheet says about finishing it: someone has asked, or nobody has scored for three days. Null is
  * nothing. A score that came since the game was read counts by its own time.
  */
-export function askState(game: Pick<PlayedGame, "status" | "scoringEnabled" | "competitionId" | "scores" | "clears"> & { finishing: Asked }, now: number): AskState | null {
+export function askState(game: Pick<PlayedGame, "status" | "scoringEnabled" | "competitionId" | "scores" | "holes" | "skins" | "clears"> & { finishing: Asked }, now: number): AskState | null {
   const { askedAt, lastScoredAt } = game.finishing;
   // With no score on it there is nothing to finish, though a clear counts as scoring.
-  if (!game.scores.some((s) => s.value !== null)) return null;
+  if (!hasScores(game)) return null;
   if (game.status !== "active" || !game.scoringEnabled || game.competitionId) return null;
   if (askedAt) return { kind: "asked", finishesAt: new Date(Date.parse(askedAt) + ASK_AFTER_MS) };
   if (!lastScoredAt) return null;
-  const last = [...game.scores, ...(game.clears ?? [])].reduce((t, e) => Math.max(t, timeOf(e.at)), Date.parse(lastScoredAt));
+  const last = [...game.scores, ...game.holes, ...game.skins, ...(game.clears ?? [])].reduce((t, e) => Math.max(t, timeOf(e.at)), Date.parse(lastScoredAt));
   return now - last >= ASK_AFTER_MS ? { kind: "quiet", since: new Date(last) } : null;
 }
 

@@ -1,5 +1,7 @@
 import type { ScoreUnit } from "@/components/games/types";
-import type { GameScore } from "./playedGame";
+import type { EntryKind, EntryValue } from "./entryOrder";
+import { sidesOf } from "./golf";
+import { strokeCard, type PlayedGame, type StrokeCard } from "./playedGame";
 
 /** Entering a round of golf: what the keypad's keys do, and who and which hole come next (Phase 2, Part D). No React in it. */
 
@@ -21,8 +23,11 @@ export function pressGolf(value: number | null, key: Exclude<GolfKey, "next">): 
   }
 }
 
-/** Gross scores by player and then by hole, as `strokeCard` has them. */
-type Values = Record<string, Record<string, number>>;
+/**
+ * What's entered, by who it's for and then by hole. Scores belong to a player, or to a side of a match; who won a hole
+ * belongs to the match, and a skin to its group, and then there is one of them and not several.
+ */
+export type Values = Record<string, Record<string, unknown>>;
 
 /** The next player with nothing on this hole, going round from `after`. Null: everyone is in. */
 export function nextEmpty(players: readonly string[], values: Values, hole: string, after: string | null = null): string | null {
@@ -31,7 +36,7 @@ export function nextEmpty(players: readonly string[], values: Values, hole: stri
 }
 
 type Holes = readonly Pick<ScoreUnit, "label">[];
-type Entered = readonly Pick<GameScore, "label" | "value" | "at">[];
+type Entered = readonly { label: string; value: unknown; at?: string }[];
 
 /** Whether the round began past the first hole, by its earliest score. One still on this phone has no time yet, so it's the latest. */
 function startedLater(units: Holes, scores: Entered): boolean {
@@ -65,4 +70,47 @@ export function holeInPlay(units: Holes, players: readonly string[], values: Val
   // Every hole has been reached: the last one with someone missing, or the round is in.
   const missing = units.findLastIndex((_, at) => !isIn(at));
   return missing < 0 ? end : missing;
+}
+
+/** What a round is entered as, a hole at a time: scores, who won the hole, or who won its skin. */
+export interface RoundEntry {
+  kind: EntryKind;
+  /** Whose: the players, a match's sides, the match, or the skins group. */
+  ids: string[];
+  values: Record<string, Record<string, EntryValue>>;
+  entered: { label: string; value: EntryValue | null; at?: string }[];
+  /** The holes, and the scores where there are any. */
+  card: StrokeCard;
+}
+export function roundEntry(game: PlayedGame): RoundEntry {
+  if (game.gameTypeId === "gtt_match_play" && game.entryMode === "score") {
+    const sides = sidesOf(game, game.matches[0]) ?? [];
+    const card = strokeCard({ ...game, players: sides });
+    return { kind: "score", ids: sides.map((s) => s.id), values: card.values, entered: game.scores, card };
+  }
+  const card = strokeCard(game);
+  const single = (kind: EntryKind, id: string | undefined, entered: { label: string; value: EntryValue; at?: string }[]): RoundEntry => ({
+    kind, ids: id ? [id] : [], values: id ? { [id]: Object.fromEntries(entered.map((e) => [e.label, e.value])) } : {}, entered, card,
+  });
+  if (game.gameTypeId === "gtt_match_play") {
+    const id = game.matches[0]?.id;
+    return single("hole", id, game.holes.filter((h) => h.matchId === id).map((h) => ({ label: String(h.hole), value: h.result, at: h.at })));
+  }
+  if (game.gameTypeId === "gtt_skins") {
+    const id = game.players.find((p) => p.groupId)?.groupId ?? undefined;
+    return single("skin", id, game.skins.filter((s) => s.groupId === id).map((s) => ({ label: String(s.hole), value: { result: s.result, winnerId: s.winnerId }, at: s.at })));
+  }
+  return { kind: "score", ids: game.players.map((p) => p.id), values: card.values, entered: game.scores, card };
+}
+
+type Tapped = Readonly<Record<string, EntryValue | null>>;
+/** The game with what has been tapped on one hole and not sent yet. */
+export function withTapped(game: PlayedGame, kind: EntryKind, hole: string, tapped: Tapped): PlayedGame {
+  const entries = Object.entries(tapped);
+  if (!entries.length) return game;
+  const n = Number(hole);
+  const set = entries.flatMap(([id, value]) => (value === null ? [] : [{ id, value }]));
+  if (kind === "hole") return { ...game, holes: [...game.holes.filter((h) => !(h.hole === n && h.matchId in tapped)), ...set.map(({ id, value }) => ({ matchId: id, hole: n, result: value as PlayedGame["holes"][number]["result"] }))] };
+  if (kind === "skin") return { ...game, skins: [...game.skins.filter((s) => !(s.hole === n && s.groupId in tapped)), ...set.map(({ id, value }) => ({ groupId: id, hole: n, ...(value as { result: "won" | "tied"; winnerId: string | null }) }))] };
+  return { ...game, scores: [...game.scores.filter((s) => !(s.label === hole && s.unitId in tapped)), ...set.map(({ id, value }) => ({ unitId: id, label: hole, value: value as number }))] };
 }

@@ -9,6 +9,8 @@ import { START_LABEL } from "@/lib/sheets/result";
 import { DEFAULT_RULES, SHEET_GAME_TYPE, SHEETS } from "@/lib/sheets/library";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { FINISH_REFUSAL_WORD, GAME_REFUSAL_WORD, NO_ACCESS_WORD, SCORE_REFUSAL_WORD } from "@/lib/vocabulary";
+import { RELOCK_BLOCKED_MATCHES } from "@/lib/gameLifecycle";
+import { readGame, resultOf } from "../lib/playedGames";
 import { appRouter } from "../router";
 import { createCallerFactory } from "../trpc";
 
@@ -355,7 +357,7 @@ describe("finishing", () => {
     await bob.play.setScore({ gameId, enteredAt: tap(), playerId: s.pat, label: "1", value: 1 });
     await expect(cat.play.finish({ gameId })).rejects.toMatchObject(FORBIDDEN);
     await bob.play.finish({ gameId });
-    expect(await places(gameId)).toEqual([["Cat", 16, 1], ["Bob", 20, 2]]);
+    expect(await places(gameId), "Pat has one hole of four").toEqual([["Cat", 16, 1], ["Bob", 20, 2]]);
     // Sent again because the answer got lost: it's done, and nothing changed (#1794).
     const { finishedAt } = await bob.play.get({ gameId });
     await bob.play.finish({ gameId });
@@ -374,6 +376,21 @@ describe("finishing", () => {
     await bob.play.delete({ gameId });
     await expect(bob.play.get({ gameId })).rejects.toMatchObject(FORBIDDEN);
   });
+  it("stroke play that stopped early, on the holes everyone has played", async () => {
+    const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
+    const score = (playerId: string, label: string, value: number) => bob.play.setScore({ gameId, enteredAt: tap(), playerId, label, value });
+    await score(s.bob, "1", 5);
+    await score(s.cat, "2", 4);
+    await score(s.pat, "2", 3);
+    await expect(bob.play.finish({ gameId }), "no hole they share").rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.noRound));
+    for (const [who, one, two] of [[s.bob, 5, 5], [s.cat, 4, 4], [s.pat, 6, 3]] as const) {
+      await score(who, "1", one);
+      await score(who, "2", two);
+    }
+    await score(s.pat, "3", 1);
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual([["Cat", 8, 1], ["Pat", 9, 2], ["Bob", 10, 3]]);
+  });
   it("match play, by who won each hole", async () => {
     const matchId = id();
     const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: FOUR, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
@@ -385,10 +402,27 @@ describe("finishing", () => {
     expect(await places(gameId)).toEqual([["Cat", null, 1], ["Bob", null, 2]]);
     const { data } = await admin.from("game_matches").select("status, result, margin").eq("id", matchId).single();
     expect(data).toMatchObject({ status: "complete", result: "b_win" });
-    // A correction may not leave a match undecided.
+    // On its own, a correction may leave it undecided (Zach, 28 Dec).
     await bob.play.reopen({ gameId });
     for (const hole of [2, 3]) await bob.play.clearHole({ gameId, enteredAt: tap(), matchId, hole });
-    await expect(bob.play.finish({ gameId })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual([["Cat", null, 1], ["Bob", null, 2]]);
+    expect((await admin.from("game_matches").select("status, result, margin").eq("id", matchId).single()).data).toEqual({ status: "active", result: null, margin: null });
+  });
+  it("a match finished 1 up thru 14, then corrected", async () => {
+    const matchId = id();
+    const eighteen = { units: { count: 18, labels: Array.from({ length: 18 }, (_, i) => String(i + 1)) } };
+    const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: eighteen, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
+    const hole = (n: number, result: "side_a" | "side_b" | "halved") => cat.play.setHole({ gameId, enteredAt: tap(), matchId, hole: n, result });
+    await hole(1, "side_a");
+    for (let n = 2; n <= 14; n++) await hole(n, "halved");
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual([["Bob", null, 1], ["Cat", null, 2]]);
+    await bob.play.reopen({ gameId });
+    await bob.play.setHole({ gameId, enteredAt: tap(), matchId, hole: 1, result: "side_b" });
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual([["Cat", null, 1], ["Bob", null, 2]]);
+    expect(await bob.play.get({ gameId })).toMatchObject({ status: "complete", correctionsOpen: false });
   });
   it("skins, whose winner has to be in the group", async () => {
     const [one, two] = [id(), id()];
@@ -410,6 +444,14 @@ describe("finishing", () => {
     const gameId = id();
     expect((await admin.from("games").insert({ id: gameId, crew_id: crewId, competition_id: comp, stage_id: stage!.id, game_type_id: "gtt_stroke_play", status: "active", scoring_enabled: true })).error).toBeNull();
     await expect(ann.play.finish({ gameId })).rejects.toMatchObject(says("PRECONDITION_FAILED", FINISH_REFUSAL_WORD.cup));
+
+    // Its matches still have to be decided to save a correction, unlike one on its own.
+    const row = await readGame(admin, gameId);
+    const match = { id: id(), match_number: 1, display_order: 0, side_a_player_id: "a", side_b_player_id: "b", side_a_group_id: null, side_b_group_id: null };
+    const hole = { match_id: match.id, hole_number: 1, result: "side_a", entered_at: tap(), submitted_at: tap() };
+    const correcting = { ...row, status: "complete", corrections_open: true, game_type_id: "gtt_match_play", entry_mode: "outcome", matches: [match], holes: [hole] } as typeof row;
+    expect(() => resultOf(correcting)).toThrow(RELOCK_BLOCKED_MATCHES);
+    expect(resultOf({ ...correcting, competition_id: null }).matches).toEqual([{ id: match.id, status: "active", result: null, margin: null }]);
   });
   it("counts every score of a big field, past the thousand rows one read can bring", async () => {
     const gameId = id();

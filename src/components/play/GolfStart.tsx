@@ -1,13 +1,8 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { CoursePicker } from "@/components/games/course/CoursePicker";
-import { Avatar } from "@/components/parts/Avatar";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
-import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { CourseRow } from "@/components/parts/CourseRow";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { NameInPlace } from "@/components/parts/NameInPlace";
@@ -15,16 +10,16 @@ import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
 import type { PickableFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { StepHeader } from "@/components/parts/StepHeader";
-import { Stepper } from "@/components/parts/Stepper";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { CATEGORY_ART } from "@/lib/gameArt";
-import { addGolfer, courseAbout, golfSetup, golfSoFar, GOLF_TYPE, newGolfDraft, toggleGolfer, withCourse, withoutCourse, type GolfDraft } from "@/lib/golfDraft";
-import { MAX_STROKES, strokeHint } from "@/lib/handicap";
-import { holesOf, strokeIndexOf } from "@/lib/strokePlayConfig";
+import { addGolfer, courseAbout, golfersFit, golfSetup, golfSoFar, hasOptions, newGolfDraft, toggleGolfer, type GolfDraft } from "@/lib/golfDraft";
+import type { GolfFormat } from "@/lib/golf";
 import { trpc } from "@/lib/trpc-client";
-import { COURSE_WORD, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
+import { COURSE_WORD, golfersHint, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
+import { Handicaps, Options, Ways } from "./GolfOptions";
 import { golfStep, START, type GolfStep } from "./paths";
+import { PickCourse } from "./PickCourse";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
 import { useTable, type Table } from "./useTable";
 
@@ -32,7 +27,7 @@ const STEP_NAME: Record<GolfStep, string> = { how: GOLF_WORD.how, course: GOLF_W
 const close = () => closeOverlay();
 
 /** + Start's steps for golf: How to score, Who's playing and Round options. `crewId` is `NO_CREW` for none. */
-export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: (gameId: string) => void }) {
+export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: (gameId: string, format: GolfFormat) => void }) {
   const user = useAuthUser();
   const table = useTable(crewId);
   if (!table) {
@@ -41,9 +36,10 @@ export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: str
   return <Steps key={crewId} on={on} crewId={crewId} {...table} onStarted={onStarted} />;
 }
 
-function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: (gameId: string) => void }) {
+function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: (gameId: string, format: GolfFormat) => void }) {
   const key = draftKey(me.id, "golf", crewId);
-  const [draft, setDraft] = useState(() => readDraft<GolfDraft>(key) ?? newGolfDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me));
+  // One kept from before a new version may be short of something.
+  const [draft, setDraft] = useState<GolfDraft>(() => ({ ...newGolfDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me), ...readDraft<GolfDraft>(key) }));
   const change = (next: GolfDraft) => {
     setDraft(next);
     keepDraft(key, next);
@@ -51,7 +47,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
   const start = trpc.play.start.useMutation({
     onSuccess: ({ id }) => {
       dropDraft(key);
-      onStarted(id);
+      onStarted(id, draft.format);
     },
   });
   const busy = start.isPending || start.isSuccess;
@@ -59,12 +55,16 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
   const names: PickableFace[] = draft.names.map((n) => ({ ...n, plain: !n.isMe }));
   const all = [...(faces ?? []), ...names];
   const seated = draft.picked.flatMap((id) => all.find((f) => f.id === id) ?? []);
-  const begin = () => start.mutate({ gameId: draft.gameId, crewId: crew?.id ?? null, gameTypeId: GOLF_TYPE, setup: golfSetup(draft, crewIds, () => crypto.randomUUID()) });
+  const lead = crew ? crew.myPersonId : (draft.names.find((n) => n.isMe)?.id ?? null);
+  // Someone picked before who has left the crew isn't playing.
+  const playing = { ...draft, picked: seated.map((f) => f.id) };
+  const ready = golfersFit(draft.format, seated.length);
+  const begin = () => start.mutate({ gameId: draft.gameId, crewId: crew?.id ?? null, gameTypeId: draft.format, setup: golfSetup(playing, crewIds, lead, () => crypto.randomUUID()) });
   const go = (step: GolfStep) => stepOverlay(golfStep(step, crew?.id ?? null));
 
   const step = on === "course" ? "how" : on === "handicaps" ? "options" : on;
-  // A step this round hasn't got, come to by its address: no course, no options.
-  const lost = step === "options" && (!draft.course || !seated.length);
+  // A step this round hasn't got, come to by its address: nothing to choose, or the wrong number playing.
+  const lost = step === "options" && (!hasOptions(draft) || !ready);
   useEffect(() => {
     if (lost) stepBack(golfStep("who", crew?.id ?? null));
   }, [lost, crew?.id]);
@@ -78,15 +78,15 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
       name: <NameInPlace value={draft.title} fallback={GOLF_WORD.name} label={START_WORD.gameName} look="type-step" onChange={(title) => change({ ...draft, title })} />,
       sub: golfSoFar(draft),
       back: golfStep("how", crew?.id ?? null),
-      onward: !seated.length ? startWords(0, 1) : draft.course ? GOLF_WORD.next : GOLF_WORD.start,
-      ready: seated.length > 0,
-      onNext: draft.course ? () => go("options") : begin,
+      onward: !seated.length ? startWords(0, 1) : hasOptions(draft) ? GOLF_WORD.next : GOLF_WORD.start,
+      ready,
+      onNext: hasOptions(draft) ? () => go("options") : begin,
       body: (
         <GamePicker
           crew={faces}
           names={names}
           picked={draft.picked}
-          hints={GOLF_PLAYERS_WORD}
+          hints={{ ...GOLF_PLAYERS_WORD, crewHint: golfersHint(draft.format), ...(draft.format !== "gtt_stroke_play" && { everyoneHint: golfersHint(draft.format) }) }}
           onToggle={(id) => change(toggleGolfer(draft, id))}
           onAddName={(name) => change(addGolfer(draft, crypto.randomUUID(), name))}
         />
@@ -95,7 +95,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
     options: {
       name: <span className="line-clamp-2 break-words type-step">{draft.title || GOLF_WORD.name}</span>, sub: `${golfSoFar(draft)} \u00b7 ${GOLF_WORD.playing(seated.length)}`, back: golfStep("who", crew?.id ?? null),
       onward: GOLF_WORD.start, ready: !lost, onNext: begin,
-      body: <Options draft={draft} golfers={seated} onChange={change} onHandicaps={() => go("handicaps")} />,
+      body: <Options draft={playing} golfers={seated} lead={lead} onChange={change} onHandicaps={() => go("handicaps")} />,
     },
   };
   const at = screens[step];
@@ -118,7 +118,11 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
         {at.body}
       </LayerPanel>
       {on === "course" && <PickCourse draft={draft} onChange={change} onDone={() => stepBack(golfStep("how", crew?.id ?? null))} />}
-      {on === "handicaps" && !lost && <Handicaps draft={draft} golfers={seated} onChange={change} onClose={() => stepBack(golfStep("options", crew?.id ?? null))} />}
+      {on === "handicaps" && !lost && (
+        <BottomSheet title={GOLF_WORD.handicaps} onClose={() => stepBack(golfStep("options", crew?.id ?? null))}>
+          <Handicaps draft={draft} golfers={seated} onChange={change} />
+        </BottomSheet>
+      )}
     </>
   );
 }
@@ -128,9 +132,7 @@ function How({ draft, onChange, onCourse }: { draft: GolfDraft; onChange: (next:
     <div className="flex flex-col gap-[18px]">
       <section className="flex flex-col gap-2">
         <SectionLabel>{GOLF_WORD.ways}</SectionLabel>
-        <div role="radiogroup" aria-label={GOLF_WORD.ways}>
-          <ChoiceRow title={GOLF_WORD.strokePlay} sub={GOLF_WORD.strokePlayAbout} on onPick={() => {}} />
-        </div>
+        <Ways format={draft.format} onPick={(format) => onChange({ ...draft, format })} />
       </section>
       <section className="flex flex-col gap-2">
         <SectionLabel>{COURSE_WORD.title}</SectionLabel>
@@ -145,91 +147,5 @@ function How({ draft, onChange, onCourse }: { draft: GolfDraft; onChange: (next:
         )}
       </section>
     </div>
-  );
-}
-
-/** v1's course picker, over the step until Phase 4 builds the course library. A dialog of its own, so Escape closes it and not + Start. */
-function PickCourse({ draft, onChange, onDone }: { draft: GolfDraft; onChange: (next: GolfDraft) => void; onDone: () => void }) {
-  const utils = trpc.useUtils();
-  const [wrong, setWrong] = useState<string | null>(null);
-  const leave = useRef(onDone);
-  useEffect(() => {
-    leave.current = onDone;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && leave.current();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  const apply = async (picked: { id: string; name: string; teeName?: string }) => {
-    try {
-      const next = withCourse(draft, picked, await utils.courses.getById.fetch({ courseId: picked.id }));
-      if (!next) return setWrong(COURSE_WORD.badIndex);
-      onChange(next);
-      onDone();
-    } catch {
-      setWrong(COURSE_WORD.failed);
-    }
-  };
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={COURSE_WORD.pick}>
-      <CoursePicker
-        onApply={(picked) => void apply(picked)}
-        onClose={onDone}
-        onNone={draft.course ? () => {
-          onChange(withoutCourse(draft));
-          onDone();
-        } : undefined}
-      />
-      {wrong && (
-        <p role="alert" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-[480px] rounded-xl border-[1.5px] border-danger-line bg-danger-wash px-3.5 py-3 type-body-strong text-danger-text">{wrong}</p>
-      )}
-    </div>,
-    document.body,
-  );
-}
-
-function Options({ draft, golfers, onChange, onHandicaps }: { draft: GolfDraft; golfers: PickableFace[]; onChange: (next: GolfDraft) => void; onHandicaps: () => void }) {
-  const given = golfers.filter((g) => draft.strokes?.[g.id]).map((g) => `${g.name} ${draft.strokes![g.id]}`);
-  return (
-    <div className="flex flex-col gap-[18px]">
-      <section className="flex flex-col gap-2">
-        <SectionLabel>{GOLF_WORD.scoring}</SectionLabel>
-        <div role="radiogroup" aria-label={GOLF_WORD.scoring} className="flex gap-1.5">
-          {([false, true] as const).map((stableford) => <Choice key={String(stableford)} label={stableford ? GOLF_WORD.stableford : GOLF_WORD.traditional} on={draft.stableford === stableford} onPick={() => onChange({ ...draft, stableford })} />)}
-        </div>
-      </section>
-      <button type="button" onClick={onHandicaps} className="flex min-h-13 w-full cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-line bg-card px-3.5 text-left">
-        <span className="shrink-0 type-row-title">{GOLF_WORD.handicaps}</span>
-        <span className="min-w-0 flex-1 truncate text-right type-sub text-quiet">{given.join(" \u00b7 ") || GOLF_WORD.noHandicaps}</span>
-        <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-quiet" />
-      </button>
-    </div>
-  );
-}
-
-/** Each player's strokes, and the holes they fall on. */
-function Handicaps({ draft, golfers, onChange, onClose }: { draft: GolfDraft; golfers: PickableFace[]; onChange: (next: GolfDraft) => void; onClose: () => void }) {
-  const holes = holesOf(draft.course?.schema);
-  return (
-    <BottomSheet title={GOLF_WORD.handicaps} onClose={onClose}>
-      <ul className="shrink-0 overflow-hidden rounded-xl border-[1.5px] border-line bg-card">
-        {golfers.map((g) => {
-          const strokes = draft.strokes?.[g.id] ?? 0;
-          const set = (n: number) => () => onChange({ ...draft, strokes: { ...draft.strokes, [g.id]: n } });
-          const hint = strokeHint(strokes, holes.length, strokeIndexOf(holes));
-          return (
-            <li key={g.id} className="flex min-h-[60px] items-center gap-2.5 border-b border-page px-3 py-1.5 last:border-b-0">
-              <Avatar {...g} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate type-row-title">{g.name}</span>
-                {hint && <span className="type-meta text-quiet">{hint}</span>}
-              </span>
-              <Stepper label={`${g.name}, ${GOLF_WORD.handicaps}`} value={strokes} less={strokes > 0 ? set(strokes - 1) : undefined} more={strokes < MAX_STROKES ? set(strokes + 1) : undefined} />
-            </li>
-          );
-        })}
-      </ul>
-    </BottomSheet>
   );
 }

@@ -10,6 +10,9 @@ import type { ClearedCell, PlayedGame } from "./playedGame";
 
 export type EntryKind = "score" | "hole" | "skin";
 export type EntryValue = number | PlayedGame["holes"][number]["result"] | { result: "won" | "tied"; winnerId: string | null };
+/** The same score, winner or skin. */
+export const sameEntry = (a: EntryValue | null | undefined, b: EntryValue | null | undefined): boolean =>
+  a && b && typeof a === "object" && typeof b === "object" ? a.result === b.result && a.winnerId === b.winnerId : (a ?? null) === (b ?? null);
 export interface Held {
   kind: EntryKind;
   unitId: string;

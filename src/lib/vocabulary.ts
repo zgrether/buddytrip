@@ -1,7 +1,6 @@
 import type { ScoringModel } from "./gameTypes";
 import type { SlateResult } from "./pickemScoring";
 import type { MatchLevel } from "./matchPlay";
-import { scoreText } from "@/components/parts/scoreText";
 
 /**
  * THE APP'S VOCABULARY — the one home for its domain TERMS (#1619).
@@ -635,6 +634,14 @@ export const GEAR_WORD = {
   playersHint: "In order around the table",
   addPlayer: "Add a player",
   startsAt: "Starts at",
+  finishesOn: (day: string) => `finishes on its own ${day}`,
+  gameManagement: "Game management",
+  course: "Course",
+  noCourse: "No course",
+  format: "Format",
+  oneGroup: (n: number) => (n === 1 ? "One player" : `One group of ${["two", "three", "four"][n - 2] ?? n}`),
+  handicapsHint: "Set strokes per player",
+  resetHintGolf: "Clears every score. The players and course stay.",
   name: "Name",
   removeFromGame: "Remove from game",
   remove: "Remove",
@@ -663,11 +670,11 @@ export const HOME_WORD = {
   failed: "Your games couldn\u2019t be loaded.",
 } as const;
 export const YOU_WORD = { signOut: "Sign out", unsavedLine: "They\u2019re saved when you sign in again on this phone and open the game." } as const;
-/** On a live game's card: "Mom 54 · Dad 30 · 3 more", with everyone playing in one or the other. */
-export const standingsWords = (shown: readonly { name: string; total: number }[], of: number) =>
-  [...shown.map((s) => `${s.name} ${scoreText(s.total)}`), ...(of > shown.length ? [`${of - shown.length} more`] : [])].join(" \u00b7 ");
-/** Golf's: "Brandon +3 \u00b7 Zach +5 \u00b7 2 more \u00b7 thru 7". The last part always stays (Zach, 27 Dec). */
-export const golfLineWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null) =>
+/**
+ * On a live game's card: "Mom 54 \u00b7 Dad 30 \u00b7 3 more", with everyone playing in one or the other. Golf's ends in how
+ * far they are, "Brandon +3 \u00b7 Zach +5 \u00b7 2 more \u00b7 thru 7", and that always stays (Zach, 27 Dec).
+ */
+export const standingsWords = (shown: readonly { name: string; score: string }[], of: number, last: string | null = null) =>
   [...shown.map((s) => [s.name, s.score].filter(Boolean).join(" ")), ...(of > shown.length ? [`${of - shown.length} more`] : []), ...(last ? [last] : [])].join(" \u00b7 ");
 export const GOLF_LINE_WORD = {
   /** How many holes, not which one: a round that starts on 10 is "thru 9" after 18. */
@@ -678,6 +685,17 @@ export const GOLF_LINE_WORD = {
   skins: (count: number) => `${count} ${count === 1 ? "skin" : "skins"}`,
   worth: (hole: number, skins: number) => `hole ${hole} worth ${skins}`,
 } as const;
+/** What the hole on screen is worth in skins, and why it's more than one. */
+export const skinsWords = {
+  worth: (hole: number, skins: number) => `Hole ${hole} is worth ${skins} ${skins === 1 ? "skin" : "skins"}`,
+  carried: (holes: readonly number[], skins: number) => (holes.length === 1 ? `Hole ${holes[0]} was tied, so its ${skins === 1 ? "skin" : "skins"} carried over.` : `Holes ${list.format(holes.map(String))} were tied, so their skins carried over.`),
+  lastTied: (hole: number) => `Hole ${hole} was tied`,
+  nobody: (skins: number) => `Nobody wins its ${skins} ${skins === 1 ? "skin" : "skins"}.`,
+  dead: (hole: number, skins: number) => `Hole ${hole} was tied, so nobody won its ${skins} ${skins === 1 ? "skin" : "skins"}.`,
+} as const;
+/** Under who won a finished round: "Match play \u00b7 Pine Ridge \u00b7 Dec 28". */
+export const golfResultLine = ({ what, course, finishedAt }: { what: string; course: string | null; finishedAt: string | null }, now = new Date()) =>
+  [what, course, finishedAt && whenWords(new Date(finishedAt), now)].filter(Boolean).join(" \u00b7 ");
 export const nameList = (names: readonly string[]) => names.join(", ");
 
 /** + Start. "Put me down for" and its blank are the brand's line. */
@@ -714,18 +732,47 @@ export const startWords = (picked: number, least: number) =>
 /** Golf, from + Start to the scorecard. */
 export const GOLF_WORD = {
   name: "Golf",
-  about: "Stroke play.",
+  about: "Stroke play, match play or skins.",
   how: "How to score",
   upTo: "Up to 4 players",
   ways: "Ways to score",
   strokePlay: "Stroke play",
   strokePlayAbout: "Lowest total wins.",
+  matchPlay: "Match play",
+  matchPlayAbout: "Head to head. Win the most holes.",
+  skins: "Skins",
+  skinsAbout: "Win a hole outright to take its skin. Ties carry over.",
   options: "Round options",
   scoring: "Scoring",
   traditional: "Traditional",
   stableford: "Stableford",
   handicaps: "Handicaps",
   noHandicaps: "None",
+  sides: "Sides",
+  versus: "vs",
+  partner: (name: string) => `${name}\u2019s partner:`,
+  byOutcome: "Who won the hole",
+  byScore: "Enter scores",
+  handicap: "Handicap",
+  even: "Even",
+  extras: "Extras",
+  double: "Last holes count double",
+  doubleMatch: "Every hole at the end is worth two, so a match can swing late.",
+  doubleSkins: "Every hole at the end is worth two skins.",
+  howManyDouble: "How many holes",
+  startOnTen: "Start on hole 10",
+  whoWon: (hole: string) => `Who won hole ${hole}?`,
+  tied: "Tied",
+  finish: "Finish",
+  final: "Final",
+  won: "Won",
+  up: (holes: number) => `${holes} up`,
+  noLead: "\u2013",
+  lead: "Lead",
+  worthDouble: "Worth double",
+  holes: (n: number) => (n === 1 ? "1 hole" : `${n} holes`),
+  wonMatch: (names: readonly string[]) => `${list.format(names)} won`,
+  tiedMatch: (a: readonly string[], b: readonly string[]) => `${list.format(a)} tied ${list.format(b)}`,
   playing: (n: number) => `${n} playing`,
   next: "Next",
   start: "Start the round",
@@ -753,6 +800,8 @@ export const GOLF_PLAYERS_WORD = {
   namesHint: "If you need more names for the scorecard, add them here and invite them to sign up later.",
   everyoneHint: "Add up to 4.",
 } as const;
+/** How many may play each way: what the hint and the button say. `most` is always 4. */
+export const golfersHint = (format: string) => (format === "gtt_match_play" ? "Pick 2 or 4." : format === "gtt_skins" ? "Pick 2 to 4." : GOLF_PLAYERS_WORD.crewHint);
 export const COURSE_WORD = {
   title: "Course",
   pick: "Pick a course",
@@ -786,8 +835,13 @@ export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n
 
 /** Someone's newer score took the place of one this person entered. */
 export const NEWER_WORD = {
-  title: (by: string | null, whose: string, now: string | null) =>
+  title: (by: string | null, whose: string, now: string | null): string =>
     now === null ? (by ? `${by} cleared ${whose}'s score` : `${whose}'s score was cleared`) : by ? `${by} changed ${whose}'s score to ${now}` : `${whose}'s score changed to ${now}`,
+  /** A hole that has a winner and no score. */
+  hole: (by: string | null, unit: string, now: string | null): string => {
+    const it = by ? `${unit[0].toLowerCase()}${unit.slice(1)}` : unit;
+    return now === null ? (by ? `${by} cleared ${it}` : `${it} was cleared`) : by ? `${by} changed ${it} to ${now}` : `${it} changed to ${now}`;
+  },
   was: (unit: string, was: string) => `${unit}. It was ${was}.`,
   use: (was: string) => `Use ${was}`,
   keep: (now: string | null) => (now === null ? "Leave empty" : `Keep ${now}`),
@@ -796,7 +850,7 @@ export const NEWER_WORD = {
 
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {
-  noRound: "Nobody has finished the round yet.",
+  noRound: "There's no hole everyone has played yet.",
   noMatch: "No match has been played yet.",
   noHoles: "No holes have been played yet.",
   noOrder: "Put the players in order first.",

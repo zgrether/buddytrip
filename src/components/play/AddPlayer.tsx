@@ -8,26 +8,28 @@ import type { PickableFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
+import { isGolf } from "@/lib/golf";
 import { hasScores, seatsOf } from "@/lib/playSetup";
 import { START_ROUND } from "@/lib/sheets/result";
 import { GEAR_WORD, PLAYERS_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 
-/** + Add a player: one more, and the number they start at once the game has scores. */
+/** + Add a player: one more, and the number they start at once a score sheet has scores. */
 export function AddPlayer({ onClose }: { onClose: () => void }) {
   const { game, saveSetup, enter } = useThisGame();
   const crew = useCrewFaces(game.crewId)?.filter((f) => !game.players.some((p) => p.personId === f.id));
   const [names, setNames] = useState<PickableFace[]>([]);
   const [picked, pick] = useState<string | null>(null);
   const [startsAt, setStartsAt] = useState("0");
-  const late = hasScores(game);
+  const golf = isGolf(game);
+  const late = !golf && hasScores(game);
   const who = [...(crew ?? []), ...names].find((f) => f.id === picked);
 
   const add = () => {
     if (!who) return;
     const id = crypto.randomUUID();
     const seat = game.players.length;
-    const players = [...game.players, { id, name: who.name, personId: who.plain ? null : who.id, mark: who.mark ?? null, avatarUrl: who.photo ?? null, groupId: null, strokes: null, seat }];
+    const players = [...game.players, { id, name: who.name, personId: who.plain ? null : who.id, mark: who.mark ?? null, avatarUrl: who.photo ?? null, groupId: golf ? (game.players[0]?.groupId ?? null) : null, strokes: null, seat }];
     const start = Number(startsAt) || 0;
     saveSetup({ setup: { players: seatsOf(players) }, shown: { players }, then: () => late && start !== 0 && enter({ unitId: id, round: START_ROUND }, start) });
     onClose();

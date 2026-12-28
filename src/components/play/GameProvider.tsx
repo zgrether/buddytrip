@@ -7,6 +7,8 @@ import { useEntrySaver } from "@/hooks/useEntrySaver";
 import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { titleOf } from "@/lib/gameArt";
+import type { EntryValue } from "@/lib/entryOrder";
+import type { EntryCell } from "@/lib/entrySaver";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { scoresFor } from "@/lib/playedGame";
@@ -38,7 +40,8 @@ function useGame(accountId: string, data: Loaded) {
   const open = game.scoringEnabled && !locked;
   const groups = new Set(game.groups.map((g) => g.id));
   const mine = scoresFor(game, { manage: data.access === "manage", meId: data.meId });
-  const enterScore = (unitId: string, label: string, value: number | null) => saver.enter({ kind: "score", unitId, label, owner: groups.has(unitId) ? "group" : "player" }, value);
+  /** One box, whatever it holds: a score, who won a hole, or who won its skin. */
+  const enterCell = (cell: Pick<EntryCell, "kind" | "unitId" | "label">, value: EntryValue | null) => saver.enter({ ...cell, ...(cell.kind === "score" && { owner: groups.has(cell.unitId) ? "group" : "player" }) }, value);
   const put = (change: (d: Loaded) => Loaded) => utils.play.get.setData({ gameId }, (d) => d && change(d));
   const reload = () => utils.play.get.invalidate({ gameId });
 
@@ -79,9 +82,8 @@ function useGame(accountId: string, data: Loaded) {
     reopening: reopen.isPending,
     title: titleOf(game),
     mayScore: (unitId: string) => open && mine(unitId),
-    enter: ({ unitId, round }: SheetCell, value: number | null) => enterScore(unitId, labelOf(round), value),
-    /** The same, by the label itself: a hole of golf. */
-    enterScore,
+    enter: ({ unitId, round }: SheetCell, value: number | null) => enterCell({ kind: "score", unitId, label: labelOf(round) }, value),
+    enterCell,
     unsaved: { status: saver.status, refusals: saver.refusals },
     /** Scores entered here that arrived late and lost to someone else's newer ones. */
     newer: { replaced: saver.replaced, answered: saver.answered, use: saver.useOlder, keep: saver.keepNewer },

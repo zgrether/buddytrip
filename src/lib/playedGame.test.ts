@@ -86,6 +86,7 @@ describe("match play", () => {
     const g = game({ ...singles, matches: [...singles.matches, { id: "n", number: 2, aId: "cat", bId: null }] });
     expect(gameResult(g)).toEqual({ results: [], matches: [] });
     expect([...matchStates(g).keys()]).toEqual(["m"]);
+    expect(gameResult({ ...g, correctionsOpen: true }).matches[0], "its winner was cleared").toEqual({ id: "m", status: "active", result: null, margin: null });
   });
 });
 

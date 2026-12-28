@@ -3,7 +3,7 @@ import { askedCard, askState } from "./askToFinish";
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
 const game = (over: object = {}, finishing: object = {}) => ({
-  status: "active" as const, scoringEnabled: true, competitionId: null, scores: [{ unitId: "a", label: "1", value: 1, at: "2026-12-04T10:00:00Z" }],
+  status: "active" as const, scoringEnabled: true, competitionId: null, scores: [{ unitId: "a", label: "1", value: 1, at: "2026-12-04T10:00:00Z" }], holes: [], skins: [],
   finishing: { askedAt: null, lastScoredAt: "2026-12-04T10:00:01Z", ...finishing }, ...over,
 });
 
@@ -22,6 +22,12 @@ describe("asking for a finish", () => {
   });
   it.each([["finished", { status: "complete" as const }], ["not open for scoring", { scoringEnabled: false }], ["in a competition", { competitionId: "c" }]])("isn't there for a game that is %s", (_, over) => {
     expect(askState(game(over, { askedAt: "2026-12-09T08:00:00Z" }), NOW)).toBeNull();
+  });
+  it("counts who won a hole, and skins, as scores", () => {
+    const hole = (at: string) => ({ scores: [], holes: [{ matchId: "m", hole: 1, result: "side_a" as const, at }] });
+    expect(askState(game(hole("2026-12-04T10:00:00Z")), NOW)?.kind).toBe("quiet");
+    expect(askState(game(hole("2026-12-10T11:00:00Z")), NOW)).toBeNull();
+    expect(askState(game({ scores: [], skins: [{ groupId: "g", hole: 1, result: "tied", winnerId: null, at: "2026-12-04T10:00:00Z" }] }), NOW)?.kind).toBe("quiet");
   });
   it("isn't there with no score at all, or with every score cleared", () => {
     expect(askState(game({ scores: [] }, { lastScoredAt: null }), NOW)).toBeNull();

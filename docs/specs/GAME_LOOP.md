@@ -80,7 +80,10 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Your games | p-YourGames (to redraw) | to draw |
 | Golf: starting stroke play | p2-GolfStart, p2-GolfHow, p2-GolfHowNoCourse, p2-GolfWho, p2-GolfOptions | d2-GolfHow |
 | Golf: scoring stroke play | p2-GolfScore, p2-GolfScoreDone, p2-GolfScoreNoCourse; the scorecard is p-Golf3CardStroke | d2-GolfScore |
-| Golf: match play, skins and finished | to draw, before Part D's third PR | to draw |
+| Golf: starting match play and skins | p2-MatchOptions, p2-SkinsOptions; the rest is stroke play's | the same |
+| Golf: scoring a match | p2-MatchHole, p2-MatchHoleWon, p2-MatchScore, p2-MatchWon | the same, laid out as d2-GolfScore |
+| Golf: scoring skins | p2-Skins, p2-SkinsWon, p2-SkinsLastTied | d2-Skins |
+| Golf: finished | p2-GolfDone, p2-MatchDone, p2-SkinsDone | d2-GolfDone |
 
 The p2- boards are Part A's, on the canvas page "Phase 2 · Play one game" (Zach, 26 Dec: OK). Where one differs from
 the full drawing (p-Home, p-Main), the p2- board is what this phase builds.
@@ -129,7 +132,7 @@ things it still needs:
 
 ## 5a. Golf
 
-Zach's rulings on Part D's Phase 0 report (27 Dec).
+Zach's rulings on Part D's Phase 0 report (27 Dec), and on its drawings (27 and 28 Dec).
 
 **The round**
 - With no course, the person picks 9 or 18 holes. Only strokes are shown, never to par. Stableford and handicaps need a
@@ -168,8 +171,6 @@ setting.
 
 **Stroke play's screens** (Zach, 27 Dec; what the boards in section 4 don't say):
 
-- **What isn't built isn't shown.** Until match play and skins are, How to score lists only Stroke play, and Golf's line
-  on + Start says "Stroke play."
 - **No course picked:** 18 holes is chosen to begin with, Round options is skipped, and Who's playing's button is
   "Start the round". From a picked course, Change also lets you go back to no course.
 - **The name** starts as "Golf"; the pencil on Who's playing changes it, as on Blank sheet.
@@ -179,6 +180,34 @@ setting.
   Tapping a score opens it again.
 - **A round that starts on 10** (Zach, 28 Dec): once everyone is in on 18, Next hole goes to hole 1 while earlier holes
   are empty. Reopened, it lands on the hole in play: after 18 and then 1, that's hole 2.
+
+**Match play, skins and the finished screens** (Zach, 28 Dec; what the boards in section 4 don't say):
+
+- **Who's playing:** match play takes 2 or 4 ("Pick 2 or 4."), skins 2 to 4. Next stays off until the number fits.
+- **Partners:** 1v1 has no partner row. In 2v2 it names the person starting the round, or the first player if they
+  aren't playing.
+- **Round options:** with no course, match play still has them, for sides and scoring, without Handicap. Skins skips
+  them when there's nothing to choose.
+- **Last holes count double**, on, has the setting for how many holes.
+- **The match card:** whichever side leads gets the tint. Level says AS, with no tint.
+- **Tapping the chosen row again clears the hole.** It's sent as stroke play's scores are.
+- **Finish** is where Next hole would be, once the round is in, for whoever may finish the game. It opens the same step
+  as the gear's Finish. A match won early keeps the arrows, so they can play on.
+- **Stroke play that stopped early** can still be finished, by a person or because someone asked. When nobody has every
+  hole, everyone is ranked on the holes every player has a score on, by the same rules, and the result and the Finish
+  row say how many: "14 holes · Pine Ridge · Dec 28". With no such hole it can't be finished. Once anyone has every
+  hole, only those who do have a place. Finishing by itself after seven days still needs the whole round.
+- **A match on its own that was finished undecided** can be corrected and saved undecided. A competition's still says
+  "Decide every match to save."
+- **The skins line:** "Hole 7 is worth 1 skin". Several ties say "Holes 5 and 6 were tied, so their skins carried
+  over." The next arrow is off on the last hole.
+- **Finished:** with no course, no course name, and strokes without to par. Stableford shows points. Ties share a place.
+  A level match says "Zach and Mom tied Dad and Kate". Scorecard opens the same card as the hole strip.
+- **Behind the gear:** p-GolfAllIn, without Side bets.
+- **Start on hole 10:** on hole 1 of an 18-hole round with no scores, a text button under the hole strip, for anyone who
+  can enter scores. It goes to hole 10. Nothing is stored; the first score still decides.
+- **A match in a competition doesn't change.** The match card and the side rows are one part each, with teams or
+  without, so Phase 5 uses the same parts with its colors, points and bar.
 
 ## 6. What the database needs
 
@@ -251,8 +280,7 @@ crew from a game; first open, the free sheet and signing up from it. **STOP: sig
 through today's entry view, keypad, scorecard and course picker. The setup page is redrawn; the scoring screens are carried. No bets.
 Finishing on its own seven days after the last score, with every hole in (section 6, p-GolfAllIn).
 The rulings are in section 5a. Three PRs (Zach, 27 Dec): migration 014; stroke play, ending at the STOP; then match
-play, skins, the gear, finished and Home. Stroke play is drawn (Zach, 27 Dec: OK). Still to
-draw: match play, skins and the finished screens.
+play, skins, the gear, finished and Home. All of it is drawn (Zach, 27 and 28 Dec: OK).
 **STOP: nine holes, on Zach's phone.**
 
 **Part E: close out (P2-12 to P2-14, P2-16).** Retire Quick Game and its routes, delete v1 code nothing calls,

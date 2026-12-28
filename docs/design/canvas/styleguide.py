@@ -617,8 +617,20 @@ play_parts = (
       item('A hole of golf', RULED, 'p2-GolfScore, d2-GolfScore \u00b7 Zach, 27 Dec \u00b7 ds.golf_player_row, ds.hole_segments',
            _page(hole_strip(7, 4, 385, 13) + hole_segments(6) + f'<div style="margin-top: 10px; border-radius: 12px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
                  + golf_player_row('Zach', 'thru 7', '+2', 3, 4) + golf_player_row('Mom', 'thru 6', '+4', on=True) + golf_player_row('Dad', 'thru 6', 'E', last=True) + '</div>'),
-           'The number beside the box is each player\u2019s own: to par, points in Stableford, or total strokes with no course.'))
-f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 2450)
+           'The number beside the box is each player\u2019s own: to par, points in Stableford, or total strokes with no course.')) + row(
+      item('A match on its own', RULED, 'p2-MatchHole, p2-MatchWon, p2-MatchScore \u00b7 Zach, 28 Dec \u00b7 ds.match_card, ds.outcome_row, ds.side_score_row',
+           _page('<div style="display: flex; flex-direction: column; gap: 8px">' + match_card(1, ['Zach', 'Mom'], ['Dad', 'Kate'], list('aha')) + match_card(1, ['Zach'], ['Dad'], list('ab'))
+                 + match_card(1, ['Zach', 'Mom'], ['Dad', 'Kate'], list('bbb'), final='3&2') + outcome_row(['Zach', 'Mom'], chosen=True) + outcome_row(dim=True) + outcome_row(['Dad', 'Kate'], dim=True)
+                 + f'<div style="border-radius: 12px; overflow: hidden">{side_score_row(["Zach", "Mom"], score=4)}{side_score_row(["Dad", "Kate"], chosen=True)}</div></div>'),
+           'The competition\u2019s card and rows without its teams: no team colors, points or bar. Whichever side leads gets the tint.'),
+      item('A hole of skins', RULED, 'p2-Skins, p2-SkinsWon, d2-Skins \u00b7 Zach, 28 Dec \u00b7 ds.skins_line, ds.outcome_row',
+           _page('<div style="display: flex; flex-direction: column; gap: 8px">' + skins_line('Hole 7 is worth 3 skins', 'Holes 5 and 6 were tied, so their skins carried over.')
+                 + outcome_row(['Zach'], right='3 skins') + outcome_row(['Mom'], right='1 skin') + outcome_row(nobody='Tied') + skins_line('Hole 8 is worth 1 skin') + '</div>'),
+           'What the hole is worth, then who won it. Tapping the chosen row again clears it.'),
+      item('A finished round', RULED, 'p2-GolfDone, p2-SkinsDone, d2-GolfDone \u00b7 Zach, 28 Dec \u00b7 ds.places_list, ds.place_ribbon',
+           _page(places_list([(1, 'Zach', '+9', 81), (2, 'Mom', '+12', 84), (2, 'Dad', '+12', 84), (4, 'Kate', '+20', 92)])),
+           'Best first, and ties share a place. No course: strokes without to par. Stableford shows points; skins, skins.'))
+f12 = board('Sg-12-PlayOneGame.dc.html', 'Style guide \u00b7 Play one game', 'What Phase 2 added: starting a game, its sheet, and what comes after. ' + LEGEND, play_parts, 3250)
 
 opens = [
   ('Desktop', 'Placement approved (D9). Its own pass, with the wireframes brought up to date (Zach, 1 and 3 Dec).'),

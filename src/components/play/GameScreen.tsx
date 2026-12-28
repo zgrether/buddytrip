@@ -2,21 +2,23 @@
 
 import { ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { CrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
-import { isStrokePlay } from "@/lib/golf";
+import { isGolf, type GolfFormat } from "@/lib/golf";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { GEAR_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
 import { AskToFinish } from "./AskToFinish";
-import { GolfRound } from "./GolfRound";
+import { GolfFinished } from "./GolfFinished";
+import { GolfRound, type GolfRoundProps } from "./GolfRound";
 import { rememberGolf } from "./golfSeen";
 import { settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
+import { useFinish } from "./useFinish";
 
 const RULES = "rules";
 const CARD = "card";
@@ -35,27 +37,50 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew }: { gameId: s
   );
 }
 
+/** A round that takes scores: a live one, or a finished one being put right. */
+function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
+  const { game, manage, mayScore, enterCell, unsaved, retryAll, newer, correcting } = useThisGame();
+  const { ready, failed, busy, run } = useFinish();
+  // What was just tapped is still on its way, and has to be in the result.
+  const wanted = useRef(false);
+  const [, look] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!wanted.current || busy) return;
+    wanted.current = false;
+    if (ready && !failed) run();
+  });
+  return (
+    <GolfRound
+      game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterCell} covered={covered} unsaved={unsaved} onRetry={retryAll} newer={newer} card={card}
+      top={correcting ? undefined : <AskToFinish />}
+      onFinish={manage ? () => {
+        if (failed) retryAll();
+        wanted.current = true;
+        look();
+      } : undefined}
+    />
+  );
+}
+
 /** One game, at /game/[gameId]. */
 export function GameScreen() {
-  const { game, title, manage, mayScore, enter, enterScore, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
+  const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
   const { open, show, close } = useOverlay();
   useEffect(() => leaveSheet, [leaveSheet]);
-  const golf = isStrokePlay(game);
+  const golf = isGolf(game);
+  const card = { open: open === CARD, onOpen: () => show(CARD), onClose: close };
   useEffect(() => {
-    if (golf) rememberGolf(game.id);
-  }, [golf, game.id]);
+    if (golf) rememberGolf({ gameId: game.id, format: game.gameTypeId as GolfFormat, finished: locked });
+  }, [golf, game.id, game.gameTypeId, locked]);
   return (
     <Screen
       title={title}
       crew={game.crew?.color}
       right={<SheetIcons gameId={game.id} manage={manage} rules={!!game.specialRules} onRules={() => show(RULES)} crew={game.crew} />}
     >
-      {golf ? (
-        <GolfRound
-          game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterScore} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
-          card={{ open: open === CARD, onOpen: () => show(CARD), onClose: close }}
-        />
-      ) : <ScoreSheet
+      {golf && locked ? <GolfFinished card={card} />
+      : golf ? <LiveGolf key={correcting ? "correcting" : "live"} covered={!!open} card={card} />
+      : <ScoreSheet
         key={locked ? "finished" : correcting ? "correcting" : "live"}
         top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
         foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}

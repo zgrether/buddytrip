@@ -1259,22 +1259,26 @@ def swing_bar(results, fill_a, fill_b, glorious=()):
         segs += f'<span style="flex: {2 if h in glorious else 1}; height: 5px; border-radius: 3px; background: {col}"></span>'
     return f'<div style="display: flex; gap: 3px">{segs}</div>'
 
-def match_card(n, names_a, names_b, results, team_a, team_b, pts='4 pts', final=None, tee=None, glorious=(16, 17, 18)):
+def match_card(n, names_a, names_b, results, team_a=None, team_b=None, pts='4 pts', final=None, tee=None, glorious=(16, 17, 18)):
     """DRAWN (4 Dec, tested as a stack of eight): names get each half; the status sits in the middle in the leading
     team's fill ("3 up / thru 15", "AS", "3&1 / Final", a tee time, or "— / Not started"); the leading side is tinted;
     each name carries its team's dot; names step down the ladder; the swing bar runs underneath. A margin's & is set in
-    the system face, light and small, because Archivo's & reads as a digit."""
+    the system face, light and small, because Archivo's & reads as a digit.
+    RULED without teams (p2-MatchHole, p2-MatchWon, p2-MatchDone, Zach 28 Dec): a round on its own has no team colors, no
+    points and no bar. The side that leads gets the chosen tint and the status its Pen, whichever side it is; level says AS
+    with no tint; a match that's won says Won over nothing left to play ("3&2 / Won")."""
     light = PAGE
     lead = 0
     for h, r in enumerate(results, 1):
         w = 2 if h in glorious else 1
         lead += w if r == 'a' else -w if r == 'b' else 0
     thru = len(results); leader = 'a' if lead > 0 else 'b' if lead < 0 else None
-    if final: big, small = final, 'Final'
+    if final: big, small = final, 'Final' if team_a else 'Won'
     elif not thru: big, small = (tee, 'Tee time') if tee else ('—', 'Not started')
     else: big, small = (f'{abs(lead)} up' if lead else 'AS'), f'thru {thru}'
     team = team_a if leader == 'a' else team_b if leader == 'b' else None
     fill = team[1] if team else light['raised']; fg = team[2] if team else INK; sub_c = team[2] if team else light['quiet']
+    if leader and not team: fill, fg, sub_c = PENP, '#FFFFFF', '#FFFFFF'
     if '&' in big:
         x, y = big.split('&')
         big = f'{x}<span style="{SYS}; font-weight: 400; font-size: 0.72em; margin: 0 2px; position: relative; top: -1px">&amp;</span>{y}'
@@ -1282,7 +1286,7 @@ def match_card(n, names_a, names_b, results, team_a, team_b, pts='4 pts', final=
               f'<span style="{t("score", fg)}; text-transform: uppercase; white-space: nowrap">{big}</span><span style="{t("meta", sub_c)}; opacity: {0.85 if team else 1}">{small}</span></span>')
     cap = (149 - 24 - 14) / 15 * 0.98
     def names(ns, tm, align):
-        d = f'<span style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: {tm[1]}"></span>'
+        d = f'<span style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: {tm[1]}"></span>' if tm else ''
         out = ''
         for x in ns:
             nm = f'<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; {t("bodyStrong")}">{fit_name(x, cap)}</span>'
@@ -1291,33 +1295,59 @@ def match_card(n, names_a, names_b, results, team_a, team_b, pts='4 pts', final=
         return out
     def side(ns, tm, on, align):
         return (f'<span style="flex: 1; min-width: 0; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 2px; '
-                f'background: {tm[3] if on else "#FFFFFF"}">{names(ns, tm, align)}</span>')
+                f'background: {(tm[3] if tm else CHOSEN_FILL) if on else "#FFFFFF"}">{names(ns, tm, align)}</span>')
+    halves = f'{side(names_a, team_a, leader == "a", "right")}{center}{side(names_b, team_b, leader == "b", "left")}'
+    if not team_a: return f'<div style="display: flex; min-height: 64px; border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1.5px solid {light["line"]}">{halves}</div>'
     return (f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1.5px solid {light["line"]}">'
             f'<div style="display: flex; justify-content: space-between; padding: 8px 12px 6px; {t("label", light["quiet"])}"><span>Match {n}</span><span>{pts}</span></div>'
             f'<div style="display: flex; min-height: 60px; border-top: 1px solid {light["ground"]}; border-bottom: 1px solid {light["ground"]}">'
-            f'{side(names_a, team_a, leader == "a", "right")}{center}{side(names_b, team_b, leader == "b", "left")}</div>'
+            f'{halves}</div>'
             f'<div style="padding: 8px 12px 10px">{swing_bar(results, team_a[1], team_b[1], glorious)}</div></div>')
 
-def outcome_row(names=None, team=None, chosen=False, dim=False):
+def outcome_row(names=None, team=None, chosen=False, dim=False, nobody='Halved', right=''):
     """DRAWN (after today's OutcomeChoiceRow, 4 Dec): hole outcome entry. A side (team avatars and names) or, with no
-    names, Halved (the = glyph). Chosen: the team's tint and a ring in its color, a filled check; the others dim."""
+    names, Halved (the = glyph). Chosen: the team's tint and a ring in its color, a filled check; the others dim.
+    RULED without teams (p2-MatchHole, p2-Skins, Zach 28 Dec): the players' own faces, and the chosen tint with a Pen ring.
+    Skins lists each player, with what they have so far at the right ("2 skins"), and Tied. Tapping the chosen row again
+    clears the hole."""
     light = PAGE
     if names is None:
         lead = (f'<span style="width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; '
                 f'background: {light["raised"]}; {t("score")}">=</span>')
-        label = f'<span style="{t("rowTitle")}">Halved</span>'; tint, ring = CHOSEN_FILL, PENP
+        label = f'<span style="{t("rowTitle")}">{nobody}</span>'; tint, ring = CHOSEN_FILL, PENP
     else:
-        av = lambda x: (f'<span style="width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; background: {team[1]}; display: inline-flex; align-items: center; justify-content: center; '
+        av = lambda x: avatar(x, size=26) if not team else (f'<span style="width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; background: {team[1]}; display: inline-flex; align-items: center; justify-content: center; '
                         f'{t("chip", team[2])}">{x[0]}</span>')
         lead = '<span style="display: flex; flex-direction: column; gap: 4px">' + ''.join(av(x) for x in names) + '</span>'
         label = ('<span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">' + ''.join(
             f'<span style="height: 26px; display: flex; align-items: center; {t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{fit_name(x, 11.0)}</span>' for x in names) + '</span>')
-        tint, ring = team[3], team[1]
+        tint, ring = (team[3], team[1]) if team else (CHOSEN_FILL, PENP)
     chk = (f'<span style="width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: {ring}; color: #FFFFFF">{lu(I["check"], 16, 3)}</span>'
            if chosen else f'<span style="width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 2px {light["line"]}"></span>')
     look = f'background: {tint}; box-shadow: inset 0 0 0 2px {ring}' if chosen else f'background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {light["line"]}'
     return (f'<div style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; box-sizing: border-box; border-radius: 12px; {look}; opacity: {0.55 if dim else 1}">'
-            f'{lead}<span style="flex: 1; min-width: 0">{label}</span>{chk}</div>')
+            f'{lead}<span style="flex: 1; min-width: 0">{label}</span>{f"<span style={chr(34)}{t("sub", light["quiet"])}{chr(34)}>{right}</span>" if right else ""}{chk}</div>')
+
+def skins_line(title, sub=''):
+    """RULED (p2-Skins, p2-SkinsWon, p2-SkinsLastTied, Zach 28 Dec): above skins' rows, what this hole is worth ("Hole 7 is worth
+    1 skin") and, when a tie carried over, which ("Holes 5 and 6 were tied, so their skins carried over.")."""
+    more = f'<span style="{t("sub", PAGE["quiet"])}">{sub}</span>' if sub else ''
+    return (f'<div role="status" style="display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'<span style="{t("rowTitle")}">{title}</span>{more}</div>')
+
+def places_list(rows):
+    """RULED (p2-GolfDone, p2-SkinsDone, d2-GolfDone, Zach 28 Dec): a finished round, best first. rows: (place, name, note, score).
+    A rosette for the first three, a boxed number after; ties share a place, and no place for someone who didn't finish.
+    note is to par (none without a course); score is strokes, points in Stableford, or skins."""
+    def spot(n):
+        if n is None: return ''
+        if n <= 3: return place_ribbon(n)
+        return f'<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid {PAGE["quiet"]}; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; {t("label", PAGE["quiet"])}">{n}</span>'
+    row = lambda r, last: (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; {"" if last else "border-bottom: 1px solid " + PAGE["ground"]}">'
+                           f'<span style="width: 26px; display: flex; justify-content: center">{spot(r[0])}</span>{avatar(r[1])}<span style="flex: 1; min-width: 0; {t("rowTitle")}">{r[1]}</span>'
+                           f'<span style="{t("sub", PAGE["quiet"])}">{r[2]}</span><span style="min-width: 34px; text-align: right; {t("score")}">{r[3]}</span></div>')
+    return (f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1.5px solid {PAGE["line"]}">'
+            f'{"".join(row(r, i == len(rows) - 1) for i, r in enumerate(rows))}</div>')
 
 
 def swing_legend(fill_a, fill_b):
@@ -1328,14 +1358,15 @@ def swing_legend(fill_a, fill_b):
             f'<span style="display: inline-flex; align-items: center; gap: 6px">{seg(HALVED)}Halved</span>'
             f'<span style="display: inline-flex; align-items: center; gap: 6px">{seg(light["line"])}To play</span></div>')
 
-def side_score_row(names, team, score=None, chosen=False):
+def side_score_row(names, team=None, score=None, chosen=False):
     """DRAWN (Zach, 4 Dec: 2v2 by strokes is one score per side): a side entered as ONE score for the hole, its best
-    ball. Team avatars stacked, names by the ladder; the cell is blank, chosen (Pen) or filled."""
+    ball. Team avatars stacked, names by the ladder; the cell is blank, chosen (Pen) or filled. RULED without teams
+    (p2-MatchScore, Zach 28 Dec): the players' own faces."""
     light = PAGE
     if chosen: c = f'<span style="width: 48px; height: 44px; border-radius: 10px; background: {CHOSEN_FILL}; box-shadow: inset 0 0 0 2px {PENP}"></span>'
     elif score is None: c = f'<span style="width: 48px; height: 44px; border-radius: 10px; background: {light["ground"]}; box-shadow: inset 0 0 0 1.5px {light["line"]}"></span>'
     else: c = f'<span style="width: 48px; height: 44px; display: inline-flex; align-items: center; justify-content: center; {t("score")}">{score}</span>'
-    av = lambda x: (f'<span style="width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; background: {team[1]}; display: inline-flex; align-items: center; justify-content: center; '
+    av = lambda x: avatar(x, size=26) if not team else (f'<span style="width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; background: {team[1]}; display: inline-flex; align-items: center; justify-content: center; '
                     f'{t("chip", team[2])}">{x[0]}</span>')
     faces = '<span style="display: flex; flex-direction: column; gap: 4px">' + ''.join(av(x) for x in names) + '</span>'
     label = '<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">' + ''.join(

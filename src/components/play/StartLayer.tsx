@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { closeOverlay, useOverlay } from "@/hooks/useOverlay";
+import type { GolfFormat } from "@/lib/golf";
 import { GolfStart } from "./GolfStart";
 import { rememberGolf } from "./golfSeen";
 import { gamePath, startAt, type StartAt } from "./paths";
@@ -22,9 +23,9 @@ function Layer() {
   const at = startAt(open) ?? started;
   if (at?.step === "what") return <StartStep crewsOpen={at.crews} />;
   if (!at) return null;
-  const onStarted = (gameId: string) => {
+  const onStarted = (gameId: string, format?: GolfFormat) => {
     setStarted(at);
-    if (at.step === "golf") rememberGolf(gameId);
+    if (format) rememberGolf({ gameId, format, finished: false });
     closeOverlay(() => router.push(gamePath(gameId)));
   };
   return at.step === "golf" ? <GolfStart on={at.on} crewId={at.crewId} onStarted={onStarted} /> : <WhoStep sheetId={at.sheetId} crewId={at.crewId} onStarted={onStarted} />;
