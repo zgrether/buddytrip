@@ -430,7 +430,6 @@ const MONEY = new Set([
   path.join("app", "trips", "[tripId]", "tabs", "EditExpenseModal.tsx"), // "Paid by"
   path.join("app", "trips", "[tripId]", "tabs", "ExpensesSection.tsx"), // "Paid by", "who paid"
   path.join("app", "trips", "[tripId]", "tabs", "ExpensesTab.tsx"), // "Track who paid for what"
-  path.join("components", "HelperCards.tsx"), // the expenses helper card
   path.join("server", "routers", "expenses.ts"), // "a receipt you paid for"
   path.join("server", "routers", "tripMembers.ts"), // "expenses they paid"
 ]);

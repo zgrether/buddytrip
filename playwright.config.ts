@@ -57,9 +57,10 @@ export default defineConfig({
       // e2e/*.spec.ts files are the deferred mocked set (Issue #29) and match no
       // project, so they don't run. `play-one-game` is the rebuild's own loop,
       // `live-game` the same game on two phones, `unsaved-scores` a bad connection, `golf-round` golf,
-      // `signed-out` everything before there is an account, and `game-crew` a game that gets a crew.
+      // `signed-out` everything before there is an account, `game-crew` a game that gets a crew,
+      // and `addresses` every address, signed in and out.
       name: "critical-path",
-      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew)\.spec\.ts/,
+      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|addresses)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },

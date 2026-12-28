@@ -26,16 +26,14 @@ export const PARKED: Record<string, { count: { vitest: number; e2e: number }; vi
   },
   /** Home, golf courses and pushes. */
   P4: {
-    count: { vitest: 4, e2e: 1 },
+    count: { vitest: 4, e2e: 0 },
     vitest: [
       "src/server/lib/pushCurrentMembers.db.test.ts",
       "src/server/lib/pushSendLog.test.ts",
       "src/server/lib/sideGamePush.test.ts",
       "src/server/routers/notifications.gameResultsPreference.test.ts",
     ],
-    e2e: [
-      "e2e/dashboard.spec.ts",
-    ],
+    e2e: [],
   },
   /** Cups, teams, brackets, pick'em, clinch and re-credit. */
   P5: {

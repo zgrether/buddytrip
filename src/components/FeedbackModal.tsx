@@ -116,7 +116,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
   const currentTripId = params?.tripId ?? null;
 
   // Inherits the global cache policy on `trips.list` — `ContextRail` is the one
-  // site that overrides it, deliberately; see `DashboardClient`'s note (#764).
+  // site that overrides it, deliberately; see its note (#764).
   // No `= []` default: this is only `.find`ed against for a label, so a failed
   // fetch degrades to "no trip label" rather than asserting an empty list.
   const { data: trips } = trpc.trips.list.useQuery(undefined, {
@@ -499,7 +499,6 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
 // so the tab must be read from searchParams and passed in here.
 export function labelForPath(path: string, tab?: string | null): string {
   if (!path || path === "/") return "Landing";
-  if (path.startsWith("/dashboard")) return "Dashboard";
   // No `/profile` arm: preferences is an OVERLAY now, not a route, so that path
   // can no longer occur. These were the one referrer that would have died
   // SILENTLY — a lookup rather than a link, so nothing would break visibly;

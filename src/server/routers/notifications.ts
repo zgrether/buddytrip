@@ -189,7 +189,7 @@ export const notificationsRouter = router({
       {
         title: "BuddyTrip",
         body: "🔔 Test notification — push is working.",
-        url: "/dashboard",
+        url: "/",
         tag: "bt-test",
       },
       {

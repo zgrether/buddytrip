@@ -38,7 +38,6 @@ describe("labelForPath — per-tab labels (reachable again after Phase 2)", () =
   });
 
   it("still labels the non-trip screens", () => {
-    expect(labelForPath("/dashboard", null)).toBe("Dashboard");
     expect(labelForPath("/login", null)).toBe("Login");
     expect(labelForPath("/", null)).toBe("Landing");
   });

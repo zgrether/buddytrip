@@ -50,7 +50,13 @@ const buildSha = gitSha();
  * Old addresses that open Home. Temporary (307), since browsers keep a permanent redirect for good and a later phase may
  * use the address again. These run before the middleware, so nobody is asked to sign in first.
  */
-const OLD_ADDRESSES = ["/quick-game"];
+const OLD_ADDRESSES = [
+  "/quick-game",
+  "/dashboard",
+  // v1's screens, which can't read the new database. Their code stays to port from; whoever rebuilds one takes its line out.
+  "/trips/:path*", // Phase 6, and its games in Phase 5
+  "/courses/new", // Phase 4
+];
 
 const nextConfig: NextConfig = {
   redirects: async () => OLD_ADDRESSES.map((source) => ({ source, destination: "/", permanent: false })),

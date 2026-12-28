@@ -158,7 +158,7 @@ Do these in order. Steps 1–5 are dashboards/DNS; step 6 is docs only.
    changes** — the domain is never hardcoded.
 7. **Test** (use a non-owner address to prove real delivery):
    - Sign up fresh → confirmation arrives **to that address** from
-     `noreply@newdomain.com` → link lands on `/dashboard`, signed in.
+     `noreply@newdomain.com` → link lands on Home, signed in.
    - Send an invite → link points at `newdomain.com`.
    - Check inbox-not-spam (SPF/DKIM passing).
 8. **Optional:** keep the old domain pointed at the app (Vercel redirect) so old
