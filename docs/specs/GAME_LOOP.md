@@ -237,6 +237,9 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   sheet, a new account is asked "What's your name?". The name becomes the account's only if nobody has chosen one yet
   (`accounts.named_at`); an existing account keeps its own. "Don't save it" is the way out: it asks, deletes the sheet
   and goes on.
+- **The seat you pick shows your account's name and picture**, not what was typed on the sheet, everywhere the game is
+  shown (Zach, 28 Dec; #1824). They're read with the game, so a later change of name shows too, and Settings doesn't
+  offer to rename that player. Names typed for other people stay as typed.
 - **On a computer** these screens have the same header as on a phone, with the way back and the title, over a column that
   stays narrow (Zach, 28 Dec). First open keeps its own look.
 - **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers

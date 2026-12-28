@@ -118,6 +118,39 @@ test("someone who isn't playing says their name, and the sheet's name comes alon
   await expect(page.getByRole("heading", { name: "Gina" })).toBeVisible();
 });
 
+test("someone who has a name keeps it: every screen shows it, and not the one typed on the sheet (#1824)", async ({ page }) => {
+  const email = newEmail();
+  await codeFor(email);
+  await admin.from("accounts").update({ display_name: "Zach" }).eq("id", made.at(-1)!);
+  await keepScore(page, ["player a", "player b"], ["5", "30"]);
+  await page.getByRole("link", { name: "Sign up" }).first().click();
+  await signIn(page, email);
+  await isMe(page, "player b");
+  await save(page);
+  await expect(page).toHaveURL(/\/game\//);
+  const url = page.url();
+  const nobody = () => expect(page.getByText("player b")).toHaveCount(0);
+  await expect(page.getByRole("gridcell", { name: "Zach: 30" })).toBeVisible();
+  await nobody();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Zach 30.*player a 5/ })).toBeVisible();
+  await page.goto(url);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "player a", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "player a" }).getByRole("textbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Zach", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Zach" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Zach" }).getByRole("textbox"), "that name is the account's").toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await nobody();
+  await page.getByRole("button", { name: /^Finish Zach wins with 30/ }).click();
+  await expect(page.getByRole("heading", { name: "Zach won" })).toBeVisible();
+  await nobody();
+  await page.goto("/you/games");
+  await expect(page.getByRole("listitem")).toContainText("Zach won");
+});
+
 const dontSave = async (page: Page) => {
   await page.getByRole("button", { name: "Don\u2019t save it" }).click();
   const ask = page.getByRole("dialog", { name: "Don\u2019t save it?" });

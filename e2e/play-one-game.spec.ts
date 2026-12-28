@@ -59,7 +59,7 @@ test("someone who starts at 75 and plays no round leads, and wins (#1822)", asyn
   const gameId = crypto.randomUUID();
   const name = `Start ${Date.now()}`;
   const [riggins, julie] = [crypto.randomUUID(), crypto.randomUUID()];
-  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name, players: [{ id: riggins, name: "Riggins", seat: 0, isMe: true }, { id: julie, name: "Julie", seat: 1 }] } });
+  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name, players: [{ id: riggins, name: "Riggins", seat: 0 }, { id: julie, name: "Julie", seat: 1 }] } });
   for (const [playerId, label, value] of [[riggins, "1", 5], [riggins, "2", 49], [julie, "start", 75]]) await call(page, "play.setScore", { gameId, playerId, label, value, enteredAt: new Date().toISOString() });
   await page.goto("/");
   await expect(page.getByRole("link", { name: new RegExp(name) })).toContainText(/Julie 75.*Riggins 54/);

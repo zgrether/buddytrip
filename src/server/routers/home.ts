@@ -3,7 +3,7 @@ import { z } from "zod";
 import { GOLF_FORMAT_IDS } from "@/lib/golf";
 import { comingUp, currentItems, NO_CREW, RECENT, type FinishedGame, type HomeGame, type HomeItem } from "@/lib/home";
 import { pageOf, rowsAfter } from "../lib/keyset";
-import { MATCHES, matchesOf, type MatchRow } from "../lib/playedGames";
+import { MATCHES, matchesOf, seatName, type MatchRow } from "../lib/playedGames";
 import { rowsOrThrow } from "../lib/rowOrThrow";
 import { authedProcedure, router } from "../trpc";
 
@@ -56,11 +56,12 @@ interface Player {
   play_group_id: string | null;
   handicap_strokes: number | null;
   created_at: string;
+  account: { display_name: string } | null;
   person: { id: string; name: string; account_id: string | null; role: string } | null;
   listed: { name: string } | null;
 }
 const PARTS = `game_type_id, sheet, owner_account_id, entry_mode, config, modifiers, scorecard_schema, corrections_open, organizers:game_organizers(person_id),
-  players:game_players(id, name, seat, account_id, play_group_id, handicap_strokes, created_at, person:people(id, name, account_id, role), listed:competition_names(name)),
+  players:game_players(id, name, seat, account_id, play_group_id, handicap_strokes, created_at, account:accounts(display_name), person:people(id, name, account_id, role), listed:competition_names(name)),
   groups:play_groups(id, display_name, handicap_strokes, created_at)` as const;
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at" as const;
 /** Everything its card says, and its sheet shows. */
@@ -83,7 +84,7 @@ function toGame(row: GameRow, login: string): HomeGame {
     entryMode: row.entry_mode,
     modifiers: row.modifiers,
     scorecardSchema: row.scorecard_schema,
-    players: players.map((p) => ({ id: p.id, name: p.person?.name ?? p.listed?.name ?? p.name ?? "", groupId: p.play_group_id, strokes: p.handicap_strokes })),
+    players: players.map((p) => ({ id: p.id, name: seatName(p) ?? "", groupId: p.play_group_id, strokes: p.handicap_strokes })),
     groups: [...row.groups].sort(byMade).map((g) => ({ id: g.id, name: g.display_name, strokes: g.handicap_strokes })),
     matches: matchesOf(row.matches ?? []),
     holes: (row.holes ?? []).map((h) => ({ matchId: h.match_id, hole: h.hole_number, result: h.result, at: h.entered_at })),
@@ -129,7 +130,7 @@ const finishedGames = (db: SupabaseClient, me: string) =>
 /** Your games: one row each, with who won and none of the scores. */
 const FINISHED = `thing, title, sort_at, crew:crews(id, name, color, mark),
   game:games!inner(game_type_id, sheet,
-    players:game_players(id, name, play_group_id, seat, created_at, person:people(name), listed:competition_names(name)),
+    players:game_players(id, name, play_group_id, seat, created_at, account:accounts(display_name), person:people(name), listed:competition_names(name)),
     groups:play_groups(id, display_name),
     first:game_results(player_id, play_group_id), matches:game_matches(margin))` as const;
 interface FinishedRow {
@@ -140,7 +141,7 @@ interface FinishedRow {
   game: {
     game_type_id: string | null;
     sheet: string | null;
-    players: { id: string; name: string | null; play_group_id: string | null; seat: number | null; created_at: string; person: { name: string } | null; listed: { name: string } | null }[];
+    players: { id: string; name: string | null; play_group_id: string | null; seat: number | null; created_at: string; account: { display_name: string } | null; person: { name: string } | null; listed: { name: string } | null }[];
     groups: { id: string; display_name: string | null }[];
     first: { player_id: string | null; play_group_id: string | null }[];
     matches: { margin: string | null }[];
@@ -150,7 +151,7 @@ interface FinishedRow {
 const PLAYABLE = `sheet.not.is.null,game_type_id.in.(${GOLF_FORMAT_IDS.join(",")})`;
 
 function toFinished({ thing, title, sort_at, crew, game }: FinishedRow): FinishedGame {
-  const players = [...game.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map((p) => ({ id: p.id, name: p.person?.name ?? p.listed?.name ?? p.name ?? "", groupId: p.play_group_id }));
+  const players = [...game.players].sort((a, b) => (a.seat ?? 1e6) - (b.seat ?? 1e6) || byMade(a, b)).map((p) => ({ id: p.id, name: seatName(p) ?? "", groupId: p.play_group_id }));
   const seat = (r: FinishedRow["game"]["first"][number]) => players.findIndex((p) => p.id === r.player_id || (!!p.groupId && p.groupId === r.play_group_id));
   const first = [...game.first].sort((a, b) => seat(a) - seat(b));
   // A side of a match is its players. A pair on a sheet is what the sheet called it.
