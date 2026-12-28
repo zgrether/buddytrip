@@ -1,0 +1,148 @@
+import { expect, test, type Page } from "@playwright/test";
+import { GOLF_WORD } from "../src/lib/vocabulary";
+import { call, PHONE, press, putAway, twoPhones, type TwoPhones } from "./twoPhones";
+
+/** A round of golf (GAME_LOOP.md section 5a): each format from the + to its result, on a phone. */
+test.use({ viewport: PHONE });
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+/** The one at the bottom: the strip's arrow has the same name. */
+const nextHole = (page: Page) => page.getByRole("button", { name: GOLF_WORD.nextHole, exact: true }).last();
+/** Who won a hole or its skin: a row that is pressed or not. */
+const row = (page: Page, name: string) => page.locator("button[aria-pressed]", { hasText: name });
+
+async function toGolf(page: Page, format: string) {
+  await page.goto("/");
+  await button(page, "Keep score").or(page.getByRole("link", { name: "Keep score" })).first().click();
+  await page.getByRole("button", { name: /^Golf/ }).click();
+  await page.getByRole("radio", { name: new RegExp(`^${format}`) }).click();
+}
+async function add(page: Page, ...names: string[]) {
+  for (const name of names) {
+    await button(page, "Add").click();
+    const dialog = page.getByRole("dialog", { name: "Add a name" });
+    await dialog.getByRole("textbox").fill(name);
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  }
+}
+
+test("skins: ties carry over, the last hole brings Finish, and it can be played again", async ({ page }) => {
+  await toGolf(page, "Skins");
+  await page.getByRole("radio", { name: /^9/ }).click();
+  await button(page, "Next").click();
+  await expect(button(page, "Start the round"), "skins takes two").toBeDisabled();
+  await add(page, "Lou");
+  await button(page, "Start the round").click();
+
+  await expect(page.getByText("Hole 1 is worth 1 skin")).toBeVisible();
+  const url = page.url();
+  for (const winner of ["Lou", "Tied", "Tied"]) {
+    await row(page, winner).click();
+    await nextHole(page).click();
+  }
+  await expect(page.getByText("Hole 4 is worth 3 skins")).toBeVisible();
+  await expect(page.getByText("Holes 2 and 3 were tied, so their skins carried over.")).toBeVisible();
+
+  // Tapped again, it's cleared, and stays so.
+  await row(page, "Lou").click();
+  await expect(row(page, "Lou")).toContainText("4 skins");
+  await row(page, "Lou").click();
+  await expect(nextHole(page), "nobody has it, so only the arrow is left").toHaveAccessibleName(GOLF_WORD.nextHole);
+  await expect(row(page, "Lou")).toHaveAttribute("aria-pressed", "false");
+
+  for (let hole = 4; hole <= 9; hole++) {
+    await row(page, hole === 9 ? "Tied" : "Lou").click();
+    if (hole < 9) await nextHole(page).click();
+  }
+  await expect(page.getByText("Nobody wins its 1 skin.")).toBeVisible();
+  // At once: the last hole is still on this phone, and has to be in the result.
+  await button(page, "Finish").click();
+  await expect(page.getByRole("heading", { name: "Lou won" })).toBeVisible();
+  await expect(page.getByText("Hole 9 was tied, so nobody won its 1 skin.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Lou" })).toContainText("8");
+
+  await button(page, "Play again").click();
+  await expect(page).not.toHaveURL(url);
+  await expect(page.getByText("Hole 1 is worth 1 skin")).toBeVisible();
+});
+
+test("stroke play from hole 10, and a refresh of the course picker doesn't cost a page load (#1816)", async ({ page }) => {
+  await toGolf(page, "Stroke play");
+  await page.getByRole("button", { name: /^Pick a course/ }).click();
+  await expect(page).toHaveURL(/course/);
+  await page.reload();
+  await expect(page.getByPlaceholder(/^Search/)).toBeVisible();
+  // A slow read of the page behind, so the step after it always comes first.
+  await page.route((url) => url.searchParams.has("_rsc"), async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue().catch(() => {});
+  });
+  let loads = 0;
+  page.on("request", (r) => void (r.isNavigationRequest() && loads++));
+  await page.keyboard.press("Escape");
+  await button(page, "Next").click();
+  await expect(button(page, "Start the round")).toBeVisible();
+  await page.waitForTimeout(2_000);
+  expect(loads).toBe(0);
+
+  await add(page, "Lou");
+  await button(page, "Start the round").click();
+  await button(page, GOLF_WORD.startOnTen).click();
+  await expect(page.getByText("Hole 10", { exact: true })).toBeVisible();
+  await press(page, "4");
+  await expect(button(page, GOLF_WORD.startOnTen)).toHaveCount(0);
+  await press(page, "Next", "5", "Next");
+  await nextHole(page).click();
+  await expect(page.getByText("Hole 11", { exact: true })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Golf.* 4 \u00b7 Lou 5 \u00b7 thru 1/ }).first()).toBeVisible();
+});
+
+test.describe("on two phones", () => {
+  let phones: TwoPhones;
+  test.beforeEach(async ({ browser }) => {
+    phones = await twoPhones(browser);
+  });
+  test.afterEach(() => putAway(phones));
+
+  test("a match: each sees how it stands, it's won early, and the result can be put right", async () => {
+    const { ann, bob, crewId, people } = phones;
+    const [gameId, a, b, matchId] = Array.from({ length: 4 }, () => crypto.randomUUID());
+    const labels = Array.from({ length: 9 }, (_, i) => String(i + 1));
+    await call(ann, "play.start", {
+      gameId, crewId, gameTypeId: "gtt_match_play",
+      setup: {
+        name: "Match", entryMode: "outcome", scorecardSchema: { units: { count: 9, labels } },
+        players: [{ id: a, personId: people.ann, seat: 0 }, { id: b, personId: people.bob, seat: 1 }],
+        matches: [{ id: matchId, number: 1, aPlayerId: a, bPlayerId: b }],
+      },
+    });
+    const card = (page: Page) => page.getByTestId("match-card");
+    await Promise.all([ann, bob].map((p) => p.goto(`/game/${gameId}`)));
+    await expect(card(bob)).toContainText("Not started");
+
+    await row(ann, "Ann").click();
+    await nextHole(ann).click();
+    await expect(card(bob)).toContainText("1 up");
+    await expect(row(bob, "Ann"), "Bob is still on hole 1").toHaveAttribute("aria-pressed", "true");
+    for (let hole = 2; hole <= 5; hole++) {
+      await row(ann, "Ann").click();
+      if (hole < 5) await nextHole(ann).click();
+    }
+    await expect(card(ann)).toContainText("Won");
+    await expect(button(bob, "Finish"), "Bob doesn't run it").toHaveCount(0);
+    await button(ann, "Finish").click();
+    await expect(ann.getByRole("heading", { name: "Ann won" })).toBeVisible();
+    await expect(bob.getByRole("heading", { name: "Ann won" })).toBeVisible();
+    await expect(card(ann)).toContainText("thru 5");
+
+    await button(ann, "Correct scores").click();
+    await expect(ann.getByText("Scoring changes permitted")).toBeVisible();
+    await row(ann, "Halved").click();
+    await expect(ann.getByText("Decide every match to save.")).toBeVisible();
+    await expect(button(ann, "Save scoring changes")).toBeDisabled();
+    await row(ann, "Ann").click();
+    await button(ann, "Save scoring changes").click();
+    await expect(ann.getByRole("heading", { name: "Ann won" })).toBeVisible();
+  });
+});
