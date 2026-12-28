@@ -770,7 +770,7 @@ export const GOLF_WORD = {
   noLead: "\u2013",
   lead: "Lead",
   worthDouble: "Worth double",
-  holes: (n: number) => `${n} holes`,
+  holes: (n: number) => (n === 1 ? "1 hole" : `${n} holes`),
   wonMatch: (names: readonly string[]) => `${list.format(names)} won`,
   tiedMatch: (a: readonly string[], b: readonly string[]) => `${list.format(a)} tied ${list.format(b)}`,
   playing: (n: number) => `${n} playing`,
@@ -850,7 +850,7 @@ export const NEWER_WORD = {
 
 /** Finishing a game that has nothing to record. */
 export const FINISH_REFUSAL_WORD = {
-  noRound: "Nobody has finished the round yet.",
+  noRound: "There's no hole everyone has played yet.",
   noMatch: "No match has been played yet.",
   noHoles: "No holes have been played yet.",
   noOrder: "Put the players in order first.",

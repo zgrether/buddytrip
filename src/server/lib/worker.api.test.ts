@@ -228,6 +228,17 @@ describe("a game someone asked to finish", () => {
       await runWorker(admin);
       expect(await status(gameId)).toBe("complete");
     });
+    it("finishes one that stopped short for everyone, once asked, on the holes they all played", async () => {
+      const { gameId, a, b } = await round(30, [["a", "1", 5], ["b", "1", 4]]);
+      await runWorker(admin);
+      expect(await status(gameId)).toBe("active");
+      await bob.play.askToFinish({ gameId });
+      await askedAgo(gameId, 4);
+      await runWorker(admin);
+      const game = await ann.play.get({ gameId });
+      expect(game.status).toBe("complete");
+      expect(game.results.map((r) => [r.player_id, r.position, r.raw_score]).sort()).toEqual([[a, 2, 5], [b, 1, 4]].sort());
+    });
     it("counts the seven days again from a score that lands while the result is being worked out", async () => {
       const { gameId, a } = await round(8, ALL);
       const rpc = admin.rpc.bind(admin);

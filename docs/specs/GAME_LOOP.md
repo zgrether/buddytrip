@@ -193,6 +193,12 @@ setting.
 - **Tapping the chosen row again clears the hole.** It's sent as stroke play's scores are.
 - **Finish** is where Next hole would be, once the round is in, for whoever may finish the game. It opens the same step
   as the gear's Finish. A match won early keeps the arrows, so they can play on.
+- **Stroke play that stopped early** can still be finished, by a person or because someone asked. When nobody has every
+  hole, everyone is ranked on the holes every player has a score on, by the same rules, and the result and the Finish
+  row say how many: "14 holes · Pine Ridge · Dec 28". With no such hole it can't be finished. Once anyone has every
+  hole, only those who do have a place. Finishing by itself after seven days still needs the whole round.
+- **A match on its own that was finished undecided** can be corrected and saved undecided. A competition's still says
+  "Decide every match to save."
 - **The skins line:** "Hole 7 is worth 1 skin". Several ties say "Holes 5 and 6 were tied, so their skins carried
   over." The next arrow is off on the last hole.
 - **Finished:** with no course, no course name, and strokes without to par. Stableford shows points. Ties share a place.

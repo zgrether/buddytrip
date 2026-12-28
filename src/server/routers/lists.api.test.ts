@@ -254,7 +254,12 @@ describe("Home", () => {
     expect(live.matches).toMatchObject([{ id: matchId }]);
     expect(live.holes).toHaveLength(5);
 
-    await ann.play.finish({ gameId });
+    // Recent is the last three, and Ann's other games are dated 2031.
+    const finish = async (gameId: string) => {
+      await ann.play.finish({ gameId });
+      await must(admin.from("games").update({ finished_at: "2032-01-01" }).eq("id", gameId));
+    };
+    await finish(gameId);
     expect(mine(await ann.home.get({ today: "2031-06-15" }))).toMatchObject({ scores: [], holes: [], skins: [] });
 
     // Stroke play is where the scores are heavy.
@@ -266,7 +271,7 @@ describe("Home", () => {
     for (let hole = 1; hole <= 9; hole++) await ann.play.setScore({ gameId: round, enteredAt, playerId: me, label: String(hole), value: 4 });
     const scores = async () => { const h = await ann.home.get({ today: "2031-06-15" }); return [...h.current, ...h.recent].find((i) => i.id === round)!.game!.scores; };
     expect(await scores()).toHaveLength(9);
-    await ann.play.finish({ gameId: round });
+    await finish(round);
     expect(await scores()).toEqual([]);
     for (const id of [gameId, round]) await ann.play.delete({ gameId: id });
   });

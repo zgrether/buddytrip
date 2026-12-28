@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RELOCK_BLOCKED_MATCHES } from "@/lib/gameLifecycle";
-import { gameResult, matchStates, type ClearedCell, type GameMatch, type GamePlayer, type PlayedGame, type Placement, type ResultRow } from "@/lib/playedGame";
+import { finishRefusal, gameResult, type ClearedCell, type GameMatch, type GamePlayer, type PlayedGame, type Placement, type ResultRow } from "@/lib/playedGame";
 import type { CrewColor, CrewMark, PersonMark } from "@/lib/storedNames";
 import { FINISH_REFUSAL_WORD, NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { answerOrThrow } from "./dbRefusal";
@@ -187,19 +187,11 @@ export const toGame = (row: GameRow): PlayedGame => ({
 export function resultOf(row: GameRow, placements?: Placement[]) {
   const played = toGame(row);
   const refuse = (message: string) => new TRPCError({ code: "PRECONDITION_FAILED", message });
-  // Its teams' points are Phase 5's; finishing it here would leave the board without them.
-  if (played.competitionId) throw refuse(FINISH_REFUSAL_WORD.cup);
   const result = gameResult(played, placements);
-  if (result.results.length === 0) {
-    const none: Record<string, string> = {
-      gtt_stroke_play: FINISH_REFUSAL_WORD.noRound,
-      gtt_match_play: FINISH_REFUSAL_WORD.noMatch,
-      gtt_skins: FINISH_REFUSAL_WORD.noHoles,
-    };
-    throw refuse(none[played.gameTypeId ?? ""] ?? (played.sheet ? FINISH_REFUSAL_WORD.noScores : FINISH_REFUSAL_WORD.noOrder));
-  }
-  // A match still going may be left undecided the first time, and not by a correction (#1431).
-  if (played.correctionsOpen && [...matchStates(played).values()].some((m) => !m.over)) throw refuse(RELOCK_BLOCKED_MATCHES);
+  const refusal = finishRefusal(played, result);
+  // Its teams' points are Phase 5's; finishing it here would leave the board without them.
+  if (played.competitionId && refusal !== RELOCK_BLOCKED_MATCHES) throw refuse(FINISH_REFUSAL_WORD.cup);
+  if (refusal) throw refuse(refusal);
   return { version: row.setup_version, ...result };
 }
 

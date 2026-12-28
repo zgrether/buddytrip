@@ -1,4 +1,5 @@
 import { effectiveStrokes } from "./handicap";
+import { RELOCK_BLOCKED_MATCHES } from "./gameLifecycle";
 import { gloriousConfig, holeWeight } from "./gloriousHoles";
 import {
   buildDecided,
@@ -22,6 +23,7 @@ import {
   stablefordEntries,
 } from "./strokePlay";
 import { holesOf, strokeIndexOf } from "./strokePlayConfig";
+import { FINISH_REFUSAL_WORD } from "./vocabulary";
 
 /**
  * One game as the server sends it, and what its scores come to (P1-24).
@@ -241,6 +243,22 @@ export function gameResult(game: PlayedGame, placements: Placement[] = []): Game
   }
 }
 
+/** Why a game can't be finished with this result, or null when it can: the screen, the worker and the server all ask here. */
+export function finishRefusal(game: PlayedGame, { results }: GameResult): string | null {
+  if (!results.length) {
+    const none: Record<string, string> = {
+      gtt_stroke_play: FINISH_REFUSAL_WORD.noRound,
+      gtt_match_play: FINISH_REFUSAL_WORD.noMatch,
+      gtt_skins: FINISH_REFUSAL_WORD.noHoles,
+    };
+    return none[game.gameTypeId ?? ""] ?? (game.sheet ? FINISH_REFUSAL_WORD.noScores : FINISH_REFUSAL_WORD.noOrder);
+  }
+  // In a competition a match may be left undecided the first time, and not by a correction (#1431). One on its own can
+  // stay the way it was finished (Zach, 28 Dec).
+  if (game.competitionId && game.correctionsOpen && [...matchStates(game).values()].some((m) => !m.over)) return RELOCK_BLOCKED_MATCHES;
+  return null;
+}
+
 /** Everyone with a score, by the sheet's own rules. */
 function sheetResults(game: PlayedGame): ResultRow[] {
   const rules = rulesOf(game.config);
@@ -281,14 +299,28 @@ export function strokeCard(game: Pick<PlayedGame, "config" | "scorecardSchema" |
 export const netEntries = ({ values, pips }: StrokeCard) =>
   netStrokeEntriesByHole(Object.entries(values).flatMap(([id, holes]) => Object.entries(holes).map(([label, value]) => ({ participant_id: id, unit_label: label, value }))), pips);
 
-/** Net, or Stableford points. Only someone who finished the round has a place: no scores is not a perfect round. */
+/**
+ * The holes a round of stroke play is ranked on, by label. Once anyone has every hole, that's all of them. A round on
+ * its own that stopped short has the ones every player has a score on, and none when there's no such hole (Zach,
+ * 28 Dec). Its Finish row, its result and what's stored all count these.
+ */
+export function countedHoles(game: Pick<PlayedGame, "competitionId" | "players">, { units, values }: StrokeCard): string[] {
+  const has = (id: string, label: string) => values[id][label] !== undefined;
+  const all = units.map((u) => u.label);
+  if (game.competitionId || game.players.some((p) => all.every((label) => has(p.id, label)))) return all;
+  return all.filter((label) => game.players.every((p) => has(p.id, label)));
+}
+
+/** Net, or Stableford points. Only someone with every hole that counts has a place: no scores is not a perfect round. */
 function strokeResults(game: PlayedGame): ResultRow[] {
   const card = strokeCard(game);
-  const net = netEntries(card);
+  const counted = countedHoles(game, card);
+  if (!counted.length) return [];
+  const net = netEntries(card).filter((e) => counted.includes(e.unit_label));
   return computeStrokePlayStandings(
     game.players.map((p) => p.id),
     card.rubric ? stablefordEntries(net, card.parByHole, card.rubric) : net,
-    { requiredUnits: card.units.length, scoring: card.rubric ? "stableford" : "traditional" },
+    { requiredUnits: counted.length, scoring: card.rubric ? "stableford" : "traditional" },
   ).map((s) => ({ playerId: s.entityId, valueKind: "rank", rawScore: s.rawScore, position: s.position }));
 }
 
@@ -299,8 +331,11 @@ function matchResults(game: PlayedGame): GameResult {
   const states = matchStates(game);
   for (const m of game.matches) {
     const st = states.get(m.id);
-    // Nobody has played it: no place, rather than a tie for first.
-    if (!st?.holesPlayed || !m.aId || !m.bId) continue;
+    // Nobody has played it: no place, rather than a tie for first. A correction can clear one that had a winner.
+    if (!st?.holesPlayed || !m.aId || !m.bId) {
+      if (game.correctionsOpen) out.matches.push({ id: m.id, status: "active", result: null, margin: null });
+      continue;
+    }
     const row = (id: string, position: number): ResultRow => ({
       ...(groups.has(id) ? { groupId: id } : { playerId: id }),
       valueKind: "rank",

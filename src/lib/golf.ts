@@ -1,11 +1,10 @@
-import { gameResult, matchStates, netEntries, skinsStandings, skinsTallies, strokeCard, type GameMatch, type GamePlayer, type GolfGame, type PlayedGame, type StrokeCard } from "./playedGame";
-import { RELOCK_BLOCKED_MATCHES } from "./gameLifecycle";
+import { countedHoles, finishRefusal, gameResult, matchStates, netEntries, skinsStandings, skinsTallies, strokeCard, type GameMatch, type GamePlayer, type GolfGame, type PlayedGame, type StrokeCard } from "./playedGame";
 import type { MatchState } from "./matchPlay";
 import { hasScores } from "./playSetup";
 import { fmtToPar } from "./rackNStack";
 import { unitName } from "./sheets/result";
 import { computeStrokeLeaderboard } from "./strokePlay";
-import { dayWords, FINISH_REFUSAL_WORD, GEAR_WORD, GOLF_LINE_WORD, GOLF_WORD, standingsWords, MATCH_LEVEL_WORD, skinsWords, wonWords } from "./vocabulary";
+import { dayWords, GEAR_WORD, GOLF_LINE_WORD, GOLF_WORD, standingsWords, MATCH_LEVEL_WORD, skinsWords, wonWords } from "./vocabulary";
 
 /** What a round of golf says about itself while it's played (Phase 2, Part D). Client-safe; the rules are the carried modules. */
 
@@ -161,8 +160,11 @@ export function golfPlaces(game: PlayedGame): GolfPlace[] {
   const results = gameResult(game).results.sort((a, b) => a.position - b.position || seat(a.playerId!) - seat(b.playerId!));
   const card = strokeCard(game);
   const totals = game.gameTypeId === "gtt_stroke_play" ? strokeTotals(game, card) : null;
-  const toPar = totals && !card.rubric && hasPar(card);
-  const placed = results.map((r): GolfPlace => ({ id: r.playerId!, place: r.position, note: toPar ? totals.get(r.playerId!)!.total : null, score: String(r.rawScore) }));
+  const counted = countedHoles(game, card);
+  const toPar = totals && !card.rubric && hasPar(card)
+    ? new Map(strokeRows(game, card, netEntries(card).filter((e) => counted.includes(e.unit_label))).map((r) => [r.entityId, strokeNumber(card, r)]))
+    : null;
+  const placed = results.map((r): GolfPlace => ({ id: r.playerId!, place: r.position, note: toPar?.get(r.playerId!) ?? null, score: String(r.rawScore) }));
   const rest = game.players.filter((p) => !placed.some((r) => r.id === p.id)).map((p): GolfPlace => {
     const thru = totals?.get(p.id)?.thru;
     return { id: p.id, place: null, note: thru ? GOLF_LINE_WORD.thru(thru) : null, score: null };
@@ -170,7 +172,7 @@ export function golfPlaces(game: PlayedGame): GolfPlace[] {
   return [...placed, ...rest];
 }
 
-/** Who won a finished round, and what it was: "Match play", "6 skins" or "18 holes". */
+/** Who won a finished round, and what it was: "Match play", "6 skins" or how many holes counted. */
 export function golfWinner(game: PlayedGame): { title: string; what: string } {
   const names = (ids: readonly string[]) => ids.flatMap((id) => game.players.filter((p) => p.id === id || p.groupId === id).map((p) => p.name));
   if (game.gameTypeId === "gtt_match_play") {
@@ -181,7 +183,7 @@ export function golfWinner(game: PlayedGame): { title: string; what: string } {
     return { title, what: GOLF_WORD.matchPlay };
   }
   const first = golfPlaces(game).filter((p) => p.place === 1);
-  const what = game.gameTypeId === "gtt_skins" ? GOLF_LINE_WORD.skins(Number(first[0]?.score ?? 0)) : GOLF_WORD.holes(strokeCard(game).units.length);
+  const what = game.gameTypeId === "gtt_skins" ? GOLF_LINE_WORD.skins(Number(first[0]?.score ?? 0)) : GOLF_WORD.holes(countedHoles(game, strokeCard(game)).length);
   return { title: wonWords(names(first.map((p) => p.id))), what };
 }
 
@@ -222,12 +224,13 @@ export function golfSeats(game: PlayedGame): { add: boolean; remove: boolean } {
 const WEEK_MS = 7 * 86_400_000;
 /** What finishing a round now would say, on the Finish row, or why it can't be. */
 export function golfFinish(game: PlayedGame, lastScoredAt: string | null): { ready: boolean; words: string } {
-  if (!gameResult(game).results.length) {
-    return { ready: false, words: game.gameTypeId === "gtt_stroke_play" ? FINISH_REFUSAL_WORD.noRound : game.gameTypeId === "gtt_match_play" ? FINISH_REFUSAL_WORD.noMatch : FINISH_REFUSAL_WORD.noHoles };
-  }
-  if (game.correctionsOpen && [...matchStates(game).values()].some((m) => !m.over)) return { ready: false, words: RELOCK_BLOCKED_MATCHES };
+  const refusal = finishRefusal(game, gameResult(game));
+  if (refusal) return { ready: false, words: refusal };
   const by = game.status === "active" && roundIsIn(game) && lastScoredAt ? [GEAR_WORD.finishesOn(dayWords(new Date(Date.parse(lastScoredAt) + WEEK_MS)))] : [];
-  return { ready: true, words: [leading(game), ...by].join(" \u00b7 ") };
+  const card = strokeCard(game);
+  const counted = countedHoles(game, card).length;
+  const short = game.gameTypeId === "gtt_stroke_play" && counted < card.units.length ? [GOLF_WORD.holes(counted)] : [];
+  return { ready: true, words: [leading(game), ...short, ...by].join(" \u00b7 ") };
 }
 /** "Brandon +3", "Zach & Mom won 3&2" or "Zach 3 skins", and everyone who shares first. */
 function leading(game: PlayedGame): string {

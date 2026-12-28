@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlayedGame } from "@/lib/playedGame";
+import { FINISH_REFUSAL_WORD } from "@/lib/vocabulary";
 import { GolfRound } from "./GolfRound";
 
 const labels = Array.from({ length: 9 }, (_, i) => String(i + 1));
@@ -101,7 +102,7 @@ describe("putting a finished round right", () => {
   it("can be saved only while it still has a result, and says why not", () => {
     expect(draw(round(all), undefined, finish)).toMatch(/<button(?![^>]*disabled="")[^>]*>Save scoring changes/);
     const html = draw(round(on("1", "Zach")), undefined, finish);
-    expect(html).toContain("Nobody has finished the round yet.");
+    expect(html).toContain(FINISH_REFUSAL_WORD.noRound.replace("'", "&#x27;"));
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save scoring changes/);
   });
 });

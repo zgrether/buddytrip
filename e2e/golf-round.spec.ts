@@ -139,10 +139,10 @@ test.describe("on two phones", () => {
     await button(ann, "Correct scores").click();
     await expect(ann.getByText("Scoring changes permitted")).toBeVisible();
     await row(ann, "Halved").click();
-    await expect(ann.getByText("Decide every match to save.")).toBeVisible();
-    await expect(button(ann, "Save scoring changes")).toBeDisabled();
-    await row(ann, "Ann").click();
+    // Undecided again, four up with four to play, and saved like that.
+    await expect(card(ann)).toContainText("4 up");
     await button(ann, "Save scoring changes").click();
     await expect(ann.getByRole("heading", { name: "Ann won" })).toBeVisible();
+    await expect(card(ann)).toContainText("4 up");
   });
 });
