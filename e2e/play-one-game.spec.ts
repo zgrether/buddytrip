@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { call } from "./twoPhones";
 
 /** The loop (GAME_LOOP.md section 10): start, score, finish, open later, correct, play again, on a phone. */
 test.use({ viewport: { width: 390, height: 844 } });
@@ -51,6 +52,33 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await expect(total(page, "Lou")).toHaveAccessibleName("Lou: 0");
   await page.goto("/");
   await expect(page.getByRole("link", { name: new RegExp(`${game}.*${me}, Lou`, "s") })).toBeVisible();
+});
+
+test("someone who starts at 75 and plays no round leads, and wins (#1822)", async ({ page }) => {
+  await page.goto("/");
+  const gameId = crypto.randomUUID();
+  const name = `Start ${Date.now()}`;
+  const [riggins, julie] = [crypto.randomUUID(), crypto.randomUUID()];
+  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name, players: [{ id: riggins, name: "Riggins", seat: 0, isMe: true }, { id: julie, name: "Julie", seat: 1 }] } });
+  for (const [playerId, label, value] of [[riggins, "1", 5], [riggins, "2", 49], [julie, "start", 75]]) await call(page, "play.setScore", { gameId, playerId, label, value, enteredAt: new Date().toISOString() });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toContainText(/Julie 75.*Riggins 54/);
+  await page.goto(`/game/${gameId}`);
+  await expect(total(page, "Julie")).toHaveAttribute("data-leads", "true");
+  await expect(total(page, "Riggins")).not.toHaveAttribute("data-leads", "true");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: /^Finish Julie wins with 75/ }).click();
+  await expect(page.getByRole("heading", { name: "Julie won" })).toBeVisible();
+  await expect(page.getByText(/^2 rounds/)).toBeVisible();
+
+  // Saved again with nothing changed, which is how one finished before the fix is put right.
+  await page.getByRole("button", { name: "Correct scores" }).click();
+  await page.getByRole("button", { name: "Save scoring changes" }).click();
+  await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
+  const { results } = await call<{ results: { player_id: string; position: number }[] }>(page, "play.get", { gameId }, true);
+  expect(results.sort((a, b) => a.position - b.position).map((r) => r.player_id)).toEqual([julie, riggins]);
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(total(page, "Julie"), "nobody brings their number along").toHaveAccessibleName("Julie: 0");
 });
 
 const what = (page: Page) => page.getByRole("dialog", { name: "What are you playing?" });

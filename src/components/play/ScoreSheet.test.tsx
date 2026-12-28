@@ -24,7 +24,7 @@ describe("the score sheet", () => {
       "Ann, Start: empty", "Bob, Start: empty", "Cat, Start: 12", "Ann, Round 1: 12", "Bob, Round 1: -4", "Cat, Round 1: empty", "Ann, Round 2: empty", "Bob, Round 2: empty", "Cat, Round 2: empty",
       "Ann: 12", "Bob: -4", "Cat: 12",
     ]);
-    expect(leaders(html), "a starting number is not a score").toEqual(["Ann: 12"]);
+    expect(leaders(html), "a starting number is a score").toEqual(["Ann: 12", "Cat: 12"]);
     expect(leaders(draw({ game: game({ config: { rules: { wins: "lowest" } } }) }))).toEqual(["Bob: -4"]);
   });
   it("gives someone else's scores no buttons, and nobody a keypad once it's finished", () => {

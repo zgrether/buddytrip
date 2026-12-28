@@ -24,7 +24,9 @@ game is a set of properties, so every later game is a definition and not a new s
 3. **Golf's side bets, and what a skin is worth, wait until after launch.** Today's code is kept, not carried onto a screen.
 4. **No Cancel game:** Delete game does it. This drops D10's Cancel for a single game; a series keeps the word.
 5. **Someone who joins late starts at a number you pick**, 0 unless it's changed. It's asked in + Add a player, once the
-   game has scores. p-DealIn retires, with its choices of 0, lowest or pick.
+   game has scores. p-DealIn retires, with its choices of 0, lowest or pick. **A saved starting number counts as a
+   score** (Zach, 28 Dec; #1822): anyone with one is ranked by their total, with or without a round. It still isn't a
+   round. Someone with nothing saved, including a late joiner at 0, isn't ranked.
 6. **Play again goes straight to a new sheet** with the same people, crew and rules. Who's playing can be changed
    behind the gear.
 7. **The list of game properties** (`GAME_PROPERTIES.md`) is a good start, added to as games need it.
@@ -114,13 +116,13 @@ the app.
 - `games.config.rules`: the game's own copy of its properties, so a later change to the library never changes it.
 - A round is a score row whose label is its number, "1", "2", "3". A player's score is on their seat; partners are a
   play group, with the score on the group. The sheet always shows one empty round after the last one scored.
-- A late joiner's starting number is a score row too, labeled `start`: it's in their total, it's fixed like any score, and
-  it isn't a round. Part A's Phase 0 report checks that nothing counts it as one.
+- A late joiner's starting number is a score row too, labeled `start`: it's in their total, they're ranked by
+  it, it's fixed like any score, and it isn't a round. Part A's Phase 0 report checks that nothing counts it as one.
 - The entry's pieces (10 + 10 + 5) are never stored, only the 25.
 
 **Who won, and whether it's over,** is worked out from the properties by one pure function in `src/lib/sheets/result.ts`,
 used by the live sheet, the Finish row and the server's `finish`. A blank counts as 0. Equal totals share a place, and
-the next place is skipped (1, 1, 3). A player with no score at all has no place.
+the next place is skipped (1, 1, 3). A player with nothing saved, no round and no starting number, has no place.
 
 **Saving** goes through `useEntrySaver` (#1798): the time of the tap, kept on the phone until the server answers. Two
 things it still needs:

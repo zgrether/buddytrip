@@ -6,7 +6,7 @@ import type { EntryPattern, SheetRules } from "./library";
  * and the server's `finish` all ask this, so they can't disagree.
  */
 
-/** The label of a late joiner's starting number: part of their total, and not a round. */
+/** The label of a late joiner's starting number: a score, part of their total and enough to be ranked by, but not a round. */
 export const START_LABEL = "start";
 
 /** The starting numbers' row on a sheet, above round 1. */
@@ -30,7 +30,7 @@ export interface SheetState {
   rounds: number;
   /** Everyone's total, with a score or without. */
   totals: Record<string, number>;
-  /** Best first. Someone with no score isn't in it. */
+  /** Best first. Someone with nothing saved, no round and no starting number, isn't in it. */
   places: SheetPlace[];
   /** The rules say it's over. Never true when a person has to say so. */
   over: boolean;
@@ -41,17 +41,20 @@ export function sheetState(rules: SheetRules, units: readonly string[], scores: 
   const inGame = new Set(units);
   const rounds: Map<string, number>[] = [];
   const totals = new Map(units.map((u) => [u, rules.startsAt]));
+  const scored = new Set<string>();
   for (const { unitId, label, value } of scores) {
     if (value === null || !inGame.has(unitId)) continue;
-    if (label === START_LABEL) totals.set(unitId, value);
-    else if (/^[1-9]\d*$/.test(label)) (rounds[Number(label) - 1] ??= new Map()).set(unitId, value);
+    if (label === START_LABEL) {
+      totals.set(unitId, value);
+      scored.add(unitId);
+    }
+    if (/^[1-9]\d*$/.test(label)) (rounds[Number(label) - 1] ??= new Map()).set(unitId, value);
   }
   const last = rounds.length;
 
   const direction = rules.counts === "up" ? 1 : -1;
   /** How far past the end a total is: 0 is on it. */
   const past = (total: number) => (rules.endsWhen === "total" ? (total - rules.endsAt!) * direction : -1);
-  const scored = new Set<string>();
   let first: { round: number; seat: number } | null = null;
   for (let r = 0; r < last; r++) {
     const worth = points(rounds[r] ?? new Map());

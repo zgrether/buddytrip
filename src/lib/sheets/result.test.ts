@@ -108,11 +108,25 @@ describe("a sheet's state", () => {
     expect(s.places.map((p) => p.unitId)).toEqual(["a", "b"]);
     expect(state([[0, null, null]]).places, "0 is a score").toHaveLength(1);
   });
-  it("puts a starting number in the total, and not in the rounds or the places", () => {
+  it("ranks someone by their starting number, which is a score and not a round (#1822)", () => {
     const s = state([[5, 6], [7, 8]], 3, { c: 50 });
     expect(s).toMatchObject({ rounds: 2, totals: { c: 50 } });
-    expect(s.places.map((p) => p.unitId)).toEqual(["b", "a"]);
+    expect(s.places.map((p) => p.unitId)).toEqual(["c", "b", "a"]);
     expect(state([[5, 6], [7, 8, 1]], 3, { c: 50 }).places[0]).toEqual({ unitId: "c", total: 51, place: 1 });
+    expect(state([], 2, { a: 0 }), "0 is a score here too, once it's saved").toMatchObject({ rounds: 0, places: [{ unitId: "a", total: 0, place: 1 }] });
+  });
+  it("doesn't rank a late joiner at 0, who has nothing saved", () => {
+    expect(state([[5, 6]], 3).places.map((p) => p.unitId)).toEqual(["b", "a"]);
+  });
+  it("has the game that was wrong: 75 to start and no rounds, against 5 and 49 (#1822)", () => {
+    const places = (wins: string) => state([[null, 5], [null, 49]], 2, { a: 75 }, { wins }).places;
+    expect(places("highest")).toEqual([{ unitId: "a", total: 75, place: 1 }, { unitId: "b", total: 54, place: 2 }]);
+    expect(places("lowest")).toEqual([{ unitId: "b", total: 54, place: 1 }, { unitId: "a", total: 75, place: 2 }]);
+  });
+  it("counts a starting number when a game has to be won by two, or can't end tied", () => {
+    const ends = (start: number, over: object) => state([[10], [1]], 2, { b: start }, { endsWhen: "total", endsAt: 11, endsHow: "at_once", ...over }).over;
+    expect([ends(9, { winBy: 2 }), ends(10, { winBy: 2 })]).toEqual([true, false]);
+    expect([ends(10, { ties: "play_on" }), ends(11, { ties: "play_on" })]).toEqual([true, false]);
   });
   it("reads rounds by number, so the tenth comes after the ninth, and an emptied one still counts", () => {
     const rows = Array.from({ length: 10 }, () => [1]);
