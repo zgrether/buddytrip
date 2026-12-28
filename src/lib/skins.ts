@@ -21,7 +21,7 @@
  *
  * ── THE ENGINE THAT LOOKS REUSABLE AND IS NOT ─────────────────────────────
  *
- * `src/lib/sideBets.ts` has a `skins` bet kind, with carryover, N-way
+ * `sideBets.ts` (on the `v1` branch, see GAME_LOOP.md) has a `skins` bet kind, with carryover, N-way
  * winner-or-tie resolution, and a per-hole pot. None of it fits, and it is worth
  * saying why here rather than leaving the next reader to rediscover it:
  *
@@ -296,4 +296,9 @@ export function computeSkinsStandings(
     ...r,
     position: rows.filter((o) => beats(o.skins, r.skins)).length + 1,
   }));
+}
+
+/** Skins won, pluralised. A bare number reads as a hole number on a screen full of them. */
+export function fmtSkins(n: number): string {
+  return `${n} skin${n === 1 ? "" : "s"}`;
 }

@@ -5,6 +5,7 @@ import {
   computeSkinsStandings,
   skinsPerGrouping,
   skinsGloriousConfig,
+  fmtSkins,
   type SkinsOutcomeRow,
 } from "./skins";
 import { NO_GLORIOUS, type GloriousConfig } from "./gloriousHoles";
@@ -309,5 +310,13 @@ describe("the glorious reader", () => {
     expect(t.lines.map((l) => l.ownValue)).toEqual([
       1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2,
     ]);
+  });
+});
+
+describe("fmtSkins", () => {
+  it("pluralises, because a bare number reads as a hole number", () => {
+    expect(fmtSkins(1)).toBe("1 skin");
+    expect(fmtSkins(0)).toBe("0 skins");
+    expect(fmtSkins(4)).toBe("4 skins");
   });
 });

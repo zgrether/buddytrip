@@ -21,7 +21,9 @@ game is a set of properties, so every later game is a definition and not a new s
 1. **Game Series is built first in Phase 5**, not here: it's a competition (D41). Until then a finished game has no Make
    it a series.
 2. **The free sheet's game comes along when someone signs up.** They pick which name is theirs and carry on.
-3. **Golf's side bets, and what a skin is worth, wait until after launch.** Today's code is kept, not carried onto a screen.
+3. **Golf's side bets, and what a skin is worth, wait until after launch.** Their code left `main` with Quick Game (Zach,
+   28 Dec, over "kept, not carried onto a screen"). It is on the `v1` branch at `4ff7c3aa`, and Later-44 brings it back
+   (section 5c).
 4. **No Cancel game:** Delete game does it. This drops D10's Cancel for a single game; a series keeps the word.
 5. **Someone who joins late starts at a number you pick**, 0 unless it's changed. It's asked in + Add a player, once the
    game has scores. p-DealIn retires, with its choices of 0, lowest or pick. **A saved starting number counts as a
@@ -223,7 +225,7 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   Google sending the browser away and back can't make two games. The phone deletes its copy only once the server says
   it's saved.
 - First open replaces v1's marketing page. The logo's blank is its own part that takes the words: "game night" for now,
-  and P2-18 will rotate them. Quick Game stays until Part E.
+  and P2-18 will rotate them. Quick Game left in Part E, and its address opens Home.
 
 - A sheet that was sent once and is scored again signed out goes on as a game of its own: the first may be saved, and
   its next save would drop the new scores.
@@ -269,6 +271,36 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 ‹ on a game opened from it goes back to where the list was. The filters are hidden when there's only one. All games
 shows on Home when there's more than Recent holds. You has a Your games row. Games on trips and in competitions wait
 for Phase 5.
+
+## 5c. Bringing side bets back (Later-44)
+
+The code is on the `v1` branch, which can't be deleted, at `4ff7c3aa7320ec0917a57e51c5fd4df54954d5f4`. To read a file:
+`git show 4ff7c3aa:src/lib/sideBets.ts`.
+
+| What | From v1 |
+|---|---|
+| `src/lib/sideBets.ts`, `src/lib/betDraft.ts` and their tests | Copy as they are. One import in `betDraft.test.ts` (`freshBetDraft`) comes from the old form in `bets/betControls.tsx` |
+| `src/lib/quickGameBets.ts` and its test | Rewrite. It turns a round into what the bets need, and reads Quick Game's round on the phone. The new one reads a `PlayedGame`: `strokeCard` and its pips for net scores, and each match's decided holes |
+| What a skin is worth: `quickSkinsMoney` in `src/lib/quickGame.ts`, and "the money" in `quickSkins.test.ts` | Rewrite on `skinsTallies`. It's one line of arithmetic, below |
+| The screens, in `src/components/games/bets/`, `QuickSkinsResult.tsx` and `QuickSkinsStrip.tsx` | Draw new, from `ds.py`. Their words move to `vocabulary.ts` |
+| Where a bet is stored | New. v1 kept bets on the phone only |
+
+**Easy to miss:**
+- **A round can start on 10 now, and `sideBets.ts` assumes it starts on 1.** It takes the highest hole with a score as how
+  far the round has got, and the highest number as the last hole. Started on 10, it offers the last-hole double after 17, with nine holes left. Give
+  it each hole's place in `playOrder`, not its number, and decide which nine a Nassau's front is.
+- **A bet's amount means two things.** Head to head, it's what each side puts up on a hole. In skins it's what the skin is worth,
+  split by everyone in: a $10 skin among four costs each $2.50, and the winner is up $7.50. Read it through `sideStake`.
+- **What a skin is worth, for the round:** each player's money is the stake × (skins they won − skins awarded ÷ players). Skins nobody
+  won on the last hole cost nobody. Each skins group plays for its own.
+- **Glorious holes double the skins, so they double that money. They never change a side bet.**
+- **An automatic press is worked out each time and never stored,** so correcting a score can undo one. A press someone agreed to
+  is stored. "Down 2" counts holes, not money, and the press starts on the next hole.
+- **A hole counts only once everyone on every side has a score.** A side plays its best ball, and splits its money equally.
+- **In a match, bets are between the match's two sides only.** A match has no score for each player.
+- **The last-hole double is asked once,** when the hole before is settled, and one answer covers every bet it lists.
+- **A Nassau needs 18 holes,** and one made partway starts from that hole.
+- **Removing a player has to remove their bets** (`betsInvolvingPlayer`).
 
 ## 6. What the database needs
 
