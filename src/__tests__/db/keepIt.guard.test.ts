@@ -9,7 +9,9 @@ const PUT = "public.put_game_in_crew(uuid,uuid,jsonb)";
 const MAKE = "public.create_crew_from_game(uuid,text,text,text,jsonb)";
 const GIVE = "private.give_game_crew(uuid,uuid,uuid,jsonb)";
 const HOLD = "private.hold_my_loose_game(uuid)";
-const FIND = "public.crew_for_game(uuid)";
+/** 016 moved these out of `create_crew_from_game` and `crew_for_game`. */
+const ADD = "private.add_people(uuid,jsonb)";
+const FIND = "private.crew_that_fits(uuid,integer)";
 
 /** Someone who has just signed up, by code: the only name we have is their email's. */
 async function newcomer(db: GuardDb, name: string): Promise<Login> {
@@ -305,9 +307,9 @@ describe("a game gets a crew", () => {
     },
     [
       { name: "anyone who can name it", mutate: breakFunction(HOLD, "AND g.owner_account_id = (SELECT auth.uid())", "AND g.id IS NOT NULL"), fails: "only its owner" },
-      { name: "an account is in at once", mutate: breakFunction(MAKE, "IF r.role = 'admin' THEN", "UPDATE public.people SET state = 'member', account_id = (SELECT u.id FROM auth.users u WHERE u.email = lower(btrim(r.email))) WHERE id = v_person AND r.name = 'Bobby'; IF r.role = 'admin' THEN"), fails: "everyone else is invited" },
-      { name: "the role is dropped", mutate: breakFunction(MAKE, "r.role = 'admin'", "false"), fails: "everyone else is invited" },
-      { name: "nobody takes their seat", mutate: breakFunction(MAKE, "IF r.id IS NOT NULL THEN", "IF false THEN"), fails: "a name with no email" },
+      { name: "an account is in at once", mutate: breakFunction(ADD, "IF r.role = 'admin' THEN", "UPDATE public.people SET state = 'member', account_id = (SELECT u.id FROM auth.users u WHERE u.email = lower(btrim(r.email))) WHERE id = v_person AND r.name = 'Bobby'; IF r.role = 'admin' THEN"), fails: "everyone else is invited" },
+      { name: "the role is dropped", mutate: breakFunction(ADD, "r.role = 'admin'", "false"), fails: "everyone else is invited" },
+      { name: "nobody takes their seat", mutate: breakFunction(ADD, "IF r.id IS NOT NULL THEN", "IF false THEN"), fails: "a name with no email" },
       { name: "again makes another", mutate: breakFunction(MAKE, "IF v_crew IS NOT NULL THEN RETURN v_crew; END IF;", "IF v_crew IS NOT NULL THEN RETURN public.create_crew(p_name, p_color, p_mark); END IF;"), fails: "the same crew" },
     ],
   );
@@ -368,7 +370,7 @@ describe("which crew is this", () => {
     },
     [
       { name: "capitals count", mutate: breakFunction(FIND, "n.name = lower(btrim(p.name))", "n.name = p.name"), fails: "whatever the capitals" },
-      { name: "some of them will do", mutate: breakFunction(FIND, " AND count(DISTINCT f.person_id) = v_names", ""), fails: "not everyone" },
+      { name: "some of them will do", mutate: breakFunction(FIND, " AND count(DISTINCT f.person_id) = v_names - p_short", ""), fails: "not everyone" },
       { name: "one person fills two seats", mutate: breakFunction(FIND, "count(DISTINCT f.person_id)", "count(*)"), fails: "one person isn't two" },
       { name: "I am also someone else", mutate: breakFunction(FIND, " AND NOT (v_playing AND p.id = m.person_id)", ""), fails: "another Cat isn't me" },
       { name: "a crew's name counts", mutate: breakFunction(FIND, "ON n.name = lower(btrim(p.name))", "ON n.name IN (lower(btrim(p.name)), (SELECT lower(c.name) FROM public.crews c WHERE c.id = m.crew_id AND p.role = 'admin' AND p.name = 'Ann'))"), fails: "never looked at" },
