@@ -636,7 +636,7 @@ export function dayWords(at: Date, now = new Date()): string {
 /** Behind a game's gear. */
 export const GEAR_WORD = {
   settings: "Settings",
-  finish: "Finish",
+  finish: "Finish the game",
   scoring: "Scoring",
   whoWins: "Who wins",
   wins: { highest: "Highest total", lowest: "Lowest total" },
@@ -671,6 +671,8 @@ export const GEAR_WORD = {
   deleteDo: "Delete",
   cancel: "Cancel",
 } as const;
+/** + Add a player's button. */
+export const addPlayerWords = (names: readonly string[]) => ["Add", names.length > 1 ? `${names.length} players` : names[0]].filter(Boolean).join(" ");
 export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
 
 /** The tabs. */

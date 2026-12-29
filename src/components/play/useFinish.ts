@@ -14,17 +14,19 @@ function sheetFinish(game: PlayedGame) {
 }
 
 /** Finishing this game, the first time or after its scores were corrected. */
-export function useFinish(onDone?: () => void) {
+export function useFinish() {
   const { game, unsaved, retryAll, savingSetup, reload } = useThisGame();
   // Here and not on the call: the finish's own live message can take this away before the answer is in, and what
   // was given with the call would go with it.
-  const finish = trpc.play.finish.useMutation({ onSuccess: () => reload().then(onDone), onError: () => void reload() });
+  const finish = trpc.play.finish.useMutation({ onSuccess: () => reload(), onError: () => void reload() });
   const { ready, words } = isGolf(game) ? golfFinish(game, game.finishing.lastScoredAt) : sheetFinish(game);
   const states = Object.values(unsaved.status);
   const failed = states.filter((s) => s === "error").length;
   return {
     /** What finishing now would say, or why it can't be. */
     words,
+    /** The same, once it's being asked. When a round would finish by itself no longer matters. */
+    asked: isGolf(game) ? golfFinish(game, null).words : words,
     /** Scores that aren't saved. */
     failed,
     /** Something is on its way to the server. */

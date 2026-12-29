@@ -21,7 +21,8 @@ import { AddPlayer } from "./AddPlayer";
 import { useThisGame } from "./GameProvider";
 import { faceOf } from "./GolfRound";
 import { CourseAndFormat, HandicapsRow } from "./GolfSettings";
-import { gamePath, HOME } from "./paths";
+import { FinishAsk } from "./FinishAsk";
+import { FINISH, gamePath, HOME } from "./paths";
 import { PlayerSheet } from "./PlayerSheet";
 import { Screen } from "./Screen";
 import { SpecialRules } from "./SpecialRules";
@@ -35,6 +36,7 @@ const PLAYER = "player:";
 export function GameSettings() {
   const { game, title, manage, locked, correcting, reopen, reopening } = useThisGame();
   const router = useRouter();
+  const { open } = useOverlay();
   const back = gamePath(game.id);
   // Someone who doesn't run the game has no gear.
   useEffect(() => {
@@ -49,19 +51,20 @@ export function GameSettings() {
           <Danger />
         </div>
       )}
+      {/* Out here, to see the game finished and go to it. */}
+      {open === FINISH && <FinishAsk to={back} />}
     </Screen>
   );
 }
 
 function Playing() {
   const { game, saveSetup } = useThisGame();
-  const router = useRouter();
   const { open, show, close } = useOverlay();
   const [shut, setShut] = useState<readonly string[]>([]);
   const toggle = (row: string) => setShut(shut.includes(row) ? shut.filter((r) => r !== row) : [...shut, row]);
   /** Closed to begin with. */
   const [strokes, setStrokes] = useState(false);
-  const finish = useFinish(() => router.replace(gamePath(game.id)));
+  const finish = useFinish();
   const sheet = sheetById(game.sheet);
   const rules = rulesOf(game.config);
   const golf = isGolf(game);
@@ -78,7 +81,7 @@ function Playing() {
         title={GEAR_WORD.finish}
         sub={finish.failed ? <span className="text-waiting-text">{unsavedWords(finish.failed)}</span> : finish.words}
         disabled={!finish.ready}
-        onClick={finish.run}
+        onClick={() => show(FINISH)}
       />
 
       <SettingsZone label={golf ? GEAR_WORD.gameManagement : GEAR_WORD.scoring} />
