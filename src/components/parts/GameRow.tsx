@@ -9,7 +9,8 @@ import { GameGlyph, GameTile } from "./GameGlyph";
 /** The finger is down, and then it's being opened. Neither row asks the server for its page before that. */
 interface Opening {
   onPress?: () => void;
-  onOpen?: () => void;
+  /** Told not to, the link itself goes nowhere. */
+  onOpen?: (e: { preventDefault: () => void }) => void;
 }
 
 /** `ds.game_row` outside its crew: a game that's on, under its crew's color and name. A live one says so at the end of its name's line. */

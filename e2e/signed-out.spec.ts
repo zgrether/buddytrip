@@ -144,7 +144,8 @@ test("someone who has a name keeps it: every screen shows it, and not the one ty
   await expect(page.getByRole("dialog", { name: "Zach" }).getByRole("textbox"), "that name is the account's").toHaveCount(0);
   await page.keyboard.press("Escape");
   await nobody();
-  await page.getByRole("button", { name: /^Finish Zach wins with 30/ }).click();
+  await page.getByRole("button", { name: /^Finish the game Zach wins with 30/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Zach won" })).toBeVisible();
   await nobody();
   await page.goto("/you/games");

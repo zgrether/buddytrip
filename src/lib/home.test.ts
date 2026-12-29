@@ -44,7 +44,7 @@ describe("Coming up", () => {
 describe("a live game's card", () => {
   const score = (unitId: string, label: string, value: number) => ({ unitId, label, value });
   const game = (over: Partial<HomeGame> = {}): HomeGame => ({
-    entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null, matches: [], holes: [], skins: [], players: [{ id: "ann", name: "Ann", groupId: null, strokes: null }, { id: "bob", name: "Bob", groupId: null, strokes: null }], groups: [], meId: "bob", manage: false, correctionsOpen: false,
+    entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null, matches: [], holes: [], skins: [], players: [{ id: "ann", name: "Ann", groupId: null, strokes: null }, { id: "bob", name: "Bob", groupId: null, strokes: null }], groups: [], meId: "bob", manage: false, correctionsOpen: false, hasRules: false,
     scores: [score("ann", "1", 12), score("bob", "1", 30), score("bob", "3", -5), score("bob", "start", 10)], ...over,
   });
   const line = (over: Partial<HomeGame>) => {

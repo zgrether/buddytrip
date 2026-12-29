@@ -59,8 +59,8 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
   const state = sheetState(rules, units, scores);
   const values = new Map(scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
-  // One empty round after the last to score in, and none to add while a finished game is corrected.
-  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (correcting || finished ? 0 : mine.length || !state.rounds ? 1 : 0);
+  // One empty round after the last to score in, and in a correction too: it may be a round that was missed (Zach, 29 Dec).
+  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (finished ? 0 : mine.length || !state.rounds ? 1 : 0);
   /** Someone joined late, at a number of their own. */
   const start = game.scores.some((s) => roundOf(s.label) === START_ROUND);
   const nameOf = (id: string) => unitName(game, id);
@@ -72,7 +72,7 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
   /** The scores as they are with what was just entered, which `game` doesn't have yet. */
   const next = () => {
     if (!selected) return;
-    pick(correcting ? correctionAfter(selected, mine, rows) : cellAfter(selected, mine, scores, state.rounds, game.players));
+    pick(correcting ? correctionAfter(selected, mine, Math.max(state.rounds, selected.round)) : cellAfter(selected, mine, scores, state.rounds, game.players));
   };
 
   useEffect(() => {

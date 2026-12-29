@@ -29,7 +29,8 @@ function put(how: "pushState" | "replaceState", name: string | null, over: numbe
 
 /** A move back takes a moment, and a second Escape in that moment must not leave the page. */
 let moving = false;
-function goBack(by: number, then?: () => void) {
+export const isMoving = () => moving;
+export function goBack(by: number, then?: () => void) {
   moving = true;
   window.addEventListener("popstate", () => {
     moving = false;

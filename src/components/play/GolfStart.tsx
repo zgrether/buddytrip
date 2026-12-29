@@ -16,6 +16,7 @@ import { CATEGORY_ART } from "@/lib/gameArt";
 import type { CrewFit } from "@/lib/gameCrew";
 import { addGolfer, courseAbout, golfersFit, golfSetup, golfSoFar, hasOptions, newGolfDraft, toggleGolfer, type GolfDraft } from "@/lib/golfDraft";
 import { MOST_GOLFERS } from "@/lib/golf";
+import { startedItem, type HomeItem } from "@/lib/home";
 import { moveDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
 import { COURSE_WORD, golfersHint, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
@@ -25,14 +26,14 @@ import { golfStep, NO_CREW, START, type GolfStep } from "./paths";
 import { PickCourse } from "./PickCourse";
 import { asksCrew, StartCrew } from "./StartCrew";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
-import type { Started } from "./StartLayer";
+import type { OnStarted } from "./StartLayer";
 import { useTable, type Table } from "./useTable";
 
 const STEP_NAME: Record<Exclude<GolfStep, "crew">, string> = { how: GOLF_WORD.how, course: GOLF_WORD.how, who: PLAYERS_WORD.who, options: GOLF_WORD.options, handicaps: GOLF_WORD.options };
 const close = () => closeOverlay();
 
 /** + Start's steps for golf: How to score, Who's playing and Round options. `crewId` is `NO_CREW` for none. */
-export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: (gameId: string, how: Started) => void }) {
+export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: OnStarted }) {
   const user = useAuthUser();
   const table = useTable(crewId);
   if (!table) {
@@ -41,7 +42,7 @@ export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: str
   return <Steps key={crewId} on={on} crewId={crewId} {...table} onStarted={onStarted} />;
 }
 
-function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: (gameId: string, how: Started) => void }) {
+function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: OnStarted }) {
   const key = draftKey(me.id, "golf", crewId);
   // One kept from before a new version may be short of something.
   const [draft, setDraft] = useState<GolfDraft>(() => ({ ...newGolfDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me), ...readDraft<GolfDraft>(key) }));
@@ -49,12 +50,12 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
     setDraft(next);
     keepDraft(key, next);
   };
-  /** A crew is made from it once it's there. */
-  const [newCrew, setNewCrew] = useState(false);
+  /** The crew it starts in, and whether one is made from it once it's there. */
+  const [into, setInto] = useState<{ crew: HomeItem["crew"]; newCrew: boolean }>({ crew, newCrew: false });
   const start = trpc.play.start.useMutation({
-    onSuccess: ({ id }) => {
+    onSuccess: (_, sent) => {
       dropDraft(key);
-      onStarted(id, { format: draft.format, newCrew });
+      onStarted(startedItem(sent, seated.map((f) => f.name), into.crew), into.newCrew);
     },
   });
   const busy = start.isPending || start.isSuccess;
@@ -68,7 +69,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
   const ready = golfersFit(draft.format, seated.length);
   /** In the crew it was set up for, or in the one picked at Start: null is none. */
   const begin = (to?: CrewFit | null, thenCrew = false) => {
-    setNewCrew(thenCrew);
+    setInto({ crew: to === undefined ? crew : to, newCrew: thenCrew });
     // Asked at Start, the answer is the next game's too. A new crew is once it's made.
     if (to !== undefined && !thenCrew) rememberCrew(me.id, to?.id ?? NO_CREW);
     const newId = () => crypto.randomUUID();

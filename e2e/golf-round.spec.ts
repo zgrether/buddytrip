@@ -67,6 +67,42 @@ test("skins: ties carry over, the last hole brings Finish, and it can be played 
   await expect(page.getByText("Hole 1 is worth 1 skin")).toBeVisible();
 });
 
+test("Settings finishes a round only after asking, and Add a player stops at the last seat (P2-22)", async ({ page }) => {
+  await toGolf(page, "Skins");
+  await page.getByRole("radio", { name: /^9/ }).click();
+  await button(page, "Next").click();
+  await add(page, "Lou");
+  await button(page, "Start the round").click();
+  await expect(page.getByText("Hole 1 is worth 1 skin")).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
+
+  await button(page, "+ Add a player").click();
+  const sheet = page.getByRole("dialog", { name: "Add a player" });
+  for (const name of ["Kate", "Steve"]) {
+    await button(page, "Add").first().click();
+    await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await expect(sheet.getByRole("button", { name: "Add 2 players" })).toBeVisible();
+  await expect(button(page, "Add"), "four is a full group").toHaveCount(0);
+  await expect(sheet.getByRole("textbox")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Add 2 players" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Back" }).click();
+  await row(page, "Kate").click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: /^Finish the game/ }).click();
+  const ask = page.getByRole("dialog");
+  await expect(ask).not.toContainText("on its own");
+  await ask.getByRole("button", { name: "Keep playing" }).click();
+  await expect(ask).toHaveCount(0);
+  await page.getByRole("button", { name: /^Finish the game/ }).click();
+  await ask.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page).toHaveURL(/\/game\/[^/]+$/);
+  await expect(button(page, "Correct scores")).toBeVisible();
+});
+
 test("stroke play from hole 10, and a refresh of the course picker doesn't cost a page load (#1816)", async ({ page }) => {
   await toGolf(page, "Stroke play");
   await page.getByRole("button", { name: /^Pick a course/ }).click();
@@ -105,6 +141,9 @@ test("stroke play typed at a steady pace: every score lands on its own player (P
   await add(page, "Lou", "Mia", "Ned");
   await button(page, "Start the round").click();
   await expect(page.getByText("Hole 1", { exact: true })).toBeVisible();
+
+  // The keypad that takes taps, not the one drawn while the game is read.
+  await expect(page.locator("[role=group]:not([inert])", { has: button(page, "Next") }).last()).toBeVisible();
 
   // By where the keys are, never waiting for the screen, as a thumb does. A keypad that left would lose the next number.
   const middle = async (name: string) => {

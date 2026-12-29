@@ -194,7 +194,7 @@ test("Start asks which crew when nobody else is in the one that's picked (P2-21)
   const saved = () => call<Game>(page, "play.get", { gameId: page.url().split("/game/")[1].split("#")[0] }, true);
   const seats = (game: Game) => game.players.map((p) => [p.name, !!p.personId]);
   const which = page.getByRole("dialog", { name: GAME_CREW_WORD.which });
-  const toWho = async (game: "Golf" | "Blank sheet", ...names: string[]) => {
+  const toWho = async (game: "Golf" | "Score sheet", ...names: string[]) => {
     await page.goto("/");
     await button(page, "Keep score").or(page.getByRole("link", { name: "Keep score" })).or(page.getByRole("button", { name: "+ New" })).first().click();
     await page.getByRole("button", { name: /Test Crew|Golf crew|No crew/ }).click();
@@ -236,7 +236,7 @@ test("Start asks which crew when nobody else is in the one that's picked (P2-21)
   expect(seats(there)).toEqual([["Zed", true], ["Priya", true], ["Marcus", false]]);
 
   // A score sheet, with a new crew made from it.
-  await toWho("Blank sheet", "Lou");
+  await toWho("Score sheet", "Lou");
   await page.getByRole("button", { name: /^Start/ }).click();
   await which.getByRole("button", { name: "+ New crew" }).click();
   const layer = page.getByRole("dialog", { name: NEW_CREW_WORD.title });
@@ -247,7 +247,7 @@ test("Start asks which crew when nobody else is in the one that's picked (P2-21)
   expect((await saved()).crewId).toBeNull();
 
   // Someone else in the game is in the crew, so nothing is asked.
-  await toWho("Blank sheet", "Lou");
+  await toWho("Score sheet", "Lou");
   await button(page, "Mom").click();
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.getByLabel("Keypad")).toBeVisible();
@@ -267,7 +267,7 @@ test("someone who keeps score with no crew is asked once, and what's picked or m
     await expect(what.getByRole("button", { name: crew, exact: true })).toBeVisible();
   };
   const withLou = async () => {
-    await what.getByRole("button", { name: /^Blank sheet/ }).click();
+    await what.getByRole("button", { name: /^Score sheet/ }).click();
     await button(page, "Add").click();
     await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill("Lou");
     await page.keyboard.press("Enter");

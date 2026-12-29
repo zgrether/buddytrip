@@ -1,22 +1,25 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/parts/Button";
 import { BottomSheet } from "@/components/parts/Overlay";
+import { goUp } from "@/hooks/goUp";
 import { closeOverlay } from "@/hooks/useOverlay";
 import { FINISH_ASK_WORD, SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { useFinish } from "./useFinish";
 
-/** Finish on the sheet asks first, and says who would win (Zach, 29 Dec). The gear's Finish doesn't: it shows that on its row. */
-export function FinishAsk() {
+/** Finish asks first, and says who would win: on the sheet, and behind the gear for golf too (Zach, 29 Dec). `to`: where a finished game is shown, when it isn't here. */
+export function FinishAsk({ to }: { to?: string }) {
+  const router = useRouter();
   const { title, manage, locked, correcting } = useThisGame();
-  const { words, ready, failed, run } = useFinish();
+  const { asked, ready, failed, run } = useFinish();
   // Finished, from here or by someone else.
   const over = !manage || locked || correcting;
   useEffect(() => {
-    if (over) closeOverlay();
-  }, [over]);
+    if (over) closeOverlay(to ? () => goUp(router, to) : undefined);
+  }, [over, to, router]);
   if (over) return null;
   return (
     <BottomSheet
@@ -29,7 +32,7 @@ export function FinishAsk() {
         </div>
       }
     >
-      {failed ? <p className="type-body text-waiting-text">{unsavedWords(failed)}</p> : <p className="type-body text-quiet">{words.replace(/\.?$/, ".")}</p>}
+      {failed ? <p className="type-body text-waiting-text">{unsavedWords(failed)}</p> : <p className="type-body text-quiet">{asked.replace(/\.?$/, ".")}</p>}
     </BottomSheet>
   );
 }

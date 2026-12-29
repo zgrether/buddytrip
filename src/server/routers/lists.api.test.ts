@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { startedItem } from "@/lib/home";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -227,7 +228,7 @@ describe("Home", () => {
         expect(item!.game).toEqual({
           config: read.config, entryMode: read.entryMode, modifiers: read.modifiers, scorecardSchema: read.scorecardSchema,
           players: read.players.map(({ id, name, groupId, strokes }) => ({ id, name, groupId, strokes })), groups: [], matches: [], holes: [], skins: [],
-          meId: read.meId, manage: read.access === "manage", correctionsOpen: false, scores: [{ unitId: a, label: "1", value: 12, at: expect.any(String) }],
+          meId: read.meId, manage: read.access === "manage", correctionsOpen: false, hasRules: false, scores: [{ unitId: a, label: "1", value: 12, at: expect.any(String) }],
         });
       }
     }
@@ -235,6 +236,22 @@ describe("Home", () => {
     const home = await bob.home.get({ today: "2031-06-15" });
     expect(home.recent.find((i) => i.id === games[0].gameId)!.game).toMatchObject({ manage: false, scores: [{ value: 12 }] });
     await bob.play.delete({ gameId: games[2].gameId });
+  });
+
+  it("is what a game just started is drawn from, and says once it has Special rules (P2-22)", async () => {
+    const { id: crewId, annP, bobP } = await crew("Just started crew");
+    const [gameId, a, b] = [randomUUID(), randomUUID(), randomUUID()];
+    const sent = { gameId, crewId, gameTypeId: "gtt_generic_card" as const, sheet: "blank_sheet" as const, setup: { players: [{ id: b, personId: bobP, seat: 0 }, { id: a, personId: annP, seat: 1 }] } };
+    await ann.play.start(sent);
+    const onHome = async () => (await ann.home.get({ today: "2031-06-15" })).current.find((i) => i.id === gameId)!;
+    const home = await onHome();
+    const started = startedItem(sent, home.game!.players.map((p) => p.name), home.crew);
+    // Who is reading is the one thing Start doesn't know, and whoever started it scores for everyone.
+    expect({ ...started, at: home.at, game: { ...started.game, meId: a } }).toEqual(home);
+
+    const { version } = await ann.play.get({ gameId });
+    await ann.play.saveSetup({ gameId, version, setup: { rulesForToday: "No phones" } });
+    expect((await onHome()).game!.hasRules).toBe(true);
   });
 
   it("brings a live round of golf everything its line says, and a finished one none of its scores", async () => {

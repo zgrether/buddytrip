@@ -71,7 +71,7 @@ export const DEFAULT_RULES: SheetRules = {
 export const SHEETS: readonly SheetDefinition[] = [
   {
     id: "blank_sheet",
-    name: "Blank sheet",
+    name: "Score sheet",
     about: "Any game. Names on top, rounds down.",
     rule: null,
     art: { glyph: "any-game", tint: "blue" },

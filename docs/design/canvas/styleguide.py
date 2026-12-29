@@ -131,7 +131,7 @@ bands = (
            'Ink. Back, the title (as typed), the crew dot on the right. Inside a crew, its color runs along the top as a 5px strip. Folder tabs below.', 440),
       item('Top band, light mode', RULED, 'BRAND.md · The app look · D32', phone_top('light', '#167F2F', ['Itinerary', 'Crew', 'Receipts']),
            'White with a Line border. Everything else is the same.', 440),
-      item('No crew', RULED, 'D32 (1 Dec)', phone_top('dark', None, None, 'Blank sheet'), 'No strip, and the dot is dashed.', 440)) +
+      item('No crew', RULED, 'D32 (1 Dec)', phone_top('dark', None, None, 'Score sheet'), 'No strip, and the dot is dashed.', 440)) +
   row(item('Folder tabs', RULED, 'BRAND.md · D30', f'<div style="width: 390px; background: #10121F; padding-top: 10px; border-radius: 10px 10px 0 0">{folder_tabs(["Games", "Teams", "Settings"], 0, "dark")}</div>',
            'The chosen tab takes the page color and rises into the band with curved feet, casting a small shadow up and to the sides like a file folder’s tab, and the page’s whole top edge casts it too, so tab and page read as one sheet (11 Dec); the blank line marks it. The rest are quiet text. Chosen by color, not weight. Used for a trip’s sections, the Cup side and a score sheet (Scores · Rules · Players · Settings).', 440),
       item('Bottom bar, dark mode', RULED, 'D5 · D30', phone_bottom('dark'), 'Home · Crews · + · Events · You. Chosen in Pen; the rest in band quiet; labels in the meta role. A fade above it, part of the bar, shows anything scrolling under it (Zach, 15 Dec).', 440),

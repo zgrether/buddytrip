@@ -220,7 +220,7 @@ dice. Games only: the tab bar and every utility icon stay lucide.
 | `gtt_manual` | `any-game.svg` | blue |
 
 A score sheet game (`games.sheet`) is stored as `gtt_generic_card` and takes its glyph and tint from its definition in
-`src/lib/sheets/library.ts` instead. The Blank sheet is the dice on blue.
+`src/lib/sheets/library.ts` instead. The Score sheet is the dice on blue.
 
 These are the ten ids in today's `src/lib/gameTypes.ts` (checked 20 Dec). Category tabs keep today's five (Golf,
 Card, Yard, Bar, Other): Golf shows stroke play and Other the dice. v1's screens that

@@ -2,7 +2,7 @@ import { withEntries, type Entered } from "./entryOrder";
 import { onThisPhone } from "./entrySaver";
 import { golfLine, isGolf } from "./golf";
 import type { GameMatch, PlayedGame } from "./playedGame";
-import { rulesOf } from "./sheets/library";
+import { rulesFor, rulesOf, sheetById } from "./sheets/library";
 import { scoreText } from "@/components/parts/scoreText";
 import { sheetState, sheetUnits, unitName } from "./sheets/result";
 import type { CrewColor, CrewMark } from "./storedNames";
@@ -46,6 +46,8 @@ export interface HomeGame extends Pick<PlayedGame, "entryMode" | "config" | "mod
   manage: boolean;
   /** Finished, and open for a correction. */
   correctionsOpen: boolean;
+  /** It has special rules to read. */
+  hasRules: boolean;
 }
 
 /** A game as far as Home knows it. */
@@ -57,6 +59,41 @@ export const playedOf = (known: HomeItem | null): PlayedGame => ({
   groups: (known?.game?.groups ?? []).map((g) => ({ ...g, teeTime: null })),
   matches: known?.game?.matches ?? [], scores: known?.game?.scores ?? [], holes: known?.game?.holes ?? [], skins: known?.game?.skins ?? [],
 });
+
+/**
+ * A game just started, as Home will have it: what `play.start` was sent, and the players' names in the order they sit.
+ * Its sheet is drawn from this until the game has been read.
+ */
+export function startedItem({ gameId, gameTypeId, sheet, setup }: Started, names: readonly string[], crew: HomeItem["crew"]): HomeItem {
+  const definition = sheetById(sheet);
+  return {
+    id: gameId, kind: "game", title: setup.name ?? null, state: "active", locked: false, startsOn: null, endsOn: null, at: new Date().toISOString(), crew, gameTypeId, sheet: sheet ?? null,
+    game: {
+      entryMode: setup.entryMode ?? "score", config: definition ? { rules: rulesFor(definition) } : (setup.config ?? {}), modifiers: setup.modifiers ?? {},
+      scorecardSchema: (setup.scorecardSchema ?? null) as HomeGame["scorecardSchema"],
+      players: (setup.players ?? []).map((p, i) => ({ id: p.id, name: names[i] ?? "", groupId: p.groupId ?? null, strokes: p.strokes ?? null })),
+      groups: (setup.groups ?? []).map((g) => ({ id: g.id, name: null, strokes: g.strokes ?? null })),
+      matches: (setup.matches ?? []).map((m) => ({ id: m.id, number: m.number ?? null, aId: m.aPlayerId ?? m.aGroupId ?? null, bId: m.bPlayerId ?? m.bGroupId ?? null })),
+      scores: [], holes: [], skins: [], meId: null, manage: true, correctionsOpen: false, hasRules: false,
+    },
+  };
+}
+type Id = string | null | undefined;
+interface Started {
+  gameId: string;
+  gameTypeId: string;
+  sheet?: string | null;
+  setup: {
+    name?: string | null;
+    entryMode?: HomeGame["entryMode"];
+    config?: HomeGame["config"];
+    modifiers?: HomeGame["modifiers"];
+    scorecardSchema?: Record<string, unknown> | null;
+    players?: { id: string; groupId?: Id; strokes?: number | null }[];
+    groups?: { id: string; strokes?: number | null }[];
+    matches?: { id: string; number?: number | null; aPlayerId?: Id; aGroupId?: Id; bPlayerId?: Id; bGroupId?: Id }[];
+  };
+}
 
 export interface Standings {
   /** Best first. */

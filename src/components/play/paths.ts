@@ -16,6 +16,9 @@ const ASK = "crew";
 /** `ask`: Which crew? is open over it. */
 export const whoStep = (sheetId: string, crewId: string | null, ask = false) => `${WHO}.${sheetId}.${crewId ?? NO_CREW}${ask ? `.${ASK}` : ""}`;
 
+/** Finish, asked first: on the sheet, and behind the gear. */
+export const FINISH = "finish";
+
 /** A game with no crew: Which crew?, who a typed name is, and a new one. */
 export const GAME_CREW = "crew";
 const CREW_WHO = "crew.who.";

@@ -17,7 +17,7 @@ import { GolfFinished } from "./GolfFinished";
 import { GolfRound, type GolfRoundProps } from "./GolfRound";
 import { rememberGolf } from "./golfSeen";
 import { useWayBack } from "./openedFrom";
-import { GAME_CREW, settingsPath } from "./paths";
+import { FINISH, GAME_CREW, settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
@@ -25,14 +25,13 @@ import { useFinish } from "./useFinish";
 
 const RULES = "rules";
 const CARD = "card";
-const FINISH = "finish";
 const ICON = "flex h-11 w-9 cursor-pointer items-center justify-center";
 
-/** The top right of a sheet: its rules, its settings, and its crew. */
-export function SheetIcons({ gameId, manage, rules, finished = false, onRules, crew, mine = false, onCrew }: { gameId: string; manage: boolean; rules: boolean; /** Nothing more can be written. */ finished?: boolean; onRules?: () => void; crew: { name: string; color: CrewColor; mark: CrewMark } | null; /** Theirs, and in no crew yet. */ mine?: boolean; onCrew?: () => void }) {
+/** The top right of a sheet: its rules once it has some, its settings, and its crew. */
+export function SheetIcons({ gameId, manage, rules, onRules, crew, mine = false, onCrew }: { gameId: string; manage: boolean; rules: boolean; onRules?: () => void; crew: { name: string; color: CrewColor; mark: CrewMark } | null; /** Theirs, and in no crew yet. */ mine?: boolean; onCrew?: () => void }) {
   return (
     <div className="flex items-center">
-      {(rules || (manage && !finished)) && (
+      {rules && (
         <button type="button" aria-label={GEAR_WORD.rules} onClick={onRules} className={ICON}><ScrollText aria-hidden="true" size={20} /></button>
       )}
       {manage && <Link href={settingsPath(gameId)} aria-label={GEAR_WORD.settings} className={ICON}><Settings aria-hidden="true" size={20} /></Link>}
@@ -83,7 +82,7 @@ export function GameScreen() {
       title={title}
       back={back}
       crew={game.crew?.color}
-      right={<SheetIcons gameId={game.id} manage={manage} rules={!!game.specialRules} finished={locked} onRules={() => show(RULES)} crew={game.crew} mine={game.mine} onCrew={() => show(GAME_CREW)} />}
+      right={<SheetIcons gameId={game.id} manage={manage} rules={!!game.specialRules} onRules={() => show(RULES)} crew={game.crew} mine={game.mine} onCrew={() => show(GAME_CREW)} />}
     >
       {golf && locked ? <GolfFinished card={card} />
       : golf ? <LiveGolf key={correcting ? "correcting" : "live"} covered={!!open} card={card} />

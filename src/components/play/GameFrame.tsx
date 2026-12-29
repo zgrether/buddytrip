@@ -32,7 +32,7 @@ let opening = { gameId: "", at: 0 };
  * A game on its way: the real sheet at once, from what Home already has, so nothing moves when the rest is in
  * (GAME_LOOP.md, Part B). Opened by its address there's nothing to go on, and it's the same sheet with no names.
  *
- * Home draws it itself on the tap, because the game's own page is an answer from the server away.
+ * `PlayFrame` draws it on the tap, because the game's own page is an answer from the server away.
  */
 export function GameFrame({ gameId, known, onBack }: { gameId: string; known: HomeItem | null; onBack?: () => void }) {
   const [late, setLate] = useState(false);
@@ -52,7 +52,7 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
   const mine = scoresFor(game, { manage, meId: known?.game?.meId ?? null });
   const back = useWayBack(gameId);
   return (
-    <Screen title={nameOf(known)} crew={known?.crew?.color} back={back} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={false} finished={locked} crew={known.crew} mine={manage} />}>
+    <Screen title={nameOf(known)} crew={known?.crew?.color} back={back} onBack={onBack} right={known && <SheetIcons gameId={known.id} manage={manage} rules={!!known.game?.hasRules} crew={known.crew} mine={manage} />}>
       {golf ? (
         // A finished round's scores aren't on Home.
         (known ? locked : seen?.finished) ? <GolfFinishedFrame correct={manage} says={waiting.says} />
