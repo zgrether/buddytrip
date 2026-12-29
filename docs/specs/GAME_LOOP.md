@@ -53,7 +53,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Topic | What holds |
 |---|---|
 | Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules once the game has some, for the organizer too (Zach, 29 Dec; P2-22), the gear and the crew dot |
-| The gear | Scoring, Special rules, Players, then Finish game (golf: Finish round) just above the Danger zone; it saves as you go (p-NoTabsSoloGear; Zach, 29 Dec, P2-23) |
+| The gear | Scoring, Special rules, Players, then Finish game (golf: Finish round) just above the Danger zone; it saves as you go (p-NoTabsSoloGear; Zach, 29 Dec, P2-23). Golf's Course and Format are locked once there are scores, and a line under Game management says so. Skins locks Add a player and Remove from game the same way. A player with nothing to change isn't tappable (P2-24) |
 | Someone who doesn't run the game | Special rules only, once there are some, and no gear (p-NoTabsSoloMember) |
 | Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. Golf: section 5a. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
@@ -142,7 +142,7 @@ the app.
 - **Delete** goes to where the game was opened from, as ‹ does, and no back or forward reaches the game afterwards. It leaves
   the lists this phone holds at once, and its address says it isn't here, never an old copy first (Zach, 29 Dec).
 - **Correct scores** has one empty round after the last, as a live game does, for a round that was missed. Left empty, it
-  isn't saved. Golf has no such round.
+  isn't saved. Next goes on into it from the last score, and no further while it's empty (P2-24). Golf has no such round.
 
 **How it's stored**
 - `games.sheet`: which definition it started from, as `text`. Null for golf. No CHECK (section 2). `game_type_id`
@@ -225,6 +225,9 @@ setting.
   stays there, so a double tap on the player before can't skip them or leave the hole; the arrows still leave with a
   box empty. Someone skipped earlier is gone to first. On a hole that was already full, where an old score is being
   fixed, Next goes back to the hole in play. A gap filled on an earlier hole does the same when the next hole is full.
+  **Putting an old score right** (Zach, 29 Dec; P2-24): in a round that's all in, Next goes on through the rest of that hole's
+  players and then closes the keypad, so Finish round is back. In a correction it goes on through the holes too, filled or
+  not, and closes after the last player on the last one. On a short phone the players scroll, and Save stays in view.
   Once the round is in, Finish round shows. A match played by scores works the same way; where you pick who won the hole,
   nothing changes.
 - **A round that starts on 10** (Zach, 28 Dec): on 18, Next hole goes to hole 1 while earlier holes

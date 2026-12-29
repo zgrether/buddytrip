@@ -446,6 +446,10 @@ _tees = (tee_section('8:30', tee_match_row(1, 'Rob', 'Tyler', ORG, BLU, strokes=
          + tee_section('8:50', '', 'No matches yet'))
 _on_band = lambda html: f'<div style="width: 390px; border-radius: 12px; overflow: hidden">{html}</div>'
 settings_parts = (
+  row(item('Settings that are locked', RULED, 'Zach, 29 Dec \u00b7 ds.settings_row(locked), ds.settings_locked',
+           _ph(settings_zone('Game management') + settings_row(icon('flag'), 'No course', '18 holes', locked=True) + settings_row(icon('list-checks'), 'Format', 'Stroke play', locked=True)
+               + special_rules_row() + settings_locked() + settings_zone('Player management') + btn('Add a player', 'add', 'full', mode='light', locked=True) + settings_locked()),
+           'Golf with scores: the course and format can\u2019t change, and in skins nobody can join or leave. The line shows only while something is locked.', 420)) +
   row(item('The settings page: sections and rows', RULED, 'Today’s GameSettingsPage in look D (4 Dec) · ds.settings_zone, ds.settings_row, ds.chevron',
            _ph(settings_zone('Player management') + settings_row(USERS_I, 'Players', 'Both teams · all 6', chevron('down'))
                + settings_row(SWORDS_I, 'Matches', _blocked, chevron('down'), dashed=True)

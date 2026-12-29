@@ -15,7 +15,7 @@ import { useHoleEntry } from "@/hooks/useHoleEntry";
 import { cellKey, sameEntry, type EntryKind, type EntryValue } from "@/lib/entryOrder";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { golfFinish, matchWords, roundIsIn, sidesOf, skinsHole, strokeTotals } from "@/lib/golf";
-import { goesRound, holeAfter, holeInPlay, nextEmpty, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
+import { goesRound, holeAfter, holeInPlay, nextEmpty, nextFixed, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
 import { matchStates, skinsTallies, type GamePlayer, type PlayedGame } from "@/lib/playedGame";
 import { FINISHED_WORD, finishWord, GOLF_LINE_WORD, GOLF_WORD, holeWords, MATCH_LEVEL_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
@@ -25,7 +25,9 @@ import { GolfScorecard } from "./GolfScorecard";
 const FROM_KEYBOARD: Record<string, GolfKey> = { "0": "10+", "+": "+1", "-": "-1", Enter: "next", Backspace: "back" };
 const WINNERS = ["side_a", "halved", "side_b"] as const;
 export const faceOf = (p: GamePlayer): PickableFace => ({ id: p.id, name: p.name, mark: p.mark, photo: p.avatarUrl });
-const LIST = "mx-3 mt-2.5 shrink-0 overflow-hidden rounded-xl border-[1.5px] border-line bg-card";
+const LIST = "mx-3 mt-2.5 rounded-xl border-[1.5px] border-line bg-card";
+/** Where the players scroll, two of them always show. */
+const SCROLLS = "min-h-[123px] overflow-y-auto overscroll-contain";
 
 export interface GolfRoundProps extends Pick<EntryNoticesProps, "unsaved" | "onRetry" | "newer"> {
   /** With this phone's own entries on it. */
@@ -104,8 +106,12 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   const nextUp = nextEmpty(mine, values, unit.label, selected);
   const ahead = selected && nextUp === null && !correcting && !isIn ? holeAfter(units, mine, values, entered, at, fixing) : null;
 
+  /** The round is over or all in, and an old score is being fixed. */
+  const fixed = selected && (correcting || (isIn && fixing)) ? nextFixed(units, mine, values, at, selected, correcting) : undefined;
+
   const onPress = (key: GolfKey) => {
     if (!selected) return;
+    if (key === "next" && fixed !== undefined) return fixed && fixed.at !== at ? goTo(fixed.at, fixed.id) : choose(fixed?.id ?? null);
     if (key === "next") return ahead === null ? choose(nextUp) : goTo(ahead);
     entry.tap(selected, unit.label, pressGolf((values[selected][unit.label] as number | undefined) ?? null, key));
   };
@@ -160,7 +166,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     }
     if (sides) {
       return (
-        <ul className={LIST}>
+        <ul ref={players} className={`${LIST} ${fits ? SCROLLS : "shrink-0 overflow-hidden"}`}>
           {sides.map((s) => (
             <SideScoreRow
               key={s.id} faces={s.players.map(faceOf)} about={strokeAt(s.id)} score={(values[s.id][unit.label] as number | undefined) ?? null} par={unit.par}
@@ -186,7 +192,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     if (!ids.length || game.gameTypeId !== "gtt_stroke_play") return null;
     const totals = strokeTotals(game, card);
     return (
-      <ul className={LIST}>
+      <ul ref={players} className={`${LIST} ${fits ? SCROLLS : "shrink-0 overflow-hidden"}`}>
         {game.players.map((p) => {
           const { total, thru } = totals.get(p.id)!;
           const about = [...(thru ? [GOLF_LINE_WORD.thru(thru)] : []), strokeAt(p.id)].filter(Boolean).join(" \u00b7 ");
@@ -202,19 +208,34 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     );
   };
 
+  // On a short phone the players scroll, so Next and Save scoring changes stay on the screen (Zach, 29 Dec).
+  const fits = correcting && !!selected && mine.length > 1;
+  const players = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = players.current;
+    if (!fits || !list) return;
+    const show = () => {
+      list.querySelector("[aria-pressed=true]")?.closest("li")?.scrollIntoView({ block: "nearest" });
+    };
+    show();
+    const watch = new ResizeObserver(show);
+    watch.observe(list);
+    return () => watch.disconnect();
+  }, [fits, selected, at]);
+
   const wide = "mx-3 lg:mx-0";
   const finish = () => {
     entry.sendAll();
     onFinish?.();
   };
-  const fixed = correcting && !waiting ? golfFinish(game, null) : null;
+  const result = correcting && !waiting ? golfFinish(game, null) : null;
   const done = mine.length > 0 && nextEmpty(mine, values, unit.label) === null;
   let foot: ReactNode = null;
   if (selected || (blank && keypad)) {
     foot = (
       <>
         <EntryLine unit={selected ? GOLF_WORD.hole(unit.label) : ""} who={selected ? nameOf(selected) : ""} right={waiting && <span role="status" className="type-sub text-quiet">{waiting.says}</span>} />
-        <GolfKeypad onPress={onPress} chosen={selected ? ((values[selected][unit.label] as number | undefined) ?? null) : null} nextHole={ahead !== null && ahead === (at + 1) % units.length} inert={!!waiting} />
+        <GolfKeypad onPress={onPress} chosen={selected ? ((values[selected][unit.label] as number | undefined) ?? null) : null} nextHole={fixed ? fixed.at !== at : ahead !== null && ahead === (at + 1) % units.length} inert={!!waiting} />
       </>
     );
   } else if (waiting?.says) foot = <p role="status" className="text-center type-sub text-quiet">{waiting.says}</p>;
@@ -227,16 +248,16 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
 
   const below = correcting && onFinish && (
     <>
-      {fixed && !fixed.ready && <p className="text-center type-sub text-quiet">{fixed.words}</p>}
-      <SaveButton onSave={fixed?.ready ? finish : undefined} />
+      {result && !result.ready && <p className="text-center type-sub text-quiet">{result.words}</p>}
+      <SaveButton onSave={result?.ready ? finish : undefined} />
     </>
   );
   const state = sides && matchStates(game).get(game.matches[0].id);
   const fresh = units.length === 18 && at === 0 && mine.length > 0 && !waiting && !correcting && ids.every((id) => !Object.keys(values[id] ?? {}).length);
   return (
     <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col gap-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:pt-6 ${keypad ? "lg:max-w-[1040px] lg:flex-row lg:items-start lg:justify-center lg:gap-10" : "lg:max-w-[650px]"}`}>
-      <div className={`flex w-full flex-1 flex-col ${keypad ? "lg:max-w-[560px]" : "lg:flex-none"}`}>
-        <div className="flex flex-col px-3 pt-3 empty:hidden">{correcting ? <Correcting /> : top}</div>
+      <div className={`flex w-full flex-1 flex-col ${fits ? "min-h-0" : ""} ${keypad ? "lg:max-w-[560px]" : "lg:flex-none"}`}>
+        <div className="flex shrink-0 flex-col px-3 pt-3 empty:hidden">{correcting ? <Correcting /> : top}</div>
         {sides && (
           <div className="px-3 pt-3">
             <MatchCard a={{ names: sides[0].players.map((p) => p.name) }} b={{ names: sides[1].players.map((p) => p.name) }} {...matchWords(state ?? undefined)} />
@@ -247,7 +268,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
         {blank ? <span className="h-1 shrink-0" /> : <HoleSegments at={at} done={units.map((u) => nextEmpty(ids, values, u.label) === null)} />}
         {fresh && <button type="button" onClick={() => goTo(9)} className="min-h-11 shrink-0 cursor-pointer self-center px-4 type-chip text-pen-text">{GOLF_WORD.startOnTen}</button>}
         {rows()}
-        <div className="flex flex-col gap-2 px-3 pt-2 empty:hidden">
+        <div className="flex shrink-0 flex-col gap-2 px-3 pt-2 empty:hidden">
           <EntryNotices
             unsaved={unsaved}
             onRetry={onRetry}

@@ -4,17 +4,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleCheckBig, PencilLine, RotateCcw, ScrollText, Trash2, Trophy, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/parts/Button";
+import { Button, LockedButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { NameInPlace } from "@/components/parts/NameInPlace";
 import { PlayerRows } from "@/components/parts/PlayerRows";
-import { SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
+import { SettingsLocked, SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
 import { goUp, leaveForGood } from "@/hooks/goUp";
 import { useOverlay } from "@/hooks/useOverlay";
 import { titleOf } from "@/lib/gameArt";
 import { golfSeats, isGolf } from "@/lib/golf";
-import { deleteGame, seatsOf } from "@/lib/playSetup";
+import { playerChanges } from "@/lib/playerChanges";
+import { deleteGame, hasScores, seatsOf } from "@/lib/playSetup";
 import { rulesOf, sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { finishWord, FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords } from "@/lib/vocabulary";
@@ -71,6 +72,7 @@ function Playing() {
   const sheet = sheetById(game.sheet);
   const rules = rulesOf(game.config);
   const golf = isGolf(game);
+  const seats = golfSeats(game);
   const player = open?.startsWith(PLAYER) && game.players.find((p) => p.id === open.slice(PLAYER.length));
 
   return (
@@ -97,23 +99,29 @@ function Playing() {
         sub={<span className="line-clamp-1">{game.specialRules ?? GEAR_WORD.rulesHint}</span>}
         onClick={() => show(RULES)}
       />
+      {golf && hasScores(game) && <SettingsLocked>{GEAR_WORD.lockedHint}</SettingsLocked>}
 
       <SettingsZone label={GEAR_WORD.management} />
       <SettingsRow icon={Users} title={GEAR_WORD.players} sub={golf ? GEAR_WORD.oneGroup(game.players.length) : GEAR_WORD.playersHint} open={!shut.includes("players")} onClick={() => toggle("players")}>
         <PlayerRows
           players={game.players.map(faceOf)}
-          onOpen={(id) => show(PLAYER + id)}
+          onOpen={(id) => {
+            const p = game.players.find((one) => one.id === id);
+            return p && Object.values(playerChanges(game, p)).some(Boolean) ? () => show(PLAYER + id) : undefined;
+          }}
           onOrder={(ids) => {
             const players = ids.flatMap((id) => game.players.find((p) => p.id === id) ?? []);
             saveSetup({ setup: { players: seatsOf(players) }, shown: { players } });
           }}
         />
-        {(!golf || golfSeats(game).add) && (
+        {(!golf || seats.add) && (
           <div className="flex flex-col p-3">
-            <Button kind="add" size="full" onClick={() => show(ADD)}>+ {GEAR_WORD.addPlayer}</Button>
+            {golf && seats.locked ? <LockedButton kind="add" size="full">{GEAR_WORD.addPlayer}</LockedButton>
+            : <Button kind="add" size="full" onClick={() => show(ADD)}>+ {GEAR_WORD.addPlayer}</Button>}
           </div>
         )}
       </SettingsRow>
+      {golf && seats.add && seats.locked && !shut.includes("players") && <SettingsLocked>{GEAR_WORD.lockedHint}</SettingsLocked>}
       {golf && <HandicapsRow open={strokes} onToggle={() => setStrokes(!strokes)} />}
       <SettingsRow
         icon={CircleCheckBig}

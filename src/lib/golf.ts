@@ -213,12 +213,14 @@ export function deadPot(game: PlayedGame): { hole: number; pot: number } | null 
   return last ? { hole: last.hole, pot: last.pot } : null;
 }
 
-/** Who can still come and go. A match has its sides, and a skin is only fair among those who began it. */
-export function golfSeats(game: PlayedGame): { add: boolean; remove: boolean } {
-  if (game.gameTypeId === "gtt_match_play") return { add: false, remove: false };
+/**
+ * Whether there's room for one more, and one to spare. A match has its sides. A skin is only fair among those who began
+ * it, so its scores have them `locked`: shown, and not to be used.
+ */
+export function golfSeats(game: PlayedGame): { add: boolean; remove: boolean; locked: boolean } {
+  if (game.gameTypeId === "gtt_match_play") return { add: false, remove: false, locked: false };
   const skins = game.gameTypeId === "gtt_skins";
-  const open = !skins || !hasScores(game);
-  return { add: open && game.players.length < MOST_GOLFERS, remove: open && game.players.length > (skins ? 2 : 1) };
+  return { add: game.players.length < MOST_GOLFERS, remove: game.players.length > (skins ? 2 : 1), locked: skins && hasScores(game) };
 }
 
 const WEEK_MS = 7 * 86_400_000;
