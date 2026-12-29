@@ -67,7 +67,7 @@ page.
 
 | Fits with | Games |
 |---|---|
-| **Properties alone**, on the count-up panel | Blank sheet, Scrabble\*, Rummy 500, cribbage, golf (the card game), Rook\*\*, Farkle, cornhole, ping pong, darts 501 |
+| **Properties alone**, on the count-up panel | Score sheet, Scrabble\*, Rummy 500, cribbage, golf (the card game), Rook\*\*, Farkle, cornhole, ping pong, darts 501 |
 | **One new panel each**, then properties | *Went out:* Uno, rummy, Five Crowns, Mexican Train, Rummikub. *Fixed pool:* Hearts. *Bid and make:* Oh Hell. *Who won, with a value:* Euchre, gin rummy. *Count by kind:* Canasta, Hand and Foot. *Fill a box:* Yahtzee |
 | **Something no property covers** | Phase 10 (which phase each player is on), Spades (bags), pinochle (meld, a second count) |
 
@@ -90,7 +90,7 @@ tested, and forcing them into this list would make both worse. Its formats stay 
 
 1. **One file, `src/lib/sheets/library.ts`,** shipped with the app: not a table, and never fetched (Zach, 26 Dec). It grows as
    people ask for games. A definition is data: no functions, no components, nothing game-specific
-   anywhere else. The blank sheet is the first one, and it's every default.
+   anywhere else. The score sheet is the first one, and it's every default.
 2. **The engine reads properties, never an id.** Code that asks "is this Scrabble?" is a bug, and a test looks for it.
 3. **A game keeps its own copy** of its values from when it started (`games.config.rules`), so changing the library later
    never changes a game someone already played.
@@ -100,4 +100,4 @@ tested, and forcing them into this list would make both worse. Its formats stay 
 ## Open
 
 - `alsoCount`, above.
-- Whether people can save their own: a blank sheet with its properties set and a name is already a custom game.
+- Whether people can save their own: a score sheet with its properties set and a name is already a custom game.

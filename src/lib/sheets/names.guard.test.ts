@@ -20,7 +20,7 @@ describe("a game's name", () => {
     expect(files.flatMap((f) => naming(readFileSync(f, "utf8")).map((line) => `${f}: ${line.trim()}`))).toEqual([]);
   });
   it("is found when code asks for one", () => {
-    for (const bad of ['if (game.sheet === "scrabble") {', 'const s = "blank_sheet";', "<h2>Blank sheet</h2>", 'sheet.id !== "hearts"']) expect(naming(bad), bad).toHaveLength(1);
+    for (const bad of ['if (game.sheet === "scrabble") {', 'const s = "blank_sheet";', "<h2>Score sheet</h2>", 'sheet.id !== "hearts"']) expect(naming(bad), bad).toHaveLength(1);
     expect(naming("if (game.sheet === null) {")).toEqual([]);
   });
 });

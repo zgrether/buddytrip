@@ -50,7 +50,7 @@ export async function putAway({ ann, bob, crewId }: TwoPhones) {
   await deleteTestCrew(database, crewId);
 }
 
-/** A blank sheet for both of them, ready to score. */
+/** A score sheet for both of them, ready to score. */
 export async function newGame({ ann, crewId, people }: TwoPhones, name = "Two phones") {
   const gameId = crypto.randomUUID();
   const seats = { ann: crypto.randomUUID(), bob: crypto.randomUUID() };

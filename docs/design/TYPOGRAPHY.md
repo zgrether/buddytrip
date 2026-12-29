@@ -78,7 +78,7 @@ Two notes on these:
 
 | Role | Size | Weight | Line height | Default color | Use for |
 |---|---|---|---|---|---|
-| `title` | 19 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Blank sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit. 19 since 17 Dec (Zach: 22 was too big on almost every header) |
+| `title` | 19 | 700 | 1.2 | band text | The one screen title in the band, as typed: "Mom, Dad & me", "BBMI 2027", "Scrabble", "Score sheet". One per screen. Two lines, then an ellipsis; never shrinks to fit. 19 since 17 Dec (Zach: 22 was too big on almost every header) |
 | `headline` | 22 | 700 | 1.2 | text | A screen's own headline in the page, never in a band: the result on a finished game ("You won game 4") |
 | `sheetTitle` | 18 | 700 | 1.25 | text | The title of a bottom sheet or dialog ("Which crew?", "Players") |
 | `rowTitle` | 16 | 700 | 1.3 | text | The first line of a list row or card ("Golf · Kiva Dunes", a crew, a game), a person's name in a row |
@@ -276,7 +276,7 @@ canvas generators read their recipes from one shared file instead of typing size
    specimen.
 3. **One reading size (15) and one secondary size (13).** Adopted with 2.
 4. **Screen titles show as typed, never in caps.** `title` moved from condensed Archivo to the text face
-   (22 / 700). That covers game names ("Scrabble") as well as names people chose. A blank sheet's
+   (22 / 700). That covers game names ("Scrabble") as well as names people chose. A score sheet's
    title is whatever its owner types, so a separate caps style for game names would split one
    slot into two looks.
 
