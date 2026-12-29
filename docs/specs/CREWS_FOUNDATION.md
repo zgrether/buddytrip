@@ -105,7 +105,7 @@ SQL: Appendix B, B2 and B3.
   | `member` | yes | on `auth.users` | in the crew, signed up |
   | `pending` | no | in `person_contacts`, always | invited, not signed up: "pending invite" until `invited_at` is set, then "invited Dec 17" (D37). In the crew: on trips, in competitions, in games |
   | `suggested` | either | in `person_contacts` unless they have a login | a member suggested them (with an email), or they asked to join from the crew link (D21, D28 (4)). Sees nothing, and plays in nothing but a trip's list, until an admin approves; dropped if declined |
-  | `former` | no | no | left, was removed, or deleted their login: kept by name on their old results (`left_at`). History; nobody creates one, and they can be added to nothing new |
+  | `former` | no | no | left, was removed, or deleted their login: kept by name on their old results (`left_at`). History; nobody creates one, and they can be added to nothing new. The one exception is the move, which brings v1's guests with no email over as `former` (section 12) |
 
   Only `member` grants anything.
 - **How a person arrives:** `add_person(crew, name, email)` by an admin (invited); `suggest_person(crew,
@@ -696,14 +696,23 @@ behind the messages are refused at once.
 - **Carried:** BBMI 2023 to 2026 becomes one crew (Zach and Brad admins); the Clemson Fall Golf Trip becomes its
   own crew (JD admin). Everything else is test data and stays in v1 only, Test Apparatus included.
 - **People** (D46 (8)): every v1 person **with an email** on a carried trip is real and becomes a person of
-  that crew: a member if they have an account, invited (`pending`, with that email) if not. **v1 names with
-  no email are Zach's test placeholders and are not moved**, and neither are his test accounts (the list is
-  kept outside the repo). So nothing arrives as a name-only person, and no game arrives with a seat the
-  script has to invent a person for: a carried game that has a no-email seat is a finding for part 2
-  (Phase 7), where it becomes a typed name or a competition's name. The 65 guests on no trip and the one
-  never-confirmed signup are dropped.
+  that crew: a member if they have an account, invited (`pending`, with that email) if not. Zach's test accounts
+  are not moved; the list is kept outside the repo, and he confirms it by name before the run. The 65 guests on
+  no trip and the one never-confirmed signup are dropped.
+- **Past members** (D46 (8) as corrected; Zach, 29 Dec): the guests with **no email** on BBMI 2023 to 2025 are
+  real people who played, not test placeholders. Each becomes a `former` person of the BBMI crew: by name, with
+  no email and no login, and their seats, scores and results are that person's, not a typed name's. Rows
+  confirmed as one person become one (D23), so their v1 ids all lead to the same person.
+  - **Not built yet.** Part 1 as built leaves them out; part 2 (P7-05) changes that. The schema already allows
+    such a person: `keep_email` asks nothing of a `former` one. `people_former_iff_left` does need a `left_at`,
+    which P7-05 has to choose, and it has to check that a `former` person can be given their old seats.
+  - The ruling is about BBMI. The audit found no guests on the Clemson trip; if one with no email turns up
+    there, ask Zach.
+  - Inviting one of them back must reach the same person, not make a second one. That is P3-14: today
+    `add_person` would make a new one (item 43).
 - **Logins** move between the two Supabase projects; everyone signs in again (D19).
-- **The possible-matches list** is no longer needed for part 1 (nothing is merged, D46 (7)). The list of
+- **The possible-matches list** is no longer needed for part 1 as built (it merges nothing). Part 2 merges
+  only the past members' rows confirmed as one person (D23), never a guess. The list of
   excluded test accounts and names is written locally and never committed (no personal data in reports).
 - **Checks the script must pass:** counts per crew against v1; every person reference resolves; a rerun is a
   no-op. Part 2 (games, scores, results, checked by recomputing every result against v1) is Phase 7.
@@ -1170,7 +1179,7 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 
 | v1 table | New home |
 |---|---|
-| `users` | `accounts` and `account_settings` (logins), `people` (one per crew, those with an email only, D46 (8)), `person_contacts` (an invited person's email). v1 placeholders (no email) are not moved |
+| `users` | `accounts` and `account_settings` (logins), `people` (one per crew, D46 (8)), `person_contacts` (an invited person's email). BBMI's guests with no email become `former` people, with no `person_contacts` row (section 12) |
 | `circles`, `circle_members` | `crews`; membership folds into `people` |
 | `circle_events`, `circle_courses` | not carried (stubs) |
 | `trips`, `trip_members`, `trip_departures` | `trips`, `trip_people` (travel details on the trip person) |

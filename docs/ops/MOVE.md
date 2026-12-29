@@ -32,8 +32,12 @@ output anywhere; paste nothing else from v1.
   if not. Invited people arrive as "pending invite"; no invite is sent.
 - The owners of a crew's trips are its **admins**. `plan` stops unless BBMI has exactly 2 and Clemson exactly 1
   (D23).
-- Left behind: people with no email, deleted accounts, the test accounts in `.move/exclude.json`, and every
-  account that is on no carried trip (Zach, 25 Dec). `plan` counts each.
+- **Past members: BBMI's guests with no email, 2023 to 2025. Not built yet.** They are real people who played
+  (D46 (8), corrected by Zach, 29 Dec), and they come over as `former`: by name, with no email, holding their
+  games and results. Rows confirmed as one person become one (D23). **`scripts/move` still leaves them out** and
+  counts them under "left behind ... with no email". Part 2 (P7-05) changes it.
+- Left behind: deleted accounts, the test accounts in `.move/exclude.json`, and every account that is on no
+  carried trip (Zach, 25 Dec). `plan` counts each.
 - Leaf, Sprout and Rock are not in the new app; whoever had one arrives with no icon. Any other icon the new
   app does not have stops `plan`.
 
@@ -46,6 +50,7 @@ local lives in `.move\`, which git ignores.
    ```json
    { "accounts": ["<v1 user id>", "<v1 user id>"] }
    ```
+   Zach confirms this list by name before the real run (29 Dec). The names stay on his machine.
 2. **Supabase's CA certificate.** One file covers every project and the pooler. Download it from the dashboard
    (Database, Settings, SSL Configuration, Download certificate), or:
    ```powershell
@@ -98,12 +103,14 @@ is not over until that last reset has run.** (On a Mac, Linux or a cloud thread,
 2. Every member is on their own login; every invited person has exactly one email on file.
 3. Each crew's admins are exactly the owners of its trips.
 4. Every login has v1's email, v1's password and v1's confirmed state; nobody holds a dropped icon.
-5. Nobody who was to be left behind is in the new database, as a person or as a login.
+5. Nobody who was to be left behind is in the new database, as a person or as a login. (Until P7-05 that
+   includes the past members.)
 6. A second run would write nothing.
 
 ## The cutover (P7-07, P7-11)
 
-Zach runs it, after PMDF has been reset to the baseline. The same commands with PMDF's Session pooler string,
+Zach runs it, after PMDF has been reset to the baseline, P7-05 brings the past members over, and he has confirmed
+the test accounts in `.move/exclude.json` by name. The same commands with PMDF's Session pooler string,
 API URL (https) and service role key in the environment, and `--target=pmdf` on each. PMDF is reached over
 verified TLS too. Take the key out of `.move/env`
 afterwards.
@@ -111,7 +118,9 @@ afterwards.
 ## What part 1 leaves for part 2
 
 - Trips, and who organizes each (v1's Organizers arrive as plain members here).
-- Game seats held by people with no email: `plan` prints the count. They become names (D46 (4), (5)).
+- **The past members** (D46 (8), above): make each one a `former` person, with the rows confirmed as one person
+  made one, and give them their game seats and results. `plan` prints the count of those seats. They do not become
+  typed names. The checks change with it: `verify` has to expect these people.
 - Photos that live in v1's storage: `plan` prints the count. They stop loading when v1 is turned off (P7-08).
 - Lodging photos (`logistics_items.image_urls`) are not counted or copied yet (#1792).
 - Ids inside JSON (P1-27). Each has to be re-mapped, and no foreign key will say if one is missed.
@@ -121,7 +130,7 @@ afterwards.
   | v1 field | Holds | Rows | Where it goes |
   |---|---|---|---|
   | `game_matches.side_a`, `side_b` | people (58), placeholders (36), play groups (72) | | `side_a_player_id` or `side_a_group_id` (and `b`). A person or placeholder becomes their seat in that game |
-  | `games.credited_roster` | keys: people and placeholders; values: teams | 52 games, 771 entries | `game_credited_roster` rows. A placeholder with no email is a name |
+  | `games.credited_roster` | keys: people and placeholders; values: teams | 52 games, 771 entries | `game_credited_roster` rows. A placeholder with no email is a past member (D46 (8)) |
   | `game_recredits.before`, `after` | team ids | 1 | re-map the teams |
   | `news_posts.blocks` | one mention of a placeholder | 1 | no table until Phase 6 |
 
