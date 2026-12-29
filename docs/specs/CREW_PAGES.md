@@ -279,5 +279,5 @@ to join from a link; bring back someone who left; say who can see the game you'r
 
 ## 12. Done
 
-The CLAUDE.md definition of done, plus: both STOPs looked at, #987 and #1782 closed, the P3 parked list empty, agent
+The CLAUDE.md definition of done, plus: both STOPs looked at, #1782 closed, the P3 parked list empty, agent
 findings on the Board the same day, and the phase gate passed.
