@@ -14,8 +14,11 @@ import { phoneChanges, watchPhone } from "@/lib/entrySaver";
 import { withPhone } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
-import { CREWS_WORD, SHEET_WORD } from "@/lib/vocabulary";
+import { CREWS_WORD } from "@/lib/vocabulary";
 import { CurrentGame, playable, useOpenGame } from "./CurrentGame";
+import { CrewHistory } from "./CrewHistory";
+import { CrewStats } from "./CrewStats";
+import { Failed } from "./Failed";
 import { openStart } from "./lastCrew";
 import { openedFrom } from "./openedFrom";
 import { CREW_TABS, crewAt, crewPath, CREWS, type CrewTab } from "./paths";
@@ -29,8 +32,8 @@ export function CrewScreen({ crewId }: { crewId: string }) {
   const tab = crewAt(usePathname())?.tab ?? "current";
   const page = useRef<HTMLElement>(null);
   const crew = trpc.crews.get.useQuery({ crewId }, { ...LIVE_QUERY, enabled: !!user, retry: (n, e) => e.data?.code !== "FORBIDDEN" && n < 2 });
-  // On every tab: what is on is one press away.
-  const current = trpc.crewPage.current.useQuery({ crewId }, { ...LIVE_QUERY, enabled: !!crew.data });
+  // Never an old copy: a game just finished has moved.
+  const current = trpc.crewPage.current.useQuery({ crewId }, { ...LIVE_QUERY, enabled: !!user, staleTime: 0 });
   // This phone's own scores show at once, saved yet or not.
   useSyncExternalStore(watchPhone, phoneChanges, () => 0);
   const games = current.data?.current.filter(playable).map((g) => (user ? withPhone(g, user.id) : g));
@@ -52,6 +55,8 @@ export function CrewScreen({ crewId }: { crewId: string }) {
       ) : <div className="h-[125px] shrink-0 bg-raised" />}
       <main ref={page} id={PANEL} role="tabpanel" aria-label={CREWS_WORD.tabs[tab]} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-12 xl:px-10 xl:pt-7">
         {tab === "current" && <Current crewId={crewId} games={games} failed={!!current.error} onRetry={() => void current.refetch()} page={page} />}
+        {tab === "stats" && crew.data && <CrewStats crewId={crewId} />}
+        {tab === "history" && crew.data && <CrewHistory crewId={crewId} people={crew.data.people} page={page} />}
       </main>
       <BottomBar on="crews" />
     </div>
@@ -75,13 +80,6 @@ function Current({ crewId, games, failed, onRetry, page }: { crewId: string; gam
     </div>
   );
 }
-
-export const Failed = ({ onRetry }: { onRetry: () => void }) => (
-  <div className="flex flex-col items-start gap-3 px-1">
-    <p className="type-body">{CREWS_WORD.pageFailed}</p>
-    <Button kind="outline" onClick={onRetry}>{SHEET_WORD.tryAgain}</Button>
-  </div>
-);
 
 /** Not one of theirs, or it couldn't be read. */
 const NoCrew = ({ gone, onRetry }: { gone: boolean; onRetry: () => void }) => (

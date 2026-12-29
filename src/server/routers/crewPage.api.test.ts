@@ -173,6 +173,7 @@ describe("a crew's page", () => {
     await finished("2026-01-02T00:00:00Z", { crew_id: id, game_type_id: "gtt_skins", sheet: null }, [{ who: annP, position: 1, raw: 5 }, { who: bobP, position: 2, raw: 4 }]);
     const { people, ...stats } = await bob.crewPage.stats({ crewId: id });
     expect(stats).toMatchObject({ games: 1, rounds: 1, since: expect.stringContaining("2026-01-01") });
+    expect(people[0]).toMatchObject({ mark: null, photo: null });
     expect(people.map(({ name, played, won, rounds }) => [name, played, won, rounds])).toEqual([["Bob", 1, 1, 1], ["Ann", 1, 0, 1]]);
     await expect(eve.crewPage.stats({ crewId: id })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });

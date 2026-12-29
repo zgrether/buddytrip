@@ -3,7 +3,7 @@ import { countedHoles, strokeCard } from "@/lib/playedGame";
 import { GOLF_FORMAT_IDS } from "@/lib/golf";
 import type { FinishedGame, HomeItem } from "@/lib/home";
 import { scoreText } from "@/components/parts/scoreText";
-import type { CrewColor, CrewMark, CrewRole, PersonState } from "@/lib/storedNames";
+import type { CrewColor, CrewMark, CrewRole, PersonMark, PersonState } from "@/lib/storedNames";
 import { holesOf } from "@/lib/strokePlayConfig";
 import { requireAccess } from "../access";
 import { answerOrThrow } from "../lib/dbRefusal";
@@ -135,5 +135,14 @@ export const crewPageRouter = router({
     }),
 
   /** Who has played and won what (migration 016). */
-  stats: authedProcedure.input(crew).query(async ({ ctx, input }): Promise<Stats> => answerOrThrow(await ctx.supabase.rpc("crew_stats", { p_crew_id: input.crewId }), "stats")),
+  stats: authedProcedure.input(crew).query(async ({ ctx, input: { crewId } }) => {
+    const [stats, faces] = await Promise.all([
+      ctx.supabase.rpc("crew_stats", { p_crew_id: crewId }),
+      ctx.supabase.from("people").select("id, account:accounts!inner(avatar_mark, avatar_url)").eq("crew_id", crewId).eq("state", "member")
+        .overrideTypes<{ id: string; account: { avatar_mark: PersonMark | null; avatar_url: string | null } }[], { merge: false }>(),
+    ]);
+    const { people, ...counts }: Stats = answerOrThrow(stats, "stats");
+    const face = new Map(rowsOrThrow(faces, "people").map((p) => [p.id, p.account]));
+    return { ...counts, people: people.map((p) => ({ ...p, mark: face.get(p.id)?.avatar_mark ?? null, photo: face.get(p.id)?.avatar_url ?? null })) };
+  }),
 });

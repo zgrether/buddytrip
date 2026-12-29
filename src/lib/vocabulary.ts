@@ -726,6 +726,10 @@ export const CREWS_WORD = {
   noneOfMine: "You haven\u2019t finished a game in this crew.",
   more: "Show more",
   loading: "Loading\u2026",
+  /** In a person's column: they played, with no score to show, and a match's winner. */
+  noScore: "\u2013",
+  won: "Won",
+  tied: "Tied",
 } as const;
 /** As the crew screens are drawn: "Mom, Dad and Kate". */
 const people = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -797,6 +801,9 @@ export const NEW_CREW_WORD = {
   golfOn: (at: Date) => `${at.toLocaleDateString("en-US", { weekday: "long" })} golf`,
 } as const;
 
+/** "Zach and Mom won 3&2", "Mom and Dad tied". */
+export const whoWonWords = ({ winners, tied, margin }: { winners: readonly string[]; tied: boolean; margin: string | null }) =>
+  `${list.format(winners)} ${tied ? "tied" : "won"}${margin && !tied ? ` ${margin.replace("UP", "up")}` : ""}`;
 /** Your games: who won, and where. "Zach and Mom won 3&2 \u00b7 Test Crew", "Mom and Dad tied \u00b7 No crew". */
 export const YOUR_GAMES_WORD = {
   title: "Your games",
@@ -808,7 +815,7 @@ export const YOUR_GAMES_WORD = {
   more: "Show more",
   loading: "Loading\u2026",
   line: ({ winners, tied, margin, crew }: { winners: readonly string[]; tied: boolean; margin: string | null; crew: { name: string } | null }) =>
-    [winners.length > 0 && `${list.format(winners)} ${tied ? "tied" : "won"}${margin && !tied ? ` ${margin.replace("UP", "up")}` : ""}`, crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
+    [winners.length > 0 && whoWonWords({ winners, tied, margin }), crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
   /** "December", and its year once that's over. */
   month: (at: Date, now = new Date()) => at.toLocaleDateString("en-US", { month: "long", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) }),
 } as const;
