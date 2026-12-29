@@ -249,8 +249,7 @@ name, so the scorekeeper can read it out: Went out asks "Round 3: Gina, what's l
   than today's golf keypad (54px keys, about 301px) that was sized so a 2v2 match or four players in stroke play
   fit without scrolling. The keypad and its prompt line keep their phone width (366px), centered, at every
   screen size: on desktop they don't stretch to the window (Zach, 3 Dec).
-- **In a normal game the keypad is always showing** (golf swaps it for a Next hole button once every score is
-  in; other sheets don't). So the table scrolls above it: the current round scrolls into view, and TOTAL stays
+- **In a normal game the keypad is always showing** (golf's too, between holes; Zach, 29 Dec). So the table scrolls above it: the current round scrolls into view, and TOTAL stays
   pinned at the bottom of the table, just above the keypad. On a Pixel 7 that leaves room for about 8 rounds.
   For the wireframes, not the style guide (Zach, 3 Dec).
 - **No key is ever disabled.** A key that does nothing when tapped reads as broken, and every key has one

@@ -20,7 +20,13 @@ describe("a round of stroke play", () => {
     const html = draw(game({ scores: [...on("1", "Zach", "Brandon"), ...on("2", "Zach")] }));
     expect(html).toContain("Brandon, Hole 2: empty");
     expect(html).toContain("Zach, Hole 2: 4");
-    expect(html).not.toContain("Next hole</button>");
+  });
+  it("says Next hole on the keypad for the only one still empty, and Next before that", () => {
+    const key = (scores: PlayedGame["scores"], mayScore?: (id: string) => boolean) => draw(game({ scores }), mayScore).match(/bg-pen[^>]*>([^<]*)<\/button>/)?.[1];
+    expect(key(on("1", "Zach", "Brandon"))).toBe("Next");
+    expect(key([...on("1", "Zach", "Brandon"), ...on("2", "Zach")])).toBe("Next hole");
+    expect(key([], (id) => id === "Zach"), "the only one this person scores").toBe("Next hole");
+    expect(key([...labels.slice(0, 8).flatMap((l) => on(l, "Zach", "Brandon")), ...on("9", "Zach")]), "no hole after it").toBe("Next");
   });
   it("opens past a hole once everyone this person may score is in, whoever else is missing", () => {
     const html = draw(game({ scores: on("1", "Zach") }), (id) => id === "Zach");

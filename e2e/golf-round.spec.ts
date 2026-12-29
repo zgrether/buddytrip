@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { PlayedGame } from "../src/lib/playedGame";
 import { GOLF_WORD } from "../src/lib/vocabulary";
 import { call, PHONE, press, putAway, twoPhones, type TwoPhones } from "./twoPhones";
 
@@ -91,11 +92,63 @@ test("stroke play from hole 10, and a refresh of the course picker doesn't cost 
   await expect(page.getByText("Hole 10", { exact: true })).toBeVisible();
   await press(page, "4");
   await expect(button(page, GOLF_WORD.startOnTen)).toHaveCount(0);
-  await press(page, "Next", "5", "Next");
-  await nextHole(page).click();
+  await press(page, "Next", "5", "Next hole");
   await expect(page.getByText("Hole 11", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Golf.* 4 \u00b7 Lou 5 \u00b7 thru 1/ }).first()).toBeVisible();
+});
+
+test("stroke play typed at a steady pace: every score lands on its own player (P2-21)", async ({ page }) => {
+  await toGolf(page, "Stroke play");
+  await page.getByRole("radio", { name: /^9/ }).click();
+  await button(page, "Next").click();
+  await add(page, "Lou", "Mia", "Ned");
+  await button(page, "Start the round").click();
+  await expect(page.getByText("Hole 1", { exact: true })).toBeVisible();
+
+  // By where the keys are, never waiting for the screen, as a thumb does. A keypad that left would lose the next number.
+  const middle = async (name: string) => {
+    const box = (await button(page, name).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  const digits = new Map<number, readonly [number, number]>();
+  for (let d = 2; d <= 8; d++) digits.set(d, await middle(String(d)));
+  const next = await middle("Next");
+  const score = (hole: number, player: number) => 2 + ((hole * 3 + player * 2) % 7);
+  const HOLES = 8;
+  for (let hole = 1; hole <= HOLES; hole++) {
+    for (let player = 0; player < 4; player++) {
+      for (const at of [digits.get(score(hole, player))!, next]) {
+        await page.mouse.click(...at);
+        await page.waitForTimeout(120);
+      }
+    }
+  }
+  await expect(page.getByText("Hole 9", { exact: true })).toBeVisible();
+
+  const people = page.getByRole("button", { name: /, Hole 9: empty$/ });
+  await expect(people).toHaveCount(4);
+  const names = (await people.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")!))).map((label) => label.split(",")[0]);
+  const onHole = async (hole: number) => {
+    for (const [player, name] of names.entries()) await expect(button(page, `${name}, Hole ${hole}: ${score(hole, player)}`)).toBeVisible();
+  };
+  for (let hole = HOLES; hole >= 1; hole--) {
+    await button(page, GOLF_WORD.lastHole).click();
+    await onHole(hole);
+  }
+
+  // Fixing an old score goes back to the hole in play, and the last one of all brings Finish.
+  await button(page, `${names[1]}, Hole 1: ${score(1, 1)}`).click();
+  await press(page, "9", "Next");
+  await expect(people).toHaveCount(4);
+  await press(page, "4", "Next", "4", "Next", "4", "Next", "4", "Next");
+  await expect(button(page, "Finish")).toBeVisible();
+
+  const { players, scores } = await call<PlayedGame>(page, "play.get", { gameId: page.url().split("/game/")[1].split(/[?#]/)[0] }, true);
+  const saved = (name: string, hole: number) => scores.find((s) => s.label === String(hole) && s.unitId === players.find((p) => p.name === name)!.id)?.value;
+  for (let hole = 1; hole <= HOLES; hole++) {
+    expect(names.map((name) => saved(name, hole)), `hole ${hole}, as saved`).toEqual(names.map((_, player) => (hole === 1 && player === 1 ? 9 : score(hole, player))));
+  }
 });
 
 test.describe("on two phones", () => {

@@ -72,6 +72,18 @@ export function holeInPlay(units: Holes, players: readonly string[], values: Val
   return missing < 0 ? end : missing;
 }
 
+/**
+ * Where the keypad's Next goes once nobody else is empty on the hole at `at` (Zach, 29 Dec): the next hole, so the keypad
+ * never leaves between holes, and 10 to 18 goes on to 1. From a hole that was already full (`fixing` an old score), or
+ * when the next hole is full, the hole in play. Null: it stays, because no hole is left to go to.
+ */
+export function holeAfter(units: Holes, players: readonly string[], values: Values, scores: Entered, at: number, fixing: boolean): number | null {
+  const playing = holeInPlay(units, players, values, scores);
+  const next = at < units.length - 1 ? at + 1 : goesRound(units, players, values, scores) ? 0 : null;
+  if (next !== null && (!fixing || playing === at) && nextEmpty(players, values, units[next].label) !== null) return next;
+  return playing === at ? null : playing;
+}
+
 /** What a round is entered as, a hole at a time: scores, who won the hole, or who won its skin. */
 export interface RoundEntry {
   kind: EntryKind;

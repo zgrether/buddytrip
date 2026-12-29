@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goesRound, holeInPlay, nextEmpty, pressGolf, type GolfKey } from "./golfEntry";
+import { goesRound, holeAfter, holeInPlay, nextEmpty, pressGolf, type GolfKey } from "./golfEntry";
 
 const typed = (...keys: Exclude<GolfKey, "next">[]) => keys.reduce<number | null>(pressGolf, null);
 
@@ -56,6 +56,21 @@ describe("what comes next", () => {
     expect(hole(...both(1, 18)), "stays on the last").toBe(18);
     expect(hole(...both(1, 4), "a5", ...both(6, 18)), "someone missing on 5").toBe(18);
     expect(hole(...both(1, 4), ...both(6, 18)), "5 skipped").toBe(18);
+  });
+  it("after a hole is the next one, or the hole in play when an old score was fixed", () => {
+    const after = (at: number, fixing: boolean, ...entries: string[]) => {
+      const to = holeAfter(...played(18, ...entries), at - 1, fixing);
+      return to === null ? null : to + 1;
+    };
+    expect(after(7, false, ...both(1, 7))).toBe(8);
+    expect(after(7, false, ...both(1, 6), "a7"), "b left empty").toBe(8);
+    expect(after(3, true, ...both(1, 7))).toBe(8);
+    expect(after(3, true, ...both(1, 7), "a8")).toBe(8);
+    expect(after(3, true, ...both(1, 3), "a4", ...both(5, 7)), "past a gap on 4").toBe(8);
+    expect(after(3, false, ...both(1, 7)), "a gap filled, and 4 is full").toBe(8);
+    expect(after(18, false, ...both(10, 18)), "started on 10").toBe(1);
+    expect(after(9, false, ...both(10, 18), ...both(1, 8), "a9"), "the last hole of all").toBeNull();
+    expect(after(18, false, ...both(1, 17), "a18")).toBeNull();
   });
   it("a round that starts on 10 goes on from 1 after 18", () => {
     expect(hole(...both(10, 12))).toBe(13);
