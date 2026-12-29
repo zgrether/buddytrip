@@ -73,7 +73,7 @@ export function holeInPlay(units: Holes, players: readonly string[], values: Val
 }
 
 /**
- * Where the keypad's Next goes once nobody else is empty on the hole at `at` (Zach, 29 Dec): the next hole, so the keypad
+ * Where the keypad's Next goes once everyone is in on the hole at `at` (Zach, 29 Dec): the next hole, so the keypad
  * never leaves between holes, and 10 to 18 goes on to 1. From a hole that was already full (`fixing` an old score), or
  * when the next hole is full, the hole in play. Null: it stays, because no hole is left to go to.
  */

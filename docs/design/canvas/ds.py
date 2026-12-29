@@ -711,8 +711,8 @@ def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark', next_hol
     centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
     sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
     text, the settling key, and says Next on golf too (it moves to the next cell; a check reads as done; Zach, 3 Dec).
-    next_hole=True (golf; Zach, 29 Dec): the player being scored is the only one still empty on the hole, so the key says
-    Next hole, in the chip role to fit, and goes straight there. The keypad never leaves between holes. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
+    next_hole=True (golf; Zach, 29 Dec): the last player still to score on the hole has a number in the box, so the key
+    says Next hole, in the chip role to fit, and goes straight there. While the box is empty it says Next and stays. The keypad never leaves between holes. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
     Golf (golf=True): 10+ in the middle; chosen = the value already in the cell, in the chosen-chip look. The left
     column has +1 and −1 (5 → 6 in one press, for a bogey on a par 5); the right column is empty, kept for golf
     counters later (putts, an up and down), not designed yet (Zach, 3 Dec).

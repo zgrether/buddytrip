@@ -96,9 +96,12 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   const nextHole = onward ?? (goesRound(units, mine, values, entered) ? () => goTo(0) : undefined);
   const back = at > 0 ? () => goTo(at - 1) : undefined;
 
-  /** Next's player on this hole, or once nobody else is empty on it, its hole. Neither: the round is in, or can't go on. */
+  /**
+   * Next's player on this hole, or once everyone is in on it, its hole. While the only one still empty is the one being
+   * scored, that's them again: a double tap on the player before can't leave the hole (Zach, 29 Dec).
+   */
   const nextUp = nextEmpty(mine, values, unit.label, selected);
-  const ahead = selected && (nextUp === null || nextUp === selected) && !correcting && !isIn ? holeAfter(units, mine, values, entered, at, fixing) : null;
+  const ahead = selected && nextUp === null && !correcting && !isIn ? holeAfter(units, mine, values, entered, at, fixing) : null;
 
   const onPress = (key: GolfKey) => {
     if (!selected) return;

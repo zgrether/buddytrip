@@ -151,6 +151,66 @@ test("stroke play typed at a steady pace: every score lands on its own player (P
   }
 });
 
+for (const format of ["stroke play", "a match played by scores"]) {
+  test(`${format}: Next leaves the hole only once its last box has a number (P2-21)`, async ({ page }) => {
+    await page.goto("/");
+    const match = format !== "stroke play";
+    const names = match ? ["Ann", "Bob"] : ["Ann", "Bob", "Cat"];
+    const groups = match ? names.map(() => ({ id: crypto.randomUUID() })) : [];
+    const players = names.map((name, seat) => ({ id: crypto.randomUUID(), name, seat, ...(match && { groupId: groups[seat].id }) }));
+    const gameId = crypto.randomUUID();
+    await call(page, "play.start", {
+      gameId, crewId: null, gameTypeId: match ? "gtt_match_play" : "gtt_stroke_play",
+      setup: {
+        entryMode: "score", scorecardSchema: { units: { count: 9, labels: Array.from({ length: 9 }, (_, i) => String(i + 1)) } }, players,
+        ...(match && { groups, matches: [{ id: crypto.randomUUID(), number: 1, aGroupId: groups[0].id, bGroupId: groups[1].id }] }),
+      },
+    });
+    await page.goto(`/game/${gameId}`);
+    const key = (name: string) => page.getByLabel("Keypad").getByRole("button", { name, exact: true });
+    const at = async (hole: number, name: string) => expect(page.getByText(new RegExp(`^Hole ${hole}:\\s*${name}$`))).toBeVisible();
+    const last = names.at(-1)!;
+
+    // A double tap on the player before the last one, and one more.
+    for (const name of names.slice(0, -1)) {
+      await at(1, name);
+      await key("4").click();
+      if (name === names.at(-2)) await key("Next").dblclick();
+      else await key("Next").click();
+    }
+    await at(1, last);
+    await expect(key("Next hole")).toHaveCount(0);
+    await key("Next").click();
+    await at(1, last);
+
+    // The number turns the key, and clearing it turns it back.
+    await key("6").click();
+    await expect(key("Next hole")).toBeVisible();
+    await key("Delete").click();
+    await expect(key("Next hole")).toHaveCount(0);
+    await key("Next").click();
+    await at(1, last);
+    await key("5").click();
+    await key("Next hole").click();
+    await at(2, names[0]);
+
+    // Skipped, the first one is gone to before the hole is left.
+    await key("Next").click();
+    for (const name of names.slice(1)) {
+      await at(2, name);
+      await key("3").click();
+      await expect(key("Next hole")).toHaveCount(0);
+      await key("Next").click();
+    }
+    await at(2, names[0]);
+    await expect(key("Next hole")).toHaveCount(0);
+
+    // The arrow leaves with the box empty.
+    await page.getByRole("button", { name: GOLF_WORD.nextHole, exact: true }).click();
+    await at(3, names[0]);
+  });
+}
+
 test.describe("on two phones", () => {
   let phones: TwoPhones;
   test.beforeEach(async ({ browser }) => {

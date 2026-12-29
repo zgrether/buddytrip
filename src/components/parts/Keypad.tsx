@@ -33,7 +33,7 @@ export function Keypad({ onPress, inert }: { onPress: (key: KeypadKey) => void; 
 
 /**
  * `ds.keypad(golf=True)`: 10+ where 0 is, no arithmetic, and the score already in the box is marked. The digits sit
- * where every other sheet has them. `nextHole`: Next leaves the hole, and says so.
+ * where every other sheet has them. `nextHole`: everyone is in, so Next leaves the hole and says so.
  */
 export function GolfKeypad({ onPress, chosen, nextHole, inert }: { onPress: (key: GolfKey) => void; chosen: number | null; nextHole?: boolean; inert?: boolean }) {
   const next = nextHole ? GOLF_WORD.nextHole : SHEET_WORD.next;

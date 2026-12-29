@@ -63,14 +63,13 @@ describe("what comes next", () => {
       return to === null ? null : to + 1;
     };
     expect(after(7, false, ...both(1, 7))).toBe(8);
-    expect(after(7, false, ...both(1, 6), "a7"), "b left empty").toBe(8);
     expect(after(3, true, ...both(1, 7))).toBe(8);
     expect(after(3, true, ...both(1, 7), "a8")).toBe(8);
     expect(after(3, true, ...both(1, 3), "a4", ...both(5, 7)), "past a gap on 4").toBe(8);
     expect(after(3, false, ...both(1, 7)), "a gap filled, and 4 is full").toBe(8);
     expect(after(18, false, ...both(10, 18)), "started on 10").toBe(1);
-    expect(after(9, false, ...both(10, 18), ...both(1, 8), "a9"), "the last hole of all").toBeNull();
-    expect(after(18, false, ...both(1, 17), "a18")).toBeNull();
+    expect(after(9, false, ...both(10, 18), "a5", ...both(1, 4), ...both(6, 9)), "every hole reached, and b missing on 5").toBe(5);
+    expect(after(18, false, ...both(1, 18)), "the last hole of all").toBeNull();
   });
   it("a round that starts on 10 goes on from 1 after 18", () => {
     expect(hole(...both(10, 12))).toBe(13);
