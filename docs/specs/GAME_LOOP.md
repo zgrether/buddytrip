@@ -128,6 +128,11 @@ the app.
 - **+ Add a player** takes as many as are picked, up to golf's four seats. Once a score sheet has scores, each has a Starts at.
 - **Opening a game** changes the address before the game is drawn, while Home is still on the screen, because the phone keeps
   a picture of the page as its address is left and shows it under a swipe back. Start closes its layer first.
+- **Back** never finds the same page twice: ‹ and every way out of Settings go back to the page when it's already behind this
+  one (`src/hooks/goUp.ts`). Play again is the exception on
+  purpose: back from the new game is the finished one.
+- **Delete** goes to where the game was opened from, as ‹ does, and no back or forward reaches the game afterwards. It leaves
+  the lists this phone holds at once, and its address says it isn't here, never an old copy first (Zach, 29 Dec).
 - **Correct scores** has one empty round after the last, as a live game does, for a round that was missed. Left empty, it
   isn't saved. Golf has no such round.
 

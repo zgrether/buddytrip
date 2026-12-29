@@ -281,6 +281,121 @@ test("several people join at once, each at a number of their own, and Special ru
   for (const [name, number] of [["Kate", 0], ["Steve", 20], ["Lou", -5]]) await expect(total(page, String(name))).toHaveAccessibleName(`${name}: ${number}`);
 });
 
+test("one back from the sheet is Home, whichever way Settings was left (P2-22)", async ({ page }) => {
+  const title = `Back ${Date.now()}`;
+  await sheetWith(page, ["Mom", "Dad"], 2, title);
+  await page.goto("/");
+  const onHome = page.getByRole("link", { name: new RegExp(title) });
+  const settings = async () => {
+    await onHome.click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page).toHaveURL(/settings$/);
+  };
+  const oneBackIsHome = async () => {
+    await expect(page).toHaveURL(/\/game\/[^/]+$/);
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await expect(onHome).toBeVisible();
+  };
+  const row = (name: RegExp) => page.getByRole("button", { name });
+
+  await settings();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(cell(page, "Mom", 3)).toHaveAttribute("aria-selected", "true");
+  await oneBackIsHome();
+
+  await settings();
+  await row(/^Finish the game/).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dad won" })).toBeVisible();
+  await oneBackIsHome();
+
+  await settings();
+  await row(/^Correct scores/).click();
+  await expect(page.getByText("Scoring changes permitted")).toBeVisible();
+  await oneBackIsHome();
+
+  await settings();
+  await row(/^Reset/).click();
+  await row(/^Reset/).last().click();
+  await expect(cell(page, "Mom", 1)).toHaveAccessibleName("Mom, Round 1: empty");
+  await expect(cell(page, "Mom", 1)).toHaveAttribute("aria-selected", "true");
+  await oneBackIsHome();
+
+  // ‹ goes back to the Home that was there, so one more back is what was before it.
+  await page.goto("/you");
+  await page.goto("/");
+  await onHome.click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(page).toHaveURL("/you");
+});
+
+const HOW = ["Home", "Your games", "Start", "Start on You", "a refresh of Settings", "its own address"] as const;
+for (const how of HOW) {
+  test(`a deleted game is out of reach of back and forward, opened from ${how} (P2-22)`, async ({ page }) => {
+    const title = `Gone ${Date.now()}`;
+    const made = how.startsWith("Start") ? null : await sheetWith(page, ["Mom", "Dad"], 1, title);
+    if (how === "Your games") await call(page, "play.finish", { gameId: made });
+    const listed = page.getByRole("link", { name: new RegExp(title) });
+    if (how === "its own address") await page.goto(`/game/${made}`);
+    else {
+      await page.goto(how === "Your games" || how === "Start on You" ? "/you" : "/");
+      if (how === "Your games") await page.getByRole("button", { name: /^Your games/ }).click();
+      if (made) await listed.click();
+      else {
+        await page.getByRole("button", { name: "Keep score", exact: true }).click();
+        await what(page).getByRole("button", { name: /^Score sheet/ }).click();
+        await start(page);
+      }
+    }
+    await expect(page).toHaveURL(/\/game\/[^/]+$/);
+    const gameId = page.url().split("/").at(-1)!;
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page).toHaveURL(/settings$/);
+    if (how === "a refresh of Settings") await page.reload();
+    // Settings itself, and no longer the sheet it was opened from.
+    await expect(page.getByRole("button", { name: /^Delete/ })).toBeVisible();
+    await expect(page.locator("[role=grid]")).toHaveCount(0);
+    /** Every address and every sheet from here on. */
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const now = `${location.pathname}${document.querySelector("[role=grid]") ? " with a sheet" : ""}`;
+        if (seen.at(-1) !== now) seen.push(now);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByRole("button", { name: /^Delete/ }).click();
+    await page.getByRole("button", { name: /^Delete/ }).last().click();
+    const list = how === "Your games" ? "/you/games" : "/";
+    await expect(page).toHaveURL(list);
+    await expect(listed).toHaveCount(0);
+
+    // As far as the browser goes, both ways. A page from before the last load would lose what was seen, and the list of entries below has those too.
+    const step = (by: number) => page.evaluate(async (by) => {
+      const nav = (window as unknown as { navigation: { currentEntry: { index: number }; entries: () => { sameDocument: boolean }[] } }).navigation;
+      if (!nav.entries()[nav.currentEntry.index + by]?.sameDocument) return false;
+      history.go(by);
+      await new Promise((r) => setTimeout(r, 400));
+      return true;
+    }, by);
+    for (const by of [-1, 1, -1]) for (let i = 0; i < 12 && (await step(by)); i++);
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect(seen.filter((s) => s.includes("with a sheet"))).toEqual([]);
+    // Opened by its own address, it has to go through that once on the way out.
+    expect(seen.slice(1).filter((s) => s.includes(gameId))).toEqual(how === "its own address" ? [`/game/${gameId}`] : []);
+    expect(await page.evaluate(() => (window as unknown as { navigation: { entries: () => { url: string }[] } }).navigation.entries().map((e) => e.url))).not.toContainEqual(expect.stringContaining(gameId));
+
+    // By its address, it says so.
+    await page.goto(`/game/${gameId}`);
+    await expect(page.getByText("This game isn't here, or you can't see it.")).toBeVisible();
+  });
+}
+
 const what = (page: Page) => page.getByRole("dialog", { name: "What are you playing?" });
 const who = (page: Page) => page.getByRole("dialog", { name: "Who\u2019s playing" });
 

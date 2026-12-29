@@ -2,7 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
-import { createContext, useContext, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useEntrySaver } from "@/hooks/useEntrySaver";
 import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
@@ -19,8 +20,10 @@ import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { gameArrived, useArriving } from "./arriving";
+import { isDeleted } from "./deletedGames";
 import { PageFrame } from "./GameFrame";
 import { makeCrewIn } from "./lastCrew";
+import { settingsPath } from "./paths";
 import { Screen } from "./Screen";
 
 type Loaded = inferRouterOutputs<AppRouter>["play"]["get"];
@@ -112,14 +115,18 @@ export function GameProvider({ gameId, children }: { gameId: string; children: R
   const user = useAuthUser();
   // Never an old copy on the way back in: the scores entered since are in the server's.
   const { data, error } = trpc.play.get.useQuery({ gameId }, { ...LIVE_QUERY, enabled: !!user, gcTime: 0 });
+  // Not on the screen that deletes it, which is on its way out.
+  const [was] = useState(() => isDeleted(gameId));
+  const inSettings = usePathname() === settingsPath(gameId);
+  const deleted = was || (!inSettings && isDeleted(gameId));
   useLiveGame(user && gameId);
-  const known = !!data || !!error;
+  const known = !!data || !!error || deleted;
   const arriving = useArriving();
   useLayoutEffect(() => {
     if (known) gameArrived(gameId);
   }, [known, gameId]);
   // Gone while it was open too: deleted, or no longer theirs to see.
-  if (error && (!data || isTerminalRefusal(error))) {
+  if (deleted || (error && (!data || isTerminalRefusal(error)))) {
     return (
       <Screen title="">
         <p className="px-4 py-6 type-body">{SHEET_WORD.gone}</p>

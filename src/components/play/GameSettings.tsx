@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleCheckBig, PencilLine, RotateCcw, ScrollText, Trash2, Trophy, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,6 +10,7 @@ import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { NameInPlace } from "@/components/parts/NameInPlace";
 import { PlayerRows } from "@/components/parts/PlayerRows";
 import { SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
+import { goUp, leaveForGood } from "@/hooks/goUp";
 import { useOverlay } from "@/hooks/useOverlay";
 import { titleOf } from "@/lib/gameArt";
 import { golfSeats, isGolf } from "@/lib/golf";
@@ -18,11 +19,13 @@ import { rulesOf, sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords } from "@/lib/vocabulary";
 import { AddPlayer } from "./AddPlayer";
+import { forgetGame } from "./deletedGames";
 import { useThisGame } from "./GameProvider";
 import { faceOf } from "./GolfRound";
 import { CourseAndFormat, HandicapsRow } from "./GolfSettings";
 import { FinishAsk } from "./FinishAsk";
-import { FINISH, gamePath, HOME } from "./paths";
+import { useWayBack } from "./openedFrom";
+import { FINISH, gamePath } from "./paths";
 import { PlayerSheet } from "./PlayerSheet";
 import { Screen } from "./Screen";
 import { SpecialRules } from "./SpecialRules";
@@ -40,14 +43,14 @@ export function GameSettings() {
   const back = gamePath(game.id);
   // Someone who doesn't run the game has no gear.
   useEffect(() => {
-    if (!manage) router.replace(back);
+    if (!manage) goUp(router, back);
   }, [manage, router, back]);
   return (
     <Screen title={title} back={back} crew={game.crew?.color} right={<span className="pr-3 type-chip text-band-quiet">{GEAR_WORD.settings}</span>}>
       {manage && (
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 px-3 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
           {!locked && !correcting && <Playing />}
-          {locked && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => router.replace(back))} />}
+          {locked && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => goUp(router, back))} />}
           <Danger />
         </div>
       )}
@@ -132,11 +135,13 @@ function Danger() {
   const router = useRouter();
   const { client } = trpc.useUtils();
   const [asking, ask] = useState<"reset" | "delete" | null>(null);
-  const toSheet = () => router.replace(gamePath(game.id));
+  const toSheet = () => goUp(router, gamePath(game.id));
+  const queries = useQueryClient();
+  const from = useWayBack(game.id);
   const resetting = useMutation({ mutationFn: reset, onSuccess: () => reload().then(toSheet) });
   const deleting = useMutation({
     mutationFn: () => deleteGame({ delete: (i) => client.play.delete.mutate(i), get: (i) => client.play.get.query(i) }, game.id),
-    onSuccess: () => router.replace(HOME),
+    onSuccess: () => forgetGame(queries, game.id).then(() => leaveForGood(router, gamePath(game.id), from)),
   });
   return (
     <>

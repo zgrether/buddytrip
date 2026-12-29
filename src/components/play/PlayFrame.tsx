@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { SideBar } from "@/components/parts/NavBars";
+import { landed } from "@/hooks/goUp";
 import { leaveArriving, useArriving } from "./arriving";
 import { GameFrame } from "./GameFrame";
 import { HOME, YOU, YOUR_GAMES } from "./paths";
@@ -12,7 +13,10 @@ import { StartLayer } from "./StartLayer";
 export function PlayFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const arriving = useArriving();
-  useEffect(() => leaveArriving(path), [path]);
+  useEffect(() => {
+    leaveArriving(path);
+    landed(path);
+  }, [path]);
   return (
     <div className="flex bg-page">
       <SideBar on={path === HOME ? "home" : path === YOU || path === YOUR_GAMES ? "you" : undefined} />

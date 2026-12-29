@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/parts/Button";
 import { BottomSheet } from "@/components/parts/Overlay";
+import { goUp } from "@/hooks/goUp";
 import { closeOverlay } from "@/hooks/useOverlay";
 import { FINISH_ASK_WORD, SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
@@ -17,7 +18,7 @@ export function FinishAsk({ to }: { to?: string }) {
   // Finished, from here or by someone else.
   const over = !manage || locked || correcting;
   useEffect(() => {
-    if (over) closeOverlay(to ? () => router.replace(to) : undefined);
+    if (over) closeOverlay(to ? () => goUp(router, to) : undefined);
   }, [over, to, router]);
   if (over) return null;
   return (
