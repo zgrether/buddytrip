@@ -142,6 +142,9 @@ test("stroke play typed at a steady pace: every score lands on its own player (P
   await button(page, "Start the round").click();
   await expect(page.getByText("Hole 1", { exact: true })).toBeVisible();
 
+  // The keypad that takes taps, not the one drawn while the game is read.
+  await expect(page.locator("[role=group]:not([inert])", { has: button(page, "Next") }).last()).toBeVisible();
+
   // By where the keys are, never waiting for the screen, as a thumb does. A keypad that left would lose the next number.
   const middle = async (name: string) => {
     const box = (await button(page, name).boundingBox())!;
