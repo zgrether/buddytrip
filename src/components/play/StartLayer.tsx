@@ -6,6 +6,7 @@ import { closeOverlay, showOverlay, useOverlay } from "@/hooks/useOverlay";
 import type { GolfFormat } from "@/lib/golf";
 import { GolfStart } from "./GolfStart";
 import { rememberGolf } from "./golfSeen";
+import { makingCrewFrom } from "./lastCrew";
 import { CREW_NEW, gamePath, startAt, type StartAt } from "./paths";
 import { StartStep } from "./StartStep";
 import { WhoStep } from "./WhoStep";
@@ -42,7 +43,10 @@ function Layer() {
   if (!at) return null;
   const onStarted = (gameId: string, { format, newCrew }: Started) => {
     setStarted(at);
-    if (newCrew) making.gameId = gameId;
+    if (newCrew) {
+      making.gameId = gameId;
+      makingCrewFrom(gameId);
+    }
     if (format) rememberGolf({ gameId, format, finished: false });
     closeOverlay(() => router.push(gamePath(gameId)));
   };

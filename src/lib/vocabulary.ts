@@ -696,7 +696,7 @@ export const GAME_CREW_WORD = {
   /** Said once, after the game is in the crew. */
   added: (crew: string) => `Added to ${crew}`,
   makeAsk: (names: readonly string[]) => `Make a crew with ${few(names)}?`,
-  makeLine: (names: readonly string[]) => `A crew keeps your games with ${few(names)} together.`,
+  makeLine: "It keeps your games together. Nobody else has to sign up.",
   make: "Make a crew",
   notNow: "Not now",
   which: "Which crew?",

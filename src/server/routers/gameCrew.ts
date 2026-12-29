@@ -49,10 +49,20 @@ async function crewsFor(supabase: SupabaseClient, me: string, gameId: string): P
   return fitting(mine, names, seats.some((p) => p.account_id === me));
 }
 
+/** Whether I've said Not now on any game of mine. One that has gone in a crew since is still mine, as the one who made it. */
+async function saidNotNow(supabase: SupabaseClient, me: string): Promise<boolean> {
+  const found = await Promise.all([
+    supabase.from("games").select("id").eq("crew_declined", true).eq("owner_account_id", me).limit(1),
+    supabase.from("games").select("id, by:people!games_created_by_fkey!inner(account_id)").eq("crew_declined", true).eq("by.account_id", me).limit(1),
+  ]);
+  return found.some((games) => rowsOrThrow<{ id: string }>(games, "games").length > 0);
+}
+
 export const gameCrewRouter = router({
   /**
    * What a finished game asks. The one crew of mine that everyone in it is in (`crew_for_game`), or to make a crew
-   * when none of mine has them all. Nothing when more than one has. After Not now the screen doesn't ask.
+   * when none of mine has them all, unless I've said Not now on any game of mine (Zach, 29 Dec). Nothing when more
+   * than one has. After Not now the screen doesn't ask about that game at all.
    */
   suggest: authedProcedure.input(game).query(async ({ ctx: { supabase, user }, input: { gameId } }) => {
     const found = rowsOrThrow<{ crew_id: string; player_id: string; person_id: string }>(await supabase.rpc("crew_for_game", { p_game_id: gameId }), "crew");
@@ -62,7 +72,8 @@ export const gameCrewRouter = router({
       const { id, name, color, mark } = crew;
       return { ask: "add" as const, crew: { id, name, color, mark }, seats: found.map((f) => ({ id: f.player_id, personId: f.person_id })) };
     }
-    return crews.some((c) => c.seats.every((s) => s.people > 0)) ? null : { ask: "make" as const };
+    if (crews.some((c) => c.seats.every((s) => s.people > 0)) || (await saidNotNow(supabase, user.id))) return null;
+    return { ask: "make" as const };
   }),
 
   /** Which crew? */

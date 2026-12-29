@@ -15,6 +15,7 @@ import { rulesFor, SHEET_GAME_TYPE, sheetById, type SheetDefinition } from "@/li
 import { addName, moveDraft, newDraft, playersOf, swapSeats, togglePick, type StartDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
 import { PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
+import { rememberCrew } from "./lastCrew";
 import { NO_CREW, START, whoStep } from "./paths";
 import { asksCrew, StartCrew } from "./StartCrew";
 import type { Started } from "./StartLayer";
@@ -59,6 +60,8 @@ function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetD
   /** In the crew it was set up for, or in the one picked at Start: null is none. */
   const begin = (to?: CrewFit | null, thenCrew = false) => {
     setNewCrew(thenCrew);
+    // Asked at Start, the answer is the next game's too. A new crew is once it's made.
+    if (to !== undefined && !thenCrew) rememberCrew(me.id, to?.id ?? NO_CREW);
     const d = crew && to !== undefined ? moveDraft(draft, crew.myPersonId, to ? { personId: to.myPersonId } : me, to?.seats ?? []) : draft;
     const people = to ? [to.myPersonId, ...to.seats.flatMap((s) => s.personId ?? [])] : (faces ?? []).map((f) => f.id);
     start.mutate({

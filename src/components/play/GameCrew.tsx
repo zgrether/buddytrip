@@ -22,7 +22,7 @@ import { CREW_NEW, crewWho, crewWhoAt, GAME_CREW } from "./paths";
 /** The names typed for a game with no crew: everyone but me. */
 const typed = ({ players, meId }: ReturnType<typeof useThisGame>["game"]) => players.filter((p) => p.id !== meId && !p.personId);
 
-/** Under a finished game with no crew: the crew everyone in it is in, or a new one. Not now is for good. */
+/** Under a finished game with no crew: the crew everyone in it is in, or a new one. Not now is for good, and for a new crew on every game. */
 export function CrewOffer() {
   const { game, locked, reload } = useThisGame();
   const names = typed(game).map((p) => p.name);
@@ -40,7 +40,7 @@ export function CrewOffer() {
   const notNow = <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => decline.mutate({ gameId: game.id })}>{GAME_CREW_WORD.notNow}</Button>;
   if (offer.ask === "make") {
     return (
-      <OfferCard title={GAME_CREW_WORD.makeAsk(names)} line={GAME_CREW_WORD.makeLine(names)} problem={problem}>
+      <OfferCard title={GAME_CREW_WORD.makeAsk(names)} line={GAME_CREW_WORD.makeLine} problem={problem}>
         <Button size="full" className="flex-2" disabled={busy} onClick={() => showOverlay(CREW_NEW)}>{GAME_CREW_WORD.make}</Button>
         {notNow}
       </OfferCard>

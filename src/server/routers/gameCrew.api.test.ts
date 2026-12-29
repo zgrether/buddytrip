@@ -107,6 +107,25 @@ describe("the crew a finished game asks about", () => {
     await ann.gameCrew.decline({ gameId });
     expect(await ann.play.get({ gameId })).toMatchObject({ mine: true, crewDeclined: true });
   });
+
+  it("offers no new crew on any game after one Not now, and still the crew that has everyone", async () => {
+    // Someone with no Not now left from another test.
+    await admin.from("games").delete().in("id", games).eq("crew_declined", true);
+    const [kim, lou] = [own("Kim"), own("Lou")];
+    const [one, two] = [await sheet(ann, [lou]), await sheet(ann, [lou])];
+    const theirs = await sheet(eve, [lou]);
+    expect(await ann.gameCrew.suggest(two)).toEqual({ ask: "make" });
+    await ann.gameCrew.decline(one);
+    expect(await ann.gameCrew.suggest(two)).toBeNull();
+    expect(await eve.gameCrew.suggest(theirs), "mine says nothing for another login").toEqual({ ask: "make" });
+
+    // The declined game goes in a crew after all, and is still one of mine.
+    const { id: crewId } = await crewOf(ann, "Later", [kim]);
+    await ann.gameCrew.put({ gameId: one.gameId, crewId, seats: [] });
+    expect(await ann.gameCrew.suggest(two)).toBeNull();
+    expect(await ann.gameCrew.suggest(await sheet(ann, [kim]))).toMatchObject({ ask: "add", crew: { id: crewId } });
+    await admin.from("games").delete().eq("id", one.gameId);
+  });
 });
 
 describe("before the game is there", () => {

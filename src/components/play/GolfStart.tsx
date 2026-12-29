@@ -20,7 +20,8 @@ import { moveDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
 import { COURSE_WORD, golfersHint, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { Handicaps, Options, Ways } from "./GolfOptions";
-import { golfStep, START, type GolfStep } from "./paths";
+import { rememberCrew } from "./lastCrew";
+import { golfStep, NO_CREW, START, type GolfStep } from "./paths";
 import { PickCourse } from "./PickCourse";
 import { asksCrew, StartCrew } from "./StartCrew";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
@@ -68,6 +69,8 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
   /** In the crew it was set up for, or in the one picked at Start: null is none. */
   const begin = (to?: CrewFit | null, thenCrew = false) => {
     setNewCrew(thenCrew);
+    // Asked at Start, the answer is the next game's too. A new crew is once it's made.
+    if (to !== undefined && !thenCrew) rememberCrew(me.id, to?.id ?? NO_CREW);
     const newId = () => crypto.randomUUID();
     const setup = !crew || to === undefined
       ? golfSetup(playing, crewIds, lead, newId)
