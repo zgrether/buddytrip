@@ -37,7 +37,7 @@ function useDraft() {
   };
 }
 
-/** The course and the format: rows to change them by, and plain once a score is in. */
+/** The course and the format: rows to change them by, and locked once a score is in. */
 export function CourseAndFormat() {
   const { game, draft, golfers, lead, change } = useDraft();
   const { open, show, close } = useOverlay();
@@ -46,8 +46,8 @@ export function CourseAndFormat() {
   const how = [GOLF_FORMATS[format].name, draft.stableford && GOLF_WORD.stableford, draft.byScore && GOLF_WORD.byScore, draft.double > 0 && GOLF_WORD.double].filter(Boolean).join(" \u00b7 ");
   return (
     <>
-      <SettingsRow icon={Flag} title={course ? course.name || GEAR_WORD.course : GEAR_WORD.noCourse} sub={course ? courseAbout(course) : COURSE_WORD.holes(draft.holes)} disabled={set} onClick={() => show(COURSE)} />
-      <SettingsRow icon={ListChecks} title={GEAR_WORD.format} sub={how} disabled={set} onClick={() => show(FORMAT)} />
+      <SettingsRow icon={Flag} title={course ? course.name || GEAR_WORD.course : GEAR_WORD.noCourse} sub={course ? courseAbout(course) : COURSE_WORD.holes(draft.holes)} locked={set} onClick={() => show(COURSE)} />
+      <SettingsRow icon={ListChecks} title={GEAR_WORD.format} sub={how} locked={set} onClick={() => show(FORMAT)} />
       {open === COURSE && !set && <PickCourse draft={draft} onChange={change} onDone={close} />}
       {open === FORMAT && !set && (
         <BottomSheet title={GEAR_WORD.format} onClose={close}>

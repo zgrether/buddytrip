@@ -1,25 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/parts/Button";
+import { Button, LockedButton } from "@/components/parts/Button";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { BottomSheet } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
+import { SettingsLocked } from "@/components/parts/SettingsRow";
 import { TextField } from "@/components/parts/TextField";
-import { golfSeats, isGolf } from "@/lib/golf";
 import type { GamePlayer } from "@/lib/playedGame";
 import { seatsOf } from "@/lib/playSetup";
-import { rulesOf } from "@/lib/sheets/library";
+import { playerChanges } from "@/lib/playerChanges";
 import { GEAR_WORD, removeWords } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 
 const LONGEST = 80;
 
-/** One player, tapped behind the gear. A crew person's name, or an account's, is theirs to change, and not this game's. */
+/** One player, tapped behind the gear. */
 export function PlayerSheet({ player, onClose }: { player: GamePlayer; onClose: () => void }) {
   const { game, saveSetup, removePlayer, savingSetup } = useThisGame();
   const [name, setName] = useState(player.name);
   const [asking, ask] = useState(false);
+  const may = playerChanges(game, player);
   const words = removeWords(player.name);
   const rename = () => {
     const typed = name.trim();
@@ -30,13 +31,19 @@ export function PlayerSheet({ player, onClose }: { player: GamePlayer; onClose: 
   };
   return (
     <BottomSheet title={player.name} onClose={onClose}>
-      {!player.personId && player.id !== game.meId && (
+      {may.rename && (
         <>
           <SectionLabel>{GEAR_WORD.name}</SectionLabel>
           <TextField aria-label={GEAR_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         </>
       )}
-      {(isGolf(game) ? golfSeats(game).remove : game.players.length > rulesOf(game.config).players.least) &&
+      {may.locked && (
+        <>
+          <LockedButton kind="danger" className="self-start">{GEAR_WORD.removeFromGame}</LockedButton>
+          <SettingsLocked>{GEAR_WORD.lockedHint}</SettingsLocked>
+        </>
+      )}
+      {may.remove &&
         (asking ? (
           <ConfirmCard
             question={words.ask}
