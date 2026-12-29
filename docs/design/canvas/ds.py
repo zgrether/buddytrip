@@ -343,7 +343,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
             f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
             f'{logo_blank(answer)}</div>')
 
-def who_header(name='', sheet_name='Blank sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
+def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
     """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
     tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it"."""
     m = MODES['dark']
@@ -605,6 +605,13 @@ def input_field(placeholder):
     """RULED (TYPOGRAPHY input role): 16px, value and placeholder alike; placeholder in Faint."""
     return f'<span style="display: flex; align-items: center; height: 50px; padding: 0 14px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1.5px solid {PAGE["line"]}; {t("input", FAINT)}">{placeholder}</span>'
 
+def starts_at_rows(people):
+    """RULED (Zach, 29 Dec): + Add a player on a score sheet with scores: a row each, as golf's handicaps are, with the
+    face, the name and the number they start at in a 96px field, right-aligned, 0 to begin with. people: (name, number)."""
+    field = lambda v: input_field(v).replace(f'color: {FAINT}', f'color: {INK}').replace('display: flex;', 'display: flex; width: 96px; justify-content: flex-end;', 1)
+    rows = ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; box-sizing: border-box; border-bottom: 1px solid {PAGE["ground"]}">{avatar(p)}<span style="flex: 1; {t("rowTitle")}">{p}</span>{field(num(v))}</div>' for p, v in people)
+    return f'<div style="border: 1.5px solid {PAGE["line"]}; border-radius: 12px; background: #FFFFFF; overflow: hidden">{rows}</div>'
+
 # ---------------------------------------------------------------- game glyphs (RULED, GAME_GLYPHS.md) -------
 import os, re as _re
 GLYPHS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'glyphs') + '/'
@@ -632,14 +639,15 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     They collect a 0 with '12 in hand' beneath it, and then (value, 'out', True) for whoever went out, gold with "out"
     beneath. A round has the second line for every player or for none (Zach, 2 Dec): They collect has it, The rest
     pay and Both don't.
-    On a sheet of numbers only (Zach, 2 Dec), numbers are tabular and right-aligned in a 40px box centered in the
-    column; on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
+    On a sheet of numbers only (Zach, 2 Dec), numbers are tabular and right-aligned in a 36px box centered in the
+    column (40px until 29 Dec, which left a leader no room in a 48px column); on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
     scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
     keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
     like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
-    columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, at most 68px wide,
-    or several when they're tied. low_wins (Zach, 29 Dec): "Low wins" under TOTAL, only when that is the setting, with the
+    columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, or several when
+    they're tied: as wide as its number, with 6px on both sides, 4px from 6 players and 1px past 4 characters, so the number stays in line with
+    the scores above (Zach, 29 Dec). On a phone the round numbers are pinned as well, and the table scrolls sideways under them. low_wins (Zach, 29 Dec): "Low wins" under TOTAL, only when that is the setting, with the
     first column 68px wide to hold it clear of the table's edge. Nothing shows for highest."""
     m = MODES[mode]; n = len(players)
     grid = f'display: grid; grid-template-columns: {68 if low_wins else 44}px repeat({n}, minmax(0, 1fr))'
@@ -647,7 +655,7 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     edge = lambda inset: 'display: flex; flex-direction: column; justify-content: center; align-items: center'
     lined = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for _, cells in rows for v in cells)
     # Numbers only: right-aligned on one edge per column. A sheet with second lines: centered, numbers and notes alike.
-    box = lambda inner, style: f'<span style="width: 40px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
+    box = lambda inner, style: f'<span style="min-width: 36px; display: flex; justify-content: {"center" if lined else "flex-end"}; white-space: nowrap; {style}; {tnum}">{inner}</span>'
     sc = sel[1] if sel else None
     # Names, never "You" (_me), with nothing under them (Zach, 27 Dec: no Pending at game time); one look for all,
     # narrowed and shrunk until the longest fits; a partner pair too long for one line
@@ -680,8 +688,10 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         body += f'<div style="{grid}; height: {max(row_h, 50) if noted else row_h}px; border-bottom: 1px solid {m["ground"]}"><span style="display: flex; align-items: center; justify-content: center; {t("meta", m["quiet"])}">{label}</span>{cs}</div>'
     tot = ''
     if totals:
+        room = lambda s: 1 if len(s) > 4 else 4 if n > 5 else 6
+        pill = lambda s: f'<span style="display: flex; align-items: center; height: 36px; margin: 0 -{room(s)}px; padding: 0 {room(s)}px; border-radius: 8px; background: {INK}">{s}</span>'
         leaders = leader if isinstance(leader, (tuple, list)) else (leader,)
-        tc = ''.join((f'<span style="{edge(6)}; margin: 6px auto; width: calc(100% - 12px); max-width: 68px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
+        tc = ''.join((f'<span style="{edge(0)}">{box(pill(num(v)), t("score", PAPER))}</span>' if i in leaders
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
         low = f'<span style="color: {PENP}">Low wins</span>' if low_wins else ''
         tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; {t("label", m["quiet"])}"><span>Total</span>{low}</span>{tc}</div>'
@@ -902,7 +912,7 @@ def series_length_value(pick='open', n=None, sides=2):
     return f'First to {k} wins' if sides and sides > 2 else f'Best of {2 * k - 1}, first to {k}'
 
 # RULED (Zach, 18 Dec, P0-125; brought up to date 20 Dec with the 18 and 19 Dec rulings below it): ONE WAY TO PICK
-# PEOPLE. Who's playing (games, series, golf, blank sheets), a competition's Who's in and Who helps decide all pick
+# PEOPLE. Who's playing (games, series, golf, score sheets), a competition's Who's in and Who helps decide all pick
 # people with this part, so they can't drift apart:
 #   1. the crew's people first, as faces (person_face) you tap to put in or leave out; nothing sits above them but a
 #      search box. Picking is opt in: only you start picked.

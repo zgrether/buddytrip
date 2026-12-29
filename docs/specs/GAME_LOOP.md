@@ -6,13 +6,13 @@
 
 ## 1. What Phase 2 delivers
 
-Start a game, score it, finish it, look at it later, play it again. On a blank sheet or for golf, in a crew or with
+Start a game, score it, finish it, look at it later, play it again. On a score sheet or for golf, in a crew or with
 typed names, on a phone and on a desktop, with everyone in the game seeing scores as they go in.
 
 **It doesn't deliver:** crew pages (Phase 3), the full Home, Events and You (Phase 4), competitions and series
 (Phase 5), or trips (Phase 6).
 
-**Which games (Zach, 26 Dec, D51):** Golf and the Blank sheet, nothing else. The blank sheet runs on a framework where a
+**Which games (Zach, 26 Dec, D51):** Golf and the Score sheet (named Blank sheet until 29 Dec; the stored id is still `blank_sheet`), nothing else. The score sheet runs on a framework where a
 game is a set of properties, so every later game is a definition and not a new screen. The properties are in
 `docs/design/GAME_PROPERTIES.md`.
 
@@ -52,9 +52,9 @@ Where the plan's older text says otherwise, the later ruling wins:
 
 | Topic | What holds |
 |---|---|
-| Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules, the gear and the crew dot |
-| The gear | Finish on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
-| Someone who doesn't run the game | Special rules only, no gear (p-NoTabsSoloMember) |
+| Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules once the game has some, for the organizer too (Zach, 29 Dec; P2-22), the gear and the crew dot |
+| The gear | Finish the game on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
+| Someone who doesn't run the game | Special rules only, once there are some, and no gear (p-NoTabsSoloMember) |
 | Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. Golf: section 5a. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
 | A finished game | One screen, just finished or opened later: p-FinishedAnatomy. No Share, no hide switch (D13) |
@@ -77,7 +77,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Finish on the sheet, and what it asks; Low wins | p2-FinishOnSheet, p2-FinishAsk, p2-LowWins | the same |
 | Behind the gear; tap a player | p-NoTabsSoloGear without Make it a series, p-SoloPlayer, p-SoloPlayerRemove | the same |
 | Delete this game | p2-Delete, asked in place | the same |
-| + Add a player once there are scores | p2-AddPlayer, then p2-StartingNumber | the same |
+| + Add a player once there are scores | p2-AddPlayer, with a Starts at row for each person in place of p2-StartingNumber | the same |
 | Someone else in the game | p-NoTabsSoloMember, p-NoTabsRules | the same |
 | Finished | p-GameOverCrew, p-GameDone, without Make it a series; a tie is p2-Tied | d-GameDone, without its series column |
 | Correct scores | p-GameCorrect | the same |
@@ -105,19 +105,31 @@ panel is chosen from an exhaustive `Record` keyed by entry pattern, and `count_u
 shell never mentions count up by name: adding went out later has to mean adding a key, a panel and a result function,
 with no change to the shell.
 
-**A game is a definition** (`GAME_PROPERTIES.md`), in `src/lib/sheets/library.ts`. The blank sheet is every default: any
+**A game is a definition** (`GAME_PROPERTIES.md`), in `src/lib/sheets/library.ts`. The score sheet is every default: any
 number of players, each for themselves, rounds that add up, over when someone finishes it. It's named in place and
 opens on Who's playing, with no How to score. Highest or lowest wins is the one thing its gear changes. Lowest says
 "Low wins" under TOTAL; highest says nothing, there or on Who's playing or Finish (Zach, 29 Dec; P2-21).
 
 **Finish on the sheet** (Zach, 29 Dec; P2-21): a small Finish at the right of the prompt line, for whoever may finish the
 game, while the round being asked for has no scores and an earlier one has. A starting number isn't a round. It asks
-first: "Finish Scrabble?", "Dad wins with 31.", Keep playing, Finish. The gear's Finish stays, and doesn't ask.
+first: "Finish Scrabble?", "Dad wins with 31.", Keep playing, Finish. The gear's
+Finish the game asks the same, golf included (Zach, 29 Dec; P2-22). Finish at the end of a round of golf doesn't ask.
 
-**The framework is built and tested for more than the blank sheet, and only the blank sheet is shown.** The ten games
+**The framework is built and tested for more than the score sheet, and only the score sheet is shown.** The ten games
 that need properties alone are written as examples in the tests: a definition, some rounds, the expected end and the
 expected winner. If one needs a line of code outside its definition, the framework is wrong. None of them appears in
 the app.
+
+**On a phone** (Zach, 29 Dec; P2-22)
+- The table is one scroller both ways. The names, TOTAL and the round numbers stay put, and the chosen cell is always in
+  view beside them, however it was chosen. A sideways swipe works anywhere on it; an up or down one never moves the page.
+- The leader's box in TOTAL is as wide as its number, with the same room on both sides, and the number stays in line with
+  the scores above it.
+- **+ Add a player** takes as many as are picked, up to golf's four seats. Once a score sheet has scores, each has a Starts at.
+- **Opening a game** changes the address before the game is drawn, while Home is still on the screen, because the phone keeps
+  a picture of the page as its address is left and shows it under a swipe back. Start closes its layer first.
+- **Correct scores** has one empty round after the last, as a live game does, for a round that was missed. Left empty, it
+  isn't saved. Golf has no such round.
 
 **How it's stored**
 - `games.sheet`: which definition it started from, as `text`. Null for golf. No CHECK (section 2). `game_type_id`
@@ -191,7 +203,7 @@ setting.
 
 - **No course picked:** 18 holes is chosen to begin with, Round options is skipped, and Who's playing's button is
   "Start the round". From a picked course, Change also lets you go back to no course.
-- **The name** starts as "Golf"; the pencil on Who's playing changes it, as on Blank sheet.
+- **The name** starts as "Golf"; the pencil on Who's playing changes it, as on Score sheet.
 - **The number beside the box** is to par, points in Stableford, or total strokes with no course. It is each player's
   own, thru the holes under their name.
 - **Next** goes to the next player still empty on the hole. Once the last one still to score has a number in the box,
@@ -215,8 +227,8 @@ setting.
 - **Last holes count double**, on, has the setting for how many holes.
 - **The match card:** whichever side leads gets the tint. Level says AS, with no tint.
 - **Tapping the chosen row again clears the hole.** It's sent as stroke play's scores are.
-- **Finish** is where Next hole would be, once the round is in, for whoever may finish the game. It opens the same step
-  as the gear's Finish. A match won early keeps the arrows, so they can play on.
+- **Finish** is where Next hole would be, once the round is in, for whoever may finish the game. It finishes
+  without asking; the gear's Finish the game asks. A match won early keeps the arrows, so they can play on.
 - **Stroke play that stopped early** can still be finished, by a person or because someone asked. When nobody has every
   hole, everyone is ranked on the holes every player has a score on, by the same rules, and the result and the Finish
   row say how many: "14 holes · Pine Ridge · Dec 28". With no such hole it can't be finished. Once anyone has every
@@ -238,7 +250,7 @@ setting.
 Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 
 **The free sheet**
-- A blank sheet for up to 4 names, with no gear and no Finish. It stays on the phone until sign-up, and survives a
+- A score sheet for up to 4 names, with no gear and no Finish. It stays on the phone until sign-up, and survives a
   refresh. Once there is one, First open's button says "Keep scoring" and opens it (Zach, 29 Dec; P2-21), with a quiet
   "Start over".
 - Signing up saves it in one call, `save_free_sheet`, under the game id the phone made. So a lost reply, a second tap, or
@@ -364,7 +376,7 @@ One migration per part, each pushed before the code that reads it. Grants and RL
   played) says why in place of the day, with nothing to tap (Zach, 28 Dec, #1818).
 - **Seven days after the last score (Part D, with golf)**, a game that reached its end finishes as it stands: golf with
   every hole in, or its match won. The worker works out whether it is (`roundIsIn`), and the database keeps the days. A
-  round that stopped short waits for a person. A blank sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
+  round that stopped short waits for a person. A score sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
   `private.finish_due` is the one answer to when a game finishes, and `private.queue_finish` queues the look.
 
 Each is one event per game, never a scan of all games. A score doesn't move the event, which would cost a write per
@@ -389,7 +401,7 @@ once Realtime says it's listening (#1801).
 
 Each part is one thread, starts with a Phase 0 report and stops. Each ends with screens Zach can use.
 
-**Part A: play one game on a blank sheet (P2-02, P2-04, P2-05, P2-11, P2-17).** Signed in, in a crew or with names.
+**Part A: play one game on a score sheet (P2-02, P2-04, P2-05, P2-11, P2-17).** Signed in, in a crew or with names.
 1. The one look: drop the Appearance setting and the second theme (P2-17). Glyphs on tinted tiles (P2-11).
 2. The migration.
 3. The framework: properties, the result, the entry pattern `Record`, and the ten example games, before any screen.
@@ -469,7 +481,7 @@ are scores; how `StandardGrid` compares with `ds.score_table`; and which v1 rout
 
 - Build a series, a competition, a crew page, Events, the full Home, a course library or bets.
 - Build any entry pattern but count up, or name count up in the shell.
-- Show any game but Golf and the Blank sheet, or write code for one game by name.
+- Show any game but Golf and the Score sheet, or write code for one game by name.
 - Ask for an email, an invite or an account at game time.
 - Add a Share button, a hide switch, a Cancel game or a Make it a series.
 - Show "You" for a person, a tab that doesn't work, or a line explaining what the app does.

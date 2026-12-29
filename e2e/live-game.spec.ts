@@ -56,7 +56,8 @@ test("a finish and a delete show on the other phone", async () => {
   await press(ann, "7", "Next");
   await expect(total(bob, "Ann")).toHaveAccessibleName("Ann: 7");
   await ann.getByRole("link", { name: "Settings" }).click();
-  await ann.getByRole("button", { name: /^Finish Ann wins with 7/ }).click();
+  await ann.getByRole("button", { name: /^Finish the game Ann wins with 7/ }).click();
+  await ann.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
   await expect(bob.getByRole("heading", { name: "Ann won" })).toBeVisible();
   await expect(bob.getByLabel("Keypad")).toHaveCount(0);
 
