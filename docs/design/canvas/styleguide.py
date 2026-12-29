@@ -234,6 +234,8 @@ entry = (
            'For counting out loud, one press per point: on an empty cell +1 makes it 1, then 2, then 3, and −1 takes one back. The cell changes at once and stays chosen; Next moves on when the count is done. Mid-sum, +1 just adds “+ 1”.', 460),
       item('Rest on an empty round', RULED, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, 3]), (3, ['', '', '', ''])], sel=(2, 0), totals=[19, 17, 9, 7], leader=3), entry_line(ask('Round 3', 'Gina'), ''), keypad(rest=26)),
            'Rest shows from the first entry. Pressed here it writes 26 for Gina and 0 for Lou, Sam and Dad, and stays on Gina; Next moves on. Pressed later it gives this cell what is left and 0 to anyone still empty. In Hearts one player taking all 26 is shooting the moon, which is still open.', 460)) +
+  row(item('Between rounds: Finish, and Low wins', RULED, 'Zach, 29 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, ['', '', '', ''])], sel=(1, 0), totals=[6, 13, 3, 4], leader=2, low_wins=True), entry_line(ask('Round 2', 'Gina'), btn('Finish', 'pen')), keypad()),
+           'Finish is at the right of the prompt line while the new round is empty, for whoever may finish the game, and asks first. Low wins is under TOTAL only when that is the setting.', 460)) +
   row(item('Went out: who went out', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
            'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result; whoever went out has their number in gold. Under They collect the points counted sit under the 0.', 460),
       item('Went out: points left in hand', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,
@@ -612,7 +614,7 @@ play_parts = (
            'Under its month. An older year is said once, in the month\u2019s label.'),
       item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it')),
            'Once it\u2019s finished, to the person whose game it is. The other one asks to make a crew. Not now is for good.'),
-      item('Who\u2019s who', RULED, 'p-AddToCrew \u00b7 ds.whos_who', _page(whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Which crew?, for the crew that\u2019s picked.')) +
+      item('Players', RULED, 'Zach, 29 Dec \u00b7 p-AddToCrew \u00b7 ds.whos_who', _page(pick_head('Players', 'Pick who they are in Test Crew, or leave them as a guest.') + whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Add this game to a crew, for the crew that\u2019s picked. The crew\u2019s own row says who isn\u2019t in it, and follows what is picked here.')) +
   row(item('A crew\u2019s color', RULED, 'p-CrewFromGame, p-NameCrew \u00b7 ds.color_row', _page(color_row(7)), 'The nine, the default first.'),
       item('A crew\u2019s icon', RULED, 'p-CrewIcon \u00b7 ds.mark_picker', _page(mark_picker('#8B3DFF')), 'The brand\u2019s own is above these, and is called Default.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),

@@ -90,7 +90,8 @@ I = {k: icon(v) for k, v in _I_NAMES.items()}
 _BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer; border-radius: 999px"
 def btn(label, kind='settle', size='small', mode='dark', on_band=False):
     """RULED. kind: settle (solid Pen, Ink text: the one action that settles something) | outline (every other action)
-    | danger (outlined, red text: anything that deletes) | add (dashed: adds a row). size: small (34px, chip role, in cards)
+    | danger (outlined, red text: anything that deletes) | add (dashed: adds a row) | pen (outlined in Pen on Paper: a settling
+    action where it mustn't compete with the keypad's Next, as Finish on a score sheet; Zach, 29 Dec). size: small (34px, chip role, in cards)
     or full (52px, button role, the page's main action)."""
     m = MODES[mode]
     h, role = (34, 'chip') if size == 'small' else (52, 'button')
@@ -101,6 +102,8 @@ def btn(label, kind='settle', size='small', mode='dark', on_band=False):
         look, col = (f'border: 1.5px solid {m["band_line"]}; background: transparent', m['band_text']) if on_band else (f'border: 1.5px solid {m["line"]}; background: {m["card"]}', INK)
     elif kind == 'danger':
         look, col = f'border: 1.5px solid {STATUS["danger"]["line"]}; background: {m["card"]}', STATUS['danger']['text']
+    elif kind == 'pen':
+        look, col = f'border: 1.5px solid {PENP}; background: {m["card"]}', PENP
     else:  # add
         look, col = f'border: 1.5px dashed {FAINT}; background: transparent', INK
     radius = '' if kind != 'add' or size == 'small' else '; border-radius: 12px'
@@ -471,11 +474,12 @@ def offer_card(title, line, yes, no='Not now'):
             f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div></div>')
 
 def whos_who(rows):
-    """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is just a name."""
+    """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is a Guest, which is only a word
+    on screen for a name typed on this game (Zach, 29 Dec; D37, D46). Under its own heading, Players, with a line naming the crew."""
     q = MODES['light']['quiet']
     out = ''
     for i, (name, person) in enumerate(rows):
-        who = (f'{avatar(person, size=26)}<span style="{t("rowTitle")}">{person}</span>' if person else f'<span style="{t("body", q)}">Just a name</span>')
+        who = (f'{avatar(person, size=26)}<span style="{t("rowTitle")}">{person}</span>' if person else f'<span style="{t("body", q)}">Guest</span>')
         out += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; {"border-top: 1px solid " + PAGE["ground"] if i else ""}">'
                 f'<span style="width: 25%; min-width: 56px; {t("body")}">{name}</span><span style="color: {q}">\u2192</span>'
                 f'<span style="flex: 1; display: flex; align-items: center; gap: 8px">{who}</span>{chevron("down")}</div>')
@@ -621,7 +625,7 @@ def num(v):
     1240, on the sheet and on Home (Zach, 27 Dec)."""
     return ('−' + str(-v)) if isinstance(v, int) and v < 0 else str(v)
 
-def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40, scroll=None):
+def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', row_h=40, scroll=None, low_wins=False):
     """RULED (Zach, 1 Dec: adopted as drawn, the score pad in look D). players: names; rows: (label, [cell, ...]) where
     a cell is a value, '' or (value, 'out') for whoever went out in a Went out round, whose number is in Won text
     (RULED 3 Dec: going out wins the round), or (value, note) where the number hides what was entered: under
@@ -635,9 +639,10 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
     like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
     columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, at most 68px wide,
-    or several when they're tied."""
+    or several when they're tied. low_wins (Zach, 29 Dec): "Low wins" under TOTAL, only when that is the setting, with the
+    first column 68px wide to hold it clear of the table's edge. Nothing shows for highest."""
     m = MODES[mode]; n = len(players)
-    grid = f'display: grid; grid-template-columns: 44px repeat({n}, minmax(0, 1fr))'
+    grid = f'display: grid; grid-template-columns: {68 if low_wins else 44}px repeat({n}, minmax(0, 1fr))'
     tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
     edge = lambda inset: 'display: flex; flex-direction: column; justify-content: center; align-items: center'
     lined = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for _, cells in rows for v in cells)
@@ -678,7 +683,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
         leaders = leader if isinstance(leader, (tuple, list)) else (leader,)
         tc = ''.join((f'<span style="{edge(6)}; margin: 6px auto; width: calc(100% - 12px); max-width: 68px; border-radius: 8px; background: {INK}">{box(num(v), t("score", PAPER))}</span>' if i in leaders
                       else f'<span style="{edge(0)}">{box(num(v), t("score"))}</span>') for i, v in enumerate(totals))
-        tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; align-items: center; justify-content: center; {t("label", m["quiet"])}">Total</span>{tc}</div>'
+        low = f'<span style="color: {PENP}">Low wins</span>' if low_wins else ''
+        tot = f'<div style="{grid}; height: 48px; border-top: 2px solid {INK}"><span style="display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; {t("label", m["quiet"])}"><span>Total</span>{low}</span>{tc}</div>'
     if scroll:
         vis, off = scroll
         fade = f'<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(#FFFFFF, rgba(255,255,255,0))"></span>'
@@ -688,7 +694,9 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
 
 def entry_line(left, right=''):
     """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
-    asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
+    asked (sub role, or rowTitle for a question); right shows the sum as it is typed.
+    Between rounds on a score sheet, right is btn('Finish', 'pen') for whoever may finish the game: while the round being
+    asked for has no scores and an earlier one has (Zach, 29 Dec). It asks first, in a sheet."""
     return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; box-sizing: border-box">{left}{right}</div>'
 
 def ask(unit, who, question=None):

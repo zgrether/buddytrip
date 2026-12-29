@@ -16,6 +16,8 @@ export interface CrewFit {
   name: string;
   color: CrewColor;
   mark: CrewMark;
+  /** Me, in it. */
+  myPersonId: string;
   /** Everyone in it, me too. */
   count: number;
   /** The first few besides me. */
@@ -25,6 +27,9 @@ export interface CrewFit {
 
 /** As `crew_for_game` compares them: capitals and spaces at the ends don't count. */
 const plain = (name: string) => name.trim().toLowerCase();
+
+/** Whether any of these names is someone's in the crew. */
+export const anyIn = (names: readonly { name: string }[], people: readonly { name: string }[]) => names.some((n) => people.some((p) => plain(p.name) === plain(n.name)));
 
 /** Who each typed name is. Two people with the name, or two names that would be one person, is nobody's guess. */
 export function fits(names: readonly { id: string; name: string }[], people: readonly { id: string; name: string }[]): SeatFit[] {

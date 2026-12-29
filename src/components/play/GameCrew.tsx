@@ -54,6 +54,13 @@ export function CrewOffer() {
   );
 }
 
+/** Under a crew in Which crew?: who isn't in it, by their names, or for the chosen one by who is a guest under Players. */
+export function crewLine(c: CrewFit, names: readonly { id: string; name: string }[], isGuest?: (id: string) => boolean): string {
+  if (!names.length) return GAME_CREW_WORD.people(c.some, c.count);
+  const out = c.seats.filter((s) => (isGuest ? isGuest(s.id) : !s.people)).flatMap((s) => names.find((p) => p.id === s.id)?.name ?? []);
+  return out.length ? GAME_CREW_WORD.notIn(out) : GAME_CREW_WORD.allIn(names.map((p) => p.name));
+}
+
 /** What the dashed dot opens. */
 export function GameCrew({ open }: { open: string | null }) {
   const { game } = useThisGame();
@@ -84,16 +91,11 @@ function WhichCrew({ who }: { who: string | null }) {
   const add = (to: CrewFit) => put.mutate({ gameId: game.id, crewId: to.id, seats }, { onSuccess: () => showToast(GAME_CREW_WORD.added(to.name), "info") });
   const busy = put.isPending || put.isSuccess;
   const asked = names.find((p) => p.id === who);
-  const lineOf = (c: CrewFit) => {
-    if (!names.length) return GAME_CREW_WORD.people(c.some, c.count);
-    const out = c.seats.filter((s) => !s.people).flatMap((s) => names.find((p) => p.id === s.id)?.name ?? []);
-    return out.length ? GAME_CREW_WORD.notIn(out) : GAME_CREW_WORD.allIn(names.map((p) => p.name));
-  };
 
   return (
     <>
       <BottomSheet
-        title={GAME_CREW_WORD.which}
+        title={GAME_CREW_WORD.addTitle}
         onClose={() => !busy && closeOverlay()}
         action={
           crew ? (
@@ -105,10 +107,11 @@ function WhichCrew({ who }: { who: string | null }) {
           ) : null
         }
       >
-        <div role="radiogroup" aria-label={GAME_CREW_WORD.which} className="flex flex-col gap-1.5">
+        {!!crews?.length && <SectionLabel>{GAME_CREW_WORD.yourCrews}</SectionLabel>}
+        <div role="radiogroup" aria-label={GAME_CREW_WORD.yourCrews} className="flex flex-col gap-1.5">
           {crews?.map((c) => (
             <ChoiceRow
-              key={c.id} title={c.name} sub={lineOf(c)} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />}
+              key={c.id} title={c.name} sub={crewLine(c, names, c.id === crew?.id ? (id) => !personOf(id) : undefined)} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />}
               onPick={() => {
                 pick(c.id);
                 if (c.id !== crew?.id) change({});
@@ -119,21 +122,22 @@ function WhichCrew({ who }: { who: string | null }) {
         {crews && <Button kind="add" size="full" disabled={busy} onClick={() => stepOverlay(CREW_NEW)}>+ {GAME_CREW_WORD.newCrew}</Button>}
         {crew && names.length > 0 && (
           <section className="mt-1.5 flex flex-col gap-1.5">
-            <SectionLabel>{GAME_CREW_WORD.whosWho}</SectionLabel>
-            <WhosWho rows={names.map(({ id, name }) => ({ id, name, face: others?.find((f) => f.id === personOf(id)) ?? null, none: GAME_CREW_WORD.justAName }))} onOpen={(id) => !busy && stepOverlay(crewWho(id))} />
+            <SectionLabel hint={GAME_CREW_WORD.playersHint(crew.name)}>{GAME_CREW_WORD.players}</SectionLabel>
+            <WhosWho rows={names.map(({ id, name }) => ({ id, name, face: others?.find((f) => f.id === personOf(id)) ?? null, none: GAME_CREW_WORD.guest }))} onOpen={(id) => !busy && stepOverlay(crewWho(id))} />
           </section>
         )}
       </BottomSheet>
       {asked && crew && others && (
         <BottomSheet title={GAME_CREW_WORD.whoIs(asked.name)} onClose={() => stepBack(GAME_CREW)} action={null}>
           <ChoiceRow
-            title={GAME_CREW_WORD.justAName} sub={GAME_CREW_WORD.justANameLine} on={!personOf(asked.id)}
+            title={GAME_CREW_WORD.guest} sub={GAME_CREW_WORD.guestLine(crew.name)} on={!personOf(asked.id)}
             onPick={() => {
               change({ ...changed, [asked.id]: null });
               stepBack(GAME_CREW);
             }}
           />
-          <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-3">
+          {others.length > 0 && <div className="pt-1.5"><SectionLabel>{crew.name}</SectionLabel></div>}
+          <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-1.5">
             {others.map((f) => (
               <PersonFace
                 key={f.id} face={f} on={personOf(asked.id) === f.id}

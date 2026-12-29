@@ -13,30 +13,34 @@ import { StepHeader } from "@/components/parts/StepHeader";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { CATEGORY_ART } from "@/lib/gameArt";
+import type { CrewFit } from "@/lib/gameCrew";
 import { addGolfer, courseAbout, golfersFit, golfSetup, golfSoFar, hasOptions, newGolfDraft, toggleGolfer, type GolfDraft } from "@/lib/golfDraft";
-import { MOST_GOLFERS, type GolfFormat } from "@/lib/golf";
+import { MOST_GOLFERS } from "@/lib/golf";
+import { moveDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
 import { COURSE_WORD, golfersHint, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { Handicaps, Options, Ways } from "./GolfOptions";
 import { golfStep, START, type GolfStep } from "./paths";
 import { PickCourse } from "./PickCourse";
+import { asksCrew, StartCrew } from "./StartCrew";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
+import type { Started } from "./StartLayer";
 import { useTable, type Table } from "./useTable";
 
-const STEP_NAME: Record<GolfStep, string> = { how: GOLF_WORD.how, course: GOLF_WORD.how, who: PLAYERS_WORD.who, options: GOLF_WORD.options, handicaps: GOLF_WORD.options };
+const STEP_NAME: Record<Exclude<GolfStep, "crew">, string> = { how: GOLF_WORD.how, course: GOLF_WORD.how, who: PLAYERS_WORD.who, options: GOLF_WORD.options, handicaps: GOLF_WORD.options };
 const close = () => closeOverlay();
 
 /** + Start's steps for golf: How to score, Who's playing and Round options. `crewId` is `NO_CREW` for none. */
-export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: (gameId: string, format: GolfFormat) => void }) {
+export function GolfStart({ on, crewId, onStarted }: { on: GolfStep; crewId: string; onStarted: (gameId: string, how: Started) => void }) {
   const user = useAuthUser();
   const table = useTable(crewId);
   if (!table) {
-    return <LayerPanel label={STEP_NAME[on]} onClose={close} band={<div className="h-[134px]" />} buttons={<Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(user?.id)}>{START_WORD.cancel}</Button>} />;
+    return <LayerPanel label={STEP_NAME[on === "crew" ? "who" : on]} onClose={close} band={<div className="h-[134px]" />} buttons={<Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(user?.id)}>{START_WORD.cancel}</Button>} />;
   }
   return <Steps key={crewId} on={on} crewId={crewId} {...table} onStarted={onStarted} />;
 }
 
-function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: (gameId: string, format: GolfFormat) => void }) {
+function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfStep; crewId: string; onStarted: (gameId: string, how: Started) => void }) {
   const key = draftKey(me.id, "golf", crewId);
   // One kept from before a new version may be short of something.
   const [draft, setDraft] = useState<GolfDraft>(() => ({ ...newGolfDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me), ...readDraft<GolfDraft>(key) }));
@@ -44,10 +48,12 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
     setDraft(next);
     keepDraft(key, next);
   };
+  /** A crew is made from it once it's there. */
+  const [newCrew, setNewCrew] = useState(false);
   const start = trpc.play.start.useMutation({
     onSuccess: ({ id }) => {
       dropDraft(key);
-      onStarted(id, draft.format);
+      onStarted(id, { format: draft.format, newCrew });
     },
   });
   const busy = start.isPending || start.isSuccess;
@@ -59,10 +65,27 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
   // Someone picked before who has left the crew isn't playing.
   const playing = { ...draft, picked: seated.map((f) => f.id) };
   const ready = golfersFit(draft.format, seated.length);
-  const begin = () => start.mutate({ gameId: draft.gameId, crewId: crew?.id ?? null, gameTypeId: draft.format, setup: golfSetup(playing, crewIds, lead, () => crypto.randomUUID()) });
+  /** In the crew it was set up for, or in the one picked at Start: null is none. */
+  const begin = (to?: CrewFit | null, thenCrew = false) => {
+    setNewCrew(thenCrew);
+    const newId = () => crypto.randomUUID();
+    const setup = !crew || to === undefined
+      ? golfSetup(playing, crewIds, lead, newId)
+      : golfSetup(moveDraft(playing, crew.myPersonId, to ? { personId: to.myPersonId } : me, to?.seats ?? []), to ? [to.myPersonId, ...to.seats.flatMap((s) => s.personId ?? [])] : [], to ? to.myPersonId : me.id, newId);
+    start.mutate({ gameId: draft.gameId, crewId: to === undefined ? (crew?.id ?? null) : (to?.id ?? null), gameTypeId: draft.format, setup });
+  };
   const go = (step: GolfStep) => stepOverlay(golfStep(step, crew?.id ?? null));
 
-  const step = on === "course" ? "how" : on === "handicaps" ? "options" : on;
+  const asks = ready && asksCrew(playing, { crew, faces });
+  const last = hasOptions(draft) ? "options" : "who";
+  /** Start itself, or the question before it. */
+  const orAsk = () => (asks ? go("crew") : begin());
+  const step = on === "course" ? "how" : on === "handicaps" ? "options" : on === "crew" ? last : on;
+  // Come to by its address, with nothing to ask.
+  const nothingToAsk = on === "crew" && !asks;
+  useEffect(() => {
+    if (nothingToAsk) stepBack(golfStep(last, crew?.id ?? null));
+  }, [nothingToAsk, last, crew?.id]);
   // A step this round hasn't got, come to by its address: nothing to choose, or the wrong number playing.
   const lost = step === "options" && (!hasOptions(draft) || !ready);
   useEffect(() => {
@@ -80,7 +103,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
       back: golfStep("how", crew?.id ?? null),
       onward: !seated.length ? startWords(0, 1) : hasOptions(draft) ? GOLF_WORD.next : GOLF_WORD.start,
       ready,
-      onNext: hasOptions(draft) ? () => go("options") : begin,
+      onNext: hasOptions(draft) ? () => go("options") : orAsk,
       body: (
         <GamePicker
           crew={faces}
@@ -95,7 +118,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
     },
     options: {
       name: <span className="line-clamp-2 break-words type-step">{draft.title || GOLF_WORD.name}</span>, sub: `${golfSoFar(draft)} \u00b7 ${GOLF_WORD.playing(seated.length)}`, back: golfStep("who", crew?.id ?? null),
-      onward: GOLF_WORD.start, ready: !lost, onNext: begin,
+      onward: GOLF_WORD.start, ready: !lost, onNext: orAsk,
       body: <Options draft={playing} golfers={seated} lead={lead} onChange={change} onHandicaps={() => go("handicaps")} />,
     },
   };
@@ -105,10 +128,10 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
     <>
       <LayerPanel
         key={step}
-        label={STEP_NAME[on]}
+        label={STEP_NAME[on === "crew" ? step : on]}
         // Once Start is tapped there is a game on its way.
         onClose={() => !busy && close()}
-        band={<StepHeader step={STEP_NAME[on]} crew={crew} art={CATEGORY_ART.golf} name={at.name} sub={at.sub} onBack={busy ? undefined : () => stepBack(at.back)} />}
+        band={<StepHeader step={STEP_NAME[on === "crew" ? step : on]} crew={crew} art={CATEGORY_ART.golf} name={at.name} sub={at.sub} onBack={busy ? undefined : () => stepBack(at.back)} />}
         buttons={
           <>
             <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => cancelStart(me.id)}>{START_WORD.cancel}</Button>
@@ -119,6 +142,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
         {at.body}
       </LayerPanel>
       {on === "course" && <PickCourse draft={draft} onChange={change} onDone={() => stepBack(golfStep("how", crew?.id ?? null))} />}
+      {on === "crew" && asks && <StartCrew draft={playing} playing={!!crew && playing.picked.includes(crew.myPersonId)} start={GOLF_WORD.start} busy={busy} onStart={begin} onClose={() => stepBack(golfStep(last, crew?.id ?? null))} />}
       {on === "handicaps" && !lost && (
         <BottomSheet title={GOLF_WORD.handicaps} onClose={() => stepBack(golfStep("options", crew?.id ?? null))}>
           <Handicaps draft={draft} golfers={seated} onChange={change} />

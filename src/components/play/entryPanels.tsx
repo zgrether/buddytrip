@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { EntryPattern } from "@/lib/sheets/library";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { CountUpPanel } from "./CountUpPanel";
@@ -17,6 +17,8 @@ export interface EntryPanelProps {
   covered: boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
   onNext: () => void;
+  /** At the right of the prompt line, while nothing is typed. */
+  aside?: ReactNode;
   /** The scores aren't in yet: it's drawn, and takes nothing. `says` is what to tell someone who has been waiting. */
   waiting?: { says: string | null };
 }

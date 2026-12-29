@@ -26,21 +26,27 @@ interface MyCrew {
   people: { id: string; name: string }[];
 }
 
-/** The crews I'm a member of now, and which of the game's typed names is who in each. */
+/** The crews I'm a member of now. */
+const crewsOf = (supabase: SupabaseClient, me: string) =>
+  supabase.from("people").select("id, crew:crews!people_crew_id_fkey!inner(id, name, color, mark, archived_at, deleted_at, people:people!people_crew_id_fkey(id, name))")
+    .eq("account_id", me).eq("state", "member").in("crew.people.state", ["member", "pending"]).order("created_at").order("name", { referencedTable: "crew.people" })
+    .overrideTypes<{ id: string; crew: MyCrew }[], { merge: false }>();
+/** Which of the names is who in each. When I'm playing, no name is me. */
+const fitting = (mine: Awaited<ReturnType<typeof crewsOf>>, names: { id: string; name: string }[], playing: boolean): CrewFit[] =>
+  rowsOrThrow(mine, "crews").filter(({ crew }) => !crew.archived_at && !crew.deleted_at).map(({ id: myId, crew: { people, id, name, color, mark } }) => {
+    const others = people.filter((p) => p.id !== myId);
+    return { id, name, color, mark, myPersonId: myId, count: people.length, some: others.slice(0, 3).map((p) => p.name), seats: fits(names, playing ? others : people) };
+  });
+
+/** The same, for a game's typed names. */
 async function crewsFor(supabase: SupabaseClient, me: string, gameId: string): Promise<CrewFit[]> {
   const [players, mine] = await Promise.all([
     supabase.from("game_players").select("id, name, account_id").eq("game_id", gameId).order("seat").overrideTypes<{ id: string; name: string | null; account_id: string | null }[], { merge: false }>(),
-    supabase.from("people").select("id, crew:crews!people_crew_id_fkey!inner(id, name, color, mark, archived_at, deleted_at, people:people!people_crew_id_fkey(id, name))")
-      .eq("account_id", me).eq("state", "member").in("crew.people.state", ["member", "pending"]).order("created_at").order("name", { referencedTable: "crew.people" })
-      .overrideTypes<{ id: string; crew: MyCrew }[], { merge: false }>(),
+    crewsOf(supabase, me),
   ]);
   const seats = rowsOrThrow(players, "players");
   const names = seats.filter((p) => p.account_id !== me).map((p) => ({ id: p.id, name: p.name ?? "" }));
-  const playing = seats.some((p) => p.account_id === me);
-  return rowsOrThrow(mine, "crews").filter(({ crew }) => !crew.archived_at && !crew.deleted_at).map(({ id: myId, crew: { people, id, name, color, mark } }) => {
-    const others = people.filter((p) => p.id !== myId);
-    return { id, name, color, mark, count: people.length, some: others.slice(0, 3).map((p) => p.name), seats: fits(names, playing ? others : people) };
-  });
+  return fitting(mine, names, seats.some((p) => p.account_id === me));
 }
 
 export const gameCrewRouter = router({
@@ -61,6 +67,11 @@ export const gameCrewRouter = router({
 
   /** Which crew? */
   crews: authedProcedure.input(game).query(({ ctx, input }) => crewsFor(ctx.supabase, ctx.user.id, input.gameId)),
+
+  /** The same before the game is there: the names typed on Who's playing, and whether I'm playing. */
+  crewsWith: authedProcedure
+    .input(z.object({ names: z.array(z.object({ id: z.uuid(), name })).max(200), playing: z.boolean() }))
+    .query(async ({ ctx, input }) => fitting(await crewsOf(ctx.supabase, ctx.user.id), input.names, input.playing)),
 
   /** Into a crew of mine. A seat with no person stays a name. Sent twice, the second does nothing. */
   put: authedProcedure

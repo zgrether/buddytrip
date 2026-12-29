@@ -4,6 +4,8 @@ const KIND = {
   /** The one action that settles something. */
   settle: "bg-pen text-on-pen",
   outline: "border-[1.5px] border-line bg-card text-ink",
+  /** The settling action where it mustn't compete with the keypad's Next. */
+  pen: "border-[1.5px] border-pen-text bg-card text-pen-text",
   /** Beside the main action, on Ink. */
   band: "border-[1.5px] border-band-line text-band-text",
   /** Opens the question before something is removed. */

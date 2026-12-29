@@ -8,8 +8,9 @@ describe("where + Start is", () => {
     expect(startAt(START_CREW)).toEqual({ step: "what", crews: true });
     const crewId = "372bc4ec-6d97-4841-b602-ce8e7648a743";
     for (const { id } of SHEETS) {
-      expect(startAt(whoStep(id, crewId))).toEqual({ step: "who", sheetId: id, crewId });
-      expect(startAt(whoStep(id, null))).toEqual({ step: "who", sheetId: id, crewId: NO_CREW });
+      expect(startAt(whoStep(id, crewId))).toEqual({ step: "who", sheetId: id, crewId, ask: false });
+      expect(startAt(whoStep(id, crewId, true))).toEqual({ step: "who", sheetId: id, crewId, ask: true });
+      expect(startAt(whoStep(id, null))).toEqual({ step: "who", sheetId: id, crewId: NO_CREW, ask: false });
     }
   });
   it("reads back golf's steps", () => {

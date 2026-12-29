@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { gameLockState } from "@/lib/gameLifecycle";
+import { Button } from "@/components/parts/Button";
 import { ScoreTable } from "@/components/parts/ScoreTable";
 import { cellKey } from "@/lib/entryOrder";
 import type { PlayedGame } from "@/lib/playedGame";
 import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
 import { labelOf, roundOf, sheetState, sheetUnits, START_ROUND, unitName } from "@/lib/sheets/result";
-import { SHEET_WORD } from "@/lib/vocabulary";
+import { FINISH_ASK_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
 import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
 
@@ -18,6 +19,8 @@ export interface ScoreSheetProps extends Pick<EntryNoticesProps, "unsaved" | "on
   /** Whose scores this person may enter. Nobody's once it's finished. */
   mayScore: (unitId: string) => boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
+  /** For whoever may finish it: on the prompt line while a new round is still empty. */
+  onFinish?: () => void;
   /** Something is open over it. */
   covered?: boolean;
   /** Above the names. */
@@ -40,7 +43,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, onRetry, newer, top, under, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false, unsaved, onRetry, newer, top, under, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -87,6 +90,8 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Between rounds: nobody has a score in the one being asked for, and an earlier one has some.
+  const between = !!selected && !scores.some((s) => s.value !== null && roundOf(s.label) === selected.round) && scores.some((s) => s.value !== null && roundOf(s.label) !== START_ROUND && roundOf(s.label) < selected.round);
   const panelAt = selected ?? (waiting && !units.length ? NOWHERE : null);
   const Panel = panels[rules.entry];
   const unitOf = (round: number) => (round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${round}`);
@@ -97,6 +102,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
         {top}
         <ScoreTable
           finished={finished}
+          lowWins={rules.wins === "lowest"}
           columns={units.map((id) => ({
             id, name: nameOf(id), total: state.totals[id],
             leads: state.places.some((p) => p.unitId === id && p.place === 1),
@@ -132,6 +138,10 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
             covered={covered}
             onEnter={onEnter}
             onNext={next}
+            aside={onFinish && between && !waiting && (
+              // Enter on it is its own, and not the keypad's. It reaches a finger's height without moving the line.
+              <Button kind="pen" className="relative -my-0.5 shrink-0 after:absolute after:inset-x-0 after:-inset-y-1.5" onClick={onFinish} onKeyDown={(e) => e.key === "Enter" && e.stopPropagation()}>{FINISH_ASK_WORD.finish}</Button>
+            )}
           />
           {foot}
         </div>

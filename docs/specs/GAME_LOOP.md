@@ -66,13 +66,15 @@ Where the plan's older text says otherwise, the later ruling wins:
 
 | Step | Phone | Desktop |
 |---|---|---|
-| First open, signed out | p2-FirstOpen | d2-FirstOpen |
+| First open, signed out | p2-FirstOpen; with a sheet on the phone, p2-FirstOpenBack | d2-FirstOpen |
 | The free sheet | p2-FreeNames, p2-FreeSheet | the same |
 | Sign up from it, and in | p2-SignUp, p2-SignUpCode, p2-WhichOne | d2-SignUp |
 | Home, the small version | p2-Home, p2-HomeNew | d-Home, d-HomeQuiet |
 | + Start: which game, which crew. A layer over the page you're on, never a page (Zach, 27 Dec) | p2-Start; Which crew? is on p-Main | d2-Start |
+| Start, when nobody else playing is in the crew | p2-WhichCrewStart | the same |
 | Who's playing, the layer's second step | p2-Who, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | d2-Who |
 | The sheet | p-BlankSheet, p-SheetNoCrew, p-SheetInCrew, p-Sheet10 | d-Score3 |
+| Finish on the sheet, and what it asks; Low wins | p2-FinishOnSheet, p2-FinishAsk, p2-LowWins | the same |
 | Behind the gear; tap a player | p-NoTabsSoloGear without Make it a series, p-SoloPlayer, p-SoloPlayerRemove | the same |
 | Delete this game | p2-Delete, asked in place | the same |
 | + Add a player once there are scores | p2-AddPlayer, then p2-StartingNumber | the same |
@@ -105,7 +107,12 @@ with no change to the shell.
 
 **A game is a definition** (`GAME_PROPERTIES.md`), in `src/lib/sheets/library.ts`. The blank sheet is every default: any
 number of players, each for themselves, rounds that add up, over when someone finishes it. It's named in place and
-opens on Who's playing, with no How to score. Highest or lowest wins is the one thing its gear changes.
+opens on Who's playing, with no How to score. Highest or lowest wins is the one thing its gear changes. Lowest says
+"Low wins" under TOTAL; highest says nothing, there or on Who's playing or Finish (Zach, 29 Dec; P2-21).
+
+**Finish on the sheet** (Zach, 29 Dec; P2-21): a small Finish at the right of the prompt line, for whoever may finish the
+game, while the round being asked for has no scores and an earlier one has. A starting number isn't a round. It asks
+first: "Finish Scrabble?", "Dad wins with 31.", Keep playing, Finish. The gear's Finish stays, and doesn't ask.
 
 **The framework is built and tested for more than the blank sheet, and only the blank sheet is shown.** The ten games
 that need properties alone are written as examples in the tests: a definition, some rounds, the expected end and the
@@ -232,7 +239,8 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 
 **The free sheet**
 - A blank sheet for up to 4 names, with no gear and no Finish. It stays on the phone until sign-up, and survives a
-  refresh. Keep score on First open goes back to an unfinished one, with a quiet "Start over".
+  refresh. Once there is one, First open's button says "Keep scoring" and opens it (Zach, 29 Dec; P2-21), with a quiet
+  "Start over".
 - Signing up saves it in one call, `save_free_sheet`, under the game id the phone made. So a lost reply, a second tap, or
   Google sending the browser away and back can't make two games. The phone deletes its copy only once the server says
   it's saved.
@@ -262,11 +270,25 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   hook asks `may_sign_up`, and it is turned on before sign-ups are. Addresses are added in the dashboard only, never in
   the repo, a migration, the seed or a PR. The hook comes off at launch.
 
+**Which crew? at Start** (Zach, 29 Dec; P2-21), for a score sheet and golf
+- When a crew is picked and nobody else playing is in it, Start opens Which crew? instead of starting, because a game
+  can't leave its crew. No crew is chosen to begin with, then their crews under "Your crews" with who isn't in each, then
+  + New crew. Its button starts the game. + Start's own Which crew? list is the same: No crew, "Only you see it.", then
+  Your crews.
+- If someone else playing is in the crew, it never asks. A name typed as someone in the crew has it counts as them.
+  Playing alone isn't asked about either.
+- In another crew, a typed name that is one person's there is that person, as when a game is put in a crew later.
+- **+ New crew** starts the game with no crew, then opens New crew on it.
+
 **A game gets a crew**
 - Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
-  Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Which crew?**: their crews, who isn't
-  in each, New crew, and **Who's who** for the crew that's picked. The first crew with everyone in it is picked to begin
-  with. Someone who isn't in the crew stays a name. This one sheet replaces p-AddToCrew (Zach, 28 Dec).
+  Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Add this game to a crew**: "Your crews",
+  who isn't in each, New crew, and **Players** for the crew that's picked ("Pick who they are in Test Crew, or leave them
+  as a guest."). The first crew with everyone in it is picked to begin with. The picked crew's line follows what is
+  picked under Players. This one sheet replaces p-AddToCrew (Zach, 28 Dec; its words, 29 Dec).
+- **Guest** is only a word on screen for a name typed on one game (Zach, 29 Dec; D37, D46). Nothing is stored as a guest,
+  and it doesn't bring back v1's guests. "Who is Steve?" says it as "Not in Test Crew. Just playing this game.", over the
+  crew's people, and New crew as "Guest on Scrabble · Dec 28".
 - Everything played stays as it was, golf too. The owner's seat becomes their person in the crew.
 - **Add it to Mom, Dad & me?** shows only when exactly one crew has exactly one person for every typed name. The server
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
@@ -276,7 +298,7 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
   address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
-  Someone without an email isn't in the crew, and stays a name on the game. The page says so while anyone has none, and
+  Someone without an email isn't in the crew, and stays a guest on the game. The page says so while anyone has none, and
   Make the crew is off until somebody has one, so nobody makes a crew of one by accident (Zach, 28 Dec).
 
 **Your games** is finished games, newest first, by month, paged, 30 at a time. Each says who won, from the stored result.
