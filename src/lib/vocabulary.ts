@@ -590,11 +590,17 @@ const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
 export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
 
-/** Finish on the sheet, which asks first. */
+/** The same between rounds, above the keypad. More than two tied are counted, not named. */
+export const leadWords = (names: readonly string[], total: number) => `${names.length > 2 ? `${names.length} players` : list.format(names)} ${names.length > 1 ? "lead" : "leads"} with ${total}`;
+/** "After 3 rounds" */
+export const afterWords = (rounds: number, roundWord: string) => `After ${rounds} ${roundWord.toLowerCase()}${rounds === 1 ? "" : "s"}`;
+/** The action, everywhere it appears (Zach, 29 Dec). */
+export const finishWord = (golf: boolean) => (golf ? "Finish round" : "Finish game");
+
+/** What finishing asks first. */
 export const FINISH_ASK_WORD = {
   ask: (game: string) => `Finish ${game}?`,
   keepPlaying: "Keep playing",
-  finish: "Finish",
 } as const;
 
 /** Asking for a game to be finished. Without a name, whoever it was has gone. */
@@ -609,7 +615,6 @@ export const ASK_WORD = {
   wantsYou: (who = "Someone") => `${who} wants you to finish the game`,
   finishesUnlessYou: (day: string) => `If you don\u2019t, it finishes by itself on ${day}.`,
   you: "You",
-  finish: "Finish now",
 } as const;
 
 /** A finished game. */
@@ -636,7 +641,6 @@ export function dayWords(at: Date, now = new Date()): string {
 /** Behind a game's gear. */
 export const GEAR_WORD = {
   settings: "Settings",
-  finish: "Finish the game",
   scoring: "Scoring",
   whoWins: "Who wins",
   wins: { highest: "Highest total", lowest: "Lowest total" },
@@ -957,7 +961,10 @@ export const GOLF_WORD = {
   startOnTen: "Start on hole 10",
   whoWon: (hole: string) => `Who won hole ${hole}?`,
   tied: "Tied",
-  finish: "Finish",
+  /** Once the last score is in. */
+  thatIs: (holes: number) => `That\u2019s ${holes}`,
+  thatIsTheMatch: "That\u2019s the match",
+  changeWinner: "Tap who won to change it.",
   final: "Final",
   won: "Won",
   up: (holes: number) => `${holes} up`,

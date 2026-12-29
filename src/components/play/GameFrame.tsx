@@ -61,6 +61,7 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
         game={game}
         mayScore={(unitId) => !locked && mine(unitId)}
         onEnter={() => {}}
+        onFinish={manage && !correcting ? () => {} : undefined}
         top={locked ? <Result game={{ ...game, finishedAt: known!.at }} /> : correcting && <Correcting />}
         foot={locked ? <AfterButtons correct={manage} /> : correcting && manage && <SaveButton />}
         waiting={waiting}

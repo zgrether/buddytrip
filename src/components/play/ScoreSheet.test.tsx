@@ -34,8 +34,8 @@ describe("the score sheet", () => {
     expect(done).not.toContain("<button");
     expect(done).not.toContain("Round 2");
   });
-  it("offers Finish between rounds, to whoever may finish", () => {
-    const FINISH = ">Finish</button>";
+  it("offers Finish game between rounds, under who leads, to whoever may finish", () => {
+    const FINISH = ">Finish game</button>";
     const onFinish = () => {};
     const full = ["a", "b", "c"].map((unitId) => ({ unitId, label: "1", value: 5 }));
     expect(draw({ game: game({ scores: full }), onFinish })).toContain(FINISH);
@@ -43,7 +43,13 @@ describe("the score sheet", () => {
     expect(draw({ onFinish }), "Cat is still to go in round 1").not.toContain(FINISH);
     expect(draw({ game: game({ scores: [...full, { unitId: "a", label: "2", value: 1 }] }), onFinish }), "round 2 has begun").not.toContain(FINISH);
     expect(draw({ game: game({ scores: [{ unitId: "c", label: "start", value: 12 }] }), onFinish }), "a starting number isn't a round").not.toContain(FINISH);
-    expect(draw({ game: game({ scores: full }), onFinish, waiting: { says: null } })).not.toContain(FINISH);
+    expect(draw({ game: game({ scores: full }), onFinish, waiting: { says: null } }), "drawn, and not to be tapped, while the game is on its way").toMatch(/<section inert="".*>Finish game<\/button>/);
+  });
+  it("says who leads, and counts them once more than two are tied", () => {
+    const after = (...rounds: number[][]) => draw({ onFinish: () => {}, game: game({ scores: rounds.flatMap((r, i) => r.map((value, p) => ({ unitId: "abc"[p], label: String(i + 1), value }))) }) });
+    expect(after([5, 9, 1])).toMatch(/Bob leads with 9<.*After 1 round</);
+    expect(after([5, 5, 1], [1, 1, 2])).toMatch(/Ann and Bob lead with 6<.*After 2 rounds</);
+    expect(after([5, 5, 5])).toContain("3 players lead with 5<");
   });
   it("says Low wins only when that's the setting", () => {
     expect(draw({ game: game({ config: { rules: { wins: "lowest" } } }) })).toContain("Low wins");

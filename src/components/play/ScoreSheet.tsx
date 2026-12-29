@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { gameLockState } from "@/lib/gameLifecycle";
-import { Button } from "@/components/parts/Button";
+import { FinishCard } from "@/components/parts/FinishCard";
 import { ScoreTable } from "@/components/parts/ScoreTable";
 import { cellKey } from "@/lib/entryOrder";
 import type { PlayedGame } from "@/lib/playedGame";
 import { cellAfter, correctionAfter, whereNext, type SheetCell } from "@/lib/sheets/cells";
 import { rulesOf } from "@/lib/sheets/library";
 import { labelOf, roundOf, sheetState, sheetUnits, START_ROUND, unitName } from "@/lib/sheets/result";
-import { FINISH_ASK_WORD, SHEET_WORD } from "@/lib/vocabulary";
+import { afterWords, finishWord, leadWords, SHEET_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
 import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
 
@@ -19,7 +19,7 @@ export interface ScoreSheetProps extends Pick<EntryNoticesProps, "unsaved" | "on
   /** Whose scores this person may enter. Nobody's once it's finished. */
   mayScore: (unitId: string) => boolean;
   onEnter: (cell: SheetCell, value: number | null) => void;
-  /** For whoever may finish it: on the prompt line while a new round is still empty. */
+  /** For whoever may finish it: on a card above the keypad while a new round is still empty. */
   onFinish?: () => void;
   /** Something is open over it. */
   covered?: boolean;
@@ -60,7 +60,9 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
   const values = new Map(scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   const saved = new Map(game.scores.map((s) => [keyOf(s.unitId, roundOf(s.label)), s.value]));
   // One empty round after the last to score in, and in a correction too: it may be a round that was missed (Zach, 29 Dec).
-  const rows = Math.max(state.rounds, sheetState(rules, units, game.scores).rounds) + (finished ? 0 : mine.length || !state.rounds ? 1 : 0);
+  // From what's entered and not what's being typed, so TOTAL doesn't move under the first digit (P2-23).
+  const played = sheetState(rules, units, game.scores).rounds;
+  const rows = Math.max(played + (!finished && (mine.length || !played) ? 1 : 0), selected?.round ?? 0);
   /** Someone joined late, at a number of their own. */
   const start = game.scores.some((s) => roundOf(s.label) === START_ROUND);
   const nameOf = (id: string) => unitName(game, id);
@@ -92,6 +94,7 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
 
   // Between rounds: nobody has a score in the one being asked for, and an earlier one has some.
   const between = !!selected && !scores.some((s) => s.value !== null && roundOf(s.label) === selected.round) && scores.some((s) => s.value !== null && roundOf(s.label) !== START_ROUND && roundOf(s.label) < selected.round);
+  const leaders = state.places.filter((p) => p.place === 1);
   const panelAt = selected ?? (waiting && !units.length ? NOWHERE : null);
   const Panel = panels[rules.entry];
   const unitOf = (round: number) => (round === START_ROUND ? SHEET_WORD.start : `${rules.roundWord} ${round}`);
@@ -127,6 +130,10 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
       </div>
       {panelAt && (
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[366px]">
+          {/* Drawn while the game is on its way too, so the sheet doesn't move when it's in. */}
+          {onFinish && between && leaders.length > 0 && (
+            <FinishCard title={leadWords(leaders.map((p) => nameOf(p.unitId)), leaders[0].total)} sub={afterWords(state.rounds, rules.roundWord)} action={finishWord(false)} onFinish={onFinish} inert={!!waiting} />
+          )}
           <Panel
             key={keyOf(panelAt.unitId, panelAt.round)}
             cell={panelAt}
@@ -138,10 +145,6 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
             covered={covered}
             onEnter={onEnter}
             onNext={next}
-            aside={onFinish && between && !waiting && (
-              // Enter on it is its own, and not the keypad's. It reaches a finger's height without moving the line.
-              <Button kind="pen" className="relative -my-0.5 shrink-0 after:absolute after:inset-x-0 after:-inset-y-1.5" onClick={onFinish} onKeyDown={(e) => e.key === "Enter" && e.stopPropagation()}>{FINISH_ASK_WORD.finish}</Button>
-            )}
           />
           {foot}
         </div>

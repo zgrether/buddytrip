@@ -17,7 +17,7 @@ import { golfSeats, isGolf } from "@/lib/golf";
 import { deleteGame, seatsOf } from "@/lib/playSetup";
 import { rulesOf, sheetById } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
-import { FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords } from "@/lib/vocabulary";
+import { finishWord, FINISHED_WORD, GEAR_WORD, START_WORD, unsavedWords } from "@/lib/vocabulary";
 import { AddPlayer } from "./AddPlayer";
 import { forgetGame } from "./deletedGames";
 import { useThisGame } from "./GameProvider";
@@ -78,14 +78,6 @@ function Playing() {
       <div className="px-1 pt-1">
         <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
       </div>
-      <SettingsRow
-        icon={CircleCheckBig}
-        tone="done"
-        title={GEAR_WORD.finish}
-        sub={finish.failed ? <span className="text-waiting-text">{unsavedWords(finish.failed)}</span> : finish.words}
-        disabled={!finish.ready}
-        onClick={() => show(FINISH)}
-      />
 
       <SettingsZone label={golf ? GEAR_WORD.gameManagement : GEAR_WORD.scoring} />
       {golf && <CourseAndFormat />}
@@ -123,6 +115,14 @@ function Playing() {
         )}
       </SettingsRow>
       {golf && <HandicapsRow open={strokes} onToggle={() => setStrokes(!strokes)} />}
+      <SettingsRow
+        icon={CircleCheckBig}
+        tone="done"
+        title={finishWord(golf)}
+        sub={finish.failed ? <span className="text-waiting-text">{unsavedWords(finish.failed)}</span> : finish.words}
+        disabled={!finish.ready}
+        onClick={() => show(FINISH)}
+      />
       {open === RULES && <SpecialRules onClose={close} />}
       {open === ADD && <AddPlayer onClose={close} />}
       {player && <PlayerSheet key={player.id} player={player} onClose={close} />}

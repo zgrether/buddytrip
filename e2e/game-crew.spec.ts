@@ -275,8 +275,8 @@ test("someone who keeps score with no crew is asked once, and what's picked or m
   };
   const play = async () => {
     for (const key of ["5", "Next", "3", "Next"]) await keypad.getByRole("button", { name: key, exact: true }).click();
-    await button(page, "Finish").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+    await button(page, "Finish game").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Finish game", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Zed won" })).toBeVisible();
   };
 

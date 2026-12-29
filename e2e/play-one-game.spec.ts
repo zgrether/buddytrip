@@ -37,8 +37,8 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await expect(total(page, "Lou")).toHaveAccessibleName("Lou: 39");
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /^Finish the game Lou wins with 39/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: /^Finish game Lou wins with 39/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish game", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Lou won" })).toBeVisible();
 
   // Later: it's under Recent, and opens on the same screen.
@@ -62,22 +62,24 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await expect(page.getByRole("link", { name: new RegExp(`${game}.*${me}, Lou`, "s") })).toBeVisible();
 });
 
-test("Finish on the sheet between rounds asks first, and Low wins is said when it's on (P2-21)", async ({ page }) => {
+test("Finish game on the sheet between rounds asks first, and Low wins is said when it's on (P2-21)", async ({ page }) => {
   await page.goto("/");
   const gameId = crypto.randomUUID();
   const setup = { name: "Hearts", players: ["Mom", "Dad"].map((name, seat) => ({ id: crypto.randomUUID(), name, seat })) };
   await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup });
   await page.goto(`/game/${gameId}`);
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  const finish = page.getByRole("button", { name: "Finish game", exact: true });
   await enter(page, "12");
   await expect(finish, "Dad is still to go").toHaveCount(0);
   await enter(page, "31");
   await expect(finish).toBeVisible();
+  await expect(page.getByText("Dad leads with 31")).toBeVisible();
+  await expect(page.getByText("After 1 round")).toBeVisible();
   await expect(page.getByText("Low wins")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("radio", { name: "Lowest total" }).click();
-  await expect(page.getByRole("button", { name: /^Finish the game Mom wins with 12/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Finish game Mom wins with 12/ })).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByText("Low wins")).toBeVisible();
 
@@ -90,7 +92,7 @@ test("Finish on the sheet between rounds asks first, and Low wins is said when i
   await expect(finish, "the round has begun").toHaveCount(0);
   await page.getByLabel("Keypad").getByRole("button", { name: "Delete", exact: true }).click();
   await finish.click();
-  await ask.getByRole("button", { name: "Finish", exact: true }).click();
+  await ask.getByRole("button", { name: "Finish game", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mom won" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(`/game/${gameId}`);
@@ -109,8 +111,8 @@ test("someone who starts at 75 and plays no round leads, and wins (#1822)", asyn
   await expect(total(page, "Julie")).toHaveAttribute("data-leads", "true");
   await expect(total(page, "Riggins")).not.toHaveAttribute("data-leads", "true");
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /^Finish the game Julie wins with 75/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: /^Finish game Julie wins with 75/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish game", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Julie won" })).toBeVisible();
   await expect(page.getByText(/^2 rounds/)).toBeVisible();
 
@@ -134,6 +136,33 @@ async function sheetWith(page: Page, names: string[], rounds: number, title: str
   return gameId;
 }
 const TEN = ["Mom", "Dad", "Kate", "Steve", "Lou", "Ann", "Bob", "Cat", "Sam", "Riggins"];
+
+test("the Finish card leaves the chosen cell in view, and TOTAL where it was on a short sheet (P2-23)", async ({ page }) => {
+  const at = () => page.evaluate(() => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const [cell, grid] = [box(document.querySelector("[role=gridcell][aria-selected=true]")!), document.querySelector("[role=grid]")!];
+    const [names, total] = [box(grid.firstElementChild!), box(grid.lastElementChild!)];
+    return { clear: cell.top >= names.bottom - 1 && cell.bottom <= total.top + 1, total: Math.round(total.top) };
+  });
+  const card = page.getByRole("button", { name: "Finish game" });
+  const digit = page.getByLabel("Keypad").getByRole("button", { name: "4", exact: true });
+  await page.goto(`/game/${await sheetWith(page, ["Mom", "Dad"], 3, "Short")}`);
+  await expect(card).toBeVisible();
+  const { total: before } = await at();
+  await digit.click();
+  await expect(card).toHaveCount(0);
+  expect((await at()).total).toBe(before);
+
+  await page.goto(`/game/${await sheetWith(page, ["Mom", "Dad"], 20, "Long")}`);
+  await expect(card).toBeVisible();
+  await expect.poll(async () => (await at()).clear).toBe(true);
+  await digit.click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(async () => (await at()).clear).toBe(true);
+  await page.getByLabel("Keypad").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(card).toBeVisible();
+  await expect.poll(async () => (await at()).clear).toBe(true);
+});
 
 test.describe("ten players on a phone (P2-22)", () => {
   test.use({ hasTouch: true });
@@ -305,8 +334,8 @@ test("one back from the sheet is Home, whichever way Settings was left (P2-22)",
   await oneBackIsHome();
 
   await settings();
-  await row(/^Finish the game/).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+  await row(/^Finish game/).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish game", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dad won" })).toBeVisible();
   await oneBackIsHome();
 
