@@ -33,6 +33,6 @@ export function FolderTabs<T extends string>({ label, tabs, on, onPick, idFor }:
 const Foot = ({ side }: { side: "left" | "right" }) => (
   <span
     aria-hidden="true" className={`pointer-events-none absolute bottom-0 size-[13px] ${side === "left" ? "-left-3" : "-right-3"}`}
-    style={{ background: `radial-gradient(circle at ${side === "left" ? 0 : "100%"} 0, transparent 8px, rgba(0,0,0,.18) 11.5px, var(--color-page) 12px)` }}
+    style={{ background: `radial-gradient(circle at ${side === "left" ? 0 : "100%"} 0, transparent 8px, color-mix(in srgb, var(--color-ink) 18%, transparent) 11.5px, var(--color-page) 12px)` }}
   />
 );
