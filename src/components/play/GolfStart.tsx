@@ -14,7 +14,7 @@ import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { CATEGORY_ART } from "@/lib/gameArt";
 import { addGolfer, courseAbout, golfersFit, golfSetup, golfSoFar, hasOptions, newGolfDraft, toggleGolfer, type GolfDraft } from "@/lib/golfDraft";
-import type { GolfFormat } from "@/lib/golf";
+import { MOST_GOLFERS, type GolfFormat } from "@/lib/golf";
 import { trpc } from "@/lib/trpc-client";
 import { COURSE_WORD, golfersHint, GOLF_PLAYERS_WORD, GOLF_WORD, PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { Handicaps, Options, Ways } from "./GolfOptions";
@@ -86,6 +86,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
           crew={faces}
           names={names}
           picked={draft.picked}
+          full={draft.picked.length >= MOST_GOLFERS}
           hints={{ ...GOLF_PLAYERS_WORD, crewHint: golfersHint(draft.format), ...(draft.format !== "gtt_stroke_play" && { everyoneHint: golfersHint(draft.format) }) }}
           onToggle={(id) => change(toggleGolfer(draft, id))}
           onAddName={(name) => change(addGolfer(draft, crypto.randomUUID(), name))}
