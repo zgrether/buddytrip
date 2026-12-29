@@ -226,10 +226,13 @@ test("a finished game's correction can add the round it missed (P2-22)", async (
   await expect(cell(page, "Mom", 2)).toHaveCount(0);
   await page.getByRole("button", { name: "Correct scores" }).click();
   await expect(page.getByRole("button", { name: "Save scoring changes" })).toBeVisible();
-  // Fixing the last score there is stops there.
+  // Past the last score there is, Next goes into the empty round, and no further (P2-24).
   await cell(page, "Dad", 1).click();
   await enter(page, "2");
-  await expect(cell(page, "Dad", 1)).toHaveAttribute("aria-selected", "true");
+  await expect(cell(page, "Mom", 2)).toHaveAttribute("aria-selected", "true");
+  const next = page.getByLabel("Keypad").getByRole("button", { name: "Next", exact: true });
+  for (let i = 0; i < 3; i++) await next.click();
+  await expect(cell(page, "Dad", 2)).toHaveAttribute("aria-selected", "true");
   await cell(page, "Mom", 2).click();
   await enter(page, "9");
   await enter(page, "4");

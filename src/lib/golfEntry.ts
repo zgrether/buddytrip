@@ -84,6 +84,23 @@ export function holeAfter(units: Holes, players: readonly string[], values: Valu
   return playing === at ? null : playing;
 }
 
+/**
+ * After Next while a full hole of a round that's all in is put right (Zach, 29 Dec): the players after `from`, then
+ * anyone with nothing on it, as after a match won early. A `correcting` one goes on through the holes, filled or not. An
+ * empty box at the end of a hole stays, as it does in a live round. Null: that was the last, and nobody is next.
+ */
+export function nextFixed(units: Holes, players: readonly string[], values: Values, at: number, from: string, correcting: boolean): { at: number; id: string } | null {
+  const later = players[players.indexOf(from) + 1];
+  if (later) return { at, id: later };
+  const { label } = units[at];
+  if (!correcting) {
+    const id = nextEmpty(players, values, label, from);
+    return id === null ? null : { at, id };
+  }
+  if (values[from]?.[label] === undefined) return { at, id: from };
+  return at < units.length - 1 ? { at: at + 1, id: players[0] } : null;
+}
+
 /** What a round is entered as, a hole at a time: scores, who won the hole, or who won its skin. */
 export interface RoundEntry {
   kind: EntryKind;

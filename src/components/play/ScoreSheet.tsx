@@ -74,7 +74,7 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
   /** The scores as they are with what was just entered, which `game` doesn't have yet. */
   const next = () => {
     if (!selected) return;
-    pick(correcting ? correctionAfter(selected, mine, Math.max(state.rounds, selected.round)) : cellAfter(selected, mine, scores, state.rounds, game.players));
+    pick(correcting ? correctionAfter(selected, mine, Math.max(rows, state.rounds + 1)) : cellAfter(selected, mine, scores, state.rounds, game.players));
   };
 
   useEffect(() => {
