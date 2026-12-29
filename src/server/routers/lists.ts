@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   COMPETITION_STATUSES,
-  GAME_STATUSES,
   type CompetitionKind,
   type CompetitionStatus,
   type GameStatus,
@@ -75,23 +74,6 @@ interface CrewEventRow {
 }
 
 export const listsRouter = router({
-  /** The crew's own games in one state, newest first. A trip's and a competition's are on theirs. */
-  crewGames: authedProcedure
-    .input(z.object({ crewId: z.uuid(), status: z.enum(GAME_STATUSES), cursor: after(z.iso.datetime({ offset: true })), limit }))
-    .query(async ({ ctx, input }) => {
-      await requireAccess(ctx, "crew", input.crewId, "see");
-      let query = ctx.supabase.from("games").select(GAME)
-        .eq("crew_id", input.crewId).is("trip_id", null).is("competition_id", null).eq("status", input.status);
-      // `lte` says nothing the `or` doesn't; it is what lets the index start at the cursor.
-      if (input.cursor) query = query.lte("created_at", input.cursor.value).or(rowsAfter("created_at", "down", input.cursor));
-      const rows = rowsOrThrow(
-        await query.order("created_at", { ascending: false }).order("id").limit(input.limit + 1).overrideTypes<GameRow[], { merge: false }>(),
-        "games",
-      );
-      const { page, next } = pageOf(rows, input.limit, (g) => g.created_at);
-      return { games: page, nextCursor: next };
-    }),
-
   /** Every game on a trip, its competition's included, in the order the organizer put them. */
   tripGames: authedProcedure
     .input(z.object({ tripId: z.uuid(), cursor: after(z.number().int().nullable()), limit }))

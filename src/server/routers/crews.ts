@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CREW_COLORS, CREW_MARKS, type CrewColor, type CrewMark, type CrewRole } from "@/lib/storedNames";
+import { CREW_COLORS, CREW_MARKS, type CrewColor, type CrewMark, type CrewRole, type PersonMark, type PersonState } from "@/lib/storedNames";
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow } from "../lib/dbRefusal";
@@ -10,6 +10,16 @@ import { authedProcedure, router } from "../trpc";
 
 const name = z.string().trim().min(1).max(80);
 const CREW = "id, name, color, mark, archived_at, deleted_at" as const;
+
+/** As many as the header has room for. */
+const FACES = 5;
+const FACE = "id, name, state, account:accounts(avatar_mark, avatar_url)" as const;
+interface FaceRow {
+  id: string;
+  name: string;
+  state: PersonState;
+  account: { avatar_mark: PersonMark | null; avatar_url: string | null } | null;
+}
 
 interface Crew {
   id: string;
@@ -36,6 +46,7 @@ export const crewsRouter = router({
     return rows.map(({ id, role, crew }) => ({ ...crew, myPersonId: id, myRole: role }));
   }),
 
+  /** With who is in it, as its header shows them: me, the members, then the invited, and how many there are. */
   get: authedProcedure.input(z.object({ crewId: z.uuid() })).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "crew", input.crewId, "see");
     const crew = rowOrThrow(
@@ -43,7 +54,16 @@ export const crewsRouter = router({
       { code: "FORBIDDEN", message: NO_ACCESS_WORD },
       "crew",
     );
-    return { ...crew, access };
+    const [me, others] = await Promise.all([
+      ctx.supabase.from("people").select(FACE).eq("crew_id", input.crewId).eq("account_id", ctx.user.id).eq("state", "member").overrideTypes<FaceRow[], { merge: false }>(),
+      ctx.supabase.from("people").select(FACE, { count: "exact" }).eq("crew_id", input.crewId).in("state", ["member", "pending"])
+        .order("state").order("name").order("id").limit(FACES).overrideTypes<FaceRow[], { merge: false }>(),
+    ]);
+    const [mine] = rowsOrThrow(me, "people");
+    const rest = rowsOrThrow(others, "people");
+    const faces = [...(mine ? [mine] : []), ...rest.filter((p) => p.id !== mine?.id)].slice(0, FACES)
+      .map((p) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark ?? null, photo: p.account?.avatar_url ?? null, pending: p.state === "pending" }));
+    return { ...crew, access, people: { count: others.count ?? rest.length, faces } };
   }),
 
   /** Whoever makes a crew is its first admin. */

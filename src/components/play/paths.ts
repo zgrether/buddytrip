@@ -4,6 +4,16 @@ import { NO_CREW } from "@/lib/home";
 export const HOME = "/";
 export const YOU = "/you";
 export const YOUR_GAMES = "/you/games";
+export const CREWS = "/crews";
+export const CREW_TABS = ["current", "stats", "history"] as const;
+export type CrewTab = (typeof CREW_TABS)[number];
+export const crewPath = (crewId: string, tab: CrewTab = "current") => `${CREWS}/${crewId}${tab === "current" ? "" : `/${tab}`}`;
+/** The crew's page an address is, and which tab of it, or null. */
+export function crewAt(path: string): { crewId: string; tab: CrewTab } | null {
+  const [crewId, tab = "current", ...more] = path.startsWith(`${CREWS}/`) ? path.slice(CREWS.length + 1).split("/") : [];
+  const on = CREW_TABS.find((t) => t === tab);
+  return crewId && on && !more.length ? { crewId, tab: on } : null;
+}
 export const gamePath = (gameId: string) => `/game/${gameId}`;
 export const settingsPath = (gameId: string) => `${gamePath(gameId)}/settings`;
 

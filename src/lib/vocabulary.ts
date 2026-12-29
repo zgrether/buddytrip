@@ -680,7 +680,7 @@ export const addPlayerWords = (names: readonly string[]) => ["Add", names.length
 export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
 
 /** The tabs. */
-export const TAB_WORD = { label: "Main", home: "Home", you: "You", start: "Keep score", new: "New" } as const;
+export const TAB_WORD = { label: "Main", home: "Home", crews: "Crews", you: "You", start: "Keep score", new: "New" } as const;
 export const HOME_WORD = {
   current: "Current",
   quiet: "All quiet",
@@ -689,6 +689,43 @@ export const HOME_WORD = {
   all: "All games",
   live: "Live",
   failed: "Your games couldn\u2019t be loaded.",
+} as const;
+/** The Crews tab, and a crew's page (CREW_PAGES.md). */
+export const CREWS_WORD = {
+  yours: (count: number) => `Your crews \u00b7 ${count}`,
+  none: "No crews yet",
+  noneLine: "A crew keeps your games together. You add people by email, and they don\u2019t have to sign up.",
+  newCrew: "New crew",
+  failed: "Your crews couldn\u2019t be loaded.",
+  /** "Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18", and only who until they've played. */
+  line: (others: readonly string[], people: number, played: Date | null, now = new Date()) =>
+    [people === 1 ? "Just you" : people - 1 <= others.length ? others.join(", ") : `${people} people`, played && `played ${played.toDateString() === now.toDateString() ? "today" : dayWords(played, now)}`].filter(Boolean).join(" \u00b7 "),
+  tabs: { current: "Current", stats: "Stats", history: "History" },
+  people: (count: number) => `${count} ${count === 1 ? "person" : "people"}`,
+  quiet: "All quiet",
+  quietLine: "Nobody\u2019s keeping score right now.",
+  keepScore: "Keep score",
+  pageFailed: "This crew couldn\u2019t be loaded.",
+  /** They left, were taken out, or it was never theirs. */
+  gone: "You can\u2019t see this crew.",
+  goneLine: "Only the people in it can.",
+  toCrews: "Go to Crews",
+  games: "Games",
+  gamesCount: (count: number) => `Games \u00b7 ${count}`,
+  golfCount: (rounds: number) => `Golf \u00b7 ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+  since: (year: number) => `Since ${year}`,
+  played: "Played",
+  wins: "Wins",
+  rounds: "Rounds",
+  allPeople: (count: number) => `All ${count}`,
+  noStats: "Finish a game with someone and it counts here.",
+  which: "Whose games",
+  mine: "Mine",
+  all: "All",
+  noHistory: "Games you finish in this crew show up here.",
+  noneOfMine: "You haven\u2019t finished a game in this crew.",
+  more: "Show more",
+  loading: "Loading\u2026",
 } as const;
 /** As the crew screens are drawn: "Mom, Dad and Kate". */
 const people = new Intl.ListFormat("en-GB", { type: "conjunction" });

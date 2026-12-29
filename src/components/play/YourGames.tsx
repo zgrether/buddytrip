@@ -13,18 +13,16 @@ import { byMonth, NO_CREW, type FinishedGame } from "@/lib/home";
 import { trpc } from "@/lib/trpc-client";
 import { dayWords, HOME_WORD, SHEET_WORD, YOUR_GAMES_WORD } from "@/lib/vocabulary";
 import { rememberGolf } from "./golfSeen";
-import { forgetPlace, openedFromYourGames, placeLeft } from "./openedFrom";
-import { gamePath, YOU } from "./paths";
+import { PRESS_MS } from "./CurrentGame";
+import { forgetPlace, openedFrom, placeLeft } from "./openedFrom";
+import { gamePath, YOU, YOUR_GAMES } from "./paths";
 import { TabScreen } from "./TabScreen";
-
-/** How long a game read on a press waits to be opened. */
-const PRESS_MS = 3000;
 
 /** Your games, at /you/games: every finished one, the newest first. */
 export function YourGames() {
   const user = useAuthUser();
   const utils = trpc.useUtils();
-  const [crew, setCrew] = useState(() => placeLeft()?.crew ?? null);
+  const [crew, setCrew] = useState(() => placeLeft(YOUR_GAMES)?.choice ?? null);
   const page = useRef<HTMLElement>(null);
   const filters = trpc.home.finishedIn.useQuery(undefined, { enabled: !!user });
   const list = trpc.home.finished.useInfiniteQuery({ crew }, { enabled: !!user, staleTime: 0, getNextPageParam: (last) => last.nextCursor });
@@ -33,13 +31,13 @@ export function YourGames() {
   const ready = !!games;
   useLayoutEffect(() => {
     if (!ready) return;
-    page.current?.scrollTo(0, placeLeft()?.top ?? 0);
+    page.current?.scrollTo(0, placeLeft(YOUR_GAMES)?.top ?? 0);
     forgetPlace();
   }, [ready]);
 
   const choices = [...(filters.data?.crews ?? []), ...(filters.data?.loose ? [{ id: NO_CREW, name: YOUR_GAMES_WORD.noCrew }] : [])];
   const open = (g: FinishedGame) => {
-    openedFromYourGames(g.id, { crew, top: page.current?.scrollTop ?? 0 });
+    openedFrom(g.id, { page: YOUR_GAMES, choice: crew, top: page.current?.scrollTop ?? 0 });
     if (isGolf(g)) rememberGolf({ gameId: g.id, format: g.gameTypeId as GolfFormat, finished: true });
   };
   return (
