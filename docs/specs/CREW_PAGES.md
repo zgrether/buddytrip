@@ -1,0 +1,291 @@
+# CREW_PAGES.md: Phase 3, crews
+
+*Zach's rulings of 29 Dec 2026, on the 19 questions. Each build part starts with a Phase 0 report and stops.*
+
+**Models:** Opus for each Phase 0 report and for parts 4 and 5; Sonnet for the bounded tasks after a report.
+
+## 1. What Phase 3 delivers
+
+The Crews tab, a crew's page, its members and roles, its settings, invites and joining, leaving, archiving and deleting
+a crew, and Contact us.
+
+**It doesn't deliver:** anything about events, competitions or series (Phase 5), trips (Phase 6), the full Home, You and
+Delete account (Phase 4), or writing to the whole crew by email (Later). What isn't built yet isn't shown: no Coming Up
+tab, no Events section, no Email button, no + Plan a trip.
+
+## 2. What Zach ruled for this spec (29 Dec)
+
+1. **The crew page has three tabs: Current, Stats and History,** with games only.
+2. **Stats is real:** games played and won, for each person. A tie for first is a win for everyone tied.
+3. **Contact us is under Help on You,** for any problem. It isn't on the delete sheet, where an admin can restore the crew
+   (D16, D27 (7)).
+4. **#1757 moves to Phase 4,** with Delete account (P4-05).
+5. **Saving an email sends the invite,** and the button says so (section 5a; changes D27 (6) and D37).
+6. **An email that was refused or bounced is deleted after 30 days** (section 5b). Nothing else starts that count.
+7. **The invite email names the inviter and the crew, and nobody else** (section 5c).
+8. **"Don't email me again" covers every crew** and needs no account (section 5d).
+9. **A personal invite has no end date and works once.** The crew link has no end date or limit; an admin resets it (D28 (4)).
+10. **Join is in the email and on the Crews tab** (section 5e).
+11. **A past member is invited back as the same person** (section 5f; P3-14).
+12. **A line says who can see a game** (section 6; changes D13).
+13. **A crew that has everyone in a game but one is offered before a new crew** (section 6).
+
+Followed from before: only admins invite, and members suggest (D21). Nobody is in a crew by name alone (D46). Joining is
+always a tap (D38). The last admin can't leave (D47). Leaving takes the crew's games out of your history, and your
+results stay on your name (D16, D49).
+
+## 3. The screens
+
+| Screen | Phone | Desktop |
+|---|---|---|
+| Crews tab | p-Crews, p-CrewsAfter | d-Crews |
+| New crew | p-StartCrew, p-AddNewCrew | the same |
+| Crew page | p-Crew, p-BigCrew, p-CrewEmpty, p-CrewStats, p-CrewHistory, p-BigCrewHistory | d-Crew, d-BBMI, d-BBMIStats, d-BBMIHistory |
+| Settings and icon | p-CrewEdit, p-CrewIcon | to draw |
+| Members, for an admin and for a member | p-Members, p-MembersPending; p-MembersM, p-MembersMSent | to draw |
+| Adding and suggesting | p-AddPerson, p-Suggest | the same |
+| One person | p-PersonInvited, p-PersonMom, p-RemoveMom | the same |
+| Following up on an invite, with a note | p-EmailCrewC, for people who haven't joined | the same |
+| Leaving | p-LeaveCrew, p-AdminLeave, p-NewAdmin | the same |
+| Archive, delete, archived crews | p-EndCrew, p-DeleteCrew, p-CrewsArchived, p-CrewArchived | to draw |
+| Opening a personal invite | the p-Invite boards named in section 9 | to draw |
+| Opening the crew link | p-JoinAsk, p-JoinSignIn, p-JoinAskIn, p-JoinAsked | to draw |
+| First time in | p-CrewWelcome | the same |
+| Help | p-Help, p-Contact | the same |
+
+## 4. The crew page
+
+- **Current** is the games that are on. **History** is the finished ones, newest first, a page at a time: a small crew has a
+  column each, a big one has rows. A trip's or a competition's games join them in Phases 5 and 6.
+- **Stats** counts finished games in the crew. The winner is whoever's stored result is first (`game_results.position = 1`),
+  golf and partners included. A game played alone isn't counted, as on Your games (P4-14), and the two share one rule in
+  the database.
+- **Settings save as they change.** A new name, color or icon reaches everyone in the crew and every game's dot without a
+  reload (P3-03). An icon that's no longer in the set shows the default.
+- **An archived crew is read only.** An admin brings it back at any time, or restores a deleted one for 30 days. "Delete
+  everything now" is asked in place.
+
+## 5. Members and invites
+
+### 5a. Saving sends
+
+It applies wherever an admin saves an email: Add someone, New crew (from a game too), approving a suggestion, and
+correcting an email. A member's suggestion sends nothing until an admin approves it.
+
+- With no account: "No account yet. We'll email them an invite." The button is **Add and invite**.
+- With an account: "Already on Put Me Down For. We'll ask them to join." They get the email, and the card in section 5e.
+
+The person is saved first. An email that can't go never undoes that.
+
+### 5b. What Members shows
+
+Members see that someone hasn't joined yet. The rest of this is for the crew's admins:
+
+| What happened | The row says | What an admin can do | Cleared after 30 days? |
+|---|---|---|---|
+| On its way | Sending | Wait | No |
+| Sent | invited Dec 29 | Follow up | No |
+| The address was refused, or it bounced | Not sent | Send again, or fix the email | **Yes** |
+| Given up on after five tries | Not sent | Send again | No |
+| Held back by `EMAIL_ONLY_TO` | pending invite | Send invite | No |
+| Came over from v1 and never emailed | pending invite | Send invite | No |
+| Over a daily limit | pending invite | Send invite tomorrow | No |
+| Turned down on the card | declined Dec 29 | Remove | No |
+
+- **Only a refused address or a bounce starts the 30 days,** and that is stored as its own date (`failed_at`). The age of
+  the row is never used. Sending again or fixing the email ends the count.
+- **Given up on says nothing about the address:** the mail service was down, or refused our key or sender (`WORKER.md`), or
+  `EMAIL_HASH_KEY` is missing. It never sets `failed_at`. Today both kinds end as `failed`, so part 4 has to tell them
+  apart. It also has to check what a refusal was about: `sendEmail` reads every 422 from Resend as a refused address.
+- With a `failed_at`, the person's sheet names the day: "This email is deleted on Jan 28 unless an invite gets through."
+- **When it's cleared, or the person is removed, or they stop invites:** someone with results becomes a past member, by
+  name. Someone without goes. The email is deleted either way. It's the rule `remove_person` has now.
+- **pending invite** keeps the drawn nudge with **Send invites**, so those can go together. Follow up is the second nudge.
+
+### 5c. The email
+
+From the crew's admin, by name: "Zach invited you to Mom, Dad & me." Then the note, if a follow up has one, and **Join**.
+At the foot: the address it went to, the stop link, and a postal address.
+
+- **If they've played in the crew,** one more line: "Your scores in this crew are kept for you" (D46 (1)). No counts.
+- **No other names, and no number of games,** because a typo would send them to a stranger. Today's email has both.
+  `invite_to_send` stops reading them, so they can't come back by accident.
+- **The postal address** is a PO box or a rented mailbox, never a home. It's a setting. Zach gets it before launch, and
+  `EMAIL_ONLY_TO` can't become `everyone` without it.
+
+**Limits:** three a day to one address, across every crew: "They've had a few invites today. Try again tomorrow." The two
+there now stay: one a day for each crew, and 50 a day for each admin.
+
+### 5d. "Take me out and don't email me again"
+
+The link opens a page with one button. Opening it does nothing, because mail scanners open links. Mail apps' own
+Unsubscribe button does the same by a POST.
+
+**What the button does, in every crew they were invited or suggested to:** with results they become a past member; without,
+the row goes. Both lose the email. Crews they've already joined aren't touched.
+
+**What's kept** is a keyed hash of the address (HMAC-SHA256), and the date. The key is `EMAIL_HASH_KEY`, a setting on
+Vercel for Production, and never in the database. So a copy of the table can't be checked against a list of emails.
+
+- The database can't make the hash, so **our server** makes it and passes it in. The check is made when an admin saves an
+  email, and again just before each send. The second one is the guarantee, since a login can call `add_person` directly.
+- The two-day record of sends (`invite_sends`) holds a plain hash today. It moves to the keyed one.
+- The link carries the hash, so it works after the person's row is gone.
+- **The key is never changed.** With a new one, everyone who stopped could be emailed again. A send without the key fails, and is
+  tried again like any outage (section 5b).
+- An admin who tries the address sees "This email can't be invited." Nothing is saved.
+- Making an account with that address, and confirming it, lifts the stop. Anyone can also undo it from the same link:
+  **Allow invites again**. That doesn't put them back in a crew.
+
+### 5e. Joining
+
+- **From the email:** `/invite?token=`, rebuilt at the same address. It shows the inviter and the crew. Someone signed in
+  with a different email is asked "Is this you?" and sees which address was invited; only a signed-in person sees it.
+- **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
+  with. Someone who signs up with invites waiting lands on Crews.
+- **Dismiss** turns down that crew only, and ends its link.
+- **The crew link** opens at the same address and asks to join. An admin approves each one.
+- **Admin counts** only for someone who joins with the invited email (D47).
+
+### 5f. Past members
+
+At the end of Members, for admins only: "Past members · 3". Tapping a name asks for an email and sends the invite. It's the
+same person row, back to invited, so their games and results are there when they join. The email has to be typed, because
+it was deleted when they left. They come back as a member, never an admin.
+
+- **Adding someone with a past member's name** asks "Is this the Dad who was in the crew?" It's never decided for the admin.
+- **Approving someone from the crew link** can say they're a past member, and their login goes onto that person.
+- Joining up two people who already exist stays in Later.
+
+## 6. Who can see a game
+
+"Everyone in Mom, Dad & me can see this game." or "Only you can see this game." It's one entry in `vocabulary.ts`, used
+in two places: under the crew on Who's playing, before Start, and in a small sheet from the crew's dot on a game.
+
+When a finished no-crew game has everyone but one in a crew, that crew is offered first: "Add it to Mom, Dad & me? Steve
+stays a guest." New crew comes second. When two crews fit, neither is offered, as now.
+
+## 7. What the database needs
+
+The next free number is 016. Each migration is its own PR, pushed by Zach before the code that reads it.
+
+| Migration | Part | Change |
+|---|---|---|
+| 016 | 2 | Played and won for each person in a crew; the crew that has everyone in a game but one |
+| 017 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
+| 018 | 6 | Invite a past member back; approve a request as a past member |
+| 019 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
+
+**What each screen costs**
+
+| Screen | Requests |
+|---|---|
+| Crews | your crews and your waiting invites, once |
+| A crew | the crew, its faces, and one page of games. One live topic for the crew, however many games it has |
+| Stats | one query, when the tab is opened. It grows with the crew's games, so it gets a row in `WATCHLIST.md` |
+| Members | a page of 50 |
+| Any of them, when nothing changes | nothing |
+| An invite | one email. Resend's free 100 a day is shared with sign-in emails once P3-15 is done |
+
+No new service, and no plan change.
+
+## 8. The parts
+
+Each is one thread, starts with a Phase 0 report and stops.
+
+1. **Drawings (P3-11).** Done by the PM Claude on the canvas, after this spec. No build thread. The list is section 9.
+2. **The Crews tab and the crew page (P3-02, P3-13).** Migration 016, New crew, and who can see a game. **STOP: Zach looks.**
+3. **Settings, archive and delete (P3-03, P3-06).** No migration: the columns and `delete_crew_now` are there.
+4. **The invite rules (P3-07).** Migration 017 and its tests. No screens.
+5. **Invites and joining (P3-07). The riskiest part.** `/invite`, the crew link, the stop page, the Invited card. It's where a
+   stranger with a link becomes someone who can see a crew's games, and it crosses signing in, signing up and joining.
+   **STOP: Zach looks.**
+6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 018. Saving starts to send
+   here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
+7. **Failed emails (#1782).** Migration 019, a webhook from Resend for bounces, and the 30 days.
+8. **Contact us, and v1's invite code out (P3-08).**
+9. **Close out (P3-09, P3-10, P3-12).** Agent testing, Zach's look on a phone, the gate.
+
+**P3-15 is Zach's:** buy putmedownfor.com, verify it in Resend, and point Supabase's sign-in emails at it.
+`EMAIL_ONLY_TO` stays limited until launch.
+
+**v1's code (part 8).** Deleted: the old invite page's files, the `invites` router, `inviteLink`, `inviteToken` and
+`accessRoute`, each once nothing calls it. The P3 list in `parkedTests.ts` has to be empty at the gate. `/trips/*` and
+`/courses/new` stay as they are, for Phases 4 to 6. v1's sent links open bbmi.app, which this doesn't touch. No new
+redirects.
+
+**For Phase 7, not settled here: v1's invited people at the cutover.** They arrive with an email and no invite sent. Are
+they emailed, when, and by whom? Do they see an Invited card before anyone has asked them? Whose name is on it? How do
+they fit in the 100 emails a day?
+
+## 9. The drawings (P3-11)
+
+**Use:** p-InviteJoin, p-InviteSignIn, p-InviteIn, p-InviteOther, p-InviteOtherConfirm, p-InviteAlreadyIn, p-InviteUsed,
+p-InviteRemoved, p-InviteBad, p-InviteEmail, and the boards in section 3.
+
+**Don't use, they're replaced:** p-EmailCrew, p-Invite, p-InviteTrip, p-AddToCrew, p-Person, p-PersonEmail, p-PersonEmailBad,
+p-PersonEmailKate.
+
+**Out of date, to fix:**
+
+| Board | What's wrong |
+|---|---|
+| p-Crew, p-CrewEmpty, p-CrewStats, p-CrewHistory and the desktop ones | Coming Up, Events and + Plan a trip aren't in this phase |
+| p-Members, p-MembersPending | The Email button is Later. Members' emails are shown, and only an invited person's is, to admins (D16) |
+| p-AddPerson, p-AddNewCrew | The button is Add and invite, and the line above it says an email goes out |
+| p-Suggest | The email is required now (D46) |
+| p-AdminLeave, p-NewAdmin, p-EmailCrewC, p-PersonInvited, p-PersonMom, p-RemoveMom | People with a name and no email (D46) |
+| p-PersonMom, p-RemoveMom | "her" and "she" for a person |
+| p-InviteJoin, p-InviteSignIn, p-JoinSignIn | The magic link and the password sign-up. It's a 6-digit code now. The email field starts empty |
+| p-InviteEmail | Faces and games played go. The stop link and the postal address come in |
+| p-AddLee | Drawn for placeholders. Redraw it for a past member |
+| p-InviteAlreadyIn | Says an admin can move games, which is retired |
+
+**Nobody has drawn:**
+
+1. Past members: the list, and inviting one back.
+2. "Is this the Dad who was in the crew?"
+3. The stop page: before, after, and Allow invites again.
+4. "This email can't be invited."
+5. The rows in section 5b: Sending, Not sent with its date, declined.
+6. Who can see a game: the line, and the sheet from the crew's dot.
+7. Adding a finished game to the crew that has everyone but one.
+8. Resetting the crew link.
+9. Crews with no crews yet, and Contact us once it's sent.
+10. Desktop: Members, settings, archived crews, the invite pages.
+
+## 10. Tests
+
+Rules in the database get rows in `CREWS_FOUNDATION.md` section 16, allowed and refused, each with a mutation that turns it
+red. The ones that matter most:
+
+- **Joining:** a used, ended or corrected invite; the wrong email; an email that isn't confirmed; someone else's waiting invites.
+- **Stopping:** opening the link changes nothing. A stopped address isn't emailed when it was saved by a direct call. With
+  results and without. A joined crew isn't touched. A send without the key fails.
+- **The 30 days:** a refused one and a bounced one go. A held one, one from v1 and one over a limit are still there a year
+  later.
+- **An outage never starts the count:** five failed tries, from the service being down, our key or sender refused, or
+  `EMAIL_HASH_KEY` missing, leave `failed_at` empty, and the person is still there a year later.
+- **The email's words** hold no other member's name.
+- **Inviting back** reaches the same person id, with their results.
+- **One browser test:** add someone, open the invite signed out, sign up, join, see the crew.
+
+**Agent testing (P3-10):** make a crew and invite someone; join from the email; you were invited by mistake, so stop it; ask
+to join from a link; bring back someone who left; say who can see the game you're about to start.
+
+## 11. DO NOT
+
+- Build Coming Up, Events, trips, a crew-wide email, or Delete account.
+- Send an email from anywhere but the worker, or add someone to a crew without their tap.
+- Put the hash key, or a stopped address, in the database, a log or the repo.
+- Clear an email by its age, because it was held back, or because we gave up on sending it. Only `failed_at` counts.
+- Do anything when the stop page is opened.
+- Show an email to anyone but an admin.
+- Make a second person for someone who's coming back.
+- Invent a part that isn't in `ds.py`.
+- Apply a migration to a hosted database, or merge.
+
+## 12. Done
+
+The CLAUDE.md definition of done, plus: both STOPs looked at, #1782 closed, the P3 parked list empty, agent
+findings on the Board the same day, and the phase gate passed.
