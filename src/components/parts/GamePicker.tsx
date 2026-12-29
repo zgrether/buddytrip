@@ -26,7 +26,8 @@ export function GamePicker({ crew, names, picked, onToggle, onAddName, hints = P
   const faces = (list: PickableFace[]) => list.map((f) => <PersonFace key={f.id} face={f} on={picked.includes(f.id)} onToggle={() => onToggle(f.id)} />);
   return (
     <div className="flex flex-col gap-4">
-      {crew && (
+      {/* With the whole crew already in, there's nobody to pick, so no heading. */}
+      {!!crew?.length && (
         <section className="flex flex-col gap-2.5">
           <SectionLabel hint={hints.crewHint}>{PLAYERS_WORD.crewMembers}</SectionLabel>
           <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-1.5">{faces(crew)}</div>

@@ -600,7 +600,7 @@ play_parts = (
                  + newer_score('Mom\u2019s score changed to 15', 'Round 3. It was 12.', 'Use 12', 'Keep 15') + newer_score('Mom\u2019s score was cleared', 'Round 3. It was 12.', 'Use 12', 'Leave empty') + '</div>'),
            'Under the scores, never over the keypad, and only for a score that reached the server late. It stays until it\u2019s answered, the cell gets a new score, or they leave the sheet. With the keypad on that same cell it waits.'),
       item('A live game on Home', RULED, 'p2-Home \u00b7 Zach, 27 Dec \u00b7 ds.game_row(home=True)',
-           _page('<div style="display: flex; flex-direction: column; gap: 6px">' + game_row('Rummy 500', 'Mom 138 \u00b7 Zach 112 \u00b7 Dad 97', 'live', 'any-game', '#C8D6FB', strip='#C2410C', home=True)
+           _page('<div style="display: flex; flex-direction: column; gap: 6px">' + game_row('Rummy 500', 'Mom 138 \u00b7 Zach 112 \u00b7 Dad 97', 'live', 'any-game', '#C8D6FB', strip='#C2410C', home=True, crew='The Porters')
                  + game_row('Thursday night at the lake house', 'Christopher 1240 \u00b7 4 more', 'live', 'any-game', '#C8D6FB', strip='#167F2F', home=True) + '</div>'),
            'The badge ends the name\u2019s line and the standings get the full width. In a cup\u2019s own list the badge stays before the second line.'),
       item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),

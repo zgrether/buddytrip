@@ -36,7 +36,7 @@ game is a set of properties, so every later game is a definition and not a new s
 9. **A small Home comes with this phase:** Current, Recent, + Keep score before the first game, and a bar of Home, + and
    You (p2-Home, p2-HomeNew). A live score sheet game's card shows the standings: everyone's total, best first by the
    game's own rule, as many people as fit the card, then how many are left ("Mom 54 · Dad 30 · Kate 25 · 2 more").
-   The Live badge is at the top right, on the name's line. Someone with no score yet is only counted. Before the first score it shows the players' names. Golf's line is
+   The Live badge is at the top right, on the name's line. A card in a crew names it under the game's name (P2-20). Someone with no score yet is only counted. Before the first score it shows the players' names. Golf's line is
    section 5a's. What isn't built yet isn't shown, here or on + Start: each tab, starter and kind of thing
    to start is added by the phase that builds it. Phase 4 finishes Home and You; until then You is a bare page with the
    person's name and Sign out.

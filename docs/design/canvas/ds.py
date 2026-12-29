@@ -538,7 +538,7 @@ MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
 # Lists of rows inside one card, tables and read-only blocks (Stats) stay flat: they are not one thing to tap.
 CARD_LIFT = '0 1px 2px rgba(16,18,31,.08), 0 1px 3px rgba(16,18,31,.06)'
 
-def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None, home=False):
+def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='', action=False, mine=False, strip=None, home=False, crew=''):
     """RULED (Zach, 16 Nov: the brand kit's "Game list · stage by stage", option B; used by the trip Cup side and
     the crew cup). One row, five stages. Sections above them, with section_label, in today's order (Zach, 6 Dec):
     Final (finished games, as done_row, on top), Live, Ready for play, Setting up, Side games.
@@ -565,7 +565,8 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
     Zach 10 Dec); the row is otherwise unchanged. In a cup the band already says the crew, so the cup board passes none.
     home=True (p-Home, p2-Home; Zach, 27 Dec): the Live pill at the top right, on the name's line, and the sub line under the
     name with the full width. A long name ends in an ellipsis before the pill. Home only: a cup's own list keeps the pill
-    before the sub line."""
+    before the sub line.
+    crew (P2-20): on Home, the crew's name under the game's, as recent_row has it; none for a game in no crew."""
     line = PAGE['line']; quiet = MODES['light']['quiet']
     if stage == 'new':
         card = f'border: 1.5px dashed {line}; background: transparent'; tl = f'background: transparent; border: 1.5px dashed {line}; color: {quiet}'
@@ -583,6 +584,8 @@ def game_row(name, sub, stage='setup', glyph_name='any-game', tint=None, right='
         cut = 'min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap'
         title = (f'<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="{t("rowTitle")}; {cut}">{name}</span>'
                  f'{live() if stage == "live" else ""}</span>')
+        if crew:
+            title += f'<span style="{t("meta", quiet)}; {cut}">{crew}</span>'
     line2 = (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; {ln2}">{pill}{sub}</span>' if (sub or pill) else '')
     row = (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; box-sizing: border-box; {card}">'
             f'<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; {tl}">{glyph(glyph_name, 25)}</span>'
@@ -1013,15 +1016,17 @@ def game_picker(people, names=(), crew=True, add=''):
     """Who's playing at game time (Zach, 19 Dec): Crew members (the crew's faces) then Add names (names for this game
     only, ending in add_tile, which opens name_dialog). With no crew, Add names alone holds you, the names and the +.
     people / names: [(name, state)]. add: where the + goes. Only for a game outside a competition (D46, 21 Dec): a
-    competition's games seat people from its Who's in, never a typed-in name."""
+    competition's games seat people from its Who's in, never a typed-in name. With nobody left to pick, the Crew
+    members part is left out (P2-20)."""
     tile = add_tile('Add', add)
     nm = ''.join(person_face(*p) for p in names)
     if not crew:
         return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Add names", "Add everyone who’s playing.")}'
                 f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}{nm}{tile}</div></section>')
-    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{pick_head("Crew members", "Pick who is going to play.")}'
-            f'<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}</div>'
-            f'<div style="height: 8px"></div>{pick_head("Add names", "If you need more names for the scoresheet, add them here and invite them to sign up later.")}'
+    members = (f'{pick_head("Crew members", "Pick who is going to play.")}<div style="{PICK_GRID}">{"".join(person_face(*p) for p in people)}</div>'
+               f'<div style="height: 8px"></div>') if people else ''
+    return (f'<section style="display: flex; flex-direction: column; gap: 10px">{members}'
+            f'{pick_head("Add names", "If you need more names for the scoresheet, add them here and invite them to sign up later.")}'
             f'<div style="{PICK_GRID}">{nm}{tile}</div></section>')
 
 # The Add someone sheet (Zach, 18 Dec; D37). Name first: a name and one tap is the whole job. It reuses today's Crew tab

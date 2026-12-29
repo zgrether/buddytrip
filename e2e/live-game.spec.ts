@@ -74,11 +74,11 @@ test("Home shows the standings of a live game as it's scored, without reading an
   await enter("1", 100);
   const card = bob.locator(`a[href="/game/${gameId}"]`);
   await bob.goto("/");
-  await expect(card).toHaveText(/LiveBob 100 · 1 more$/);
+  await expect(card).toHaveText(/LiveTwo phones \d+Bob 100 · 1 more$/);
   await bob.waitForTimeout(3_500); // joined, and caught up
   const asked = traffic(bob);
   await enter("2", 12);
-  await expect(card).toHaveText(/LiveBob 112 · 1 more$/);
+  await expect(card).toHaveText(/LiveTwo phones \d+Bob 112 · 1 more$/);
   await bob.waitForTimeout(2_500);
   expect(asked).toEqual([]);
 
@@ -91,7 +91,7 @@ test("Home shows the standings of a live game as it's scored, without reading an
   await expect(total(bob, "Bob")).toHaveAccessibleName("Bob: 113");
   expect(asked).toEqual([]);
   await bob.getByRole("link", { name: "Back" }).click();
-  await expect(card).toHaveText(/LiveBob 113 · 1 more$/);
+  await expect(card).toHaveText(/LiveTwo phones \d+Bob 113 · 1 more$/);
 });
 
 test("a game opened from Home is drawn at once, and nothing moves when its scores are in", async () => {

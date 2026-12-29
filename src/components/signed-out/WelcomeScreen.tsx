@@ -12,6 +12,7 @@ import { useAuthUser } from "@/lib/auth-context";
 import type { FreeAnswer, FreeSheet } from "@/lib/freeSheet";
 import { FREE_SHEET } from "@/lib/sheets/library";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
+import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD, WELCOME_WORD } from "@/lib/vocabulary";
 import { markUnnamed, saveLater } from "@/lib/welcome";
@@ -60,6 +61,7 @@ function SaveSheet({ sheet, named, onDone }: { sheet: FreeSheet; named: boolean;
     meta: { suppressErrorToast: true },
     // Only now does the phone let go of it.
     onSuccess: ({ id }) => {
+      showToast(WELCOME_WORD.saved, "info");
       markUnnamed(false);
       onDone(gamePath(id));
       keepFreeSheet(null);

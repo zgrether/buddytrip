@@ -12,8 +12,8 @@ interface Opening {
   onOpen?: () => void;
 }
 
-/** `ds.game_row` outside its crew: a game that's on, under its crew's color. A live one says so at the end of its name's line. */
-export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: { href: string; art: GameArt; name: string; line?: ReactNode; crew?: CrewColor; live?: boolean } & Opening) {
+/** `ds.game_row` outside its crew: a game that's on, under its crew's color and name. A live one says so at the end of its name's line. */
+export function GameRow({ href, art, name, line, crew, crewName, live, onPress, onOpen }: { href: string; art: GameArt; name: string; line?: ReactNode; crew?: CrewColor; crewName?: string; live?: boolean } & Opening) {
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="block overflow-hidden rounded-[14px] bg-card shadow-card-lift">
       {crew && <CrewStrip color={crew} />}
@@ -24,6 +24,7 @@ export function GameRow({ href, art, name, line, crew, live, onPress, onOpen }: 
             <span className="truncate type-row-title">{name}</span>
             {live && <LivePill />}
           </span>
+          {crewName && <span className="truncate type-meta text-quiet">{crewName}</span>}
           {typeof line === "string" ? <span className="truncate type-sub text-quiet">{line}</span> : line}
         </span>
       </span>
