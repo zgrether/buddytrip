@@ -14,7 +14,7 @@ import { useHoleEntry } from "@/hooks/useHoleEntry";
 import { cellKey, sameEntry, type EntryKind, type EntryValue } from "@/lib/entryOrder";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { golfFinish, matchWords, roundIsIn, sidesOf, skinsHole, strokeTotals } from "@/lib/golf";
-import { goesRound, holeInPlay, nextEmpty, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
+import { goesRound, holeAfter, holeInPlay, nextEmpty, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
 import { matchStates, skinsTallies, type GamePlayer, type PlayedGame } from "@/lib/playedGame";
 import { GOLF_LINE_WORD, GOLF_WORD, holeWords, MATCH_LEVEL_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
@@ -71,6 +71,12 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   });
   const unit = units[at];
   const [chosen, choose] = useState<string | null>(() => nextEmpty(mine, values, unit.label));
+  /** Whether the hole was full when the player was chosen: an old score is being fixed. */
+  const [fixing, setFixing] = useState(false);
+  const pick = (hole: number, unitId: string) => {
+    setFixing(nextEmpty(mine, values, units[hole].label) === null);
+    choose(unitId);
+  };
   const selected = keypad && chosen !== null && mine.includes(chosen) ? chosen : null;
   const sides = game.gameTypeId === "gtt_match_play" ? sidesOf(game, game.matches[0]) : null;
   const nameOf = (id: string) => (sides?.find((s) => s.id === id)?.players ?? game.players.filter((p) => p.id === id)).map((p) => p.name).join(" & ");
@@ -81,16 +87,25 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   const goTo = (hole: number, unitId?: string) => {
     entry.sendAll();
     setAt(hole);
-    choose(unitId && mine.includes(unitId) ? unitId : nextEmpty(mine, values, units[hole].label));
+    const to = unitId && mine.includes(unitId) ? unitId : nextEmpty(mine, values, units[hole].label);
+    if (to) pick(hole, to);
+    else choose(null);
   };
   const onward = at < units.length - 1 ? () => goTo(at + 1) : undefined;
   // A round that began on 10 has the front nine to come.
   const nextHole = onward ?? (goesRound(units, mine, values, entered) ? () => goTo(0) : undefined);
   const back = at > 0 ? () => goTo(at - 1) : undefined;
 
+  /**
+   * Next's player on this hole, or once everyone is in on it, its hole. While the only one still empty is the one being
+   * scored, that's them again: a double tap on the player before can't leave the hole (Zach, 29 Dec).
+   */
+  const nextUp = nextEmpty(mine, values, unit.label, selected);
+  const ahead = selected && nextUp === null && !correcting && !isIn ? holeAfter(units, mine, values, entered, at, fixing) : null;
+
   const onPress = (key: GolfKey) => {
     if (!selected) return;
-    if (key === "next") return choose(nextEmpty(mine, values, unit.label, selected));
+    if (key === "next") return ahead === null ? choose(nextUp) : goTo(ahead);
     entry.tap(selected, unit.label, pressGolf((values[selected][unit.label] as number | undefined) ?? null, key));
   };
 
@@ -148,7 +163,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
           {sides.map((s) => (
             <SideScoreRow
               key={s.id} faces={s.players.map(faceOf)} about={strokeAt(s.id)} score={(values[s.id][unit.label] as number | undefined) ?? null} par={unit.par}
-              on={selected === s.id} unsaved={failed(s.id)} label={labelFor(s.id)} onPick={mine.includes(s.id) && !waiting ? () => choose(s.id) : undefined}
+              on={selected === s.id} unsaved={failed(s.id)} label={labelFor(s.id)} onPick={mine.includes(s.id) && !waiting ? () => pick(at, s.id) : undefined}
             />
           ))}
         </ul>
@@ -178,7 +193,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
             <GolfPlayerRow
               key={p.id} face={{ name: p.name, mark: p.mark, photo: p.avatarUrl }} about={about || undefined} total={blank ? null : total}
               score={(values[p.id][unit.label] as number | undefined) ?? null} par={unit.par} on={selected === p.id} unsaved={failed(p.id)} label={labelFor(p.id)}
-              onPick={mine.includes(p.id) && !waiting ? () => choose(p.id) : undefined}
+              onPick={mine.includes(p.id) && !waiting ? () => pick(at, p.id) : undefined}
             />
           );
         })}
@@ -198,7 +213,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     foot = (
       <>
         <EntryLine unit={selected ? GOLF_WORD.hole(unit.label) : ""} who={selected ? nameOf(selected) : ""} right={waiting && <span role="status" className="type-sub text-quiet">{waiting.says}</span>} />
-        <GolfKeypad onPress={onPress} chosen={selected ? ((values[selected][unit.label] as number | undefined) ?? null) : null} inert={!!waiting} />
+        <GolfKeypad onPress={onPress} chosen={selected ? ((values[selected][unit.label] as number | undefined) ?? null) : null} nextHole={ahead !== null && ahead === (at + 1) % units.length} inert={!!waiting} />
       </>
     );
   } else if (waiting?.says) foot = <p role="status" className="text-center type-sub text-quiet">{waiting.says}</p>;

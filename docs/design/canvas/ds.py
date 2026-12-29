@@ -706,11 +706,13 @@ def sum_shown(parts, total):
 
 KEYPAD_W = 366   # the keypad's width on a 390px phone; it never stretches wider (Zach, 3 Dec)
 _KEY = 'min-height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box'
-def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
+def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark', next_hole=False):
     """RULED (Zach, 3 Dec; layout after Android's number pad). Five columns: three digit columns of one width,
     centered, with a side column two thirds as wide on each side, so the digits sit in the same place on every
     sheet. The digits are golf's: 1-9, then ⌫ · (10+ or 0) · Next, with Next under the 9. Next is Pen with Ink
-    text, the settling key, and says Next on golf too (it moves to the next cell; a check reads as done; Zach, 3 Dec). Side keys are narrow and in the Raised shade, so the digits are the only white keys.
+    text, the settling key, and says Next on golf too (it moves to the next cell; a check reads as done; Zach, 3 Dec).
+    next_hole=True (golf; Zach, 29 Dec): the last player still to score on the hole has a number in the box, so the key
+    says Next hole, in the chip role to fit, and goes straight there. While the box is empty it says Next and stays. The keypad never leaves between holes. Side keys are narrow and in the Raised shade, so the digits are the only white keys.
     Golf (golf=True): 10+ in the middle; chosen = the value already in the cell, in the chosen-chip look. The left
     column has +1 and −1 (5 → 6 in one press, for a bogey on a par 5); the right column is empty, kept for golf
     counters later (putts, an up and down), not designed yet (Zach, 3 Dec).
@@ -745,7 +747,7 @@ def keypad(rest=None, golf=False, chosen=None, moon=False, mode='dark'):
     side = lambda inner: k(inner, m['raised'], '; flex-direction: column; gap: 0')
     sym = lambda v: side(f'<span style="{t("score")}">{v}</span>')
     back = k(lu(I['delete'], 22))
-    nxt = f'<span style="{_KEY}; border: 0; background: {PEN}; {t("button", INK)}">Next</span>'
+    nxt = f'<span style="{_KEY}; border: 0; white-space: nowrap; background: {PEN}; {t("chip" if next_hole else "button", INK)}">{"Next hole" if next_hole else "Next"}</span>'
     e = '<span></span>'
     act = lambda v: side(f'<span style="{t("chip")}">{v}</span>')
     if golf:

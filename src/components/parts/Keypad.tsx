@@ -2,7 +2,7 @@ import { Delete } from "lucide-react";
 import type { ReactNode } from "react";
 import type { GolfKey } from "@/lib/golfEntry";
 import type { KeypadKey } from "@/lib/sheets/typing";
-import { SHEET_WORD } from "@/lib/vocabulary";
+import { GOLF_WORD, SHEET_WORD } from "@/lib/vocabulary";
 
 const KEY = "flex min-h-12 cursor-pointer touch-manipulation items-center justify-center rounded-[10px] select-none";
 const DIGIT = `${KEY} border-[1.5px] border-line bg-card type-score active:bg-raised`;
@@ -33,9 +33,10 @@ export function Keypad({ onPress, inert }: { onPress: (key: KeypadKey) => void; 
 
 /**
  * `ds.keypad(golf=True)`: 10+ where 0 is, no arithmetic, and the score already in the box is marked. The digits sit
- * where every other sheet has them.
+ * where every other sheet has them. `nextHole`: everyone is in, so Next leaves the hole and says so.
  */
-export function GolfKeypad({ onPress, chosen, inert }: { onPress: (key: GolfKey) => void; chosen: number | null; inert?: boolean }) {
+export function GolfKeypad({ onPress, chosen, nextHole, inert }: { onPress: (key: GolfKey) => void; chosen: number | null; nextHole?: boolean; inert?: boolean }) {
+  const next = nextHole ? GOLF_WORD.nextHole : SHEET_WORD.next;
   const key = (k: GolfKey, label: string, face: ReactNode, look: string, on?: boolean) => (
     <button type="button" aria-label={label} aria-pressed={on} className={look} onClick={() => onPress(k)}>{face}</button>
   );
@@ -48,7 +49,7 @@ export function GolfKeypad({ onPress, chosen, inert }: { onPress: (key: GolfKey)
       {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}<span />
       <span />{digit("7")}{digit("8")}{digit("9")}<span />
       <span />{key("back", "Delete", <Delete aria-hidden="true" size={22} />, DIGIT)}{pick("10+", chosen !== null && chosen >= 10, "type-chip")}
-      {key("next", SHEET_WORD.next, SHEET_WORD.next, `${KEY} bg-pen text-on-pen type-button active:opacity-80`)}<span />
+      {key("next", next, next, `${KEY} whitespace-nowrap bg-pen text-on-pen ${nextHole ? "type-chip" : "type-button"} active:opacity-80`)}<span />
     </div>
   );
 }

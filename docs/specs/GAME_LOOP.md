@@ -187,9 +187,15 @@ setting.
 - **The name** starts as "Golf"; the pencil on Who's playing changes it, as on Blank sheet.
 - **The number beside the box** is to par, points in Stableford, or total strokes with no course. It is each player's
   own, thru the holes under their name.
-- **Next** goes to the next player still empty on the hole. Once everyone is in, the keypad gives way to Next hole.
-  Tapping a score opens it again.
-- **A round that starts on 10** (Zach, 28 Dec): once everyone is in on 18, Next hole goes to hole 1 while earlier holes
+- **Next** goes to the next player still empty on the hole. Once the last one still to score has a number in the box,
+  it says "Next hole" and goes straight to the next hole with its first player ready, so the keypad never leaves
+  between holes (Zach, 29 Dec; P2-21, p2-GolfNextHole). While that box is empty, or is cleared, it says "Next" and
+  stays there, so a double tap on the player before can't skip them or leave the hole; the arrows still leave with a
+  box empty. Someone skipped earlier is gone to first. On a hole that was already full, where an old score is being
+  fixed, Next goes back to the hole in play. A gap filled on an earlier hole does the same when the next hole is full.
+  Once the round is in, Finish shows. A match played by scores works the same way; where you pick who won the hole,
+  nothing changes.
+- **A round that starts on 10** (Zach, 28 Dec): on 18, Next hole goes to hole 1 while earlier holes
   are empty. Reopened, it lands on the hole in play: after 18 and then 1, that's hole 2.
 
 **Match play, skins and the finished screens** (Zach, 28 Dec; what the boards in section 4 don't say):
