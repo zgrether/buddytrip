@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PlayedGame } from "../src/lib/playedGame";
 import { GOLF_WORD } from "../src/lib/vocabulary";
-import { call, PHONE, press, putAway, twoPhones, type TwoPhones } from "./twoPhones";
+import { call, database, PHONE, press, putAway, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** A round of golf (GAME_LOOP.md section 5a): each format from the + to its result, on a phone. */
 test.use({ viewport: PHONE });
@@ -27,7 +27,7 @@ async function add(page: Page, ...names: string[]) {
   }
 }
 
-test("skins: ties carry over, the last hole brings Finish, and it can be played again", async ({ page }) => {
+test("skins: ties carry over, the last hole brings Finish round, and it can be played again", async ({ page }) => {
   await toGolf(page, "Skins");
   await page.getByRole("radio", { name: /^9/ }).click();
   await button(page, "Next").click();
@@ -57,7 +57,7 @@ test("skins: ties carry over, the last hole brings Finish, and it can be played 
   }
   await expect(page.getByText("Nobody wins its 1 skin.")).toBeVisible();
   // At once: the last hole is still on this phone, and has to be in the result.
-  await button(page, "Finish").click();
+  await button(page, "Finish round").click();
   await expect(page.getByRole("heading", { name: "Lou won" })).toBeVisible();
   await expect(page.getByText("Hole 9 was tied, so nobody won its 1 skin.")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Lou" })).toContainText("8");
@@ -92,13 +92,13 @@ test("Settings finishes a round only after asking, and Add a player stops at the
   await page.getByRole("link", { name: "Back" }).click();
   await row(page, "Kate").click();
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /^Finish the game/ }).click();
+  await page.getByRole("button", { name: /^Finish round/ }).click();
   const ask = page.getByRole("dialog");
   await expect(ask).not.toContainText("on its own");
   await ask.getByRole("button", { name: "Keep playing" }).click();
   await expect(ask).toHaveCount(0);
-  await page.getByRole("button", { name: /^Finish the game/ }).click();
-  await ask.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: /^Finish round/ }).click();
+  await ask.getByRole("button", { name: "Finish round", exact: true }).click();
   await expect(page).toHaveURL(/\/game\/[^/]+$/);
   await expect(button(page, "Correct scores")).toBeVisible();
 });
@@ -176,12 +176,12 @@ test("stroke play typed at a steady pace: every score lands on its own player (P
     await onHole(hole);
   }
 
-  // Fixing an old score goes back to the hole in play, and the last one of all brings Finish.
+  // Fixing an old score goes back to the hole in play, and the last one of all brings Finish round.
   await button(page, `${names[1]}, Hole 1: ${score(1, 1)}`).click();
   await press(page, "9", "Next");
   await expect(people).toHaveCount(4);
   await press(page, "4", "Next", "4", "Next", "4", "Next", "4", "Next");
-  await expect(button(page, "Finish")).toBeVisible();
+  await expect(button(page, "Finish round")).toBeVisible();
 
   const { players, scores } = await call<PlayedGame>(page, "play.get", { gameId: page.url().split("/game/")[1].split(/[?#]/)[0] }, true);
   const saved = (name: string, hole: number) => scores.find((s) => s.label === String(hole) && s.unitId === players.find((p) => p.name === name)!.id)?.value;
@@ -282,8 +282,19 @@ test.describe("on two phones", () => {
       if (hole < 5) await nextHole(ann).click();
     }
     await expect(card(ann)).toContainText("Won");
-    await expect(button(bob, "Finish"), "Bob doesn't run it").toHaveCount(0);
-    await button(ann, "Finish").click();
+    await expect(ann.getByRole("heading", { name: "That\u2019s the match" })).toBeVisible();
+    await expect(button(bob, "Finish round"), "Bob doesn't run it").toHaveCount(0);
+
+    // Asked to, days later, the button on that card asks first (Zach, 29 Dec). The round's own doesn't.
+    const old = new Date(Date.now() - 4 * 86_400_000).toISOString();
+    await expect.poll(async () => (await database.from("match_hole_outcomes").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId).select("id")).data?.length).toBe(5);
+    await call(bob, "play.askToFinish", { gameId });
+    await ann.locator("section", { hasText: "Bob wants you to finish the game" }).getByRole("button", { name: "Finish round" }).click();
+    const ask = ann.getByRole("dialog");
+    await expect(ask.getByRole("button", { name: "Finish round" })).toBeEnabled();
+    await ask.getByRole("button", { name: "Keep playing" }).click();
+    await expect(ask).toHaveCount(0);
+    await button(ann, "Finish round").last().click();
     await expect(ann.getByRole("heading", { name: "Ann won" })).toBeVisible();
     await expect(bob.getByRole("heading", { name: "Ann won" })).toBeVisible();
     await expect(card(ann)).toContainText("thru 5");

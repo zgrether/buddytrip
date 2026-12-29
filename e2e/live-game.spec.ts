@@ -56,8 +56,8 @@ test("a finish and a delete show on the other phone", async () => {
   await press(ann, "7", "Next");
   await expect(total(bob, "Ann")).toHaveAccessibleName("Ann: 7");
   await ann.getByRole("link", { name: "Settings" }).click();
-  await ann.getByRole("button", { name: /^Finish the game Ann wins with 7/ }).click();
-  await ann.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+  await ann.getByRole("button", { name: /^Finish game Ann wins with 7/ }).click();
+  await ann.getByRole("dialog").getByRole("button", { name: "Finish game", exact: true }).click();
   await expect(bob.getByRole("heading", { name: "Ann won" })).toBeVisible();
   await expect(bob.getByLabel("Keypad")).toHaveCount(0);
 
@@ -166,7 +166,7 @@ test("a player who doesn't run the game scores for everyone, and asks for a fini
   await expect(bob.getByText(/^If nobody does, it finishes by itself on /)).toBeVisible();
   await expect(toAnn).toBeVisible();
   await expect(ann.getByText(/^If you don\u2019t, it finishes by itself on /)).toBeVisible();
-  await expect(bob.getByRole("button", { name: "Finish now" })).toHaveCount(0);
+  await expect(bob.getByRole("button", { name: "Finish game" })).toHaveCount(0);
 
   // A score calls it off on both.
   await press(bob, "1", "Next");
@@ -174,7 +174,10 @@ test("a player who doesn't run the game scores for everyone, and asks for a fini
 
   await database.from("score_entries").update({ submitted_at: old, entered_at: old }).eq("game_id", gameId);
   await call(bob, "play.askToFinish", { gameId });
-  await ann.getByRole("button", { name: "Finish now" }).click();
+  await expect(toAnn).toBeVisible();
+  await ann.locator("section", { has: toAnn }).getByRole("button", { name: "Finish game" }).click();
+  // It asks first, like the others (Zach, 29 Dec).
+  await ann.getByRole("dialog").getByRole("button", { name: "Finish game" }).click();
   for (const phone of [ann, bob]) await expect(phone.getByRole("heading", { name: "Bob won" })).toBeVisible();
 });
 

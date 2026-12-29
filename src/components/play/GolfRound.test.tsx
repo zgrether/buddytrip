@@ -59,10 +59,10 @@ describe("a match", () => {
     expect(html).toMatch(/1 up.*thru 2/);
     expect(html).not.toContain("Next hole</button>");
   });
-  it("has Finish for whoever may, once it's won, and the arrows to play on", () => {
+  it("has Finish round for whoever may, once it's won, and the arrows to play on", () => {
     const over = match(won(Array(10).fill("side_a")));
-    expect(draw(over, undefined, finish)).toMatch(/10<span[^>]*>&amp;<\/span>8.*>Finish<\/button>/);
-    expect(draw(over)).not.toContain(">Finish</button>");
+    expect(draw(over, undefined, finish)).toMatch(/10<span[^>]*>&amp;<\/span>8.*That’s the match.*Tap who won to change it\..*>Finish round<\/button>/);
+    expect(draw(over)).not.toContain(">Finish round</button>");
     expect(draw(over, undefined, finish)).toMatch(/<button(?![^>]*disabled="")[^>]*aria-label="Next hole"/);
   });
   it("takes a score for each side when it's played by scores", () => {
@@ -83,10 +83,11 @@ describe("skins", () => {
     expect(html).toContain("Hole 3 is worth 2 skins");
     expect(html).toContain("Hole 2 was tied, so its skin carried over.");
   });
-  it("has Finish once every hole is in, a tied last one too", () => {
+  it("has Finish round once every hole is in, a tied last one too", () => {
     const html = draw(skins([...Array(8).fill("Zach"), null]), undefined, finish);
     expect(html).toContain("Nobody wins its 1 skin.");
-    expect(html).toContain(">Finish</button>");
+    expect(html).toContain(">Finish round</button>");
+    expect(html).toContain("That’s 9<");
   });
 });
 

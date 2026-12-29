@@ -45,7 +45,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   selected?: { unitId: string; round: number } | null;
   /** Undefined where this person can't enter a score. */
   onSelect?: (columnId: string) => ((round: number) => void) | undefined;
-  /** Nobody taps it any more: shorter rows, and no taller than they are. */
+  /** Nobody taps it any more: shorter rows. */
   finished?: boolean;
   /** The lowest total wins: said under TOTAL. */
   lowWins?: boolean;
@@ -72,19 +72,19 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   return (
     <div
       ref={table}
-      className={`flex min-h-0 scroll-pt-12 scroll-pb-[50px] flex-col overflow-auto overscroll-contain rounded-xl border-[1.5px] border-line bg-card ${finished ? "" : "max-lg:flex-1"}`}
+      className="flex min-h-0 scroll-pt-12 scroll-pb-[50px] flex-col overflow-auto overscroll-contain rounded-xl border-[1.5px] border-line bg-card"
       style={{ scrollPaddingLeft: first }}
       onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
     >
-      <div role="grid" aria-label="Scores" className="flex min-w-fit shrink-0 grow flex-col">
+      <div role="grid" aria-label="Scores" className="flex min-w-fit shrink-0 flex-col">
         <div role="row" className="sticky top-0 z-20 min-h-12 shrink-0 border-b-2 border-ink bg-card" style={grid}>
           <span role="columnheader" aria-label={roundWord} className={PINNED} />
           <SheetNames names={columns} chosen={selected?.unitId} />
           {scrolled && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[calc(100%+2px)] h-[18px] bg-linear-to-b from-card to-transparent" />}
         </div>
-        <div role="rowgroup" className="grow">
+        <div role="rowgroup">
           {[...(start ? [START_ROUND] : []), ...Array.from({ length: rounds }, (_, i) => i + 1)].map((r) => (
-            <div key={r} role="row" className={`border-b border-page ${finished ? "h-[30px] last:border-b-0" : "h-[41px] lg:h-[45px]"}`} style={grid}>
+            <div key={r} role="row" className={`border-b border-page last:border-b-0 ${finished ? "h-[30px]" : "h-[41px] lg:h-[45px]"}`} style={grid}>
               <span role="rowheader" className={`flex items-center justify-center type-meta text-quiet ${PINNED}`}>{r === START_ROUND ? SHEET_WORD.start : r}</span>
               {columns.map((c) => {
                 const { value, text, unsaved } = cellAt(c.id, r);

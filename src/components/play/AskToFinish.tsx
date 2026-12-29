@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { PersonCard } from "@/components/parts/PersonCard";
+import { useOverlay } from "@/hooks/useOverlay";
 import { askedCard, askState } from "@/lib/askToFinish";
+import { isGolf } from "@/lib/golf";
 import { trpc } from "@/lib/trpc-client";
-import { ASK_WORD, dayWords } from "@/lib/vocabulary";
+import { ASK_WORD, dayWords, finishWord } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
+import { FINISH } from "./paths";
 import { useFinish } from "./useFinish";
 
 /**
@@ -20,7 +23,7 @@ export function AskToFinish() {
   const { organizer } = game.finishing;
   const state = askState(game, openedAt);
   if (!state) return null;
-  if (state.kind === "asked") return <PersonCard {...askedCard(game.finishing, state)} action={manage && !state.refusal && <FinishNow />} />;
+  if (state.kind === "asked") return <PersonCard {...askedCard(game.finishing, state)} action={manage && !state.refusal && <FinishIt />} />;
   if (manage || !game.meId) return null;
   return (
     <PersonCard
@@ -32,7 +35,10 @@ export function AskToFinish() {
   );
 }
 
-function FinishNow() {
-  const { ready, run } = useFinish();
-  return <Button disabled={!ready} onClick={run}>{ASK_WORD.finish}</Button>;
+/** Asks first, golf included. */
+function FinishIt() {
+  const { game } = useThisGame();
+  const { ready } = useFinish();
+  const { show } = useOverlay();
+  return <Button disabled={!ready} onClick={() => show(FINISH)}>{finishWord(isGolf(game))}</Button>;
 }

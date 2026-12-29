@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/parts/Button";
 import { EntryLine } from "@/components/parts/EntryLine";
+import { RoundInCard } from "@/components/parts/FinishCard";
 import { GolfPlayerRow } from "@/components/parts/GolfPlayerRow";
 import { HoleSegments, HoleStrip } from "@/components/parts/HoleStrip";
 import { GolfKeypad } from "@/components/parts/Keypad";
@@ -16,7 +17,7 @@ import { gameLockState } from "@/lib/gameLifecycle";
 import { golfFinish, matchWords, roundIsIn, sidesOf, skinsHole, strokeTotals } from "@/lib/golf";
 import { goesRound, holeAfter, holeInPlay, nextEmpty, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
 import { matchStates, skinsTallies, type GamePlayer, type PlayedGame } from "@/lib/playedGame";
-import { GOLF_LINE_WORD, GOLF_WORD, holeWords, MATCH_LEVEL_WORD } from "@/lib/vocabulary";
+import { FINISHED_WORD, finishWord, GOLF_LINE_WORD, GOLF_WORD, holeWords, MATCH_LEVEL_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
 import { Correcting, SaveButton } from "./Finished";
 import { GolfScorecard } from "./GolfScorecard";
@@ -37,7 +38,7 @@ export interface GolfRoundProps extends Pick<EntryNoticesProps, "unsaved" | "onR
   covered?: boolean;
   /** The scorecard: whether it's open, and its way in and out. */
   card?: { open: boolean; onOpen: () => void; onClose: () => void };
-  /** For whoever may finish it: in place of Next hole once the round is in, and always while a finished one is put right. */
+  /** For whoever may finish it: on a card in place of Next hole once the round is in, and always while a finished one is put right. */
   onFinish?: () => void;
   /** Above the round. */
   top?: ReactNode;
@@ -219,11 +220,9 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   } else if (waiting?.says) foot = <p role="status" className="text-center type-sub text-quiet">{waiting.says}</p>;
   else if (correcting || !mine.length) foot = null;
   else if (isIn && onFinish) {
-    foot = (
-      <Button
-        size="full" className={wide} onClick={finish}
-      >{GOLF_WORD.finish}</Button>
-    );
+    // A match can be won before every hole has a score.
+    const all = units.every((u) => nextEmpty(ids, values, u.label) === null);
+    foot = <RoundInCard title={all ? GOLF_WORD.thatIs(units.length) : GOLF_WORD.thatIsTheMatch} sub={keypad ? FINISHED_WORD.openHint : GOLF_WORD.changeWinner} action={finishWord(true)} onFinish={finish} inert={!!waiting} />;
   } else if (nextHole && (keypad || done)) foot = <Button size="full" className={wide} disabled={!!waiting} onClick={nextHole}>{GOLF_WORD.nextHole}</Button>;
 
   const below = correcting && onFinish && (

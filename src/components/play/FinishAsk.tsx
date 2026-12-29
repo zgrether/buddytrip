@@ -6,14 +6,15 @@ import { Button } from "@/components/parts/Button";
 import { BottomSheet } from "@/components/parts/Overlay";
 import { goUp } from "@/hooks/goUp";
 import { closeOverlay } from "@/hooks/useOverlay";
-import { FINISH_ASK_WORD, SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
+import { isGolf } from "@/lib/golf";
+import { FINISH_ASK_WORD, finishWord, SHEET_WORD, unsavedWords } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { useFinish } from "./useFinish";
 
-/** Finish asks first, and says who would win: on the sheet, and behind the gear for golf too (Zach, 29 Dec). `to`: where a finished game is shown, when it isn't here. */
+/** Finish asks first, and says who would win: from the sheet, the gear and the card that someone wants it finished, golf too. Only Finish round at the end of a round doesn't (Zach, 29 Dec). `to`: where a finished game is shown, when it isn't here. */
 export function FinishAsk({ to }: { to?: string }) {
   const router = useRouter();
-  const { title, manage, locked, correcting } = useThisGame();
+  const { game, title, manage, locked, correcting } = useThisGame();
   const { asked, ready, failed, run } = useFinish();
   // Finished, from here or by someone else.
   const over = !manage || locked || correcting;
@@ -28,7 +29,7 @@ export function FinishAsk({ to }: { to?: string }) {
       action={
         <div className="flex gap-2.5">
           <Button kind="outline" size="full" className="flex-1 whitespace-nowrap" onClick={() => closeOverlay()}>{FINISH_ASK_WORD.keepPlaying}</Button>
-          <Button size="full" className="flex-1" disabled={!ready} onClick={run}>{failed ? SHEET_WORD.tryAgain : FINISH_ASK_WORD.finish}</Button>
+          <Button size="full" className="flex-1" disabled={!ready} onClick={run}>{failed ? SHEET_WORD.tryAgain : finishWord(isGolf(game))}</Button>
         </div>
       }
     >

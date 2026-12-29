@@ -93,7 +93,7 @@ export function GameScreen() {
         game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? () => show(FINISH) : undefined} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
       />}
       {open === RULES && <SpecialRules onClose={close} />}
-      {open === FINISH && !golf && <FinishAsk />}
+      {open === FINISH && <FinishAsk />}
       <GameCrew open={open} />
     </Screen>
   );

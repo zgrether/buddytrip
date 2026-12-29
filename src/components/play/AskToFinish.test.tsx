@@ -33,7 +33,7 @@ describe("the card about finishing a quiet game", () => {
   it("has the button to ask, or to finish, on a game that can be finished", () => {
     expect(draw(together, {})).toMatch(/No scores since Dec 4.*<button/);
     expect(draw(together, { asked: true })).toContain("finishes by itself on Dec 12.");
-    expect(draw(together, { asked: true, manage: true })).toMatch(/finishes by itself on Dec 12\..*<button/);
+    expect(draw(together, { asked: true, manage: true })).toMatch(/finishes by itself on Dec 12\..*<button.*>Finish round</);
   });
   it.each([["before anyone asks", {}], ["to whoever asked", { asked: true }], ["to the organizer", { asked: true, manage: true }]])("gives the reason one can't be, with no day and no button, %s", (_, who) => {
     const html = draw(apart, who);
