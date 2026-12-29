@@ -91,7 +91,7 @@ _BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justi
 def btn(label, kind='settle', size='small', mode='dark', on_band=False):
     """RULED. kind: settle (solid Pen, Ink text: the one action that settles something) | outline (every other action)
     | danger (outlined, red text: anything that deletes) | add (dashed: adds a row) | pen (outlined in Pen on Paper: a settling
-    action where it mustn't compete with the keypad's Next, as Finish on a score sheet; Zach, 29 Dec). size: small (34px, chip role, in cards)
+    action where it mustn't compete with the keypad's Next, as Finish game on finish_card; Zach, 29 Dec). size: small (34px, chip role, in cards)
     or full (52px, button role, the page's main action)."""
     m = MODES[mode]
     h, role = (34, 'chip') if size == 'small' else (52, 'button')
@@ -399,9 +399,9 @@ def person_card(name, title, sub, action=''):
       asking         the organizer's face, "No scores since Dec 4", "Gina is the organizer and can finish the game."
       who asked      the organizer's face, "You asked Gina to finish the game", "If nobody does, it finishes by itself on Dec 10."
       the organizer  the asker's face, "Lou wants you to finish the game", "If you don't, it finishes by itself on Dec 10.",
-                     Finish now
+                     Finish game, or Finish round for golf, which asks first (Zach, 29 Dec)
       anyone else    the organizer's face, "Lou asked Gina to finish the game", "If nobody does, ..."; a crew admin also gets
-                     Finish now
+                     that button
     "Someone" when who asked isn't known."""
     foot = f'<div style="display: flex; justify-content: flex-end; padding: 2px 12px 12px">{action}</div>' if action else '<div style="height: 4px"></div>'
     return (f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="display: flex; align-items: center; gap: 11px; padding: 10px 12px 6px">{avatar(name, size=44)}'
@@ -643,7 +643,8 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     column (40px until 29 Dec, which left a leader no room in a 48px column); on a sheet with second lines they are centered like their notes, since doing both ruins the effect. Right-aligned, ones sit over ones and
     tens over tens, with a minus to the left of its digits (Zach, 2 Dec).
     scroll=(visible px, px scrolled): the rounds scroll between the names and TOTAL, which stay pinned, so a long game
-    keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). sel: (row, col) = the chosen cell, tinted
+    keeps its standings in view just above the keypad (RULED, Zach 3 Dec, for the wireframes). A short one stops at its rounds,
+    with TOTAL right under them (Zach, 29 Dec). sel: (row, col) = the chosen cell, tinted
     like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
     columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, or several when
     they're tied: as wide as its number, with 6px on both sides, 4px from 6 players and 1px past 4 characters, so the number stays in line with
@@ -704,10 +705,25 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
 
 def entry_line(left, right=''):
     """RULED (3 Dec): the prompt line between the table and the entry panel. Left says who or what is being
-    asked (sub role, or rowTitle for a question); right shows the sum as it is typed.
-    Between rounds on a score sheet, right is btn('Finish', 'pen') for whoever may finish the game: while the round being
-    asked for has no scores and an earlier one has (Zach, 29 Dec). It asks first, in a sheet."""
+    asked (sub role, or rowTitle for a question); right shows the sum as it is typed."""
     return f'<div style="min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; width: 100%; max-width: {KEYPAD_W}px; margin: 0 auto; box-sizing: border-box">{left}{right}</div>'
+
+def finish_card(title, sub):
+    """RULED (Phase 2, 16a; Zach 29 Dec): above a score sheet's keypad between rounds, for whoever may finish the game: while
+    the round being asked for has no scores and an earlier one has. "Dad leads with 52", "After 3 rounds", and Finish game,
+    which asks first. Two tied: "Mom and Dad lead with 52"; more: "3 players lead with 52"."""
+    m = MODES['light']
+    go = (f'<span style="box-sizing: border-box; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid {PENP}; '
+          f'background: #FFFFFF; white-space: nowrap; {t("button", PENP)}">Finish game</span>')
+    return (f'<div style="padding: 10px 10px 10px 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}; display: flex; align-items: center; gap: 10px">'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="{t("sub", m["quiet"])}">{sub}</span></span>{go}</div>')
+
+def round_in_card(title='That\u2019s 18', sub='Tap a score to change it.'):
+    """RULED (Phase 2, 16e; Zach 29 Dec): where golf's keypad was, once the last score is in, for whoever may finish it. It names
+    no winner and doesn't ask again. "That's 9"; "That's the match" for one won with holes to spare; "Tap who won to
+    change it." where you pick who won the hole."""
+    return (f'<div style="padding: 18px 16px 16px; border-radius: 16px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}; display: flex; flex-direction: column; gap: 14px">'
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("headline")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span>{btn("Finish round", size="full")}</div>')
 
 def ask(unit, who, question=None):
     """RULED (Zach, 3 Dec): the prompt line's left side, the round or hole first, then who or what is being asked:

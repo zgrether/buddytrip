@@ -53,7 +53,7 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Topic | What holds |
 |---|---|
 | Score sheet | No tabs (6 Dec, over D32's folder tabs). The bar has Special rules once the game has some, for the organizer too (Zach, 29 Dec; P2-22), the gear and the crew dot |
-| The gear | Finish the game on top, Scoring, Special rules, Players, Danger zone; it saves as you go (p-NoTabsSoloGear) |
+| The gear | Scoring, Special rules, Players, then Finish game (golf: Finish round) just above the Danger zone; it saves as you go (p-NoTabsSoloGear; Zach, 29 Dec, P2-23) |
 | Someone who doesn't run the game | Special rules only, once there are some, and no gear (p-NoTabsSoloMember) |
 | Who may score | Anyone playing a score sheet game outside a trip and a competition, for everyone in it. Golf: section 5a. In the crew and not playing: nobody (27 Dec) |
 | No account | A public sheet for up to 4 typed names: no settings, no game picker, no Finish (7 Dec, p-ScorePadFirst). p-SaveFirst is retired |
@@ -74,7 +74,8 @@ Where the plan's older text says otherwise, the later ruling wins:
 | Start, when nobody else playing is in the crew | p2-WhichCrewStart | the same |
 | Who's playing, the layer's second step | p2-Who, with p-PlayersPick, p-PlayersAdd and p-PlayersOut for names | d2-Who |
 | The sheet | p-BlankSheet, p-SheetNoCrew, p-SheetInCrew, p-Sheet10 | d-Score3 |
-| Finish on the sheet, and what it asks; Low wins | p2-FinishOnSheet, p2-FinishAsk, p2-LowWins | the same |
+| Finish on the sheet, and what it asks; Low wins | Phase 2, 16a, 16d; p2-LowWins | the same |
+| The end of a round of golf | Phase 2, 16e | the same |
 | Behind the gear; tap a player | p-NoTabsSoloGear without Make it a series, p-SoloPlayer, p-SoloPlayerRemove | the same |
 | Delete this game | p2-Delete, asked in place | the same |
 | + Add a player once there are scores | p2-AddPlayer, with a Starts at row for each person in place of p2-StartingNumber | the same |
@@ -110,10 +111,15 @@ number of players, each for themselves, rounds that add up, over when someone fi
 opens on Who's playing, with no How to score. Highest or lowest wins is the one thing its gear changes. Lowest says
 "Low wins" under TOTAL; highest says nothing, there or on Who's playing or Finish (Zach, 29 Dec; P2-21).
 
-**Finish on the sheet** (Zach, 29 Dec; P2-21): a small Finish at the right of the prompt line, for whoever may finish the
-game, while the round being asked for has no scores and an earlier one has. A starting number isn't a round. It asks
-first: "Finish Scrabble?", "Dad wins with 31.", Keep playing, Finish. The gear's
-Finish the game asks the same, golf included (Zach, 29 Dec; P2-22). Finish at the end of a round of golf doesn't ask.
+**Finishing** (Zach, 29 Dec; P2-21 to P2-23). The words are **Finish game** on a score sheet and **Finish round** for golf,
+everywhere the action appears.
+- **On the sheet**, a card above the keypad says who leads, with Finish game beside it: "Dad leads with 52", "After 3 rounds".
+  It's for whoever may finish the game, while the round being asked for has no scores and an earlier one has, and goes on
+  the first digit typed. A starting number isn't a round. Two tied are named ("Mom and Dad lead with 52"), and more are
+  counted ("3 players lead with 52").
+- **It asks first**: "Finish Scrabble?", "Dad wins with 52.", Keep playing, Finish game. The gear's row and the button on
+  "Lou wants you to finish the game" ask the same, golf included.
+- **At the end of a round of golf** it doesn't ask: section 5a.
 
 **The framework is built and tested for more than the score sheet, and only the score sheet is shown.** The ten games
 that need properties alone are written as examples in the tests: a definition, some rounds, the expected end and the
@@ -121,6 +127,8 @@ expected winner. If one needs a line of code outside its definition, the framewo
 the app.
 
 **On a phone** (Zach, 29 Dec; P2-22)
+- The table stops at its rounds, so TOTAL is right under them. When they don't fit, it scrolls, and gives up the height the
+  Finish card takes (P2-23).
 - The table is one scroller both ways. The names, TOTAL and the round numbers stay put, and the chosen cell is always in
   view beside them, however it was chosen. A sideways swipe works anywhere on it; an up or down one never moves the page.
 - The leader's box in TOTAL is as wide as its number, with the same room on both sides, and the number stays in line with
@@ -150,7 +158,7 @@ the app.
 - The entry's pieces (10 + 10 + 5) are never stored, only the 25.
 
 **Who won, and whether it's over,** is worked out from the properties by one pure function in `src/lib/sheets/result.ts`,
-used by the live sheet, the Finish row and the server's `finish`. A blank counts as 0. Equal totals share a place, and
+used by the live sheet, the Finish card and row, and the server's `finish`. A blank counts as 0. Equal totals share a place, and
 the next place is skipped (1, 1, 3). A player with nothing saved, no round and no starting number, has no place.
 
 **Saving** goes through `useEntrySaver` (#1798): the time of the tap, kept on the phone until the server answers. Two
@@ -217,7 +225,7 @@ setting.
   stays there, so a double tap on the player before can't skip them or leave the hole; the arrows still leave with a
   box empty. Someone skipped earlier is gone to first. On a hole that was already full, where an old score is being
   fixed, Next goes back to the hole in play. A gap filled on an earlier hole does the same when the next hole is full.
-  Once the round is in, Finish shows. A match played by scores works the same way; where you pick who won the hole,
+  Once the round is in, Finish round shows. A match played by scores works the same way; where you pick who won the hole,
   nothing changes.
 - **A round that starts on 10** (Zach, 28 Dec): on 18, Next hole goes to hole 1 while earlier holes
   are empty. Reopened, it lands on the hole in play: after 18 and then 1, that's hole 2.
@@ -232,8 +240,10 @@ setting.
 - **Last holes count double**, on, has the setting for how many holes.
 - **The match card:** whichever side leads gets the tint. Level says AS, with no tint.
 - **Tapping the chosen row again clears the hole.** It's sent as stroke play's scores are.
-- **Finish** is where Next hole would be, once the round is in, for whoever may finish the game. It finishes
-  without asking; the gear's Finish the game asks. A match won early keeps the arrows, so they can play on.
+- **Finish round** is on a card where the keypad was, once the round is in, for whoever may finish the game: "That's 18" (or
+  9), "Tap a score to change it." It names no winner and finishes without asking; the gear's asks (Zach, 29 Dec; P2-23).
+  Where you pick who won the hole it says "Tap who won to change it.", and a match won with holes to spare says "That's the
+  match". A match won early keeps the arrows, so they can play on.
 - **Stroke play that stopped early** can still be finished, by a person or because someone asked. When nobody has every
   hole, everyone is ranked on the holes every player has a score on, by the same rules, and the result and the Finish
   row say how many: "14 holes · Pine Ridge · Dec 28". With no such hole it can't be finished. Once anyone has every
@@ -412,7 +422,7 @@ Each part is one thread, starts with a Phase 0 report and stops. Each ends with 
 3. The framework: properties, the result, the entry pattern `Record`, and the ten example games, before any screen.
 4. The sheet: table, keypad, prompt line, saving. **STOP: Zach looks on his phone.**
 5. Start and Who's playing.
-6. Behind the gear: Finish, who wins, special rules, players, reset, delete.
+6. Behind the gear: finishing, who wins, special rules, players, reset, delete.
 7. Finished, Correct scores, Play again. A finish or a delete sent twice tells the truth (#1794).
 8. The small Home. **STOP: the whole loop, start to finish.**
 
