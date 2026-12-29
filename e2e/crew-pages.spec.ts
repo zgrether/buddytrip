@@ -50,6 +50,8 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await button(page, /^Start/).click();
   await expect(page.getByLabel("Keypad")).toBeVisible();
 
+  for (const key of ["5", "Next"]) await page.getByLabel("Keypad").getByRole("button", { name: key, exact: true }).click();
+
   // The crew's dot says who can see it, and goes there. The game is on.
   await page.getByRole("banner").getByRole("button", { name: "Thursday cards" }).click();
   await expect(page.getByRole("dialog").getByText(GAME_CREW_WORD.sees("Thursday cards"))).toBeVisible();

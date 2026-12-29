@@ -53,10 +53,12 @@ export function CrewScreen({ crewId }: { crewId: string }) {
           tabs={<FolderTabs label={crew.data.name} idFor={PANEL} tabs={CREW_TABS.map((id) => ({ id, name: CREWS_WORD.tabs[id] }))} on={tab} onPick={pick} />}
         />
       ) : <div className="h-[125px] shrink-0 bg-raised" />}
-      <main ref={page} id={PANEL} role="tabpanel" aria-label={CREWS_WORD.tabs[tab]} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-12 xl:px-10 xl:pt-7">
-        {tab === "current" && <Current crewId={crewId} games={games} failed={!!current.error} onRetry={() => void current.refetch()} page={page} />}
-        {tab === "stats" && crew.data && <CrewStats crewId={crewId} />}
-        {tab === "history" && crew.data && <CrewHistory crewId={crewId} people={crew.data.people} page={page} />}
+      <main ref={page} className="min-h-0 flex-1 overflow-y-auto p-3 pb-12 xl:px-10 xl:pt-7">
+        <div id={PANEL} role="tabpanel" aria-label={CREWS_WORD.tabs[tab]} className="flex flex-col gap-4">
+          {tab === "current" && <Current crewId={crewId} games={games} failed={!!current.error} onRetry={() => void current.refetch()} page={page} />}
+          {tab === "stats" && crew.data && <CrewStats crewId={crewId} />}
+          {tab === "history" && crew.data && <CrewHistory crewId={crewId} people={crew.data.people} page={page} />}
+        </div>
       </main>
       <BottomBar on="crews" />
     </div>

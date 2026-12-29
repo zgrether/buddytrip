@@ -112,6 +112,14 @@ them simply, in sections that can become columns later, with no wide layout of o
 15. **Back from a game opened on a crew's page** goes to that crew, on the tab you left.
 16. **The side bar gets a Crews link.** The list of crews in it waits for P4-06.
 
+**As built (part 2),** where nothing was drawn or said. Zach sees these at the STOP:
+
+- A match has no scores to put in History's columns, so its winner's gold box says "3&2", the loser has a dash, and a tie
+  says "Tied". Skins has each player's skins.
+- A crew counts as played once somebody has a score, so one with a game that has just been started has no date yet.
+- On Who's playing the crew's dot, and the dashed one, are pictures. The crew is changed a step back.
+- Make a new crew instead (7d) opens New crew on the game, and changes nothing until Make the crew.
+
 Not drawn, and built plainly: Stats and History with nothing finished, loading, a read that failed, a crew you can't see any
 more, Show more (30 at a time), and New crew's words when there's no game behind it.
 
