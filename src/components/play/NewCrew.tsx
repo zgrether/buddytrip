@@ -15,10 +15,12 @@ import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { GOLF_FORMATS, isGolf, type GolfFormat } from "@/lib/golf";
 import { FREE_SHEET } from "@/lib/sheets/library";
 import { CREW_ROLES, type CrewColor, type CrewMark, type CrewRole } from "@/lib/storedNames";
+import { useAuthUser } from "@/lib/auth-context";
 import { trpc } from "@/lib/trpc-client";
 import { showToast } from "@/lib/toast";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
+import { rememberMade } from "./lastCrew";
 import { CREW_ADD, CREW_ICON, CREW_NEW, crewPerson, crewPersonAt } from "./paths";
 
 const LONGEST = 80;
@@ -40,6 +42,7 @@ interface Draft {
 export function NewCrew({ open }: { open: string }) {
   const { game, title, reload } = useThisGame();
   const utils = trpc.useUtils();
+  const user = useAuthUser();
   const { data: me } = trpc.users.getMe.useQuery();
   const golf = isGolf(game);
   const played = new Date(game.finishedAt ?? game.startedAt ?? game.serverTime);
@@ -51,7 +54,8 @@ export function NewCrew({ open }: { open: string }) {
   const [mark, setMark] = useState<CrewMark>("pmdf");
   const [people, setPeople] = useState<Draft[]>(() => game.players.filter((p) => p.id !== game.meId).map((p) => ({ id: p.id, name: p.name, email: "", role: "member", added: false })));
   const make = trpc.gameCrew.make.useMutation({
-    onSuccess: (_, sent) => {
+    onSuccess: ({ crewId }, sent) => {
+      if (user) rememberMade(user.id, game.id, crewId);
       showToast(GAME_CREW_WORD.added(sent.name), "info");
       void utils.crews.mine.invalidate();
       closeOverlay(() => void reload());

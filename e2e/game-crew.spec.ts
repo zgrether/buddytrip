@@ -253,3 +253,81 @@ test("Start asks which crew when nobody else is in the one that's picked (P2-21)
   await expect(page.getByLabel("Keypad")).toBeVisible();
   expect(seats(await saved())).toEqual([["Zed", true], ["Lou", false], ["Mom", true]]);
 });
+
+test("someone who keeps score with no crew is asked once, and what's picked or made at Start is the next game's (P2-21)", async ({ page }) => {
+  await newPerson(page, "Zed");
+  const { id: crewId } = await call<{ id: string }>(page, "crews.create", { name: "Test Crew" });
+  await call(page, "people.add", { crewId, name: "Mom", email: `mom-${crypto.randomUUID().slice(0, 8)}@example.com` });
+  const what = page.getByRole("dialog", { name: "What are you playing?" });
+  const which = page.getByRole("dialog", { name: GAME_CREW_WORD.which });
+  const keypad = page.getByLabel("Keypad");
+  const begins = async (crew: string) => {
+    await page.goto("/");
+    await button(page, "Keep score").or(page.getByRole("button", { name: "+ New" })).first().click();
+    await expect(what.getByRole("button", { name: crew, exact: true })).toBeVisible();
+  };
+  const withLou = async () => {
+    await what.getByRole("button", { name: /^Blank sheet/ }).click();
+    await button(page, "Add").click();
+    await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill("Lou");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: /^Start/ }).click();
+  };
+  const play = async () => {
+    for (const key of ["5", "Next", "3", "Next"]) await keypad.getByRole("button", { name: key, exact: true }).click();
+    await button(page, "Finish").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Zed won" })).toBeVisible();
+  };
+
+  await begins("Test Crew");
+  await withLou();
+  await which.getByRole("button", { name: /^Start/ }).click();
+  await play();
+  await expect(page.getByRole("heading", { name: "Make a crew with Lou?" })).toBeVisible();
+  await expect(page.getByText(GAME_CREW_WORD.makeLine)).toBeVisible();
+  await button(page, GAME_CREW_WORD.notNow).click();
+  await expect(button(page, GAME_CREW_WORD.notNow)).toHaveCount(0);
+
+  // The second one asks nothing, at Start or when it finishes.
+  await begins("No crew");
+  await withLou();
+  await expect(keypad).toBeVisible();
+  await expect(which).toHaveCount(0);
+  const asked = page.waitForResponse((r) => r.url().includes("gameCrew.suggest"));
+  await play();
+  await asked;
+  await page.waitForLoadState("networkidle");
+  await expect(button(page, GAME_CREW_WORD.notNow)).toHaveCount(0);
+  await expect(button(page, GAME_CREW_WORD.dot), "the dashed + stays").toBeVisible();
+
+  // Picked at Start.
+  const pickTestCrew = async () => {
+    await what.getByRole("button", { name: /^(No crew|Test Crew|Lou's)$/ }).click();
+    await which.getByRole("radio", { name: /^Test Crew/ }).click();
+  };
+  await begins("No crew");
+  await pickTestCrew();
+  await withLou();
+  await which.getByRole("radio", { name: /^Test Crew/ }).click();
+  await which.getByRole("button", { name: /^Start/ }).click();
+  await expect(keypad).toBeVisible();
+  await begins("Test Crew");
+
+  // Made at Start: backing out of it changes nothing, and once it's made it's the next game's.
+  await withLou();
+  await which.getByRole("button", { name: "+ New crew" }).click();
+  const layer = page.getByRole("dialog", { name: NEW_CREW_WORD.title });
+  await layer.getByRole("button", { name: "Back" }).click();
+  await expect(layer).toHaveCount(0);
+  await begins("Test Crew");
+  await withLou();
+  await which.getByRole("button", { name: "+ New crew" }).click();
+  await layer.getByLabel("Name", { exact: true }).fill("Lou's");
+  await layer.getByRole("button", { name: "Lou", exact: true }).click();
+  await page.getByRole("dialog", { name: "Lou", exact: true }).getByLabel("Email").fill(`lou-${crypto.randomUUID().slice(0, 8)}@example.com`);
+  await button(page, "Save").click();
+  await button(page, NEW_CREW_WORD.make).click();
+  await expect(crewDot(page, "Lou's")).toBeVisible();
+  await begins("Lou's");
+});

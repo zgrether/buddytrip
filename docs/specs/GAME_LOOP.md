@@ -279,6 +279,8 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   Playing alone isn't asked about either.
 - In another crew, a typed name that is one person's there is that person, as when a game is put in a crew later.
 - **+ New crew** starts the game with no crew, then opens New crew on it.
+- What's chosen is the crew the next game begins with, on that phone, as in + Start's own list (Zach, 29 Dec). After No
+  crew the next game has none, so nothing is asked. A crew made from + New crew counts once it's made.
 
 **A game gets a crew**
 - Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
@@ -294,7 +296,11 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
   and spaces at the ends don't count. The card names the crew, and everyone by name: "Zach, Mom and Dad are all in
   that crew.", not p-NoCrewMatch's "You" (Zach, 28 Dec). Not now isn't asked again for that game.
-- **Make a crew with Sam?** is asked in its place when none of their crews has everyone. When two do, nothing is asked.
+- **Make a crew with Sam?** is asked in its place when none of their crews has everyone: "It keeps your games
+  together. You add their email, and they don't have to sign up." (the page after it needs at least one). When two do,
+  nothing is asked. One Not now on any game of theirs ends this offer for every game, on every device (Zach, 29 Dec).
+  That's read from `games.crew_declined`, so it goes if that game is deleted. Add it is still asked game by game, and
+  the dashed dot and New crew stay.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
   address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
