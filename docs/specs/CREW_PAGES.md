@@ -30,6 +30,18 @@ tab, no Events section, no Email button, no + Plan a trip.
 12. **A line says who can see a game** (section 6; changes D13).
 13. **A crew that has everyone in a game but one is offered before a new crew** (section 6).
 
+**Added later the same day, when he approved the drawings:**
+
+14. **Golf has its own section in Stats:** rounds played and no wins, for every format (section 4).
+15. **New crew sends its invites when Make the crew is tapped,** not as each person is added, and says who will be emailed
+    (section 5a). It doesn't say so until part 6 turns sending on.
+16. **Joining is one form, with or without an account** (section 5e).
+17. **An admin sees the emails of people who haven't joined, and nobody else's** (section 5b).
+18. **Past members is its own page** (section 5f).
+19. **The crew's dot on a game opens a sheet** with who can see it and a button to the crew (section 6).
+
+His answers to part 2's questions are in section 4a.
+
 Followed from before: only admins invite, and members suggest (D21). Nobody is in a crew by name alone (D46). Joining is
 always a tap (D38). The last admin can't leave (D47). Leaving takes the crew's games out of your history, and your
 results stay on your name (D16, D49).
@@ -38,32 +50,70 @@ results stay on your name (D16, D49).
 
 | Screen | Phone | Desktop |
 |---|---|---|
-| Crews tab | p-Crews, p-CrewsAfter | d-Crews |
-| New crew | p-StartCrew, p-AddNewCrew | the same |
-| Crew page | p-Crew, p-BigCrew, p-CrewEmpty, p-CrewStats, p-CrewHistory, p-BigCrewHistory | d-Crew, d-BBMI, d-BBMIStats, d-BBMIHistory |
-| Settings and icon | p-CrewEdit, p-CrewIcon | to draw |
-| Members, for an admin and for a member | p-Members, p-MembersPending; p-MembersM, p-MembersMSent | to draw |
-| Adding and suggesting | p-AddPerson, p-Suggest | the same |
-| One person | p-PersonInvited, p-PersonMom, p-RemoveMom | the same |
-| Following up on an invite, with a note | p-EmailCrewC, for people who haven't joined | the same |
-| Leaving | p-LeaveCrew, p-AdminLeave, p-NewAdmin | the same |
-| Archive, delete, archived crews | p-EndCrew, p-DeleteCrew, p-CrewsArchived, p-CrewArchived | to draw |
-| Opening a personal invite | the p-Invite boards named in section 9 | to draw |
-| Opening the crew link | p-JoinAsk, p-JoinSignIn, p-JoinAskIn, p-JoinAsked | to draw |
+| Crews tab | p3-Crews (6a), p3-CrewsNone (6b) | d3-Crews (9d) |
+| New crew | p3-NewCrew (6c) | the same |
+| Crew page | p3-CrewEmpty (6d), p3-Crew (6e), p3-CrewStats (6f), p3-CrewHistory (6g), p3-BigCrew (6h), p3-BigCrewHistory (6i) | d3-Crew (9e) |
+| Who can see a game | p3-WhoSees (7a), p3-WhoSeesNone (7b), p3-CrewDot (7c) | the same |
+| Adding a finished game to the crew you have | p3-AddToExisting (7d) | the same |
+| Settings and icon | p-CrewEdit, p-CrewIcon | d3-CrewSettings (9g) |
+| Members, for an admin and for a member | p3-Members (3a), p3-MembersStates (3b); p3-MembersM (5a), p-MembersMSent | d3-Members (9f) |
+| Adding and suggesting | p3-AddPerson (3c), p3-AddPersonOn (3d), p3-AddStopped (3e), p3-Suggest (5b) | the same |
+| One person | p3-PersonInvited (3h), p3-PersonNotSent (3i), p3-PersonMom (3j), p3-RemoveMom (3k) | the same |
+| Following up on an invite, with a note | p3-FollowUp (3g) | the same |
+| Resetting the crew link | p3-LinkReset (3f) | the same |
+| Past members | p3-PastMembers (4a), p3-PastInvite (4b), p3-AddSame (4c), p3-ApprovePast (4d) | the same |
+| Leaving | p-LeaveCrew, p3-AdminLeave (5c), p3-NewAdmin (5d) | the same |
+| Archive, delete, archived crews | p-EndCrew, p-DeleteCrew, p-CrewsArchived, p-CrewArchived | d3-CrewsArchived (9h) |
+| The invite email | p3-InviteEmail (1a), p3-InviteFollowUp (1b) | |
+| Opening a personal invite | p3-InviteJoin (1c), p3-InviteCode (1d), p3-InviteIn (1e), p3-InviteOther (1f), p3-InviteAlreadyIn (1g), p-InviteUsed, p-InviteRemoved, p-InviteBad | d3-InviteJoin (9a), d3-InviteIn (9b) |
+| Opening the crew link | p-JoinAsk, p3-JoinSignIn (1h), p-JoinAskIn, p-JoinAsked | to draw |
+| The stop page | p3-Stop (2a), p3-Stopped (2b), p3-StopUndone (2c) | d3-Stop (9c) |
 | First time in | p-CrewWelcome | the same |
-| Help | p-Help, p-Contact | the same |
+| Help | p3-Help (8a), p3-Contact (8b), p3-ContactSent (8c) | the same |
+
+The desktop boards are right for what they do, not for how they use the space: that's redesigned in Phase 4 (P4-06). Build
+them simply, in sections that can become columns later, with no wide layout of our own.
 
 ## 4. The crew page
 
 - **Current** is the games that are on. **History** is the finished ones, newest first, a page at a time: a small crew has a
   column each, a big one has rows. A trip's or a competition's games join them in Phases 5 and 6.
-- **Stats** counts finished games in the crew. The winner is whoever's stored result is first (`game_results.position = 1`),
-  golf and partners included. A game played alone isn't counted, as on Your games (P4-14), and the two share one rule in
-  the database.
+- **Stats** counts the crew's finished games, in two sections. **Games** is score sheets only: played and won. The winner is
+  whoever's stored result is first (`game_results.position = 1`), everyone in a tie and both of a pair. **Golf** is rounds
+  played, for every format, and nobody wins one. A game or a round played alone counts in neither: more than one player
+  needs a score. Your games (P4-14) uses the same rule, `private.counted_seats`.
 - **Settings save as they change.** A new name, color or icon reaches everyone in the crew and every game's dot without a
   reload (P3-03). An icon that's no longer in the set shows the default.
 - **An archived crew is read only.** An admin brings it back at any time, or restores a deleted one for 30 days. "Delete
   everything now" is asked in place.
+
+### 4a. Zach's answers for part 2 (29 Dec)
+
+1. **What a later part builds isn't shown yet:** the gear and Archived crews (part 3), the Invited card and the dot on the
+   Crews tab (part 5), the people button (part 6), Settings in the side bar (Phase 4). The faces show and open nothing.
+2. **Current shows live scores as Home does:** the crew's topic, and one for each game that's on.
+3. **The number beside a crew is things waiting on you in it.** Nothing can wait until part 6, so it's left out until then.
+4. **Crews are in the order they last played.** One that hasn't goes by the day it was made, and its line has the people
+   and no date. A game on a trip or in a competition doesn't count, because the rest of the crew can't see it (D44).
+5. **Stats lists everyone with something played,** past members too, by name. Guests aren't listed.
+6. **Games go by wins, then played, then name;** golf by rounds. Over ten people, ten and a button for all of them.
+7. **History has a column for each person in a crew of up to four,** the invited counted. From five it has rows. It keeps
+   **Mine** and **All**, as drawn.
+8. **A stroke play round names no winner in History:** scores with no gold box in the columns, and "18 holes · Tony, Zach,
+   Bill, Ray" in the rows. Match play and skins say who won. Partners each show their side's score. Guests and past
+   members have no column; when one of them won, the row says who.
+9. **Make the crew stays off until somebody has an email.** Part 6 looks at this again, once a crew has a link to share.
+10. **Everyone added has the mail badge,** an account or not, because nobody is in a crew until they join. The same when a
+    crew is made from a game.
+11. **Until sending is on,** an email with an account says only "Already on Put Me Down For."
+12. **Who can see a game has a line of its own** on Who's playing, golf included, and wraps for a long name.
+13. **Everyone but one** needs two of the crew to have played, and one player who isn't in it (section 6).
+14. **+ on a crew's page, and + Keep score, start a game in that crew.** It can be changed on Who's playing.
+15. **Back from a game opened on a crew's page** goes to that crew, on the tab you left.
+16. **The side bar gets a Crews link.** The list of crews in it waits for P4-06.
+
+Not drawn, and built plainly: Stats and History with nothing finished, loading, a read that failed, a crew you can't see any
+more, Show more (30 at a time), and New crew's words when there's no game behind it.
 
 ## 5. Members and invites
 
@@ -77,9 +127,13 @@ correcting an email. A member's suggestion sends nothing until an admin approves
 
 The person is saved first. An email that can't go never undoes that.
 
+**New crew sends when Make the crew is tapped,** to everyone added, and says who above the button: "Mom and Sam will be
+emailed an invite." Adding someone there sends nothing. **The line doesn't show until part 6 turns sending on.**
+
 ### 5b. What Members shows
 
-Members see that someone hasn't joined yet. The rest of this is for the crew's admins:
+Members see that someone hasn't joined yet. The rest of this is for the crew's admins, and so is the email of someone who
+hasn't joined. Nobody sees a member's email, an admin included:
 
 | What happened | The row says | What an admin can do | Cleared after 30 days? |
 |---|---|---|---|
@@ -139,8 +193,10 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 
 ### 5e. Joining
 
-- **From the email:** `/invite?token=`, rebuilt at the same address. It shows the inviter and the crew. Someone signed in
-  with a different email is asked "Is this you?" and sees which address was invited; only a signed-in person sees it.
+- **From the email:** `/invite?token=`, rebuilt at the same address. It shows the inviter and the crew. Signed out, there is
+  one form, whether or not they have an account: their email, then a 6-digit code. **A code sent to the invited address is
+  the Join,** with no second tap. Someone signed in with a different email is asked "Is this you?" on one screen (1f) and
+  sees which address was invited; only a signed-in person sees it.
 - **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
   with. Someone who signs up with invites waiting lands on Crews.
 - **Dismiss** turns down that crew only, and ends its link.
@@ -149,9 +205,9 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 
 ### 5f. Past members
 
-At the end of Members, for admins only: "Past members · 3". Tapping a name asks for an email and sends the invite. It's the
-same person row, back to invited, so their games and results are there when they join. The email has to be typed, because
-it was deleted when they left. They come back as a member, never an admin.
+At the end of Members, for admins only: "Past members · 3", a link to a page of its own. Tapping a name there asks for an
+email and sends the invite. It's the same person row, back to invited, so their games and results are there when they
+join. The email has to be typed, because it was deleted when they left. They come back as a member, never an admin.
 
 - **Adding someone with a past member's name** asks "Is this the Dad who was in the crew?" It's never decided for the admin.
 - **Approving someone from the crew link** can say they're a past member, and their login goes onto that person.
@@ -160,10 +216,12 @@ it was deleted when they left. They come back as a member, never an admin.
 ## 6. Who can see a game
 
 "Everyone in Mom, Dad & me can see this game." or "Only you can see this game." It's one entry in `vocabulary.ts`, used
-in two places: under the crew on Who's playing, before Start, and in a small sheet from the crew's dot on a game.
+in two places: under the crew on Who's playing, before Start, and in a small sheet from the crew's dot on a game. The sheet
+has the line and a button, "Go to Mom, Dad & me".
 
 When a finished no-crew game has everyone but one in a crew, that crew is offered first: "Add it to Mom, Dad & me? Steve
-stays a guest." New crew comes second. When two crews fit, neither is offered, as now.
+stays a guest." New crew comes second. When two crews fit, neither is offered, as now. At least two of the crew have to have
+played, or a game of two would fit every crew you're in.
 
 ## 7. What the database needs
 
@@ -171,7 +229,7 @@ The next free number is 016. Each migration is its own PR, pushed by Zach before
 
 | Migration | Part | Change |
 |---|---|---|
-| 016 | 2 | Played and won for each person in a crew; the crew that has everyone in a game but one |
+| 016 | 2 | `crew_stats`: played, won and rounds of golf for each person. `crew_but_one`: the crew that has everyone in a game but one. `make_crew`: a crew and its people in one step, with no game. `email_has_account_for_new_crew`: the email check for it. `my_crews`: the Crews tab's list |
 | 017 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
 | 018 | 6 | Invite a past member back; approve a request as a past member |
 | 019 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
@@ -181,7 +239,7 @@ The next free number is 016. Each migration is its own PR, pushed by Zach before
 | Screen | Requests |
 |---|---|
 | Crews | your crews and your waiting invites, once |
-| A crew | the crew, its faces, and one page of games. One live topic for the crew, however many games it has |
+| A crew | the crew, its faces, and one page of games. One live topic for the crew and one for each game that's on, as Home has: scores go only to a game's own topic. It grows with what's being played now, never with history |
 | Stats | one query, when the tab is opened. It grows with the crew's games, so it gets a row in `WATCHLIST.md` |
 | Members | a page of 50 |
 | Any of them, when nothing changes | nothing |
@@ -220,39 +278,11 @@ they fit in the 100 emails a day?
 
 ## 9. The drawings (P3-11)
 
-**Use:** p-InviteJoin, p-InviteSignIn, p-InviteIn, p-InviteOther, p-InviteOtherConfirm, p-InviteAlreadyIn, p-InviteUsed,
-p-InviteRemoved, p-InviteBad, p-InviteEmail, and the boards in section 3.
+Drawn, and approved by Zach on 29 Dec: the canvas page "Phase 3 · Crews", rows 1 to 9. **Use the boards in section 3.** An
+old board that has been replaced says so in its title, with the number of the new one.
 
-**Don't use, they're replaced:** p-EmailCrew, p-Invite, p-InviteTrip, p-AddToCrew, p-Person, p-PersonEmail, p-PersonEmailBad,
-p-PersonEmailKate.
-
-**Out of date, to fix:**
-
-| Board | What's wrong |
-|---|---|
-| p-Crew, p-CrewEmpty, p-CrewStats, p-CrewHistory and the desktop ones | Coming Up, Events and + Plan a trip aren't in this phase |
-| p-Members, p-MembersPending | The Email button is Later. Members' emails are shown, and only an invited person's is, to admins (D16) |
-| p-AddPerson, p-AddNewCrew | The button is Add and invite, and the line above it says an email goes out |
-| p-Suggest | The email is required now (D46) |
-| p-AdminLeave, p-NewAdmin, p-EmailCrewC, p-PersonInvited, p-PersonMom, p-RemoveMom | People with a name and no email (D46) |
-| p-PersonMom, p-RemoveMom | "her" and "she" for a person |
-| p-InviteJoin, p-InviteSignIn, p-JoinSignIn | The magic link and the password sign-up. It's a 6-digit code now. The email field starts empty |
-| p-InviteEmail | Faces and games played go. The stop link and the postal address come in |
-| p-AddLee | Drawn for placeholders. Redraw it for a past member |
-| p-InviteAlreadyIn | Says an admin can move games, which is retired |
-
-**Nobody has drawn:**
-
-1. Past members: the list, and inviting one back.
-2. "Is this the Dad who was in the crew?"
-3. The stop page: before, after, and Allow invites again.
-4. "This email can't be invited."
-5. The rows in section 5b: Sending, Not sent with its date, declined.
-6. Who can see a game: the line, and the sheet from the crew's dot.
-7. Adding a finished game to the crew that has everyone but one.
-8. Resetting the crew link.
-9. Crews with no crews yet, and Contact us once it's sent.
-10. Desktop: Members, settings, archived crews, the invite pages.
+**Don't use these either:** p-EmailCrew, p-Invite, p-InviteTrip, p-AddToCrew, p-Person, p-PersonEmail,
+p-PersonEmailBad, p-PersonEmailKate.
 
 ## 10. Tests
 

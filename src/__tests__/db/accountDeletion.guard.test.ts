@@ -178,7 +178,7 @@ describe("deleting an account", () => {
       expect(await uses()).toBe(before);
     },
     [
-      { name: "a crew asks only for a token", mutate: breakFunction("public.create_crew(text,text,text)", "NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = v_me)", "v_me IS NULL"), fails: "no crew with nobody in it" },
+      { name: "a crew asks only for a token", mutate: breakFunction("public.make_crew(uuid,text,text,text,jsonb)", "NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = v_me)", "v_me IS NULL"), fails: "no crew with nobody in it" },
       { name: "so does the link", mutate: breakFunction("public.request_to_join(uuid)", "NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = v_me)", "v_me IS NULL"), fails: "no use of a link" },
     ],
   );

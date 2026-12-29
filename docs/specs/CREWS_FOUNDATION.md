@@ -161,7 +161,8 @@ SQL: Appendix B, B2 and B3.
   and a draft trip row stays a draft until that trip's organizer invites them in the app. A deleted crew can't be joined; a crew link honours its expiry and limit.
 - **Nothing is found by email, by a login.** D37's `checkEmail` says only yes or no: `email_has_account(asker,
   crew, email)`, which only the service role can run, for an admin of that crew, 60 times an hour per login. Its
-  twin for someone making a crew from their own game, `email_has_account_for_game(asker, game, email)`, shares the sixty. The
+  twin for someone making a crew from their own game, `email_has_account_for_game(asker, game, email)`, shares the sixty, and so does
+  `email_has_account_for_new_crew(asker, email)`, for a crew with no game (P3-02). The
   address is on `auth.users`. A preview without the service key can't answer, and adding someone never needs it.
 
 ---
@@ -975,6 +976,12 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 129 | Not now | said once, by the game's owner, for that game only, and it ends the offer of a new crew on all of theirs (Zach, 29 Dec); not a change to the setup; the game can still go in a crew | ask again; count it as setup |
 | 130 | The email check for a crew from a game | yes or no, for the owner of a game with no crew; one sixty an hour with the crew's check; never from a login | anyone's game; don't count it; let a login |
 | 131 | Who may sign up while it's being tested | only an address on `private.sign_up_allowlist`, whatever its capitals; an empty list lets nobody in; no login asks or reads it | everyone; open when empty; let a login ask; let it read; the sign-in service can't ask |
+| 132 | Stats: games played and won, and rounds of golf (P3-02, migration 016) | score sheets: the first wins, everyone in a tie, both of a pair; a guest isn't listed; someone with no score didn't play; a game with one player's score isn't counted, nor one that isn't finished; the three golf formats are a round and never a win; every other type isn't counted; the most wins first; since the first game | a tie with no winner; a pair that never wins; list a guest; count no score, alone, or unfinished; golf won; a format missing; every type; since the last; by name |
+| 133 | Who sees a crew's stats, and of what | its members, one who wasn't in the game too; an outsider, someone who left and a deleted crew are refused, an archived one isn't; a trip's, a competition's and another crew's games stay out; whoever left is still listed; no login picks the games itself | anyone; a trip's; a competition's; every crew's; no crew at all; a login picks; drop whoever left |
+| 134 | The crew with everyone in a game but one (P3-13) | the rules of row 128, one short; two of the crew must have played, the owner only if they're playing; a crew with everyone comes first; two that fit suggest nothing; no login asks for two short | one of the crew will do; the owner counts anyway; any number short; one person in two seats; anyone's game; ask again; offer it before the one with everyone; the first that fits; a login picks how many |
+| 135 | A crew and its people, with no game (P3-02) | under the phone's own id; the maker is its admin, everyone else is invited, an account or not, and sees nothing until they tap Join; no email is sent; one bad email leaves no crew behind; sent again, or twice at once, one crew and nothing added; another login, one of the invited too, can't take its id | the maker not an admin; refuse it again; tell anyone it's theirs; add more; invite nobody |
+| 136 | The email check for a new crew | yes or no, for someone with an account; one sixty an hour with the other two checks, for each login; never from a login | anyone; don't count it; let a login |
+| 137 | The Crews tab's list | only crews the caller is a member of now, an archived one marked, a deleted one gone; last played first, then the newest; everyone counted, the invited too, and three others by name; a trip's or a competition's game is never told to the crew | everyone's crews; count the suggested, or whoever left; the caller among the others; a trip's; a competition's; by the day made; ignore a game that's on |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -986,8 +993,8 @@ green on plain PostgreSQL and false on Supabase).
 - every table in `public` has RLS on, and a stated grant (`migrationGrants.guard.test.ts`, carried);
 - no policy is `FOR ALL`; every UPDATE policy has a `WITH CHECK`;
 - no function in `public` or `private` is executable by `anon` or `PUBLIC`, except `invite_preview`; none of
-  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`, 007's four, and 015's
-  `email_has_account_for_game` and `may_sign_up`) is
+  the worker's functions (a list in the test: `claim_events`, `finish_event`, `write_standings`, `purge_crew`, `enqueue`, 007's four, 015's
+  `email_has_account_for_game` and `may_sign_up`, and 016's `email_has_account_for_new_crew`) is
   executable by `authenticated`; every function `authenticated` can execute is in a list in the test, so a new
   one is a decision; every `SECURITY DEFINER` function sets `search_path = ''`. Run with Supabase's default
   function grants on;
@@ -1054,7 +1061,8 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
    color, mark, people)`, run only by the game's maker, does it in one transaction. It is the one place a name
    becomes a person, because it happens as the crew is made, before the game has any other audience. Adding a
    finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec; headed Players since 29 Dec). Built in
-   migration 015 (Phase 2, Part C).
+   migration 015 (Phase 2, Part C). A crew made with no game is `make_crew(crew, name, color, mark, people)`, in 016: the same
+   people, invited the same way.
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
 in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are ruled above.

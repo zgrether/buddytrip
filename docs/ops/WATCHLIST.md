@@ -75,4 +75,7 @@ The Pro plan includes 8 GB of disk; more is billed per GB.
 | Measure | Source | Now | Investigate | Hurts | Then |
 |---|---|---|---|---|---|
 | Server time for one page of a crew's games, at the biggest crew | the load test; `crews.api.test.ts` | 2.6 ms in the database (copy; 1.8 local), 22 ms for the whole request (local), at 5,000 games | 100 ms | 500 ms (lists feel slow) | Check the query plan and indexes; then a summary table |
+| Database time for a crew's Stats, at the biggest crew | `crew_stats`, on a copy of the load test's data with results added; opened by hand, never live | 25 ms at 408 games and 280 ms at 5,000, 16 players in each (local) | 300 ms | 1 s (the tab feels stuck) | Keep each person's totals as games finish |
+| Database time for the Crews tab, for someone in the biggest crew | `my_crews`, the same way | 3 ms at 5,000 games (local) | 50 ms | 300 ms | An index on a crew's games by `finished_at` |
+| Database time for one page of History, by the day a game finished | the draft query, the same way | 5 ms at 5,000 games with no index of its own, 3.6 with one (local) | 50 ms | 300 ms | The same index |
 | Score save, round trip on a phone (95th percentile) | Vercel → Observability | not measured yet on a phone; 38 ms with 30 people scoring and no network (local); the database's part is 1.6 ms, 3.5 at most (copy) | 300 ms | 1 s (entering scores feels laggy) | Find what the save waits on: every follow-up step belongs to the worker |
