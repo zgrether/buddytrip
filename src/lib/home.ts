@@ -1,4 +1,5 @@
-import type { Entered } from "./entryOrder";
+import { withEntries, type Entered } from "./entryOrder";
+import { onThisPhone } from "./entrySaver";
 import { golfLine, isGolf } from "./golf";
 import type { GameMatch, PlayedGame } from "./playedGame";
 import { rulesOf } from "./sheets/library";
@@ -73,6 +74,16 @@ export function standingsOf(item: HomeItem): Standings | null {
   const units = sheetUnits(rules, game);
   const { places } = sheetState(rules, units, game.scores);
   return places.length ? { standings: places.map((p) => ({ name: unitName(game, p.unitId), score: scoreText(p.total) })), of: units.length, last: null } : null;
+}
+
+/** A game's card with what this phone entered and the server's copy may not have. A first score makes it live. */
+export function withPhone(item: HomeItem, accountId: string): HomeItem {
+  if (!item.game || typeof window === "undefined") return item;
+  const mine = onThisPhone(accountId, item.id, window.localStorage);
+  if (!mine.length) return item;
+  const game = withEntries(item.game, mine);
+  const scored = game.scores.length + game.holes.length + game.skins.length > 0;
+  return { ...item, state: item.state === "pending" && scored ? "active" : item.state, game };
 }
 
 /** Home with a live message's scores, hole winners or skins in one of its games. */

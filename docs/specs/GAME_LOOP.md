@@ -120,6 +120,9 @@ the app.
   play group, with the score on the group. The sheet always shows one empty round after the last one scored.
 - A late joiner's starting number is a score row too, labeled `start`: it's in their total, they're ranked by
   it, it's fixed like any score, and it isn't a round. Part A's Phase 0 report checks that nothing counts it as one.
+- **Someone who sits down late doesn't move where play is** (P2-20, #1830). A round already begun when their seat was
+  made goes on without them, and their turn comes in seat order in the next one. Their box in that round can still be
+  tapped. It goes by the seat's `created_at` against the round's first score, so nothing new is stored.
 - The entry's pieces (10 + 10 + 5) are never stored, only the 25.
 
 **Who won, and whether it's over,** is worked out from the properties by one pure function in `src/lib/sheets/result.ts`,
@@ -130,6 +133,9 @@ the next place is skipped (1, 1, 3). A player with nothing saved, no round and n
 things it still needs:
 - **Unsaved scores are kept per account as well as per game**, so a shared phone never sends one person's score as
   another's. Signing out with unsaved scores says so first.
+- **What waits is sent when the app opens**, for every game and only for the signed-in account, not only when its game is
+  opened (#1831). One that is refused, or has lost to a newer one, stays on the phone for its sheet to send again and say.
+  Home shows this phone's own entry at once, saved yet or not (#1832).
 - **When a score reaches the server late and loses to someone else's newer one, the person who typed it is told**, under the
   table: who changed it, what it was, and Use 12 or Keep 15. A score that was saved and is changed later just updates, with
   no notice (Zach, 27 Dec). The phone asks the server who entered the newer one, once for each. Who cleared a score isn't

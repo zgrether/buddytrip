@@ -10,6 +10,20 @@ import { trpc } from "@/lib/trpc-client";
 /** One phone, one clock, whichever games are open. */
 const clock = createPhoneClock();
 
+/** A game's saver on this phone, for this login. */
+export function phoneSaver(client: ReturnType<typeof trpc.useUtils>["client"], accountId: string, gameId: string, background = false) {
+  return createEntrySaver({
+    gameId,
+    accountId,
+    clock,
+    background,
+    storage: typeof window === "undefined" ? null : window.localStorage,
+    send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
+    whoEntered: ({ kind, unitId, label, owner }) => client.play.whoEntered.query({ gameId, kind, label, [kind === "hole" ? "matchId" : kind === "skin" || owner === "group" ? "groupId" : "playerId"]: unitId }),
+    sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
+  });
+}
+
 /**
  * Entering scores, hole winners and skins in a game of the new kind (P1-28), for the score sheet (P2-04) to shape.
  * The rules are in `src/lib/entrySaver.ts`; this only ties them to React, tRPC and the browser.
@@ -18,19 +32,7 @@ const clock = createPhoneClock();
  */
 export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(accountId: string, gameId: string, game: G | undefined) {
   const { client } = trpc.useUtils();
-  const saver = useMemo(
-    () =>
-      createEntrySaver({
-        gameId,
-        accountId,
-        clock,
-        storage: typeof window === "undefined" ? null : window.localStorage,
-        send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
-        whoEntered: ({ kind, unitId, label, owner }) => client.play.whoEntered.query({ gameId, kind, label, [kind === "hole" ? "matchId" : kind === "skin" || owner === "group" ? "groupId" : "playerId"]: unitId }),
-        sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
-      }),
-    [client, accountId, gameId],
-  );
+  const saver = useMemo(() => phoneSaver(client, accountId, gameId), [client, accountId, gameId]);
   const unsaved = useSyncExternalStore(saver.subscribe, saver.unsaved, () => NOTHING_UNSAVED);
 
   // Before `start`, so what is sent again is measured against the game on screen.

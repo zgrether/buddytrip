@@ -57,6 +57,8 @@ export interface GamePlayer {
   groupId: string | null;
   strokes: number | null;
   seat: number | null;
+  /** When their seat was made, by the server's clock. A score sheet goes by it for someone who sat down late. */
+  joinedAt?: string;
 }
 export interface GameGroup {
   id: string;

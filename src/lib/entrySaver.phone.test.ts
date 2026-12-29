@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from "vitest";
+import { createPhoneClock } from "./entryOrder";
+import { createEntrySaver, gamesWaiting, onThisPhone, type Entry, type EntryAnswer } from "./entrySaver";
+import { withPhone, type HomeItem } from "./home";
+
+/** What waits on the phone: sent without its game open (#1831), and shown on Home before it's saved (#1832). */
+function memory() {
+  const kept = new Map<string, string>();
+  return {
+    get length() { return kept.size; },
+    key: (i: number) => [...kept.keys()][i] ?? null,
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => void kept.set(k, v),
+    removeItem: (k: string) => void kept.delete(k),
+  };
+}
+const offline = () => Promise.reject(new Error("Failed to fetch"));
+const saved = (entry: Entry): Promise<EntryAnswer> => Promise.resolve({ saved: true, value: entry.value, at: new Date(entry.at).toISOString() });
+
+function saver(storage: ReturnType<typeof memory>, gameId: string, send: (e: Entry) => Promise<EntryAnswer>, background = false) {
+  return createEntrySaver({ gameId, accountId: "ann", storage, background, clock: createPhoneClock(), send, sendReset: async () => ({ saved: true }), whoEntered: async () => ({ name: "Bob" }), wait: async () => {} });
+}
+const cell = { kind: "score" as const, unitId: "p", label: "1", owner: "player" as const };
+const settle = () => new Promise((r) => setTimeout(r, 0));
+/** Typed with no signal, and the app closed. */
+async function typed(storage: ReturnType<typeof memory>, gameId: string, value: number) {
+  const s = saver(storage, gameId, offline);
+  s.start();
+  s.enter(cell, value);
+  await settle();
+  s.stop();
+}
+
+describe("sending what waits, with the game closed", () => {
+  it("names this login's games with something waiting, and nobody else's", async () => {
+    const storage = memory();
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+    await typed(storage, "g1", 5);
+    await typed(storage, "g2", 7);
+    expect(gamesWaiting("ann", storage).sort()).toEqual(["g1", "g2"]);
+    expect(gamesWaiting("bob", storage)).toEqual([]);
+  });
+  it("sends it with the time it was typed, and leaves nothing behind", async () => {
+    const storage = memory();
+    await typed(storage, "g3", 5);
+    const at = onThisPhone("ann", "g3", storage)[0].at;
+    const send = vi.fn(saved);
+    saver(storage, "g3", send, true).start();
+    await settle();
+    expect(send.mock.calls[0][0]).toMatchObject({ value: 5, at });
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+  });
+  it.each([
+    ["is refused", () => Promise.reject(Object.assign(new Error("No."), { data: { code: "FORBIDDEN" } }))],
+    ["lost to a newer score", (e: Entry) => Promise.resolve<EntryAnswer>({ saved: true, value: 9, at: new Date(e.at + 1000).toISOString() })],
+  ])("keeps one that %s, so its sheet can say so, and Home doesn't count it", async (_, answer) => {
+    const storage = memory();
+    const gameId = `g4 ${_}`;
+    await typed(storage, gameId, 5);
+    saver(storage, gameId, answer, true).start();
+    await settle();
+    expect(gamesWaiting("ann", storage)).toEqual([gameId]);
+    expect(onThisPhone("ann", gameId, storage).filter((h) => h.value === 5 && h.at > Date.now())).toEqual([]);
+    // The game is opened: sent again, and its own saver answers for it.
+    const open = saver(storage, gameId, answer);
+    open.start();
+    await settle();
+    await settle();
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+  });
+});
+
+describe("Home, before a score is saved", () => {
+  const item = (state: string): HomeItem => ({
+    id: "h1", kind: "game", title: null, state, locked: false, startsOn: null, endsOn: null, at: "", crew: null, gameTypeId: "gtt_generic_card", sheet: "blank",
+    game: { entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null, scores: [{ unitId: "p", label: "1", value: 45, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], clears: [], players: [], groups: [], matches: [], meId: null, manage: true, correctionsOpen: false },
+  });
+  it("shows this phone's own entry over the server's older one, and drops nothing of anyone's", async () => {
+    vi.stubGlobal("window", { localStorage: memory() });
+    const storage = window.localStorage as ReturnType<typeof memory>;
+    expect(withPhone(item("active"), "ann").game!.scores[0].value).toBe(45);
+    await typed(storage, "h1", 54);
+    expect(withPhone(item("active"), "ann").game!.scores.map((s) => s.value)).toEqual([54]);
+    expect(withPhone(item("active"), "bob").game!.scores[0].value).toBe(45);
+    expect(withPhone(item("pending"), "ann").state, "a first score makes it live").toBe("active");
+    vi.unstubAllGlobals();
+  });
+  it("holds a just-saved one for a read that left before the save", async () => {
+    const storage = memory();
+    const s = saver(storage, "h2", saved);
+    s.start();
+    s.enter(cell, 54);
+    await settle();
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+    expect(onThisPhone("ann", "h2", storage)).toMatchObject([{ value: 54 }]);
+    vi.useFakeTimers({ now: Date.now() + 11_000 });
+    expect(onThisPhone("ann", "h2", storage)).toEqual([]);
+    vi.useRealTimers();
+  });
+});

@@ -29,7 +29,7 @@ export function AddPlayer({ onClose }: { onClose: () => void }) {
     if (!who) return;
     const id = crypto.randomUUID();
     const seat = game.players.length;
-    const players = [...game.players, { id, name: who.name, personId: who.plain ? null : who.id, mark: who.mark ?? null, avatarUrl: who.photo ?? null, groupId: golf ? (game.players[0]?.groupId ?? null) : null, strokes: null, seat }];
+    const players = [...game.players, { id, name: who.name, personId: who.plain ? null : who.id, mark: who.mark ?? null, avatarUrl: who.photo ?? null, groupId: golf ? (game.players[0]?.groupId ?? null) : null, strokes: null, seat, joinedAt: new Date().toISOString() }];
     const start = Number(startsAt) || 0;
     saveSetup({ setup: { players: seatsOf(players) }, shown: { players }, then: () => late && start !== 0 && enter({ unitId: id, round: START_ROUND }, start) });
     onClose();

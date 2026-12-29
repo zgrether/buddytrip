@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
@@ -9,9 +9,10 @@ import { StandingsLine } from "@/components/parts/StandingsLine";
 import { showOverlay } from "@/hooks/useOverlay";
 import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
+import { phoneChanges, watchPhone } from "@/lib/entrySaver";
 import { artOf, titleOf } from "@/lib/gameArt";
 import { isGolf } from "@/lib/golf";
-import { standingsOf, type HomeItem } from "@/lib/home";
+import { standingsOf, withPhone, type HomeItem } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
 import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
@@ -40,7 +41,9 @@ export function HomeScreen() {
   const user = useAuthUser();
   // Never an old copy: a game just finished has moved.
   const { data, error, refetch } = trpc.home.get.useQuery({ today: today() }, { ...LIVE_QUERY, enabled: !!user, staleTime: 0 });
-  const current = data?.current.filter(playable) ?? [];
+  // This phone's own scores show at once, saved yet or not.
+  useSyncExternalStore(watchPhone, phoneChanges, () => 0);
+  const current = (data?.current.filter(playable) ?? []).map((g) => (user ? withPhone(g, user.id) : g));
   useLiveHome(user?.id, current.map((g) => g.id));
   const recent = data?.recent.filter(playable) ?? [];
   const utils = trpc.useUtils();
