@@ -120,6 +120,9 @@ the app.
   play group, with the score on the group. The sheet always shows one empty round after the last one scored.
 - A late joiner's starting number is a score row too, labeled `start`: it's in their total, they're ranked by
   it, it's fixed like any score, and it isn't a round. Part A's Phase 0 report checks that nothing counts it as one.
+- **Someone who sits down late doesn't move where play is** (P2-20, #1830). A round already begun when their seat was
+  made goes on without them, and their turn comes in seat order in the next one. Their box in that round can still be
+  tapped. It goes by the seat's `created_at` against the round's first score, so nothing new is stored.
 - The entry's pieces (10 + 10 + 5) are never stored, only the 25.
 
 **Who won, and whether it's over,** is worked out from the properties by one pure function in `src/lib/sheets/result.ts`,

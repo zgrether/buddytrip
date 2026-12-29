@@ -54,3 +54,19 @@ describe("the score sheet", () => {
     expect(asked[0]).toMatchObject({ cell: { unitId: "c", round: 1 }, unit: "Hand 1", who: "Cat", held: null });
   });
 });
+
+describe("opened again after someone joined late", () => {
+  const minute = (n: number) => `2026-12-28T20:0${n}:00Z`;
+  const players = [["a", "Ann", 0], ["b", "Bob", 0], ["j", "Jake", 5]].map(([id, name, at]) => ({ ...player(id as string, name as string), joinedAt: minute(at as number) }));
+  const scores = [{ unitId: "a", label: "1", value: 3, at: minute(1) }, { unitId: "b", label: "1", value: 4, at: minute(2) }];
+  const opensOn = (extra: PlayedGame["scores"] = []) => {
+    const asked: EntryPanelProps[] = [];
+    const Spy = (props: EntryPanelProps) => (asked.push(props), <p />);
+    draw({ game: game({ players, scores: [...scores, ...extra] }), panels: { count_up: Spy } });
+    return asked[0].cell;
+  };
+  it("waits on the next round's first box, with a starting number or at 0", () => {
+    expect(opensOn()).toEqual({ unitId: "a", round: 2 });
+    expect(opensOn([{ unitId: "j", label: "start", value: 50, at: minute(6) }])).toEqual({ unitId: "a", round: 2 });
+  });
+});

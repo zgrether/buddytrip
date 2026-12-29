@@ -46,7 +46,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
   const mine = units.filter(mayScore);
   const { isCorrecting: correcting, isLocked: finished } = gameLockState(game);
   const [chosen, choose] = useState<SheetCell | null>(() =>
-    correcting ? null : whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds),
+    correcting ? null : whereNext(mine, game.scores, sheetState(rules, units, game.scores).rounds, game.players),
   );
   const [draft, setDraft] = useState<{ cell: SheetCell; value: number | null; text?: string } | null>(null);
 
@@ -69,7 +69,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
   /** The scores as they are with what was just entered, which `game` doesn't have yet. */
   const next = () => {
     if (!selected) return;
-    pick(correcting ? correctionAfter(selected, mine, rows) : cellAfter(selected, mine, scores, state.rounds));
+    pick(correcting ? correctionAfter(selected, mine, rows) : cellAfter(selected, mine, scores, state.rounds, game.players));
   };
 
   useEffect(() => {
@@ -143,5 +143,7 @@ export function ScoreSheet({ game, mayScore, onEnter, covered = false, unsaved, 
 const withScore = (scores: PlayedGame["scores"], cell: SheetCell, value: number | null): PlayedGame["scores"] => {
   const label = labelOf(cell.round);
   const others = scores.filter((s) => s.unitId !== cell.unitId || s.label !== label);
-  return value === null ? others : [...others, { unitId: cell.unitId, label, value }];
+  // Changing a score doesn't change when its round began.
+  const at = scores.find((s) => s.unitId === cell.unitId && s.label === label)?.at;
+  return value === null ? others : [...others, { unitId: cell.unitId, label, value, at }];
 };

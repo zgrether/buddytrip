@@ -145,7 +145,7 @@ function toPlayer(p: PlayerRow): GamePlayer {
   if (!name) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't read everyone's names just now. Try again." });
   return {
     id: p.id, name, personId: p.person_id, mark: account?.avatar_mark ?? null, avatarUrl: account?.avatar_url ?? null,
-    groupId: p.play_group_id, strokes: p.handicap_strokes, seat: p.seat,
+    groupId: p.play_group_id, strokes: p.handicap_strokes, seat: p.seat, joinedAt: p.created_at,
   };
 }
 const toFace = (p: FaceRow) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark ?? null, photo: p.account?.avatar_url ?? null });
