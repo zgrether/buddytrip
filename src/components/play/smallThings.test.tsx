@@ -9,10 +9,9 @@ const icons = (more: Partial<Parameters<typeof SheetIcons>[0]>) => renderToStati
 const picker = (crew: { id: string; name: string }[] | null) => renderToStaticMarkup(<GamePicker crew={crew} names={[]} picked={[]} onToggle={() => {}} onAddName={() => {}} />);
 
 describe("Special rules in a game's bar (#1835)", () => {
-  it("is there to write them, or to read them, and gone from a finished game with none", () => {
-    expect(icons({ manage: true })).toContain("Special rules");
-    expect(icons({ manage: true, finished: true })).not.toContain("Special rules");
-    expect(icons({ manage: true, finished: true, rules: true })).toContain("Special rules");
+  it("is there once the game has some, for whoever runs it too (P2-22)", () => {
+    expect(icons({ manage: true })).not.toContain("Special rules");
+    expect(icons({ manage: true, rules: true })).toContain("Special rules");
     expect(icons({ rules: true })).toContain("Special rules");
     expect(icons({})).not.toContain("Special rules");
   });

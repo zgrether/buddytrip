@@ -44,6 +44,7 @@ interface GameRow {
   /** Only of a live game. */
   matches?: MatchRow[];
   corrections_open: boolean;
+  rules_for_today: string | null;
   scores: { player_id: string | null; play_group_id: string | null; unit_label: string; value: number | null; entered_at: string }[];
   holes?: { match_id: string; hole_number: number; result: HomeGame["holes"][number]["result"]; entered_at: string }[];
   skins?: { grouping_id: string; hole_number: number; result: "won" | "tied"; winner_player_id: string | null; entered_at: string }[];
@@ -60,7 +61,7 @@ interface Player {
   person: { id: string; name: string; account_id: string | null; role: string } | null;
   listed: { name: string } | null;
 }
-const PARTS = `game_type_id, sheet, owner_account_id, entry_mode, config, modifiers, scorecard_schema, corrections_open, organizers:game_organizers(person_id),
+const PARTS = `game_type_id, sheet, owner_account_id, entry_mode, config, modifiers, scorecard_schema, corrections_open, rules_for_today, organizers:game_organizers(person_id),
   players:game_players(id, name, seat, account_id, play_group_id, handicap_strokes, created_at, account:accounts(display_name), person:people(id, name, account_id, role), listed:competition_names(name)),
   groups:play_groups(id, display_name, handicap_strokes, created_at)` as const;
 const SCORE = "player_id, play_group_id, unit_label, value, entered_at" as const;
@@ -92,6 +93,7 @@ function toGame(row: GameRow, login: string): HomeGame {
     meId: me?.id ?? null,
     manage: row.owner_account_id === login || (!!me?.person && (me.person.role === "admin" || row.organizers.some((o) => o.person_id === me.person!.id))),
     correctionsOpen: row.corrections_open,
+    hasRules: !!row.rules_for_today,
     scores: row.scores.map((s) => ({ unitId: (s.player_id ?? s.play_group_id)!, label: s.unit_label, value: s.value, at: s.entered_at })),
   };
 }

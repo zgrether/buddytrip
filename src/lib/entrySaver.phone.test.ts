@@ -73,7 +73,7 @@ describe("sending what waits, with the game closed", () => {
 describe("Home, before a score is saved", () => {
   const item = (state: string): HomeItem => ({
     id: "h1", kind: "game", title: null, state, locked: false, startsOn: null, endsOn: null, at: "", crew: null, gameTypeId: "gtt_generic_card", sheet: "blank",
-    game: { entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null, scores: [{ unitId: "p", label: "1", value: 45, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], clears: [], players: [], groups: [], matches: [], meId: null, manage: true, correctionsOpen: false },
+    game: { entryMode: "score", config: {}, modifiers: {}, scorecardSchema: null, scores: [{ unitId: "p", label: "1", value: 45, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], clears: [], players: [], groups: [], matches: [], meId: null, manage: true, correctionsOpen: false, hasRules: false },
   });
   it("shows this phone's own entry over the server's older one, and drops nothing of anyone's", async () => {
     vi.stubGlobal("window", { localStorage: memory() });

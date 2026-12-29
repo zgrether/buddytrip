@@ -11,6 +11,7 @@ import { StepHeader } from "@/components/parts/StepHeader";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import type { CrewFit } from "@/lib/gameCrew";
+import { startedItem, type HomeItem } from "@/lib/home";
 import { rulesFor, SHEET_GAME_TYPE, sheetById, type SheetDefinition } from "@/lib/sheets/library";
 import { addName, moveDraft, newDraft, playersOf, swapSeats, togglePick, type StartDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
@@ -18,12 +19,12 @@ import { PLAYERS_WORD, START_WORD, startWords } from "@/lib/vocabulary";
 import { rememberCrew } from "./lastCrew";
 import { NO_CREW, START, whoStep } from "./paths";
 import { asksCrew, StartCrew } from "./StartCrew";
-import type { Started } from "./StartLayer";
+import type { OnStarted } from "./StartLayer";
 import { useTable, type Table } from "./useTable";
 import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "./startDrafts";
 
 /** + Start's second step: who's playing. `crewId` is `NO_CREW` for none. `ask`: Which crew? is open over it. */
-export function WhoStep({ sheetId, crewId, ask, onStarted }: { sheetId: string; crewId: string; ask: boolean; onStarted: (gameId: string, how: Started) => void }) {
+export function WhoStep({ sheetId, crewId, ask, onStarted }: { sheetId: string; crewId: string; ask: boolean; onStarted: OnStarted }) {
   const user = useAuthUser();
   const sheet = sheetById(sheetId);
   const table = useTable(crewId, !!sheet);
@@ -35,19 +36,19 @@ export function WhoStep({ sheetId, crewId, ask, onStarted }: { sheetId: string; 
 
 const close = () => closeOverlay();
 
-function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetDefinition; ask: boolean; onStarted: (gameId: string, how: Started) => void }) {
+function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetDefinition; ask: boolean; onStarted: OnStarted }) {
   const key = draftKey(me.id, sheet.id, crew?.id ?? NO_CREW);
   const [draft, setDraft] = useState(() => readDraft(key) ?? newDraft(crypto.randomUUID(), crew ? { personId: crew.myPersonId } : me));
   const change = (next: StartDraft) => {
     setDraft(next);
     keepDraft(key, next);
   };
-  /** A crew is made from it once it's there. */
-  const [newCrew, setNewCrew] = useState(false);
+  /** The crew it starts in, and whether one is made from it once it's there. */
+  const [into, setInto] = useState<{ crew: HomeItem["crew"]; newCrew: boolean }>({ crew, newCrew: false });
   const start = trpc.play.start.useMutation({
-    onSuccess: ({ id }) => {
+    onSuccess: (_, sent) => {
       dropDraft(key);
-      onStarted(id, { newCrew });
+      onStarted(startedItem(sent, seated.map((f) => f.name), into.crew), into.newCrew);
     },
   });
 
@@ -59,7 +60,7 @@ function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetD
   const busy = start.isPending || start.isSuccess;
   /** In the crew it was set up for, or in the one picked at Start: null is none. */
   const begin = (to?: CrewFit | null, thenCrew = false) => {
-    setNewCrew(thenCrew);
+    setInto({ crew: to === undefined ? crew : to, newCrew: thenCrew });
     // Asked at Start, the answer is the next game's too. A new crew is once it's made.
     if (to !== undefined && !thenCrew) rememberCrew(me.id, to?.id ?? NO_CREW);
     const d = crew && to !== undefined ? moveDraft(draft, crew.myPersonId, to ? { personId: to.myPersonId } : me, to?.seats ?? []) : draft;

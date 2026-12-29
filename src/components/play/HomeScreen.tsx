@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/parts/Button";
 import { GameRow, RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
@@ -16,7 +17,7 @@ import { standingsOf, withPhone, type HomeItem } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
 import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
-import { GameFrame } from "./GameFrame";
+import { goToGame } from "./arriving";
 import { openedFromHome } from "./openedFrom";
 import { gamePath, START, YOUR_GAMES } from "./paths";
 import { TabScreen } from "./TabScreen";
@@ -47,17 +48,16 @@ export function HomeScreen() {
   useLiveHome(user?.id, current.map((g) => g.id));
   const recent = data?.recent.filter(playable) ?? [];
   const utils = trpc.useUtils();
+  const router = useRouter();
   // The game starts loading as the finger goes down, and is asked for once however often that happens.
-  const opens = (gameId: string) => ({
-    onPress: () => void utils.play.get.prefetch({ gameId }, { staleTime: PRESS_MS, gcTime: PRESS_MS }),
-    onOpen: () => {
+  const opens = (game: HomeItem) => ({
+    onPress: () => void utils.play.get.prefetch({ gameId: game.id }, { staleTime: PRESS_MS, gcTime: PRESS_MS }),
+    onOpen: (e: { preventDefault: () => void }) => {
+      e.preventDefault();
       openedFromHome();
-      open(gameId);
+      goToGame(router, game);
     },
   });
-  const [opening, open] = useState<string | null>(null);
-  const game = opening && [...current, ...recent].find((g) => g.id === opening);
-  if (game) return <GameFrame gameId={game.id} known={game} onBack={() => open(null)} />;
   return (
     <TabScreen tab="home">
       {error && !data && (
@@ -70,7 +70,7 @@ export function HomeScreen() {
         <section className={COLUMN}>
           <div className="px-1"><SectionLabel>{HOME_WORD.current}</SectionLabel></div>
           {current.map((g) => (
-            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} crewName={g.crew?.name} {...opens(g.id)} />
+            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} crewName={g.crew?.name} {...opens(g)} />
           ))}
           {!current.length && (
             <>
@@ -88,7 +88,7 @@ export function HomeScreen() {
           </div>
           <ul>
             {recent.map((g) => (
-              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} {...opens(g.id)} /></li>
+              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} {...opens(g)} /></li>
             ))}
           </ul>
         </section>
