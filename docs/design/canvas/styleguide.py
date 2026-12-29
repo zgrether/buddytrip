@@ -619,7 +619,12 @@ play_parts = (
   row(item('A crew\u2019s color', RULED, 'p-CrewFromGame, p-NameCrew \u00b7 ds.color_row', _page(color_row(7)), 'The nine, the default first.'),
       item('A crew\u2019s icon', RULED, 'p-CrewIcon \u00b7 ds.mark_picker', _page(mark_picker('#8B3DFF')), 'The brand\u2019s own is above these, and is called Default.')) +
   row(item('The wordmark', RULED, 'p2-Home \u00b7 ds.wordmark', _band(wordmark(), 200, 16) + _band(wordmark(30), 200, 16), '26 at the top of a phone\u2019s tab, 30 in the side bar.'),
-      item('The side bar', RULED, 'd-Home \u00b7 Zach, 27 Dec \u00b7 ds.side_bar', side_bar(), 'From 1280px, beside every page. Only the tabs that work so far.'))
+      item('The side bar', RULED, 'd-Home \u00b7 Zach, 27 Dec \u00b7 ds.side_bar', side_bar(), 'From 1280px, beside every page. Only the tabs that work so far.')) +
+  row(item('One of your crews', RULED, 'p3-Crews \u00b7 ds.crew_row', _page(crew_row('Mom, Dad & me', '#C2410C', 'home', 'Mom, Dad, Kate \u00b7 played today')), 'On the Crews tab, the last played first.'),
+      item('Nothing on in a crew', RULED, 'p3-CrewEmpty \u00b7 ds.quiet_card', _page(quiet_card())),
+      item('A game\u2019s crew', RULED, 'p3-CrewDot \u00b7 ds.crew_sheet', _page(crew_sheet('Mom, Dad & me', '#C2410C', 'home')), 'In a sheet, from the crew\u2019s dot on a game.')) +
+  row(item('A crew\u2019s stats', RULED, 'p3-CrewStats \u00b7 ds.people_table', _page(people_table(['Played', 'Wins'], [('Zach', [70, 31]), ('Mom', [70, 27])]) + '<div style="height: 12px"></div>' + people_table(['Rounds'], [('Zach', [12]), ('Dad', [9])]))),
+      item('A small crew\u2019s History', RULED, 'p3-CrewHistory \u00b7 ds.result_columns', _page(result_columns(['Zach', 'Mom', 'Dad'], [('Hearts', 'Oct 26', [61, 54, 23], [2]), ('Golf', 'Oct 20', [82, None, 91], []), ('Cribbage', 'Steve won \u00b7 Oct 5', [104, None, None], [])])), 'Up to four people. From five it\u2019s rows.'))
 ) + row(
       item('Golf\u2019s steps', RULED, 'p2-GolfHow, p2-GolfWho, p2-GolfOptions \u00b7 Zach, 27 Dec \u00b7 ds.golf_step_header',
            _band(golf_step_header('How to score')) + _band(golf_step_header('Who\u2019s playing', sub='Stroke play \u00b7 Pine Ridge', pencil=True)),
