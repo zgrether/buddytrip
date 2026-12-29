@@ -250,6 +250,125 @@ for (const format of ["stroke play", "a match played by scores"]) {
   });
 }
 
+for (const format of ["stroke play", "a match played by scores"]) {
+  test(`${format}: fixing scores goes on to the next player, and Settings says what's locked (P2-24)`, async ({ page }) => {
+    await page.goto("/");
+    const match = format !== "stroke play";
+    const names = match ? ["Ann", "Bob"] : ["Ann", "Bob", "Cat", "Dee"];
+    const groups = match ? names.map(() => ({ id: crypto.randomUUID() })) : [];
+    const players = names.map((name, seat) => ({ id: crypto.randomUUID(), name, seat, ...(match && { groupId: groups[seat].id }) }));
+    const gameId = crypto.randomUUID();
+    const HOLES = 18;
+    await call(page, "play.start", {
+      gameId, crewId: null, gameTypeId: match ? "gtt_match_play" : "gtt_stroke_play",
+      setup: {
+        entryMode: "score", scorecardSchema: { units: { count: HOLES, labels: Array.from({ length: HOLES }, (_, i) => String(i + 1)) } }, players,
+        ...(match && { groups, matches: [{ id: crypto.randomUUID(), number: 1, aGroupId: groups[0].id, bGroupId: groups[1].id }] }),
+      },
+    });
+    // Every hole is halved, so the match goes the distance.
+    const fill = (from: number, to: number) => Promise.all(Array.from({ length: to - from + 1 }, (_, i) => from + i).flatMap((hole) => players.map((p, i) =>
+      call(page, "play.setScore", { gameId, ...(match ? { groupId: groups[i].id } : { playerId: p.id }), label: String(hole), value: 4, enteredAt: new Date().toISOString() }))));
+    const key = (name: string) => page.getByLabel("Keypad").getByRole("button", { name, exact: true });
+    const at = (hole: number, name: string) => expect(page.getByText(new RegExp(`^Hole ${hole}:\\s*${name}$`))).toBeVisible();
+    const fromCard = async (hole: number, name: string) => {
+      await page.getByRole("button", { name: GOLF_WORD.scorecard }).click();
+      await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}, Hole ${hole}:`) }).click();
+    };
+    const box = (hole: number, name: string) => page.getByRole("button", { name: new RegExp(`^${name}, Hole ${hole}:`) });
+    const last = names.at(-1)!;
+
+    // Still being played: back to the hole in play.
+    await fill(1, 15);
+    await page.goto(`/game/${gameId}`);
+    await at(16, "Ann");
+    await fromCard(14, "Bob");
+    await at(14, "Bob");
+    await key("5").click();
+    await key("Next").or(key("Next hole")).click();
+    await at(16, "Ann");
+
+    // All in: through the rest of the hole, and then Finish round is back.
+    await fill(16, HOLES);
+    await page.reload();
+    await expect(button(page, "Finish round")).toBeVisible();
+    for (const from of ["Ann", "Bob"]) {
+      await (from === "Ann" ? fromCard(14, from) : box(14, from).click());
+      for (const name of names.slice(names.indexOf(from))) {
+        await at(14, name);
+        await expect(key("Next hole")).toHaveCount(0);
+        await key("4").click();
+        await key("Next").click();
+      }
+      await expect(page.getByRole("heading", { name: "That\u2019s 18" })).toBeVisible();
+      await expect(page.getByLabel("Keypad")).toHaveCount(0);
+    }
+
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByText("Locked while there are scores. Reset scores to change.")).toBeVisible();
+    for (const row of [/^No course.*locked$/, /^Format.*locked$/]) await expect(page.getByRole("button", { name: row })).toBeDisabled();
+    await page.getByRole("link", { name: "Back" }).click();
+
+    // A correction: on through the holes, with Save in view on a short phone.
+    await button(page, "Finish round").click();
+    await button(page, "Correct scores").click();
+    await page.setViewportSize({ width: 390, height: 667 });
+    const save = button(page, "Save scoring changes");
+    const inView = async (hole: number, name: string) => {
+      await at(hole, name);
+      for (const part of [save, box(hole, name), key("0").or(key("10+"))]) await expect(part).toBeInViewport({ ratio: 1 });
+    };
+    await fromCard(14, "Ann");
+    for (let hole = 14; hole <= HOLES; hole++) {
+      for (const name of names) {
+        await inView(hole, name);
+        await key("5").click();
+        await key(name === last && hole < HOLES ? "Next hole" : "Next").click();
+      }
+    }
+    await expect(page.getByLabel("Keypad")).toHaveCount(0);
+    await box(18, "Bob").click();
+    await inView(18, "Bob");
+    await key("Next").click();
+    if (match) await expect(page.getByLabel("Keypad")).toHaveCount(0);
+    else await inView(18, "Cat");
+    await expect(save).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("skins with scores: who can't join or leave is shown locked, and a player with nothing to change doesn't open (P2-24)", async ({ page }) => {
+  await page.goto("/");
+  const settings = async (names: string[], scored: boolean) => {
+    const [gameId, groupId] = [crypto.randomUUID(), crypto.randomUUID()];
+    const players = names.map((name, seat) => ({ id: crypto.randomUUID(), name, seat, groupId, isMe: seat === 0 }));
+    await call(page, "play.start", {
+      gameId, crewId: null, gameTypeId: "gtt_skins",
+      setup: { entryMode: "outcome", scorecardSchema: { units: { count: 9, labels: Array.from({ length: 9 }, (_, i) => String(i + 1)) } }, players, groups: [{ id: groupId }] },
+    });
+    if (scored) await call(page, "play.setSkin", { gameId, groupId, hole: 1, result: "won", winnerId: players[0].id, enteredAt: new Date().toISOString() });
+    await page.goto(`/game/${gameId}/settings`);
+    await expect(button(page, "Lou")).toBeVisible();
+  };
+  /** The signed-in person goes by the name on their account. */
+  const me = async () => (await page.getByRole("button", { name: /^Move / }).first().getAttribute("aria-label"))!.replace("Move ", "");
+  const why = page.getByText("Locked while there are scores. Reset scores to change.");
+
+  await settings(["Ann", "Lou", "Kate"], true);
+  await expect(button(page, "Add a player locked")).toBeDisabled();
+  await expect(why, "golf's own, and the players'").toHaveCount(2);
+  await button(page, await me()).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Remove from game locked" })).toBeDisabled();
+  await expect(page.getByRole("dialog").getByText("Locked while there are scores.")).toBeVisible();
+
+  await settings(["Ann", "Lou"], true);
+  await expect(button(page, await me()), "two is the fewest, and the name is their own").toHaveCount(0);
+  await expect(page.getByText(await me(), { exact: true })).toBeVisible();
+
+  await settings(["Ann", "Lou", "Kate"], false);
+  await expect(button(page, "+ Add a player")).toBeEnabled();
+  await expect(why).toHaveCount(0);
+});
+
 test.describe("on two phones", () => {
   let phones: TwoPhones;
   test.beforeEach(async ({ browser }) => {

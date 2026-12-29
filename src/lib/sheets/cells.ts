@@ -46,7 +46,10 @@ export function cellAfter(from: SheetCell, units: readonly string[], scores: rea
   return { unitId: units[0], round: from.round > rounds ? from.round : from.round + 1 };
 }
 
-/** After Next while a finished game's scores are corrected: along the row, then the next round, and no further. */
+/**
+ * After Next while a finished game's scores are corrected: along the row, then the next round, and no further than
+ * `rounds`, which has the empty one below the last scored (Zach, 29 Dec).
+ */
 export function correctionAfter(from: SheetCell, units: readonly string[], rounds: number): SheetCell {
   const next = units[units.indexOf(from.unitId) + 1];
   if (next) return { unitId: next, round: from.round };

@@ -1,4 +1,6 @@
+import { Lock } from "lucide-react";
 import type { ComponentProps } from "react";
+import { GEAR_WORD } from "@/lib/vocabulary";
 
 const KIND = {
   /** The one action that settles something. */
@@ -17,11 +19,21 @@ const SIZE = { small: "min-h-[34px] rounded-full px-3 type-chip", medium: "min-h
 
 /** `ds.btn`'s look, for a link that is drawn as one. */
 export const buttonLook = (kind: keyof typeof KIND = "settle", size: keyof typeof SIZE = "small") =>
-  `inline-flex cursor-pointer touch-manipulation items-center justify-center gap-1.5 text-center disabled:cursor-default disabled:bg-raised disabled:text-faint ${KIND[kind]} ${SIZE[size]} ${size === "full" ? (kind === "add" ? "rounded-xl" : "rounded-full") : ""}`;
+  `inline-flex cursor-pointer touch-manipulation items-center justify-center gap-1.5 text-center disabled:cursor-default ${KIND[kind]} ${SIZE[size]} ${size === "full" ? (kind === "add" ? "rounded-xl" : "rounded-full") : ""}`;
+
+const OFF = "disabled:bg-raised disabled:text-faint";
+
+/**
+ * `ds.btn` locked: it can't be used as things are, and `SettingsLocked` by it says why. Its look doesn't change, but for
+ * the lock in front.
+ */
+export function LockedButton({ kind, size, className = "", children }: Pick<ComponentProps<typeof Button>, "kind" | "size" | "className" | "children">) {
+  return <button type="button" disabled className={`${buttonLook(kind, size)} ${className}`}><Lock aria-hidden="true" size={16} className="shrink-0" />{children}<span className="sr-only">{GEAR_WORD.locked}</span></button>;
+}
 
 /** `ds.btn`: `full` is a page's or a sheet's main action, `medium` is a card's one action, and `small` goes in a card. */
 export function Button({ kind, size, className = "", ...rest }: ComponentProps<"button"> & { kind?: keyof typeof KIND; size?: keyof typeof SIZE }) {
-  return <button type="button" className={`${buttonLook(kind, size)} ${className}`} {...rest} />;
+  return <button type="button" className={`${buttonLook(kind, size)} ${OFF} ${className}`} {...rest} />;
 }
 
 /** `ds.text_button`: an action that is only its words. */

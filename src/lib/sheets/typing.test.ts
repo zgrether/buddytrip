@@ -78,7 +78,7 @@ describe("the next cell", () => {
     expect(cellAfter({ unitId: "b", round: 0 }, units, scored("a1"), 1)).toEqual({ unitId: "b", round: 1 });
     expect(cellAfter({ unitId: "b", round: 0 }, units, [], 0)).toEqual({ unitId: "a", round: 1 });
   });
-  it("goes score by score through a finished game, and stops at the last", () => {
+  it("goes score by score through a finished game, and stops at the last round there is", () => {
     const walk = [{ unitId: "a", round: 1 }];
     for (let i = 0; i < 7; i++) walk.push(correctionAfter(walk.at(-1)!, units, 2));
     expect(walk.map((c) => c.unitId + c.round)).toEqual(["a1", "b1", "c1", "a2", "b2", "c2", "c2", "c2"]);

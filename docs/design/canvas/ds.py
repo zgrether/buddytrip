@@ -88,11 +88,14 @@ I = {k: icon(v) for k, v in _I_NAMES.items()}
 
 # ---------------------------------------------------------------- actions (BRAND: actions and choices look different) --
 _BTN = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer; border-radius: 999px"
-def btn(label, kind='settle', size='small', mode='dark', on_band=False):
+def btn(label, kind='settle', size='small', mode='dark', on_band=False, locked=False):
     """RULED. kind: settle (solid Pen, Ink text: the one action that settles something) | outline (every other action)
     | danger (outlined, red text: anything that deletes) | add (dashed: adds a row) | pen (outlined in Pen on Paper: a settling
     action where it mustn't compete with the keypad's Next, as Finish game on finish_card; Zach, 29 Dec). size: small (34px, chip role, in cards)
-    or full (52px, button role, the page's main action)."""
+    or full (52px, button role, the page's main action). locked (Zach, 29 Dec): the same look with a lock in front, where scores
+    are what stops it, with settings_locked by it."""
+    if locked:
+        label = f'{lu(icon("lock"), 16)}{label}'
     m = MODES[mode]
     h, role = (34, 'chip') if size == 'small' else (52, 'button')
     pad = '0 12px' if size == 'small' else '0 24px'
@@ -1374,7 +1377,7 @@ def grip(size=20):
 
 def player_rows(names):
     """RULED (p-GameGear, Zach 27 Dec): behind the gear, a game's players in the order they sit. The grip moves one; tapping
-    the name opens Remove, and renames a typed name."""
+    the name opens Remove, and renames a typed name. One with neither isn't tappable (Zach, 29 Dec)."""
     mono = lambda n: f'<span style="width: 28px; height: 28px; border-radius: 50%; background: {INK}; {t("chip", PAPER)}; display: inline-flex; align-items: center; justify-content: center">{n[0]}</span>'
     return ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 11px; border-bottom: 1px solid {_SG}">{grip(18)}{mono(n)}<span style="{t("rowTitle")}">{n}</span></div>' for n in names)
 
@@ -1553,6 +1556,8 @@ TABLE2 = icon('table-2')
 GEAR = icon('settings')
 CHEV_R, CHEV_D, CHEV_U = icon('chevron-right'), icon('chevron-down'), icon('chevron-up')
 
+icon_of = icon   # for a part whose own argument is called icon
+
 def chevron(direction='right'):
     """A row's quiet affordance: right opens something, down/up opens or closes the row in place."""
     p = {'right': CHEV_R, 'down': CHEV_D, 'up': CHEV_U}[direction]
@@ -1565,12 +1570,16 @@ def settings_zone(label, danger=False):
     return (f'<div style="display: flex; align-items: center; gap: 10px; margin-top: 6px"><span style="{t("label", col)}">{label}</span>'
             f'<span style="flex: 1; height: 1px; background: {_SL}"></span></div>')
 
-def settings_row(icon, title, sub, right='', body='', dashed=False, tone=None):
+def settings_row(icon, title, sub, right='', body='', dashed=False, tone=None, locked=False):
     """RULED (today's settings rows, 4 Dec): a white card, a 38px tile with the lucide icon, the title, a sub line, and
     a right side (a chevron, a stepper, a switch). body opens beneath it, flat, ruled off.
     dashed: the row still needs something; its sub line carries the next step in Pen, bold (today's empty row). That is
     how the page says what is missing; the Game setup card carries no warning of its own.
-    tone: 'waiting' (Reset rows), 'danger' (Delete game), 'done' (Finish, Pen wash)."""
+    tone: 'waiting' (Reset rows), 'danger' (Delete game), 'done' (Finish, Pen wash).
+    locked (Zach, 29 Dec): it can't be changed as things are. A lock where the arrow was, read out as "locked", and the rest of
+    the row unchanged; settings_locked under the section's last row says why."""
+    if locked:
+        right = f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{lu(icon_of("lock"), 18)}</span>'
     edge = f'border: 1.5px dashed {FAINT}' if dashed else f'box-shadow: inset 0 0 0 1.5px {_SL}'
     tb, tf, tt = _SR, INK, INK
     if tone in ('waiting', 'danger'):
@@ -1583,6 +1592,11 @@ def settings_row(icon, title, sub, right='', body='', dashed=False, tone=None):
             f'<span style="width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; background: {tb}; color: {tf}; display: inline-flex; align-items: center; justify-content: center">{lu(icon, 18)}</span>'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="{t("rowTitle", tt)}">{title}</span>{s}</span>{right}</div>'
             + (f'<div style="border-top: 1px solid {_SG}">{body}</div>' if body else '') + '</div>')
+
+def settings_locked(text='Locked while there are scores. Reset scores to change.'):
+    """RULED (Zach, 29 Dec): one quiet line with a small lock under a section's last row, only while something in it is locked."""
+    q = MODES['light']['quiet']
+    return f'<div style="display: flex; align-items: center; gap: 6px; padding: 0 4px; color: {q}">{lu(icon_of("lock"), 14)}<span style="{t("sub", q)}">{text}</span></div>'
 
 def special_rules_row(text=None):
     """RULED (Zach, 6 Dec): the organizer's place to share anything, optional, so not a standing text box. A row in Game

@@ -654,6 +654,8 @@ export const GEAR_WORD = {
   startsAt: "Starts at",
   finishesOn: (day: string) => `finishes on its own ${day}`,
   gameManagement: "Game management",
+  locked: "locked",
+  lockedHint: "Locked while there are scores. Reset scores to change.",
   course: "Course",
   noCourse: "No course",
   format: "Format",
