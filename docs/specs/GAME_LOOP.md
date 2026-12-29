@@ -245,7 +245,7 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   Google sending the browser away and back can't make two games. The phone deletes its copy only once the server says
   it's saved.
 - First open replaces v1's marketing page. The logo's blank is its own part that takes the words: "game night" for now,
-  and P2-18 will rotate them. Quick Game left in Part E, and its address opens Home.
+  and P4-16 will rotate them. Quick Game left in Part E, and its address opens Home.
 
 - A sheet that was sent once and is scored again signed out goes on as a game of its own: the first may be saved, and
   its next save would drop the new scores.
