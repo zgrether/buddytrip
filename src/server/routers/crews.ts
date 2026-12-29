@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CREW_COLORS, CREW_MARKS, type CrewColor, type CrewMark, type CrewRole, type PersonMark, type PersonState } from "@/lib/storedNames";
+import { CREW_COLORS, CREW_MARKS, CREW_ROLES, type CrewColor, type CrewMark, type CrewRole, type PersonMark, type PersonState } from "@/lib/storedNames";
 import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow } from "../lib/dbRefusal";
@@ -68,10 +68,15 @@ export const crewsRouter = router({
 
   /** Whoever makes a crew is its first admin. */
   create: authedProcedure
-    .input(z.object({ name, color: z.enum(CREW_COLORS).optional(), mark: z.enum(CREW_MARKS).optional() }))
+    .input(z.object({
+      /** Made on the phone, so one sent twice makes one crew. */
+      id: z.uuid().default(() => crypto.randomUUID()),
+      name, color: z.enum(CREW_COLORS).default("default"), mark: z.enum(CREW_MARKS).default("pmdf"),
+      people: z.array(z.object({ name, email: z.string().trim().max(320), role: z.enum(CREW_ROLES) })).max(200).default([]),
+    }))
     .mutation(async ({ ctx, input }) => {
       const id: string = answerOrThrow(
-        await ctx.supabase.rpc("create_crew", { p_name: input.name, p_color: input.color, p_mark: input.mark }),
+        await ctx.supabase.rpc("make_crew", { p_crew_id: input.id, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
         "crew",
       );
       return { id };

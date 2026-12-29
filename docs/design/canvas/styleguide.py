@@ -587,7 +587,7 @@ _band = lambda body, w=358, pad=0: f'<div style="width: {w}px; box-sizing: borde
 play_parts = (
   row(item('+ Start\u2019s band', RULED, 'p2-Start \u00b7 Zach, 26 and 27 Dec \u00b7 ds.start_header', _band(start_header('Test Crew', '#C2410C', 'home')),
            'The crew chip asks Which crew?, and the logo\u2019s blank is filled in by hand. No X: Cancel is the way out.'),
-      item('Who\u2019s playing\u2019s band', RULED, 'p-BlankWho \u00b7 Zach, 19 and 26 Dec \u00b7 ds.who_header', _band(who_header()) + _band(who_header('Rummy 500')),
+      item('Who\u2019s playing\u2019s band', RULED, 'p-BlankWho \u00b7 Zach, 19 and 26 Dec \u00b7 ds.who_header', _band(who_header()) + _band(who_header('Rummy 500', strip=CREW_COLORS[1][1], sees='Everyone in Mom, Dad & me can see this game.')),
            'The game\u2019s tile and its name. Tapping it types over it in place.'),
       item('The + Start layer', RULED, 'p2-Start, d2-Start \u00b7 Zach, 27 Dec \u00b7 ds.start_layer',
            f'<div style="zoom: .6">{start_layer(who_header("Rummy 500"), player_rows(["Gina", "Lou"]), start="Start", wide=True)}</div>',
@@ -617,8 +617,8 @@ play_parts = (
   row(item('A row in Your games', RULED, 'p2-YourGames \u00b7 ds.finished_row', _page('<div style="border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #CDD2DB">'
                  + finished_row('Rummy', 'Mom and Dad tied \u00b7 Test Crew', 'Dec 13') + finished_row('Golf', 'Zach and Mom won 3&2 \u00b7 No crew', 'Dec 12', 'match-play', '#C2DEC9', last=True) + '</div>'),
            'Under its month. An older year is said once, in the month\u2019s label.'),
-      item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it')),
-           'Once it\u2019s finished, to the person whose game it is. The other one asks to make a crew. Not now is for good, and for a new crew it is for every game.'),
+      item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew, p3-AddToExisting \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it') + offer_card('Add it to Mom, Dad & me?', 'Steve stays a guest.', 'Add it', more='Make a new crew instead')),
+           'Once it\u2019s finished, to the person whose game it is. Everyone but one in a crew: that crew first. With neither, it asks to make one. Not now is for good, and for a new crew it is for every game.'),
       item('Players', RULED, 'Zach, 29 Dec \u00b7 p-AddToCrew \u00b7 ds.whos_who', _page(pick_head('Players', 'Pick who they are in Test Crew, or leave them as a guest.') + whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Add this game to a crew, for the crew that\u2019s picked. The crew\u2019s own row says who isn\u2019t in it, and follows what is picked here.')) +
   row(item('A crew\u2019s color', RULED, 'p-CrewFromGame, p-NameCrew \u00b7 ds.color_row', _page(color_row(7)), 'The nine, the default first.'),
       item('A crew\u2019s icon', RULED, 'p-CrewIcon \u00b7 ds.mark_picker', _page(mark_picker('#8B3DFF')), 'The brand\u2019s own is above these, and is called Default.')) +

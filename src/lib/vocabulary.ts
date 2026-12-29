@@ -754,7 +754,12 @@ export const GAME_CREW_WORD = {
   yourCrews: "Your crews",
   /** One of the choices before a game is started: in no crew. */
   none: "No crew",
-  noneLine: "Only you see it.",
+  /** On Who's playing, and behind the crew's dot on a game. Null: in no crew. */
+  sees: (crew: string | null) => (crew ? `Everyone in ${crew} can see this game.` : "Only you can see this game."),
+  goTo: (crew: string) => `Go to ${crew}`,
+  /** Everyone but one is in the crew. */
+  staysGuest: (name: string) => `${name} stays a guest.`,
+  makeInstead: "Make a new crew instead",
   newCrew: "New crew",
   /** Under a crew that has everyone in the game, or some of them. */
   allIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in it` : `${few(names)} are ${names.length === 2 ? "both" : "all"} in it`),
@@ -794,8 +799,8 @@ export const NEW_CREW_WORD = {
   roles: { member: "Member", admin: "Admin" },
   save: "Save",
   remove: "Take them out",
-  /** What the check beside an email says. Nothing about an invite email: none goes out yet (P3-07). */
-  check: { account: "Already on Put Me Down For. We\u2019ll ask them to join.", none: "No account yet." },
+  /** What the check beside an email says. Nothing about an invite: none goes out yet (P3-07). */
+  check: { account: "Already on Put Me Down For.", none: "No account yet." },
   twice: "Someone in this crew already has that email.",
   /** What a new crew is called until it's named: "Scrabble night", "Saturday golf". */
   nightOf: (game: string) => `${game} night`,

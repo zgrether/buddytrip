@@ -35,7 +35,7 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew, mine = false,
         <button type="button" aria-label={GEAR_WORD.rules} onClick={onRules} className={ICON}><ScrollText aria-hidden="true" size={20} /></button>
       )}
       {manage && <Link href={settingsPath(gameId)} aria-label={GEAR_WORD.settings} className={ICON}><Settings aria-hidden="true" size={20} /></Link>}
-      {crew && <span role="img" aria-label={crew.name} className="inline-flex pr-1 pl-1.5"><CrewDot color={crew.color} mark={crew.mark} /></span>}
+      {crew && <button type="button" aria-label={crew.name} aria-haspopup="dialog" onClick={onCrew} className="flex size-11 cursor-pointer items-center justify-center"><CrewDot color={crew.color} mark={crew.mark} /></button>}
       {!crew && mine && <button type="button" aria-label={GAME_CREW_WORD.dot} aria-haspopup="dialog" onClick={onCrew} className="flex size-11 cursor-pointer items-center justify-center"><NoCrewDot plus /></button>}
     </div>
   );

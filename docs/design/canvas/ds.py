@@ -346,9 +346,10 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
             f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
             f'{logo_blank(answer)}</div>')
 
-def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
+def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB', sees=''):
     """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
-    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it"."""
+    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it". sees (p3-WhoSees,
+    p3-WhoSeesNone, 29 Dec): who can see the game, on a line of its own that wraps."""
     m = MODES['dark']
     top = f'border-top: 5px solid {strip}; ' if strip else ''
     hint = '' if name else f'<span style="{t("sub", m["band_quiet"])}">Tap to name it</span>'
@@ -356,7 +357,8 @@ def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_na
             f'<div style="height: 44px; display: flex; align-items: center; gap: 6px"><span style="width: 40px; display: inline-flex; justify-content: center; color: {PAPER}">{lu(I["back"], 22, 2.4)}</span>'
             f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">Who’s playing</span>{right}</div>'
             f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
-            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div>'
+            + (f'<div style="padding: 0 8px; {t("sub", m["band_quiet"])}">{sees}</div>' if sees else '') + '</div>')
 
 def golf_step_header(step, name='Golf', sub='Up to 4 players', pencil=False, strip=None, right=''):
     """RULED (p2-GolfHow, p2-GolfWho, p2-GolfOptions, Zach 27 Dec): the band of golf's steps in + Start. Who's playing's band, with the
@@ -468,13 +470,14 @@ def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=Fa
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{name}</span><span style="{t("sub", q)}">{line}</span></span>'
             f'<span style="{t("sub", q)}">{day}</span></div>')
 
-def offer_card(title, line, yes, no='Not now'):
+def offer_card(title, line, yes, no='Not now', more=''):
     """RULED (p-NoCrewMatch, p-NoCrewNew): under a finished game with no crew, what the app offers to do. A white card with a
-    line around it, the Pen button twice as wide as Not now."""
+    line around it, the Pen button twice as wide as Not now. more (p3-AddToExisting, 29 Dec): another way, in words under them."""
     grow = lambda b, n: b.replace('display: inline-flex', f'display: flex; flex: {n}', 1)
     return (f'<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
             f'<span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{line}</span>'
-            f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div></div>')
+            f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div>'
+            + (f'<div style="min-height: 36px; display: flex; align-items: center; justify-content: center; {t("chip", MODES["light"]["pen_text"])}">{more}</div>' if more else '') + '</div>')
 
 def whos_who(rows):
     """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is a Guest, which is only a word

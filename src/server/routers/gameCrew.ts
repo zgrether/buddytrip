@@ -60,19 +60,25 @@ async function saidNotNow(supabase: SupabaseClient, me: string): Promise<boolean
 
 export const gameCrewRouter = router({
   /**
-   * What a finished game asks. The one crew of mine that everyone in it is in (`crew_for_game`), or to make a crew
-   * when none of mine has them all, unless I've said Not now on any game of mine (Zach, 29 Dec). Nothing when more
+   * What a finished game asks. The one crew of mine that everyone in it is in (`crew_for_game`), or everyone but one
+   * (`crew_but_one`: the player with no seat here is the guest), or to make a crew when there's neither, unless I've said Not now on any game of mine (Zach, 29 Dec). Nothing when more
    * than one has. After Not now the screen doesn't ask about that game at all.
    */
   suggest: authedProcedure.input(game).query(async ({ ctx: { supabase, user }, input: { gameId } }) => {
-    const found = rowsOrThrow<{ crew_id: string; player_id: string; person_id: string }>(await supabase.rpc("crew_for_game", { p_game_id: gameId }), "crew");
-    const crews = await crewsFor(supabase, user.id, gameId);
-    const crew = found.length > 0 && crews.find((c) => c.id === found[0].crew_id);
-    if (crew) {
+    const fit = async (ask: "crew_for_game" | "crew_but_one") => rowsOrThrow<{ crew_id: string; player_id: string; person_id: string }>(await supabase.rpc(ask, { p_game_id: gameId }), "crew");
+    const [all, crews] = await Promise.all([fit("crew_for_game"), crewsFor(supabase, user.id, gameId)]);
+    const offer = (found: typeof all) => {
+      const crew = found.length > 0 && crews.find((c) => c.id === found[0].crew_id);
+      if (!crew) return null;
       const { id, name, color, mark } = crew;
       return { ask: "add" as const, crew: { id, name, color, mark }, seats: found.map((f) => ({ id: f.player_id, personId: f.person_id })) };
-    }
-    if (crews.some((c) => c.seats.every((s) => s.people > 0)) || (await saidNotNow(supabase, user.id))) return null;
+    };
+    const whole = offer(all);
+    if (whole) return whole;
+    if (crews.some((c) => c.seats.every((s) => s.people > 0))) return null;
+    const butOne = crews.length > 0 && offer(await fit("crew_but_one"));
+    if (butOne) return butOne;
+    if (await saidNotNow(supabase, user.id)) return null;
     return { ask: "make" as const };
   }),
 
@@ -111,8 +117,10 @@ export const gameCrewRouter = router({
     changedOrThrow(await ctx.supabase.from("games").update({ crew_declined: true }, { count: "exact" }).eq("id", input.gameId).is("crew_id", null), "game");
   }),
 
-  /** As `people.checkEmail`, for a crew that isn't made yet. */
-  checkEmail: authedProcedure.input(game.extend({ email })).query(({ ctx, input }) =>
-    emailCheck("email_has_account_for_game", { p_asker: ctx.user.id, p_game_id: input.gameId, p_email: input.email }),
+  /** As `people.checkEmail`, for a crew that isn't made yet: from a game, or from the Crews tab. */
+  checkEmail: authedProcedure.input(z.object({ gameId: z.uuid().optional(), email })).query(({ ctx, input: { gameId, email } }) =>
+    gameId
+      ? emailCheck("email_has_account_for_game", { p_asker: ctx.user.id, p_game_id: gameId, p_email: email })
+      : emailCheck("email_has_account_for_new_crew", { p_asker: ctx.user.id, p_email: email }),
   ),
 });
