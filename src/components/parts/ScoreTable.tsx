@@ -26,7 +26,7 @@ const BOX = "flex w-10 justify-end whitespace-nowrap type-score tabular-nums";
  * `ds.score_table`: names across the top, a row for each round, and TOTAL with whoever leads in Ink. The rounds
  * scroll between the names and TOTAL, which stay in view.
  */
-export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected, onSelect, finished }: {
+export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected, onSelect, finished, lowWins }: {
   columns: ScoreColumn[];
   /** How many rounds to draw. */
   rounds: number;
@@ -39,8 +39,10 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   onSelect?: (columnId: string) => ((round: number) => void) | undefined;
   /** Nobody taps it any more: shorter rows, and no taller than they are. */
   finished?: boolean;
+  /** The lowest total wins: said under TOTAL. */
+  lowWins?: boolean;
 }) {
-  const grid = { display: "grid", gridTemplateColumns: `44px repeat(${Math.max(1, columns.length)}, minmax(48px, 1fr))` };
+  const grid = { display: "grid", gridTemplateColumns: `${lowWins ? 56 : 44}px repeat(${Math.max(1, columns.length)}, minmax(48px, 1fr))` };
   const chosenRow = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -90,7 +92,10 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
           ))}
         </div>
         <div role="row" className="h-[50px] shrink-0 border-t-2 border-ink" style={grid}>
-          <span role="rowheader" className="flex items-center justify-center type-label text-quiet">{SHEET_WORD.total}</span>
+          <span role="rowheader" className="flex flex-col items-center justify-center whitespace-nowrap type-label text-quiet">
+            <span>{SHEET_WORD.total}</span>
+            {lowWins && <span className="text-pen-text">{SHEET_WORD.lowWins}</span>}
+          </span>
           {columns.map((c) => (
             <span key={c.id} role="gridcell" data-leads={c.leads} aria-label={`${c.name}: ${c.total}`} className="flex justify-center p-1.5">
               <span className={`flex w-full max-w-[68px] items-center justify-center ${c.leads ? "rounded-lg bg-ink text-paper" : ""}`}><span className={BOX}>{scoreText(c.total)}</span></span>

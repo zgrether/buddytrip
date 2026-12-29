@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { addName, newDraft, playersOf, swapSeats, togglePick } from "./startDraft";
+import { addName, moveDraft, newDraft, playersOf, swapSeats, togglePick } from "./startDraft";
 
 const ids = () => {
   let n = 0;
   return () => `seat${++n}`;
 };
+
+describe("the same game in another crew, or in none", () => {
+  const d = { ...newDraft("g", { personId: "me" }), names: [{ id: "n1", name: "Mom" }, { id: "n2", name: "Lou" }], picked: ["n1", "me", "n2"], strokes: { me: 3, n1: 5 }, partner: "n1" };
+  it("makes me my own name in a game with no crew", () => {
+    const none = moveDraft(d, "me", { id: "login", name: "Zach" }, []);
+    expect(playersOf(none, [], ids())).toEqual([
+      { id: "seat1", name: "Mom", strokes: 5, seat: 0 }, { id: "seat2", name: "Zach", isMe: true, strokes: 3, seat: 1 }, { id: "seat3", name: "Lou", seat: 2 },
+    ]);
+  });
+  it("seats the names that are somebody there, and keeps what was chosen for them", () => {
+    const moved = moveDraft(d, "me", { personId: "me2" }, [{ id: "n1", personId: "mom2" }, { id: "n2", personId: null }]);
+    expect(playersOf(moved, ["me2", "mom2"], ids())).toEqual([
+      { id: "seat1", personId: "mom2", strokes: 5, seat: 0 }, { id: "seat2", personId: "me2", strokes: 3, seat: 1 }, { id: "seat3", name: "Lou", seat: 2 },
+    ]);
+    expect(moved.partner).toBe("mom2");
+  });
+});
 
 describe("who's playing", () => {
   it("starts with me in, and seats people in the order they're picked", () => {

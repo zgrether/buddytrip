@@ -232,6 +232,8 @@ entry = (
            'For counting out loud, one press per point: on an empty cell +1 makes it 1, then 2, then 3, and −1 takes one back. The cell changes at once and stays chosen; Next moves on when the count is done. Mid-sum, +1 just adds “+ 1”.', 460),
       item('Rest on an empty round', RULED, 'Zach, 3 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, [13, 4, 6, 3]), (3, ['', '', '', ''])], sel=(2, 0), totals=[19, 17, 9, 7], leader=3), entry_line(ask('Round 3', 'Gina'), ''), keypad(rest=26)),
            'Rest shows from the first entry. Pressed here it writes 26 for Gina and 0 for Lou, Sam and Dad, and stays on Gina; Next moves on. Pressed later it gives this cell what is left and 0 to anyone still empty. In Hearts one player taking all 26 is shooting the moon, which is still open.', 460)) +
+  row(item('Between rounds: Finish, and Low wins', RULED, 'Zach, 29 Dec', phone_entry(score_table(P4, [(1, [6, 13, 3, 4]), (2, ['', '', '', ''])], sel=(1, 0), totals=[6, 13, 3, 4], leader=2, low_wins=True), entry_line(ask('Round 2', 'Gina'), btn('Finish', 'pen')), keypad()),
+           'Finish is at the right of the prompt line while the new round is empty, for whoever may finish the game, and asks first. Low wins is under TOTAL only when that is the setting.', 460)) +
   row(item('Went out: who went out', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_who,
            'Someone plays their last card. The first step, in place of the keypad: a choice row per player. Each cell shows the round’s result; whoever went out has their number in gold. Under They collect the points counted sit under the 0.', 460),
       item('Went out: points left in hand', RULED, 'SCORE_SHEET_PATTERNS.md · Went out', went_left,

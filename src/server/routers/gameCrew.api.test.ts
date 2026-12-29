@@ -109,13 +109,26 @@ describe("the crew a finished game asks about", () => {
   });
 });
 
+describe("before the game is there", () => {
+  it("says who each typed name is in my crews, and shows nobody else's", async () => {
+    const [mom, lou] = [own("Mom"), own("Lou")];
+    const { id: crewId, people: [momP] } = await crewOf(ann, "Before", [mom]);
+    const theirs = await crewOf(eve, "Eve's before", [mom, lou]);
+    const names = [{ id: randomUUID(), name: ` ${mom.toUpperCase()}` }, { id: randomUUID(), name: lou }];
+    const found = await ann.gameCrew.crewsWith({ names, playing: true });
+    expect(found.find((c) => c.id === crewId)!.seats).toEqual([{ id: names[0].id, personId: momP, people: 1 }, { id: names[1].id, personId: null, people: 0 }]);
+    expect(found.map((c) => c.id)).not.toContain(theirs.id);
+  });
+});
+
 describe("putting it in one", () => {
   it("takes the people it's told, once, and keeps the rest as names", async () => {
     const [mom, lou] = [own("Mom"), own("Lou")];
     const { id: crewId, people: [momP] } = await crewOf(ann, "Put", [mom]);
     const { gameId, seats } = await sheet(ann, ["Momma", lou], [3, 9, 5]);
+    const { myPersonId } = (await ann.crews.mine()).find((c) => c.id === crewId)!;
     expect((await ann.gameCrew.crews({ gameId })).find((c) => c.id === crewId)).toEqual({
-      id: crewId, name: "Put", color: "default", mark: "pmdf", count: 2, some: [mom],
+      id: crewId, name: "Put", color: "default", mark: "pmdf", myPersonId, count: 2, some: [mom],
       seats: [{ id: seats[1], personId: null, people: 0 }, { id: seats[2], personId: null, people: 0 }],
     });
     const put = { gameId, crewId, seats: [{ id: seats[1], personId: momP }] };

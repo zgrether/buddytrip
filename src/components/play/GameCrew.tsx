@@ -54,6 +54,13 @@ export function CrewOffer() {
   );
 }
 
+/** Under a crew in Which crew?: who isn't in it. */
+export function crewLine(c: CrewFit, names: readonly { id: string; name: string }[]): string {
+  if (!names.length) return GAME_CREW_WORD.people(c.some, c.count);
+  const out = c.seats.filter((s) => !s.people).flatMap((s) => names.find((p) => p.id === s.id)?.name ?? []);
+  return out.length ? GAME_CREW_WORD.notIn(out) : GAME_CREW_WORD.allIn(names.map((p) => p.name));
+}
+
 /** What the dashed dot opens. */
 export function GameCrew({ open }: { open: string | null }) {
   const { game } = useThisGame();
@@ -84,11 +91,6 @@ function WhichCrew({ who }: { who: string | null }) {
   const add = (to: CrewFit) => put.mutate({ gameId: game.id, crewId: to.id, seats }, { onSuccess: () => showToast(GAME_CREW_WORD.added(to.name), "info") });
   const busy = put.isPending || put.isSuccess;
   const asked = names.find((p) => p.id === who);
-  const lineOf = (c: CrewFit) => {
-    if (!names.length) return GAME_CREW_WORD.people(c.some, c.count);
-    const out = c.seats.filter((s) => !s.people).flatMap((s) => names.find((p) => p.id === s.id)?.name ?? []);
-    return out.length ? GAME_CREW_WORD.notIn(out) : GAME_CREW_WORD.allIn(names.map((p) => p.name));
-  };
 
   return (
     <>
@@ -108,7 +110,7 @@ function WhichCrew({ who }: { who: string | null }) {
         <div role="radiogroup" aria-label={GAME_CREW_WORD.which} className="flex flex-col gap-1.5">
           {crews?.map((c) => (
             <ChoiceRow
-              key={c.id} title={c.name} sub={lineOf(c)} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />}
+              key={c.id} title={c.name} sub={crewLine(c, names)} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />}
               onPick={() => {
                 pick(c.id);
                 if (c.id !== crew?.id) change({});

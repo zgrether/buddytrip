@@ -166,3 +166,76 @@ test("Home's All games, a filter, and back to where the list was", async ({ page
   await expect(page).toHaveURL("/you/games");
   await expect(page.getByRole("radio", { name: "No crew" })).toBeChecked();
 });
+
+test("Start asks which crew when nobody else is in the one that's picked (P2-21)", async ({ page }) => {
+  await newPerson(page, "Zed");
+  const crewOf = async (name: string, person: string) => {
+    const { id } = await call<{ id: string }>(page, "crews.create", { name });
+    await call(page, "people.add", { crewId: id, name: person, email: `${person.toLowerCase()}-${crypto.randomUUID().slice(0, 8)}@example.com` });
+    return id;
+  };
+  await crewOf("Test Crew", "Mom");
+  const other = await crewOf("Golf crew", "Priya");
+  type Game = { crewId: string | null; mine: boolean; players: { name: string; personId: string | null }[] };
+  const saved = () => call<Game>(page, "play.get", { gameId: page.url().split("/game/")[1].split("#")[0] }, true);
+  const seats = (game: Game) => game.players.map((p) => [p.name, !!p.personId]);
+  const which = page.getByRole("dialog", { name: GAME_CREW_WORD.which });
+  const toWho = async (game: "Golf" | "Blank sheet", ...names: string[]) => {
+    await page.goto("/");
+    await button(page, "Keep score").or(page.getByRole("link", { name: "Keep score" })).or(page.getByRole("button", { name: "+ New" })).first().click();
+    await page.getByRole("button", { name: /Test Crew|Golf crew|No crew/ }).click();
+    await which.getByRole("radio", { name: /Test Crew/ }).click();
+    await page.getByRole("button", { name: new RegExp(`^${game}`) }).click();
+    if (game === "Golf") await button(page, "Next").click();
+    for (const name of names) {
+      await button(page, "Add").click();
+      await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill(name);
+      await page.keyboard.press("Enter");
+    }
+  };
+  const round = async (is: string) => expect(page.getByText(is, { exact: true })).toBeVisible();
+
+  // Golf, into no crew: nothing else is chosen to begin with.
+  await toWho("Golf", "Priya", "Marcus");
+  await button(page, "Start the round").click();
+  await expect(which.getByRole("radio", { name: /^No crew/ })).toBeChecked();
+  await expect(which.getByRole("radio", { name: /^Test Crew/ })).toContainText("Priya and Marcus aren\u2019t in it");
+  await expect(which.getByRole("radio", { name: /^Golf crew/ })).toContainText("Marcus isn\u2019t in it");
+  await page.goBack();
+  await expect(which).toHaveCount(0);
+  await button(page, "Start the round").click();
+  await which.getByRole("button", { name: "Start the round" }).click();
+  await round("Hole 1");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const none = await saved();
+  expect([none.crewId, none.mine]).toEqual([null, true]);
+  expect(seats(none)).toEqual([["Zed", false], ["Priya", false], ["Marcus", false]]);
+
+  // Into another crew, where Priya is somebody.
+  await toWho("Golf", "Priya", "Marcus");
+  await button(page, "Start the round").click();
+  await which.getByRole("radio", { name: /^Golf crew/ }).click();
+  await which.getByRole("button", { name: "Start the round" }).click();
+  await round("Hole 1");
+  const there = await saved();
+  expect(there.crewId).toBe(other);
+  expect(seats(there)).toEqual([["Zed", true], ["Priya", true], ["Marcus", false]]);
+
+  // A score sheet, with a new crew made from it.
+  await toWho("Blank sheet", "Lou");
+  await page.getByRole("button", { name: /^Start/ }).click();
+  await which.getByRole("button", { name: "+ New crew" }).click();
+  const layer = page.getByRole("dialog", { name: NEW_CREW_WORD.title });
+  await expect(layer.getByRole("button", { name: "Lou" })).toBeVisible();
+  await layer.getByRole("button", { name: "Back" }).click();
+  await expect(layer).toHaveCount(0);
+  await expect(page.getByLabel("Keypad")).toBeVisible();
+  expect((await saved()).crewId).toBeNull();
+
+  // Someone else in the game is in the crew, so nothing is asked.
+  await toWho("Blank sheet", "Lou");
+  await button(page, "Mom").click();
+  await page.getByRole("button", { name: /^Start/ }).click();
+  await expect(page.getByLabel("Keypad")).toBeVisible();
+  expect(seats(await saved())).toEqual([["Zed", true], ["Lou", false], ["Mom", true]]);
+});

@@ -11,6 +11,7 @@ import { GAME_CREW_WORD, GEAR_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
 import { AskToFinish } from "./AskToFinish";
+import { FinishAsk } from "./FinishAsk";
 import { GameCrew } from "./GameCrew";
 import { GolfFinished } from "./GolfFinished";
 import { GolfRound, type GolfRoundProps } from "./GolfRound";
@@ -24,6 +25,7 @@ import { useFinish } from "./useFinish";
 
 const RULES = "rules";
 const CARD = "card";
+const FINISH = "finish";
 const ICON = "flex h-11 w-9 cursor-pointer items-center justify-center";
 
 /** The top right of a sheet: its rules, its settings, and its crew. */
@@ -89,9 +91,10 @@ export function GameScreen() {
         key={locked ? "finished" : correcting ? "correcting" : "live"}
         top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
         foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
-        game={game} mayScore={mayScore} onEnter={enter} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
+        game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? () => show(FINISH) : undefined} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
       />}
       {open === RULES && <SpecialRules onClose={close} />}
+      {open === FINISH && !golf && <FinishAsk />}
       <GameCrew open={open} />
     </Screen>
   );

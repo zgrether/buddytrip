@@ -574,6 +574,8 @@ export const SCORE_REFUSAL_WORD = {
 /** On a score sheet. */
 export const SHEET_WORD = {
   total: "Total",
+  /** Under it, only when that's the setting. */
+  lowWins: "Low wins",
   next: "Next",
   tryAgain: "Try again",
   done: "Done",
@@ -587,6 +589,13 @@ const list = new Intl.ListFormat("en-US", { type: "conjunction" });
 /** Who's ahead, on the Finish row, and who won, once it's finished. */
 export const winWords = (names: readonly string[], total: number) => `${list.format(names)} ${names.length > 1 ? "tie" : "wins"} with ${total}`;
 export const wonWords = (names: readonly string[]) => `${list.format(names)} ${names.length > 1 ? "tied" : "won"}`;
+
+/** Finish on the sheet, which asks first. */
+export const FINISH_ASK_WORD = {
+  ask: (game: string) => `Finish ${game}?`,
+  keepPlaying: "Keep playing",
+  finish: "Finish",
+} as const;
 
 /** Asking for a game to be finished. Without a name, whoever it was has gone. */
 export const ASK_WORD = {
@@ -691,6 +700,9 @@ export const GAME_CREW_WORD = {
   make: "Make a crew",
   notNow: "Not now",
   which: "Which crew?",
+  /** One of the choices while a game is started: in no crew. */
+  none: "No crew",
+  noneLine: "Only you see it.",
   newCrew: "New crew",
   /** Under a crew that has everyone in the game, or some of them. */
   allIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in it` : `${few(names)} are ${names.length === 2 ? "both" : "all"} in it`),
@@ -788,6 +800,8 @@ export const FIRST_OPEN_WORD = {
   blank: "game night",
   tagline: "Same crew. Every game. Anywhere.",
   keepScore: "Keep score",
+  /** With a sheet already on this phone. */
+  keepScoring: "Keep scoring",
   signIn: "Sign up or sign in",
   privacy: "Privacy",
   terms: "Terms",

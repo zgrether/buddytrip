@@ -12,7 +12,9 @@ export const START = "start";
 export const START_CREW = "start.crew";
 const WHO = "start.who";
 export { NO_CREW };
-export const whoStep = (sheetId: string, crewId: string | null) => `${WHO}.${sheetId}.${crewId ?? NO_CREW}`;
+const ASK = "crew";
+/** `ask`: Which crew? is open over it. */
+export const whoStep = (sheetId: string, crewId: string | null, ask = false) => `${WHO}.${sheetId}.${crewId ?? NO_CREW}${ask ? `.${ASK}` : ""}`;
 
 /** A game with no crew: Which crew?, who a typed name is, and a new one. */
 export const GAME_CREW = "crew";
@@ -27,13 +29,13 @@ const after = (open: string | null, step: string) => (open?.startsWith(step) ? o
 export const crewWhoAt = (open: string | null) => after(open, CREW_WHO);
 export const crewPersonAt = (open: string | null) => after(open, CREW_PERSON);
 
-/** Golf's own steps. The course picker opens over the first, and the handicaps over the last. */
-export const GOLF_STEPS = ["how", "course", "who", "options", "handicaps"] as const;
+/** Golf's own steps. The course picker opens over the first, the handicaps over the last, and Which crew? over the one with Start. */
+export const GOLF_STEPS = ["how", "course", "who", "options", "handicaps", "crew"] as const;
 export type GolfStep = (typeof GOLF_STEPS)[number];
 const GOLF = "start.golf";
 export const golfStep = (step: GolfStep, crewId: string | null) => `${GOLF}.${step}.${crewId ?? NO_CREW}`;
 
-export type StartAt = { step: "what"; crews: boolean } | { step: "who"; sheetId: string; crewId: string } | { step: "golf"; on: GolfStep; crewId: string };
+export type StartAt = { step: "what"; crews: boolean } | { step: "who"; sheetId: string; crewId: string; ask: boolean } | { step: "golf"; on: GolfStep; crewId: string };
 /** Where + Start is, or null when it isn't open. */
 export function startAt(open: string | null): StartAt | null {
   if (open === START || open === START_CREW) return { step: "what", crews: open === START_CREW };
@@ -42,6 +44,6 @@ export function startAt(open: string | null): StartAt | null {
     const on = GOLF_STEPS.find((s) => s === step);
     return on && crewId ? { step: "golf", on, crewId } : null;
   }
-  const [sheetId, crewId] = open?.startsWith(`${WHO}.`) ? open.slice(WHO.length + 1).split(".") : [];
-  return sheetId && crewId ? { step: "who", sheetId, crewId } : null;
+  const [sheetId, crewId, ask] = open?.startsWith(`${WHO}.`) ? open.slice(WHO.length + 1).split(".") : [];
+  return sheetId && crewId ? { step: "who", sheetId, crewId, ask: ask === ASK } : null;
 }

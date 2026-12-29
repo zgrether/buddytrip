@@ -29,7 +29,7 @@ export function FirstOpen() {
           <p className="type-body text-band-quiet">{FIRST_OPEN_WORD.tagline}</p>
         </div>
         <div className="flex flex-col gap-2.5 lg:flex-row lg:gap-3">
-          <Button size="full" className="lg:flex-1" onClick={() => (sheet ? router.push(SHEET) : showOverlay(FREE_NAMES))}>{FIRST_OPEN_WORD.keepScore}</Button>
+          <Button size="full" className="lg:flex-1" onClick={() => (sheet ? router.push(SHEET) : showOverlay(FREE_NAMES))}>{sheet ? FIRST_OPEN_WORD.keepScoring : FIRST_OPEN_WORD.keepScore}</Button>
           <Link href={LOGIN} className={`${buttonLook("band", "full")} lg:flex-1`}>{FIRST_OPEN_WORD.signIn}</Link>
         </div>
       </div>

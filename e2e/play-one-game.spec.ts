@@ -9,6 +9,13 @@ const total = (page: Page, name: string) => page.getByRole("gridcell", { name: n
 async function enter(page: Page, digits: string) {
   for (const key of [...digits, "Next"]) await page.getByLabel("Keypad").getByRole("button", { name: key, exact: true }).click();
 }
+/** Another test may have this login in a crew just now, and then Start asks which crew first (P2-21; game-crew.spec.ts). */
+async function start(page: Page) {
+  await page.getByRole("dialog", { name: "Who\u2019s playing" }).getByRole("button", { name: /^Start/ }).click();
+  const which = page.getByRole("dialog", { name: "Which crew?" });
+  await expect(which.or(page.getByLabel("Keypad"))).toBeVisible();
+  if (await which.isVisible()) await which.getByRole("button", { name: /^Start/ }).click();
+}
 
 test("one game, from the + to playing it again", async ({ page }) => {
   const game = `Loop ${Date.now()}`;
@@ -21,7 +28,7 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("dialog", { name: "Add a name" }).getByRole("textbox").fill("Lou");
   await page.getByRole("dialog", { name: "Add a name" }).getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("button", { name: /^Start/ }).click();
+  await start(page);
 
   await expect(page.getByLabel("Keypad")).toBeVisible();
   const url = page.url();
@@ -52,6 +59,40 @@ test("one game, from the + to playing it again", async ({ page }) => {
   await expect(total(page, "Lou")).toHaveAccessibleName("Lou: 0");
   await page.goto("/");
   await expect(page.getByRole("link", { name: new RegExp(`${game}.*${me}, Lou`, "s") })).toBeVisible();
+});
+
+test("Finish on the sheet between rounds asks first, and Low wins is said when it's on (P2-21)", async ({ page }) => {
+  await page.goto("/");
+  const gameId = crypto.randomUUID();
+  const setup = { name: "Hearts", players: ["Mom", "Dad"].map((name, seat) => ({ id: crypto.randomUUID(), name, seat })) };
+  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup });
+  await page.goto(`/game/${gameId}`);
+  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  await enter(page, "12");
+  await expect(finish, "Dad is still to go").toHaveCount(0);
+  await enter(page, "31");
+  await expect(finish).toBeVisible();
+  await expect(page.getByText("Low wins")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: "Lowest total" }).click();
+  await expect(page.getByRole("button", { name: /^Finish Mom wins with 12/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByText("Low wins")).toBeVisible();
+
+  await finish.click();
+  const ask = page.getByRole("dialog", { name: "Finish Hearts?" });
+  await expect(ask.getByText("Mom wins with 12.")).toBeVisible();
+  await ask.getByRole("button", { name: "Keep playing" }).click();
+  await expect(ask).toHaveCount(0);
+  await page.getByLabel("Keypad").getByRole("button", { name: "4", exact: true }).click();
+  await expect(finish, "the round has begun").toHaveCount(0);
+  await page.getByLabel("Keypad").getByRole("button", { name: "Delete", exact: true }).click();
+  await finish.click();
+  await ask.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Mom won" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(`/game/${gameId}`);
 });
 
 test("someone who starts at 75 and plays no round leads, and wins (#1822)", async ({ page }) => {

@@ -34,6 +34,21 @@ describe("the score sheet", () => {
     expect(done).not.toContain("<button");
     expect(done).not.toContain("Round 2");
   });
+  it("offers Finish between rounds, to whoever may finish", () => {
+    const FINISH = ">Finish</button>";
+    const onFinish = () => {};
+    const full = ["a", "b", "c"].map((unitId) => ({ unitId, label: "1", value: 5 }));
+    expect(draw({ game: game({ scores: full }), onFinish })).toContain(FINISH);
+    expect(draw({ game: game({ scores: full }) }), "someone who doesn't run it").not.toContain(FINISH);
+    expect(draw({ onFinish }), "Cat is still to go in round 1").not.toContain(FINISH);
+    expect(draw({ game: game({ scores: [...full, { unitId: "a", label: "2", value: 1 }] }), onFinish }), "round 2 has begun").not.toContain(FINISH);
+    expect(draw({ game: game({ scores: [{ unitId: "c", label: "start", value: 12 }] }), onFinish }), "a starting number isn't a round").not.toContain(FINISH);
+    expect(draw({ game: game({ scores: full }), onFinish, waiting: { says: null } })).not.toContain(FINISH);
+  });
+  it("says Low wins only when that's the setting", () => {
+    expect(draw({ game: game({ config: { rules: { wins: "lowest" } } }) })).toContain("Low wins");
+    expect(draw()).not.toContain("wins");
+  });
   it("says which scores aren't saved", () => {
     const html = draw({ unsaved: { status: { "score|a|1": "error", "score|b|1": "saving" }, refusals: {} } });
     expect(labels(html)).toContain("Ann, Round 1: 12, not saved");

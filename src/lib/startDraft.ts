@@ -29,6 +29,23 @@ export const addName = (d: StartDraft, id: string, name: string): StartDraft => 
 
 export const swapSeats = (d: StartDraft, a: string, b: string): StartDraft => ({ ...d, picked: d.picked.map((p) => (p === a ? b : p === b ? a : p)) });
 
+/**
+ * The same game, for the crew picked at Start or for none. `from` is me in the crew it was set up for, and `seats` says
+ * who a typed name is in the new one. What was chosen for someone goes with them.
+ */
+export function moveDraft<D extends StartDraft & { partner?: string }>(d: D, from: string, me: { personId: string } | { id: string; name: string }, seats: readonly { id: string; personId: string | null }[]): D {
+  const now = new Map([[from, "personId" in me ? me.personId : me.id], ...seats.flatMap((s) => (s.personId ? [[s.id, s.personId] as const] : []))]);
+  const to = (id: string) => now.get(id) ?? id;
+  const typed = d.names.filter((n) => !now.has(n.id));
+  return {
+    ...d,
+    names: "personId" in me ? typed : [{ ...me, isMe: true }, ...typed],
+    picked: d.picked.map(to),
+    ...(d.strokes && { strokes: Object.fromEntries(Object.entries(d.strokes).map(([id, n]) => [to(id), n])) }),
+    ...(d.partner && { partner: to(d.partner) }),
+  };
+}
+
 /** The players `play.start` takes. Someone no longer in the crew is left out. */
 export function playersOf(d: StartDraft, crew: readonly string[], newId: () => string) {
   type Player = { id: string; strokes?: number; name?: string; isMe?: boolean; personId?: string };
