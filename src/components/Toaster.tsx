@@ -7,7 +7,7 @@ import { subscribeToasts, dismissToast, type ToastItem } from "@/lib/toast";
 /**
  * Toaster — renders the connectivity toast stack (Connectivity Layer 1).
  *
- * Bottom-center, above the bottom nav. Auto-dismisses; tap to dismiss early.
+ * Errors bottom-center, above the bottom nav; the rest under the header. Auto-dismisses; tap to dismiss early.
  * Mounted once at the provider root so any mutation failure can surface here.
  */
 export function Toaster() {
@@ -25,12 +25,19 @@ export function Toaster() {
 
   if (items.length === 0) return null;
 
-  return (
+  // Good news goes under the header, so it never sits on a keypad and takes a tap meant for a number.
+  const stacks = [
+    { tone: "error", place: { bottom: 88 } },
+    { tone: "info", place: { top: "calc(env(safe-area-inset-top) + 56px)" } },
+  ] as const;
+
+  return stacks.map(({ tone, place }) => (
     <div
+      key={tone}
       className="fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4"
-      style={{ bottom: 88, pointerEvents: "none" }}
+      style={{ ...place, pointerEvents: "none" }}
     >
-      {items.map((t) => (
+      {items.filter((t) => t.tone === tone).map((t) => (
         <button
           key={t.id}
           type="button"
@@ -59,5 +66,5 @@ export function Toaster() {
         </button>
       ))}
     </div>
-  );
+  ));
 }

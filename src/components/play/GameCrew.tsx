@@ -12,6 +12,7 @@ import { WhosWho } from "@/components/parts/WhosWho";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
 import { closeOverlay, showOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import type { CrewFit } from "@/lib/gameCrew";
+import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
 import { GAME_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
@@ -27,11 +28,15 @@ export function CrewOffer() {
   const names = typed(game).map((p) => p.name);
   const me = game.players.find((p) => p.id === game.meId);
   const { data: offer } = trpc.gameCrew.suggest.useQuery({ gameId: game.id }, { enabled: game.mine && locked && !game.crewDeclined && names.length > 0, staleTime: Infinity, gcTime: 0 });
-  const put = trpc.gameCrew.put.useMutation({ onSuccess: reload, onError: reload });
+  const put = trpc.gameCrew.put.useMutation({ onError: reload });
   const decline = trpc.gameCrew.decline.useMutation({ onSuccess: reload });
   if (!game.mine || !locked || game.crewDeclined || !offer || decline.isSuccess) return null;
   const busy = put.isPending || put.isSuccess || decline.isPending;
   const problem = put.error?.message ?? decline.error?.message;
+  const added = (crew: string) => {
+    showToast(GAME_CREW_WORD.added(crew), "info");
+    void reload();
+  };
   const notNow = <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => decline.mutate({ gameId: game.id })}>{GAME_CREW_WORD.notNow}</Button>;
   if (offer.ask === "make") {
     return (
@@ -43,7 +48,7 @@ export function CrewOffer() {
   }
   return (
     <OfferCard title={GAME_CREW_WORD.addAsk(offer.crew.name)} line={GAME_CREW_WORD.addLine([...(me ? [me.name] : []), ...names])} problem={problem}>
-      <Button size="full" className="flex-2" disabled={busy} onClick={() => put.mutate({ gameId: game.id, crewId: offer.crew.id, seats: offer.seats })}>{GAME_CREW_WORD.add}</Button>
+      <Button size="full" className="flex-2" disabled={busy} onClick={() => put.mutate({ gameId: game.id, crewId: offer.crew.id, seats: offer.seats }, { onSuccess: () => added(offer.crew.name) })}>{GAME_CREW_WORD.add}</Button>
       {notNow}
     </OfferCard>
   );
@@ -76,6 +81,7 @@ function WhichCrew({ who }: { who: string | null }) {
     return personId ? [{ id, personId }] : [];
   });
   const put = trpc.gameCrew.put.useMutation({ onSuccess: () => closeOverlay(() => void reload()) });
+  const add = (to: CrewFit) => put.mutate({ gameId: game.id, crewId: to.id, seats }, { onSuccess: () => showToast(GAME_CREW_WORD.added(to.name), "info") });
   const busy = put.isPending || put.isSuccess;
   const asked = names.find((p) => p.id === who);
   const lineOf = (c: CrewFit) => {
@@ -94,7 +100,7 @@ function WhichCrew({ who }: { who: string | null }) {
             <div className="flex flex-col gap-2">
               <p className="text-center type-sub text-quiet">{GAME_CREW_WORD.forGood}</p>
               {put.error && <p role="alert" className="text-center type-sub text-danger-text">{put.error.message}</p>}
-              <Button size="full" disabled={busy || !faces || !mine.data} onClick={() => put.mutate({ gameId: game.id, crewId: crew.id, seats })}>{GAME_CREW_WORD.addTo(crew.name)}</Button>
+              <Button size="full" disabled={busy || !faces || !mine.data} onClick={() => add(crew)}>{GAME_CREW_WORD.addTo(crew.name)}</Button>
             </div>
           ) : null
         }

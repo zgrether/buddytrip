@@ -684,6 +684,8 @@ export const GAME_CREW_WORD = {
   addAsk: (crew: string) => `Add it to ${crew}?`,
   addLine: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in that crew.` : `${people.format(names)} are ${names.length === 2 ? "both" : "all"} in that crew.`),
   add: "Add it",
+  /** Said once, after the game is in the crew. */
+  added: (crew: string) => `Added to ${crew}`,
   makeAsk: (names: readonly string[]) => `Make a crew with ${few(names)}?`,
   makeLine: (names: readonly string[]) => `A crew keeps your games with ${few(names)} together.`,
   make: "Make a crew",
@@ -858,6 +860,8 @@ export const WELCOME_WORD = {
   which: "Which one is you?",
   notPlaying: "I\u2019m not playing",
   save: "Save the game",
+  /** Said once, as the sheet opens as their game. */
+  saved: "Saved to your games",
   name: "What\u2019s your name?",
   nameLine: "It\u2019s what your crews and games will show.",
   goOn: "Continue",
