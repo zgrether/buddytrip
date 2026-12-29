@@ -26,6 +26,8 @@ export interface EntryCell {
 export interface Entry extends EntryCell {
   value: EntryValue | null;
   at: number;
+  /** Sent from outside its game and not taken. Kept for the sheet to send again and say why. */
+  answered?: boolean;
 }
 interface ClockAhead {
   saved: false;
@@ -67,6 +69,11 @@ export interface EntrySaverOptions {
   /** `localStorage`, or null where there is none. */
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   wait?: (ms: number) => Promise<void>;
+  /**
+   * Sending what waits for a game that isn't open (#1831). There is nobody to tell, so an entry that is refused or has
+   * lost to a newer one stays on the phone, and its sheet sends it again and says so.
+   */
+  background?: boolean;
 }
 
 /** What a screen needs to know about the entries that aren't saved, by `cellKey`. */
@@ -87,17 +94,51 @@ const iso = (at: number) => new Date(at).toISOString();
 const storeKeys = (accountId: string) => `pmdf.entries.v2:${accountId}:`;
 const storeKey = (accountId: string, gameId: string) => storeKeys(accountId) + gameId;
 
-/** How many of this login's entries are still only on this phone, in every game. */
-export function unsavedOnPhone(accountId: string, storage: Pick<Storage, "length" | "key" | "getItem">): number {
-  let count = 0;
+type Kept = Pick<Storage, "length" | "key" | "getItem">;
+/** This login's kept entries, game by game. */
+function keptOnPhone(accountId: string, storage: Kept): { gameId: string; entries: Entry[] }[] {
+  const games: { gameId: string; entries: Entry[] }[] = [];
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
     if (!key?.startsWith(storeKeys(accountId))) continue;
     try {
-      count += Object.keys(JSON.parse(storage.getItem(key) ?? "{}") as object).length;
+      games.push({ gameId: key.slice(storeKeys(accountId).length), entries: Object.values(JSON.parse(storage.getItem(key) ?? "{}") as Record<string, Entry>) });
     } catch {}
   }
-  return count;
+  return games;
+}
+/** How many of this login's entries are still only on this phone, in every game. */
+export const unsavedOnPhone = (accountId: string, storage: Kept): number =>
+  keptOnPhone(accountId, storage).reduce((n, g) => n + g.entries.length, 0);
+/** The games with entries waiting to be sent. */
+export const gamesWaiting = (accountId: string, storage: Kept): string[] =>
+  keptOnPhone(accountId, storage).filter((g) => g.entries.length).map((g) => g.gameId);
+
+// ── what Home puts on top of the server's scores (#1832) ──
+/** How long a saved entry is still put on top: long enough for a read that left before it was saved. */
+const JUST_SAVED_MS = 10_000;
+const justSaved = new Map<string, Map<string, Held & { until: number }>>();
+const onPhone = new Set<() => void>();
+let changes = 0;
+const phoneChanged = () => {
+  changes++;
+  for (const l of onPhone) l();
+};
+export const watchPhone = (listener: () => void) => {
+  onPhone.add(listener);
+  return () => void onPhone.delete(listener);
+};
+export const phoneChanges = () => changes;
+/** This phone's own entries for a game that the server's copy of it may not have yet. */
+export function onThisPhone(accountId: string, gameId: string, storage: Pick<Storage, "getItem">): Held[] {
+  const key = storeKey(accountId, gameId);
+  const saved = [...(justSaved.get(key)?.values() ?? [])].filter((h) => h.until > Date.now());
+  try {
+    const waiting = Object.values(JSON.parse(storage.getItem(key) ?? "{}") as Record<string, Entry>);
+    return [...saved, ...waiting.filter((e) => !e.answered)];
+  } catch {
+    return saved;
+  }
 }
 
 /** The procedures an entry goes through, as the browser's tRPC client has them. */
@@ -129,7 +170,7 @@ export function sendEntry(play: EntryApi, gameId: string, { kind, unitId, label,
 
 export type EntrySaver = ReturnType<typeof createEntrySaver>;
 
-export function createEntrySaver({ gameId, accountId, clock, send, sendReset, whoEntered, storage, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
+export function createEntrySaver({ gameId, accountId, clock, send, sendReset, whoEntered, storage, background = false, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }: EntrySaverOptions) {
   const kept = storeKey(accountId, gameId);
   const pending = new Map<string, Pending>();
   /** Answered, and maybe not in the copy of the game on screen yet. */
@@ -172,10 +213,12 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       if (Object.keys(all).length) storage?.setItem(kept, JSON.stringify(all));
       else storage?.removeItem(kept);
     } catch {}
+    phoneChanged();
   };
   const keep = (e: Entry) => store((all) => void (all[cellKey(e)] = e));
   /** Never a newer entry's copy, which another tab may have made. */
   const drop = (e: Entry) => store((all) => void (all[cellKey(e)]?.at === e.at && delete all[cellKey(e)]));
+  const putBy = (e: Entry) => store((all) => void (all[cellKey(e)]?.at === e.at && (all[cellKey(e)].answered = true)));
 
   /** The newest thing this phone knows of a cell. */
   const latest = (key: string) =>
@@ -223,7 +266,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       } catch (error) {
         if (!current()) return;
         if (isTerminalRefusal(error)) {
-          drop(p.entry);
+          (background ? putBy : drop)(p.entry);
           Object.assign(p, { state: "error", refusal: refusalMessage(error) ?? "" });
           return changed();
         }
@@ -243,9 +286,12 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       }
       if (!current()) return;
       pending.delete(key);
-      settled.set(key, { ...p.entry, value: answer.value, at: Date.parse(answer.at), said: answer.at });
-      drop(p.entry);
-      compare(p.entry, { value: answer.value, at: Date.parse(answer.at) });
+      const held = { ...p.entry, value: answer.value, at: Date.parse(answer.at), said: answer.at };
+      settled.set(key, held);
+      justSaved.set(kept, (justSaved.get(kept) ?? new Map()).set(key, { ...held, until: Date.now() + JUST_SAVED_MS }));
+      const lost = p.entry.value !== null && !sameEntry(held.value, p.entry.value);
+      (background && lost ? putBy : drop)(p.entry);
+      if (!background) compare(p.entry, held);
       return changed();
     }
   }
@@ -347,6 +393,8 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
         drop(p.entry);
       }
       for (const [key, s] of settled) if (s.at <= at) settled.delete(key);
+      justSaved.delete(kept);
+      phoneChanged();
       for (const [key, r] of replaced) if (r.at <= at) replaced.delete(key);
       changed();
     },

@@ -13,6 +13,7 @@ import { siteUrl } from "@/lib/siteUrl";
 import { trpc } from "@/lib/trpc-client";
 import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "@/components/Toaster";
+import { SendWaiting } from "@/components/play/SendWaiting";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { PwaEngagementTracker } from "@/components/pwa/PwaEngagementTracker";
 import { showToast } from "@/lib/toast";
@@ -131,6 +132,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
           {children}
+          <SendWaiting />
           <Toaster />
           <ServiceWorkerRegistration />
           <PwaEngagementTracker />

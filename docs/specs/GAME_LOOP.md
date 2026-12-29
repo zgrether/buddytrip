@@ -133,6 +133,9 @@ the next place is skipped (1, 1, 3). A player with nothing saved, no round and n
 things it still needs:
 - **Unsaved scores are kept per account as well as per game**, so a shared phone never sends one person's score as
   another's. Signing out with unsaved scores says so first.
+- **What waits is sent when the app opens**, for every game and only for the signed-in account, not only when its game is
+  opened (#1831). One that is refused, or has lost to a newer one, stays on the phone for its sheet to send again and say.
+  Home shows this phone's own entry at once, saved yet or not (#1832).
 - **When a score reaches the server late and loses to someone else's newer one, the person who typed it is told**, under the
   table: who changed it, what it was, and Use 12 or Keep 15. A score that was saved and is changed later just updates, with
   no notice (Zach, 27 Dec). The phone asks the server who entered the newer one, once for each. Who cleared a score isn't
