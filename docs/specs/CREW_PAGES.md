@@ -21,7 +21,7 @@ tab, no Events section, no Email button, no + Plan a trip.
    (D16, D27 (7)).
 4. **#1757 moves to Phase 4,** with Delete account (P4-05).
 5. **Saving an email sends the invite,** and the button says so (section 5a; changes D27 (6) and D37).
-6. **An email that failed for 30 days is deleted** (section 5b). One that was never tried isn't.
+6. **An email that was refused or bounced is deleted after 30 days** (section 5b). Nothing else starts that count.
 7. **The invite email names the inviter and the crew, and nobody else** (section 5c).
 8. **"Don't email me again" covers every crew** and needs no account (section 5d).
 9. **A personal invite has no end date and works once.** The crew link has no end date or limit; an admin resets it (D28 (4)).
@@ -85,15 +85,19 @@ Members see that someone hasn't joined yet. The rest of this is for the crew's a
 |---|---|---|---|
 | On its way | Sending | Wait | No |
 | Sent | invited Dec 29 | Follow up | No |
-| Tried and failed: refused, bounced, or given up on after five tries | Not sent | Send again, or fix the email | **Yes** |
+| The address was refused, or it bounced | Not sent | Send again, or fix the email | **Yes** |
+| Given up on after five tries | Not sent | Send again | No |
 | Held back by `EMAIL_ONLY_TO` | pending invite | Send invite | No |
 | Came over from v1 and never emailed | pending invite | Send invite | No |
 | Over a daily limit | pending invite | Send invite tomorrow | No |
 | Turned down on the card | declined Dec 29 | Remove | No |
 
-- **The 30 days start when a try fails,** and that is stored as its own date (`failed_at`). The age of the row is never
-  used, so an address nobody has emailed can't be cleared. Sending again or fixing the email ends the count.
-- The person's sheet names the day: "This email is deleted on Jan 28 unless an invite gets through."
+- **Only a refused address or a bounce starts the 30 days,** and that is stored as its own date (`failed_at`). The age of
+  the row is never used. Sending again or fixing the email ends the count.
+- **Given up on says nothing about the address:** the mail service was down, or refused our key or sender (`WORKER.md`), or
+  `EMAIL_HASH_KEY` is missing. It never sets `failed_at`. Today both kinds end as `failed`, so part 4 has to tell them
+  apart. It also has to check what a refusal was about: `sendEmail` reads every 422 from Resend as a refused address.
+- With a `failed_at`, the person's sheet names the day: "This email is deleted on Jan 28 unless an invite gets through."
 - **When it's cleared, or the person is removed, or they stop invites:** someone with results becomes a past member, by
   name. Someone without goes. The email is deleted either way. It's the rule `remove_person` has now.
 - **pending invite** keeps the drawn nudge with **Send invites**, so those can go together. Follow up is the second nudge.
@@ -127,7 +131,8 @@ Vercel for Production, and never in the database. So a copy of the table can't b
   email, and again just before each send. The second one is the guarantee, since a login can call `add_person` directly.
 - The two-day record of sends (`invite_sends`) holds a plain hash today. It moves to the keyed one.
 - The link carries the hash, so it works after the person's row is gone.
-- **The key is never changed.** With a new one, everyone who stopped could be emailed again. A send without the key fails.
+- **The key is never changed.** With a new one, everyone who stopped could be emailed again. A send without the key fails, and is
+  tried again like any outage (section 5b).
 - An admin who tries the address sees "This email can't be invited." Nothing is saved.
 - Making an account with that address, and confirming it, lifts the stop. Anyone can also undo it from the same link:
   **Allow invites again**. That doesn't put them back in a crew.
@@ -169,7 +174,7 @@ The next free number is 016. Each migration is its own PR, pushed by Zach before
 | 016 | 2 | Played and won for each person in a crew; the crew that has everyone in a game but one |
 | 017 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
 | 018 | 6 | Invite a past member back; approve a request as a past member |
-| 019 | 7 | A bounce marks its send as failed. The daily clean-up of failed emails |
+| 019 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
 
@@ -257,7 +262,10 @@ red. The ones that matter most:
 - **Joining:** a used, ended or corrected invite; the wrong email; an email that isn't confirmed; someone else's waiting invites.
 - **Stopping:** opening the link changes nothing. A stopped address isn't emailed when it was saved by a direct call. With
   results and without. A joined crew isn't touched. A send without the key fails.
-- **The 30 days:** a failed one goes. A held one, one from v1 and one over a limit are still there a year later.
+- **The 30 days:** a refused one and a bounced one go. A held one, one from v1 and one over a limit are still there a year
+  later.
+- **An outage never starts the count:** five failed tries, from the service being down, our key or sender refused, or
+  `EMAIL_HASH_KEY` missing, leave `failed_at` empty, and the person is still there a year later.
 - **The email's words** hold no other member's name.
 - **Inviting back** reaches the same person id, with their results.
 - **One browser test:** add someone, open the invite signed out, sign up, join, see the crew.
@@ -270,7 +278,7 @@ to join from a link; bring back someone who left; say who can see the game you'r
 - Build Coming Up, Events, trips, a crew-wide email, or Delete account.
 - Send an email from anywhere but the worker, or add someone to a crew without their tap.
 - Put the hash key, or a stopped address, in the database, a log or the repo.
-- Clear an email by its age, or because it was held back.
+- Clear an email by its age, because it was held back, or because we gave up on sending it. Only `failed_at` counts.
 - Do anything when the stop page is opened.
 - Show an email to anyone but an admin.
 - Make a second person for someone who's coming back.
