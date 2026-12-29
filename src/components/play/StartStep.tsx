@@ -14,7 +14,7 @@ import { useAuthUser } from "@/lib/auth-context";
 import { CATEGORY_ART } from "@/lib/gameArt";
 import { SHEETS } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
-import { GOLF_WORD, START_WORD } from "@/lib/vocabulary";
+import { GAME_CREW_WORD, GOLF_WORD, START_WORD } from "@/lib/vocabulary";
 import { golfStep, NO_CREW, START, START_CREW, whoStep } from "./paths";
 import { cancelStart, dropDrafts } from "./startDrafts";
 
@@ -85,8 +85,9 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
       {crewsOpen && crews.length > 0 && (
         <BottomSheet title={START_WORD.whichCrew} onClose={shutCrews} action={null}>
           <div role="radiogroup" aria-label={START_WORD.whichCrew} className="flex flex-col gap-1.5">
+            <ChoiceRow title={GAME_CREW_WORD.none} sub={GAME_CREW_WORD.noneLine} on={!crew} lead={<NoCrewDot plus />} onPick={() => pick(NO_CREW)} />
+            <div className="pt-1.5"><SectionLabel>{GAME_CREW_WORD.yourCrews}</SectionLabel></div>
             {crews.map((c) => <ChoiceRow key={c.id} title={c.name} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />} onPick={() => pick(c.id)} />)}
-            <ChoiceRow title={START_WORD.names} sub={START_WORD.namesHint} on={!crew} lead={<NoCrewDot />} onPick={() => pick(NO_CREW)} />
           </div>
         </BottomSheet>
       )}

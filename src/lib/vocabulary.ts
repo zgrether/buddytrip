@@ -700,7 +700,10 @@ export const GAME_CREW_WORD = {
   make: "Make a crew",
   notNow: "Not now",
   which: "Which crew?",
-  /** One of the choices while a game is started: in no crew. */
+  /** The same list for a game that's already there. */
+  addTitle: "Add this game to a crew",
+  yourCrews: "Your crews",
+  /** One of the choices before a game is started: in no crew. */
   none: "No crew",
   noneLine: "Only you see it.",
   newCrew: "New crew",
@@ -709,10 +712,12 @@ export const GAME_CREW_WORD = {
   notIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} isn\u2019t in it` : `${few(names)} aren\u2019t in it`),
   /** Under a crew when nobody else is in the game. */
   people: (some: readonly string[], count: number) => (count === 1 ? "Just you" : count - 1 <= some.length ? some.join(", ") : `${count} people`),
-  whosWho: "Who\u2019s who",
+  players: "Players",
+  playersHint: (crew: string) => `Pick who they are in ${crew}, or leave them as a guest.`,
   whoIs: (name: string) => `Who is ${name}?`,
-  justAName: "Just a name",
-  justANameLine: "They stay a name on this game.",
+  /** Only a word on screen, for a name typed on one game (D37, D46). Nothing is stored as a guest. */
+  guest: "Guest",
+  guestLine: (crew: string) => `Not in ${crew}. Just playing this game.`,
   addTo: (crew: string) => `Add to ${crew}`,
   forGood: "A game stays in its crew.",
 } as const;
@@ -733,7 +738,7 @@ export const NEW_CREW_WORD = {
   addSomeone: "Add someone",
   goesIn: (game: string) => `${game} goes in this crew.`,
   make: "Make the crew",
-  nameOn: (game: string) => `A name on ${game}`,
+  nameOn: (game: string) => `Guest on ${game}`,
   nameHere: "Name in this crew",
   email: "Email",
   role: "Role",
@@ -895,8 +900,6 @@ export const START_WORD = {
   what: "What are you playing?",
   whichCrew: "Which crew?",
   noCrew: "No crew",
-  names: "Enter names",
-  namesHint: "No crew. Type in who\u2019s playing.",
   tapToName: "Tap to name it",
   gameName: "Game name",
 } as const;

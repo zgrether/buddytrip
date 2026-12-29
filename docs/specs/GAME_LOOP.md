@@ -266,8 +266,9 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 
 **Which crew? at Start** (Zach, 29 Dec; P2-21), for a score sheet and golf
 - When a crew is picked and nobody else playing is in it, Start opens Which crew? instead of starting, because a game
-  can't leave its crew. No crew is chosen to begin with, then their crews with who isn't in each, then + New crew. Its
-  button starts the game.
+  can't leave its crew. No crew is chosen to begin with, then their crews under "Your crews" with who isn't in each, then
+  + New crew. Its button starts the game. + Start's own Which crew? list is the same: No crew, "Only you see it.", then
+  Your crews.
 - If someone else playing is in the crew, it never asks. A name typed as someone in the crew has it counts as them.
   Playing alone isn't asked about either.
 - In another crew, a typed name that is one person's there is that person, as when a game is put in a crew later.
@@ -275,9 +276,13 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 
 **A game gets a crew**
 - Only the person whose game it is can do it, finished or not. It can't be undone, so the button names the crew: "Add to
-  Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Which crew?**: their crews, who isn't
-  in each, New crew, and **Who's who** for the crew that's picked. The first crew with everyone in it is picked to begin
-  with. Someone who isn't in the crew stays a name. This one sheet replaces p-AddToCrew (Zach, 28 Dec).
+  Test Crew". A game with no crew shows them a dashed dot in the bar, which opens **Add this game to a crew**: "Your crews",
+  who isn't in each, New crew, and **Players** for the crew that's picked ("Pick who they are in Test Crew, or leave them
+  as a guest."). The first crew with everyone in it is picked to begin with. The picked crew's line follows what is
+  picked under Players. This one sheet replaces p-AddToCrew (Zach, 28 Dec; its words, 29 Dec).
+- **Guest** is only a word on screen for a name typed on one game (Zach, 29 Dec; D37, D46). Nothing is stored as a guest,
+  and it doesn't bring back v1's guests. "Who is Steve?" says it as "Not in Test Crew. Just playing this game.", over the
+  crew's people, and New crew as "Guest on Scrabble · Dec 28".
 - Everything played stays as it was, golf too. The owner's seat becomes their person in the crew.
 - **Add it to Mom, Dad & me?** shows only when exactly one crew has exactly one person for every typed name. The server
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
@@ -287,7 +292,7 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
   address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
-  Someone without an email isn't in the crew, and stays a name on the game. The page says so while anyone has none, and
+  Someone without an email isn't in the crew, and stays a guest on the game. The page says so while anyone has none, and
   Make the crew is off until somebody has one, so nobody makes a crew of one by accident (Zach, 28 Dec).
 
 **Your games** is finished games, newest first, by month, paged, 30 at a time. Each says who won, from the stored result.

@@ -89,6 +89,7 @@ On-screen words come from `src/lib/vocabulary.ts`; read a term from there, never
 | A game outside a competition's points | **Just for fun** on screen (side game in code) | D34 |
 | A person in a crew | a **member** (signed up), **invited** (an email, not signed up: "invited Dec 17"), **suggested**, **former**. Nobody is in a crew by name alone | D21, D46 |
 | A name | lives on one game, or in one competition's Who's in; never on a trip or in a crew | D37, D46 |
+| A name typed on one game, beside a crew's people | **Guest** on screen. Only a word: nothing is stored as a guest, and it isn't v1's guests | Zach, 29 Dec; D37, D46 |
 | Picking people | **Player pool** (with **Manage**); **Add names** at game time and in a competition's Who's in; **+ Add someone** on the crew | D40, D46 |
 | Ending early | **Cancel game**, **Cancel series**; never "abandon" | D10 |
 | Points to a team or player | **award**; never pay or payout (those are money words) | carried from v1 |

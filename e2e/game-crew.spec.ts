@@ -104,7 +104,7 @@ test("a crew from a game, once however often it's sent, and the next game goes i
   await expect(button(page, GAME_CREW_WORD.notNow)).toHaveCount(0);
 });
 
-test("a match of golf into a crew by the dashed dot, with who's who", async ({ page }) => {
+test("a match of golf into a crew by the dashed dot, saying who each player is", async ({ page }) => {
   await newPerson(page, "Zed");
   const { id: crewId } = await call<{ id: string }>(page, "crews.create", { name: "Test Crew" });
   for (const name of ["Mom", "Dad", "Kate"]) await call(page, "people.add", { crewId, name, email: `${name.toLowerCase()}-${crypto.randomUUID().slice(0, 8)}@example.com` });
@@ -124,13 +124,27 @@ test("a match of golf into a crew by the dashed dot, with who's who", async ({ p
   await page.goto(`/game/${gameId}`);
   await expect(page.getByRole("heading", { name: "Zed and Mom won" })).toBeVisible();
   await button(page, GAME_CREW_WORD.dot).click();
-  const which = page.getByRole("dialog", { name: GAME_CREW_WORD.which });
+  const which = page.getByRole("dialog", { name: GAME_CREW_WORD.addTitle });
+  await expect(which.getByRole("heading", { name: GAME_CREW_WORD.yourCrews })).toBeVisible();
   await which.getByRole("radio", { name: /Test Crew/ }).click();
   await expect(which.getByRole("radio", { name: /Test Crew/ })).toContainText("Daddy and Lou aren\u2019t in it");
   await which.getByRole("button", { name: /^Daddy/ }).click();
-  await page.getByRole("dialog", { name: "Who is Daddy?" }).getByRole("button", { name: "Dad" }).click();
+  const daddy = page.getByRole("dialog", { name: "Who is Daddy?" });
+  await expect(daddy.getByRole("radio", { name: /^Guest/ })).toContainText("Not in Test Crew. Just playing this game.");
+  await expect(daddy.getByRole("heading", { name: "Test Crew" })).toBeVisible();
+  await daddy.getByRole("button", { name: "Dad" }).click();
   await expect(which.getByRole("button", { name: /^Daddy/ })).toContainText("Dad");
-  await expect(which.getByRole("button", { name: /^Lou/ })).toContainText(GAME_CREW_WORD.justAName);
+  // The crew's line follows what's picked, both ways.
+  const line = which.getByRole("radio", { name: /Test Crew/ });
+  await expect(line).toContainText("Lou isn\u2019t in it");
+  await expect(line).not.toContainText("Daddy");
+  await which.getByRole("button", { name: /^Mom/ }).click();
+  await page.getByRole("dialog", { name: "Who is Mom?" }).getByRole("radio", { name: /^Guest/ }).click();
+  await expect(line).toContainText("Mom and Lou aren\u2019t in it");
+  await which.getByRole("button", { name: /^Mom/ }).click();
+  await page.getByRole("dialog", { name: "Who is Mom?" }).getByRole("button", { name: "Mom" }).click();
+  await expect(line).toContainText("Lou isn\u2019t in it");
+  await expect(which.getByRole("button", { name: /^Lou/ })).toContainText(GAME_CREW_WORD.guest);
   await button(page, "Add to Test Crew").click();
 
   await expect(crewDot(page, "Test Crew")).toBeVisible();

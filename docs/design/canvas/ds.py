@@ -474,11 +474,12 @@ def offer_card(title, line, yes, no='Not now'):
             f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div></div>')
 
 def whos_who(rows):
-    """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is just a name."""
+    """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is a Guest, which is only a word
+    on screen for a name typed on this game (Zach, 29 Dec; D37, D46). Under its own heading, Players, with a line naming the crew."""
     q = MODES['light']['quiet']
     out = ''
     for i, (name, person) in enumerate(rows):
-        who = (f'{avatar(person, size=26)}<span style="{t("rowTitle")}">{person}</span>' if person else f'<span style="{t("body", q)}">Just a name</span>')
+        who = (f'{avatar(person, size=26)}<span style="{t("rowTitle")}">{person}</span>' if person else f'<span style="{t("body", q)}">Guest</span>')
         out += (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; {"border-top: 1px solid " + PAGE["ground"] if i else ""}">'
                 f'<span style="width: 25%; min-width: 56px; {t("body")}">{name}</span><span style="color: {q}">\u2192</span>'
                 f'<span style="flex: 1; display: flex; align-items: center; gap: 8px">{who}</span>{chevron("down")}</div>')
@@ -639,9 +640,9 @@ def score_table(players, rows, sel=None, leader=None, totals=None, mode='dark', 
     like a chosen chip, in a box at most 76px wide centered in its column, which its name's underline matches (Zach, 27 Dec: wide
     columns share the whole width, and the box doesn't grow with them). totals: one per column; leader: the column index in the Ink pill, at most 68px wide,
     or several when they're tied. low_wins (Zach, 29 Dec): "Low wins" under TOTAL, only when that is the setting, with the
-    first column 56px wide to hold it. Nothing shows for highest."""
+    first column 68px wide to hold it clear of the table's edge. Nothing shows for highest."""
     m = MODES[mode]; n = len(players)
-    grid = f'display: grid; grid-template-columns: {56 if low_wins else 44}px repeat({n}, minmax(0, 1fr))'
+    grid = f'display: grid; grid-template-columns: {68 if low_wins else 44}px repeat({n}, minmax(0, 1fr))'
     tnum = 'font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1'
     edge = lambda inset: 'display: flex; flex-direction: column; justify-content: center; align-items: center'
     lined = any(isinstance(v, tuple) and (v[1] != 'out' or len(v) == 3) for _, cells in rows for v in cells)

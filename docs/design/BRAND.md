@@ -107,7 +107,7 @@ evolution of the style guide and palette, not a new direction, and a first attem
   along the top edge of the header band: the crew's own pages, a game or competition in it, a trip and
   everything on the trip. The crew's name and color also sit in the band (a chip on + Start, the ‹ back
   link inside a crew competition; past + Start the chip is the crew's dot alone). A solid color means a
-  team or a crew, so the strip needs no label. No crew (Enter names), no strip.
+  team or a crew, so the strip needs no label. No crew, no strip.
 - **Crew colors are their own** (Zach, 14 Dec, `d-CrewColors` option B): the eight team hues made deep
   enough that every crew icon is white (Red `#C8102E`, Orange `#C2410C`, Ochre `#A16207`, Lime `#4D7C0F`,
   Green `#167F2F`, Blue `#2A62F0`, Purple `#8B3DFF`, Pink `#C2185B`). Teams keep the bright team colors on

@@ -42,7 +42,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
   /** The lowest total wins: said under TOTAL. */
   lowWins?: boolean;
 }) {
-  const grid = { display: "grid", gridTemplateColumns: `${lowWins ? 56 : 44}px repeat(${Math.max(1, columns.length)}, minmax(48px, 1fr))` };
+  const grid = { display: "grid", gridTemplateColumns: `${lowWins ? 68 : 44}px repeat(${Math.max(1, columns.length)}, minmax(48px, 1fr))` };
   const chosenRow = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);

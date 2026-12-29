@@ -1044,7 +1044,7 @@ The baseline is one file; a reviewer reads it. Ask of each new guard what would 
    join by tapping Join (Zach, 28 Dec); a name left without one stays a name on the game. One function, `create_crew_from_game(game, name,
    color, mark, people)`, run only by the game's maker, does it in one transaction. It is the one place a name
    becomes a person, because it happens as the crew is made, before the game has any other audience. Adding a
-   finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec). Built in
+   finished game to an existing crew keeps Who's who as drawn (p-AddToCrew; Zach, 22 Dec; headed Players since 29 Dec). Built in
    migration 015 (Phase 2, Part C).
 
 **Open.** Everything below is this design's choice where no D-number or ruling settles it; each is one place
