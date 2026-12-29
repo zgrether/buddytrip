@@ -67,7 +67,7 @@ export function HomeScreen() {
         <section className={COLUMN}>
           <div className="px-1"><SectionLabel>{HOME_WORD.current}</SectionLabel></div>
           {current.map((g) => (
-            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} {...opens(g.id)} />
+            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} crewName={g.crew?.name} {...opens(g.id)} />
           ))}
           {!current.length && (
             <>
