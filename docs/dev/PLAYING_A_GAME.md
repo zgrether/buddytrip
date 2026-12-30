@@ -6,7 +6,8 @@ the code does it.
 ## The rules
 
 **Who can enter scores.** Whoever started a game runs it. In a crew game, the crew's admins run it too. They can enter any
-score, and only they can change settings, finish, correct, reset or delete.
+score, and only they can change settings, rename, finish, correct, cancel a correction,
+reset or delete.
 
 | Game | Who else can enter scores |
 |---|---|
@@ -15,8 +16,8 @@ score, and only they can change settings, finish, correct, reset or delete.
 | Crew member who isn't playing | Can watch, but not score |
 | No crew | Nobody. Only its owner can see it |
 
-**What's locked once there are scores.** A reset unlocks it. The game's name and special rules can change until it's
-finished.
+**What's locked once there are scores.** A reset unlocks it. Special rules can change until the game is finished,
+and its name can change at any time.
 
 | Game | Can still change | Locked |
 |---|---|---|
@@ -25,8 +26,16 @@ finished.
 | Match play | Handicap (with a course), player order | Course, format, players |
 | Skins | Player order | Course, format, players |
 
-A finished game's Settings has only **Correct scores**, **Reset scores** and **Delete game**. While it's being corrected,
-only the last two.
+A finished game's Settings has only its name, **Correct scores**, **Reset scores** and **Delete game**. While it's being
+corrected, **Correct scores** goes too.
+
+**Correcting a finished game.** Opening a correction keeps a copy of the scores in the database, in a table no login can
+read.
+
+- **Save scoring changes** works out the result again and drops the copy. The day the game finished doesn't change.
+- **Cancel** puts back every score from the copy, whoever changed it, and closes the correction. The result stays as it
+  was. It asks first only if something changed. A new name isn't a scoring change, so it stays.
+- A score still on its way from a phone when the correction closes is refused.
 
 **When a game finishes by itself**
 
@@ -35,7 +44,7 @@ only the last two.
 - Seven days after the last score, for golf with every hole in or the match won. A score sheet, or a round that stopped
   short, finishes by itself only if someone asks.
 - Never while there's no result to make, such as stroke play with no hole that everyone has played.
-- A correction left open is saved and closed one day after its last change.
+- A correction left open is saved and closed one day after its last change. If nothing changed, it just closes.
 
 **Which score stays.** The one entered last, by the time it was typed, not the time it arrived. A golf score is sent when
 you leave the hole, or three seconds after the last tap.
@@ -69,7 +78,8 @@ These hold even if the app has a bug:
 - Who can see, run and score a game
 - Which settings lock once there are scores, and that a finished game refuses new ones
 - The newest entry wins
-- Finishing, resetting, deleting, and putting a game in a crew each happen completely or not at all
+- Finishing, saving or canceling a correction, resetting, deleting, and putting a game in a crew each happen completely
+  or not at all
 - When a game is due to finish by itself, or a correction to close. Every minute the database looks for something due, and
   only then calls the worker
 
@@ -83,6 +93,7 @@ for every row.
 | `src/components/play/GameScreen.tsx` | Picks the screen for a game |
 | `src/components/play/GameProvider.tsx` | Holds the open game, and what this person can do |
 | `src/components/play/ScoreSheet.tsx`, `GolfRound.tsx` | The two scoring screens |
+| `src/components/play/useCancel.tsx` | Cancel, while correcting a finished game |
 | `src/lib/entrySaver.ts` | Keeps, sends and retries scores |
 | `src/lib/playedGame.ts` | Who can score, and golf results |
 | `src/lib/sheets/result.ts` | Who won a score sheet |
