@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { getQueryKey } from "@trpc/react-query";
 import { listen, liveTopic, type LiveMessage } from "@/lib/liveChannel";
-import { withScores, type HomeItem } from "@/lib/home";
+import { withCorrection, withScores, type HomeItem } from "@/lib/home";
 import { coalesceInvalidation } from "@/lib/invalidationCoalescer";
-import { gameListener, homeGameListener, lookAgain, signalListener } from "@/lib/liveUpdates";
+import { gameListener, homeGameListener, lookAgain, signalListener, type FinishedCache } from "@/lib/liveUpdates";
 import { trpc } from "@/lib/trpc-client";
 
 /**
@@ -74,9 +74,10 @@ export function useLiveCrew(crewId: Id, gameIds: readonly string[]): void {
 const HOME_KEY = "live:home";
 /**
  * Home: its own topic, and that of each game that's on, whose scores are on the cards. A score reads nothing; any
- * number of other changes together read Home once.
+ * number of other changes together read Home once. And that of each finished one, for whether it's open for corrections,
+ * which nothing tells the account's own topic.
  */
-export function useLiveHome(accountId: Id, gameIds: readonly string[]): void {
+export function useLiveHome(accountId: Id, gameIds: readonly string[], finishedIds: readonly string[]): void {
   const queries = useQueryClient();
   const queryKey = useMemo(() => getQueryKey(trpc.home.get), []);
   const look = useCallback(() => lookAgain(HOME_KEY, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey })), [queries, queryKey]);
@@ -86,11 +87,17 @@ export function useLiveHome(accountId: Id, gameIds: readonly string[]): void {
     return listen(liveTopic("account", accountId), { onMessage: lookSoon, onCatchUp: (why) => (why === "woke" ? look() : lookSoon()) });
   }, [accountId, look, lookSoon]);
 
-  useLiveCards(accountId ? gameIds : [], queryKey, lookSoon);
+  const finished = useCallback((id: string): FinishedCache => ({
+    has: () => queries.getQueriesData<Finished>({ queryKey }).some(([, home]) => home?.recent.some((g) => g.id === id)),
+    correcting: (open) => void queries.setQueriesData<Finished>({ queryKey }, (home) => home && withCorrection(home, id, open)),
+    fetching: () => queries.isFetching({ queryKey }) > 0,
+  }), [queries, queryKey]);
+  useLiveCards(accountId ? [...gameIds, ...finishedIds] : [], queryKey, lookSoon, finished);
 }
+interface Finished { recent: HomeItem[] }
 
-/** The live games in a list of cards, each on its own topic: `queryKey` is the read that has them. */
-function useLiveCards(gameIds: readonly string[], queryKey: QueryKey, lookSoon: () => void): void {
+/** The live games in a list of cards, each on its own topic: `queryKey` is the read that has them, and Home's finished ones. */
+function useLiveCards(gameIds: readonly string[], queryKey: QueryKey, lookSoon: () => void, finished?: (id: string) => FinishedCache): void {
   const queries = useQueryClient();
   // A game that comes or goes leaves the others' channels as they are.
   const held = useRef(new Map<string, () => void>());
@@ -106,9 +113,9 @@ function useLiveCards(gameIds: readonly string[], queryKey: QueryKey, lookSoon: 
       if (held.current.has(id)) continue;
       const update: Parameters<typeof homeGameListener>[0] = (change) =>
         queries.setQueriesData<{ current: HomeItem[] }>({ queryKey }, (cards) => cards && withScores(cards, id, change));
-      held.current.set(id, listen(liveTopic("game", id), homeGameListener(update, lookSoon)));
+      held.current.set(id, listen(liveTopic("game", id), homeGameListener(update, lookSoon, finished?.(id))));
     }
-  }, [wanted, queries, queryKey, lookSoon]);
+  }, [wanted, queries, queryKey, lookSoon, finished]);
   useEffect(() => {
     const all = held.current;
     return () => {

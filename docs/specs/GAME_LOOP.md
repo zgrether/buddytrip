@@ -152,6 +152,9 @@ the app.
   this phone hasn't sent yet is a change too, and Cancel drops it. Another phone correcting the same game goes to the finished
   game with no message, once it has the old scores, so it never shows the wrong winner. A game that was open before migration 017 has no copy, and no Cancel.
 - **A forgotten correction closes by itself** a day after its last change (section 6; Zach, 30 Dec).
+- **While it's open, the lists say In review in place of the result** (Zach, 30 Dec): Home's Recent and Your games in place of
+  the day, a crew's History in place of the day or of every score. Nobody is named as the winner, and a
+  row that would have only the game's name has the day under it. Home changes while it's on the screen, from the game's own topic and with no read. Stats count the game as it finished until it's saved.
 - **A finished game can be renamed** (Zach, 30 Dec): Settings has its name at the top, editable in place as during play, when
   it's finished and while it's being corrected. The other settings stay hidden. A Cancel keeps the new name.
 

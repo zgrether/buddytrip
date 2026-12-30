@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { entriesChange } from "./liveUpdates";
 import { DEFAULT_RULES } from "./sheets/library";
 import { standingsWords } from "./vocabulary";
-import { comingUp, currentItems, isCurrent, standingsOf, withScores, type HomeGame, type HomeItem } from "./home";
+import { comingUp, currentItems, isCurrent, standingsOf, withCorrection, withScores, type HomeGame, type HomeItem } from "./home";
 
 const TODAY = "2026-12-24";
 const item = (id: string, over: Partial<HomeItem> = {}): HomeItem => ({
@@ -89,5 +89,11 @@ describe("a live game's card", () => {
     expect(next.current.map((i) => i.game!.scores.length)).toEqual([4, 4]);
     expect(next.current[0].game!.clears).toHaveLength(1);
     expect(next.current[1]).toBe(home.current[1]);
+  });
+  it("opens the one finished game for corrections, and closes it", () => {
+    const home = { recent: [item("g", { game: game() }), item("h", { game: game() })] };
+    const open = withCorrection(home, "g", true);
+    expect(open.recent.map((i) => i.game!.correctionsOpen)).toEqual([true, false]);
+    expect(withCorrection(open, "g", false)).toEqual(home);
   });
 });

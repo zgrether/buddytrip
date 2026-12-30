@@ -134,6 +134,12 @@ export function withScores<H extends { current: HomeItem[] }>(home: H, gameId: s
   };
 }
 
+/** Home with one of its finished games opened for corrections, or closed again. */
+export const withCorrection = <H extends { recent: HomeItem[] }>(home: H, gameId: string, correctionsOpen: boolean): H => ({
+  ...home,
+  recent: home.recent.map((i) => (i.id === gameId && i.game ? { ...i, game: { ...i.game, correctionsOpen } } : i)),
+});
+
 /** A row of Your games. */
 export interface FinishedGame extends Pick<HomeItem, "id" | "title" | "at" | "crew" | "gameTypeId" | "sheet"> {
   /** Whoever came first, from the stored result. A pair or a side is every name in it. */
@@ -142,6 +148,8 @@ export interface FinishedGame extends Pick<HomeItem, "id" | "title" | "at" | "cr
   tied: boolean;
   /** A match's: "3&2". */
   margin: string | null;
+  /** Open for corrections, so none of that is shown. */
+  correctionsOpen: boolean;
 }
 /** In place of a crew's id. */
 export const NO_CREW = "none";

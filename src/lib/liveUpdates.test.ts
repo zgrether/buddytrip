@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetInvalidationCoalescer, COALESCE_WINDOW_MS } from "./invalidationCoalescer";
-import { gameChange, gameListener, signalListener, type GameCache } from "./liveUpdates";
+import { gameChange, gameListener, homeGameListener, signalListener, type GameCache } from "./liveUpdates";
 import type { PlayedGame } from "./playedGame";
 
 const game = {
@@ -141,4 +141,36 @@ it("a signal is looked at once by name, and joining looks at everything", () => 
   l.onCatchUp("joined");
   vi.advanceTimersByTime(COALESCE_WINDOW_MS);
   expect(refetch.mock.calls).toEqual([["people"], ["game_added"], [null]]);
+});
+
+describe("a finished game on Home", () => {
+  const status = (status: string, correctionsOpen: boolean) => ({ kind: "game", status, correctionsOpen });
+  const listening = (over: { has?: boolean; fetching?: boolean } = {}) => {
+    const [update, lookSoon, correcting] = [vi.fn(), vi.fn(), vi.fn()];
+    const l = homeGameListener(update, lookSoon, { has: () => over.has ?? true, fetching: () => over.fetching ?? false, correcting });
+    return { l, update, lookSoon, correcting };
+  };
+  it("opens and closes from the message, and nothing it's told reads Home", () => {
+    const { l, update, lookSoon, correcting } = listening();
+    l.onMessage(status("complete", true));
+    l.onMessage({ kind: "scores", cells: [cell("ann", "1", 3)] });
+    // A Cancel in golf, which puts back too many holes to list.
+    l.onMessage({ kind: "outcomes" });
+    l.onMessage(status("complete", false));
+    l.onCatchUp("joined");
+    expect(correcting.mock.calls).toEqual([[true], [false]]);
+    expect(update).not.toHaveBeenCalled();
+    expect(lookSoon).not.toHaveBeenCalled();
+  });
+  it("is followed by another read when one is on its way, which may have the old row", () => {
+    const { l, lookSoon } = listening({ fetching: true });
+    l.onMessage(status("complete", true));
+    expect(lookSoon).toHaveBeenCalledTimes(1);
+  });
+  it("still reads Home when a game that was on finishes", () => {
+    const { l, lookSoon, correcting } = listening({ has: false });
+    l.onMessage(status("complete", false));
+    expect(lookSoon).toHaveBeenCalledTimes(1);
+    expect(correcting).not.toHaveBeenCalled();
+  });
 });

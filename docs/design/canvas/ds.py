@@ -466,20 +466,34 @@ def side_bar(chosen='Home', only=('Home', 'Crews', 'You')):
             f'<span style="padding: 0 10px 14px">{wordmark(30)}</span><span style="min-height: 46px; border-radius: 23px; background: {PEN}; {t("bodyStrong", INK)}; display: flex; align-items: center; justify-content: center; margin-bottom: 10px">+ New</span>'
             f'{"".join(row(n) for n in only)}</aside>')
 
-def recent_row(name, day, crew='', glyph_name='any-game'):
-    """RULED (p2-Home): a finished game under Recent on Home: its glyph, its name over its crew's (none without a crew), the day."""
+def review_badge():
+    """RULED (today's InReviewBadge; Zach, 10 Dec and 30 Dec): a finished game that's open for corrections. It stands where the
+    result would, in the Waiting status (text, wash, outline, never a fill): in a competition's row (in_review), and in every list of
+    finished games (recent_row, finished_row, result_columns). In a list it has the day's place, and nobody is named as the winner."""
+    st = STATUS['waiting']
+    return f'<span style="padding: 3px 7px; border-radius: 6px; background: {st["wash"]}; border: 1px solid {st["line"]}; {t("label", st["text"])}; white-space: nowrap">In review</span>'
+
+def recent_row(name, day, crew='', glyph_name='any-game', review=False):
+    """RULED (p2-Home): a finished game under Recent on Home: its glyph, its name over its crew's (none without a crew), the day.
+    A crew's History has it too, with who won, or a round's holes and players, where the crew is. review (Zach, 30 Dec): it's open
+    for corrections, so review_badge has the day's place and nobody is named as the winner. A game that would have only its name
+    has the day under it; a round keeps its holes and players."""
     q = MODES['light']['quiet']
+    if review: crew = crew or day
+    day = review_badge() if review else f'<span style="{t("sub", q)}">{day}</span>'
     under = f'<span style="{t("meta", q)}">{crew}</span>' if crew else ''
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid {PAGE["line"]}"><span style="color: {q}; display: inline-flex">{glyph(glyph_name, 18)}</span>'
-            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("body")}">{name}</span>{under}</span><span style="{t("sub", q)}">{day}</span></div>')
+            f'<span style="flex: 1; display: flex; flex-direction: column"><span style="{t("body")}">{name}</span>{under}</span>{day}</div>')
 
-def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=False):
+def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=False, review=False):
     """RULED (p2-YourGames, Zach 28 Dec): a finished game in Your games: its tile, its name over who won and its crew, the
-    day. A month's rows share one white card with a line around it."""
+    day. A month's rows share one white card with a line around it. review (Zach, 30 Dec): it's open for corrections, so
+    review_badge has the day's place and line is its crew alone."""
     q = MODES['light']['quiet']
+    day = review_badge() if review else f'<span style="{t("sub", q)}">{day}</span>'
     return (f'<div style="display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 8px 11px; box-sizing: border-box; {"" if last else "border-bottom: 1px solid " + PAGE["line"]}">{tile(glyph(glyph_name, 20), tint, 38)}'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{name}</span><span style="{t("sub", q)}">{line}</span></span>'
-            f'<span style="{t("sub", q)}">{day}</span></div>')
+            f'{day}</div>')
 
 def offer_card(title, line, yes, no='Not now', more=''):
     """RULED (p-NoCrewMatch, p-NoCrewNew): under a finished game with no crew, what the app offers to do. A white card with a
@@ -547,15 +561,17 @@ def result_columns(people, rows):
     None, ...], who won, by place in the row). Gold is only ever the winner, so a round of stroke play has none. Empty: they
     didn't play. When somebody with no column won, the line under the game's name says who, before the day: "Guest Antonio won" for a
     name that was only on that game, and "Steve won" for someone who has left the crew (30 Dec). A match has no scores: the
-    winner's says "3&2" and the loser's is a dash."""
+    winner's says "3&2" and the loser's is a dash. scores None (Zach, 30 Dec): it's open for corrections, so review_badge is
+    centered across the people's columns, and the line is only the day."""
     grid = f'display: grid; grid-template-columns: minmax(0, 1fr) repeat({len(people)}, 58px); padding: 0 12px'
     top = ''.join(f'<span style="text-align: center; {t("label", INK)}">{n}</span>' for n in people)
     def cell(v, won):
         if v is None: return '<span></span>'
         if won: return f'<span style="justify-self: center; min-width: 40px; padding: 3px 6px; box-sizing: border-box; border-radius: 8px; text-align: center; background: {WON["fill"]}; {t("bodyStrong")}; font-variant-numeric: tabular-nums">{num(v)}</span>'
         return f'<span style="text-align: center; {t("body")}; font-variant-numeric: tabular-nums">{num(v)}</span>'
+    cells = lambda scores, won: ''.join(cell(v, j in won) for j, v in enumerate(scores)) if scores else f'<span style="grid-column: 2 / -1; justify-self: center">{review_badge()}</span>'
     out = ''.join(f'<div style="{"border-top: 1px solid " + PAGE["ground"] + "; " if i else ""}{grid}; align-items: center; min-height: 50px"><span style="display: flex; flex-direction: column; min-width: 0">'
-                  f'<span style="{t("rowTitle")}">{game}</span><span style="{t("meta", MODES["light"]["quiet"])}">{day}</span></span>{"".join(cell(v, j in won) for j, v in enumerate(scores))}</div>' for i, (game, day, scores, won) in enumerate(rows))
+                  f'<span style="{t("rowTitle")}">{game}</span><span style="{t("meta", MODES["light"]["quiet"])}">{day}</span></span>{cells(scores, won)}</div>' for i, (game, day, scores, won) in enumerate(rows))
     return f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="{grid}; align-items: end; padding-top: 10px; padding-bottom: 6px; border-bottom: 1.5px solid {INK}"><span></span>{top}</div>{out}</div>'
 
 def crew_sheet(name, color, mark):
@@ -2033,9 +2049,7 @@ def in_review(n_cols):
     whole result, centered across the span the result columns take, in the Waiting status (text, wash, outline, never
     a fill). The cup's totals stay as they were until it is locked again."""
     w = n_cols * RESULT_COLW + (n_cols - 1) * RESULT_GAP
-    st = STATUS['waiting']
-    return (f'<span style="width: {w}px; display: flex; justify-content: center; flex-shrink: 0">'
-            f'<span style="padding: 3px 7px; border-radius: 6px; background: {st["wash"]}; border: 1px solid {st["line"]}; {t("label", st["text"])}; white-space: nowrap">In review</span></span>')
+    return f'<span style="width: {w}px; display: flex; justify-content: center; flex-shrink: 0">{review_badge()}</span>'
 
 def side_result(winner):
     """RULED (Zach, 10 Dec): a finished side game has no teams, so no result columns: the winner, in Quiet, on the

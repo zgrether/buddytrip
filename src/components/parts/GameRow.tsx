@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { GameArt } from "@/lib/gameArt";
 import type { CrewColor } from "@/lib/storedNames";
 import { CrewStrip } from "./CrewDot";
+import { InReview } from "./InReview";
 import { LivePill } from "./LivePill";
 import { GameGlyph, GameTile } from "./GameGlyph";
 
@@ -33,8 +34,8 @@ export function GameRow({ href, art, name, line, crew, crewName, live, onPress, 
   );
 }
 
-/** `ds.finished_row`: a finished game in Your games, who won it and the day. */
-export function FinishedRow({ href, art, name, line, day, onPress, onOpen }: { href: string; art: GameArt; name: string; line: string; day: string } & Opening) {
+/** `ds.finished_row`: a finished game in Your games, who won it and the day. In review, the badge has the day's place. */
+export function FinishedRow({ href, art, name, line, day, inReview, onPress, onOpen }: { href: string; art: GameArt; name: string; line: string; day: string; inReview: boolean } & Opening) {
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="flex min-h-16 items-center gap-[11px] px-[11px] py-2">
       <GameTile art={art} size={38} />
@@ -42,21 +43,22 @@ export function FinishedRow({ href, art, name, line, day, onPress, onOpen }: { h
         <span className="truncate type-row-title">{name}</span>
         <span className="line-clamp-2 type-sub text-quiet">{line}</span>
       </span>
-      <span className="shrink-0 type-sub text-quiet">{day}</span>
+      {inReview ? <InReview /> : <span className="shrink-0 type-sub text-quiet">{day}</span>}
     </Link>
   );
 }
 
-/** `ds.recent_row`: a finished game, its crew if it has one, and the day. */
-export function RecentRow({ href, art, name, crew, day, onPress, onOpen }: { href: string; art: GameArt; name: string; crew?: string; day: string } & Opening) {
+/** `ds.recent_row`: a finished game, its crew if it has one, and the day. In review, the badge has the day's place, and the day goes under a name with nothing else there. */
+export function RecentRow({ href, art, name, crew, day, inReview, onPress, onOpen }: { href: string; art: GameArt; name: string; crew?: string; day: string; inReview: boolean } & Opening) {
+  const under = crew || (inReview && day);
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="flex min-h-[52px] items-center gap-2.5 border-b border-line px-2.5 py-1 group-last:border-b-0">
       <GameGlyph name={art.glyph} size={18} className="shrink-0 text-quiet" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate type-body">{name}</span>
-        {crew && <span className="truncate type-meta text-quiet">{crew}</span>}
+        {under && <span className="truncate type-meta text-quiet">{under}</span>}
       </span>
-      <span className="shrink-0 pr-1 type-sub text-quiet">{day}</span>
+      {inReview ? <InReview /> : <span className="shrink-0 pr-1 type-sub text-quiet">{day}</span>}
     </Link>
   );
 }
