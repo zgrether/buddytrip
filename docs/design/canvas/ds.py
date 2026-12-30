@@ -445,9 +445,10 @@ def google_button():
     """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""
     return btn(f'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">{_GOOGLE}</svg>Continue with Google', 'outline', 'full', mode='light').replace('display: inline-flex', 'display: flex; width: 100%', 1).replace('gap: 6px', 'gap: 10px', 1)
 
-def text_button(label, quiet=False):
-    """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger."""
-    return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
+def text_button(label, quiet=False, danger=False):
+    """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger. danger (Zach, 30 Dec):
+    Delete everything now, beside Restore, so the two are told apart."""
+    return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", STATUS["danger"]["text"] if danger else MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
 
 def code_field(digits='', focus=True):
     """RULED (p2-SignUpCode): six boxes for the code in the email. One real field lies over them, so a paste and the phone's own

@@ -9,7 +9,7 @@ import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { titleOf } from "@/lib/gameArt";
 import type { EntryValue } from "@/lib/entryOrder";
-import type { EntryCell } from "@/lib/entrySaver";
+import { dropUnsent, type EntryCell } from "@/lib/entrySaver";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { scoresFor } from "@/lib/playedGame";
@@ -18,7 +18,7 @@ import { labelOf } from "@/lib/sheets/result";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { trpc } from "@/lib/trpc-client";
 import type { AppRouter } from "@/server/router";
-import { SHEET_WORD } from "@/lib/vocabulary";
+import { NO_ACCESS_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import { gameArrived, useArriving } from "./arriving";
 import { isDeleted } from "./deletedGames";
 import { PageFrame } from "./GameFrame";
@@ -74,6 +74,13 @@ function useGame(accountId: string, data: Loaded) {
     onError: reload,
   });
 
+  // The message that its crew was deleted may have been missed. A score that isn't theirs to save says so too, and reading
+  // the game closes it if it's gone.
+  const barred = Object.values(saver.refusals).includes(NO_ACCESS_WORD);
+  useEffect(() => {
+    if (barred) void utils.play.get.invalidate({ gameId });
+  }, [barred, utils, gameId]);
+
   const reopen = trpc.play.reopen.useMutation();
 
   return {
@@ -116,12 +123,18 @@ export function useThisGame() {
 export function GameProvider({ gameId, children }: { gameId: string; children: ReactNode }) {
   const user = useAuthUser();
   // Never an old copy on the way back in: the scores entered since are in the server's.
-  const { data, error } = trpc.play.get.useQuery({ gameId }, { ...LIVE_QUERY, enabled: !!user, gcTime: 0 });
+  const { data, error } = trpc.play.get.useQuery({ gameId }, { ...LIVE_QUERY, enabled: !!user, gcTime: 0, retry: (n, e) => !isTerminalRefusal(e) && n < 1 });
   // Not on the screen that deletes it, which is on its way out.
   const [was] = useState(() => isDeleted(gameId));
   const inSettings = usePathname() === settingsPath(gameId);
   const deleted = was || (!inSettings && isDeleted(gameId));
   useLiveGame(user && gameId);
+  const accountId = user?.id;
+  // Its crew was deleted, or they can't see it any more: nothing they entered can be saved, now or later.
+  const refused = error?.data?.code === "FORBIDDEN";
+  useEffect(() => {
+    if (refused && accountId) dropUnsent(accountId, gameId, window.localStorage);
+  }, [refused, accountId, gameId]);
   const known = !!data || !!error || deleted;
   const arriving = useArriving();
   useLayoutEffect(() => {

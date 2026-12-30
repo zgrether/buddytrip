@@ -553,7 +553,8 @@ SQL: Appendix B, B13.
 - No public topic remains in Phase 1. If one is added it keeps rule #20 (signal only).
 
 **In the app** (P1-33). A screen calls the hook for what it shows (`src/hooks/useLive.ts`) and reads with `LIVE_QUERY`:
-`useLiveGame`, `useLiveCrew`, `useLiveHome`; `useLiveCompetition` hands its messages to the board (Phase 5).
+`useLiveGame`, `useLiveCrew`, `useLiveHome`; `useLiveCrews`, for a crew's name, color, icon, archiving and deleting, is
+around all of them but You and Your games; `useLiveCompetition` hands its messages to the board (Phase 5).
 `src/lib/liveChannel.ts` shares and closes the channels; `src/lib/liveUpdates.ts` says what a message does. Scores are
 written into the cached `play.get`; everything else reads again, at most once every two seconds. Opening a screen reads
 twice: once to show it, and once after joining, for what changed in between. A join that is refused or closed is tried

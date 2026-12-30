@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SHEETS } from "@/lib/sheets/library";
-import { GOLF_STEPS, golfStep, NO_CREW, START, START_CREW, startAt, whoStep } from "./paths";
+import { CREWS, CREWS_ARCHIVED, crewAt, crewOf, crewPath, crewSettingsPath, GOLF_STEPS, golfStep, NO_CREW, START, START_CREW, startAt, whoStep } from "./paths";
 
 describe("where + Start is", () => {
   it("reads back every step it can write", () => {
@@ -22,5 +22,16 @@ describe("where + Start is", () => {
   });
   it("is closed for a page's own sheets, and for half an address", () => {
     for (const open of [null, "rules", "player:1", "start.who", "start.who.blank_sheet"]) expect(startAt(open)).toBeNull();
+  });
+});
+
+describe("a crew's page", () => {
+  it("knows its crew and its tab, and Archived crews is no crew's", () => {
+    expect(crewAt(crewPath("c1"))).toEqual({ crewId: "c1", tab: "current" });
+    expect(crewAt(crewPath("c1", "stats"))).toEqual({ crewId: "c1", tab: "stats" });
+    expect(crewAt(crewSettingsPath("c1"))).toBeNull();
+    expect(crewOf(crewSettingsPath("c1")), "+ behind the gear starts in that crew too").toBe("c1");
+    for (const path of [CREWS, CREWS_ARCHIVED, "/", "/crews/"]) expect([crewOf(path), crewAt(path)]).toEqual([null, null]);
+    expect(crewAt("/crews/c1/stats/more")).toBeNull();
   });
 });

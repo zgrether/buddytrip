@@ -50,6 +50,8 @@ export function AfterFinish({ onCard }: { onCard?: () => void }) {
       <AfterButtons
         card={!!onCard}
         onCard={onCard}
+        // An archived crew starts nothing new.
+        again={!game.crew?.archived_at}
         onAgain={rematch?.setup.players.length && !start.isPending && !start.isSuccess ? () => start.mutate({ gameId, ...rematch }) : undefined}
         correct={manage}
         onCorrect={reopening ? undefined : reopen}
@@ -57,13 +59,13 @@ export function AfterFinish({ onCard }: { onCard?: () => void }) {
     </>
   );
 }
-/** Without what they do, they're off. `card`: golf's, which has its scorecard beside them. */
-export function AfterButtons({ card, onCard, onAgain, correct, onCorrect }: { card?: boolean; onCard?: () => void; onAgain?: () => void; correct: boolean; onCorrect?: () => void }) {
+/** Without what they do, they're off. `card`: golf's, which has its scorecard beside them. `again`: false for no Play again. */
+export function AfterButtons({ card, onCard, again = true, onAgain, correct, onCorrect }: { card?: boolean; onCard?: () => void; again?: boolean; onAgain?: () => void; correct: boolean; onCorrect?: () => void }) {
   return (
     <div className="mt-auto flex shrink-0 flex-col lg:mt-1">
       <div className="flex gap-2 *:flex-1">
         {card && <Button kind="outline" size="full" disabled={!onCard} onClick={onCard}>{GOLF_WORD.scorecard}</Button>}
-        <Button size="full" disabled={!onAgain} onClick={onAgain}>{FINISHED_WORD.again}</Button>
+        {again && <Button size="full" disabled={!onAgain} onClick={onAgain}>{FINISHED_WORD.again}</Button>}
       </div>
       {correct && (
         <button type="button" disabled={!onCorrect} onClick={onCorrect} className="min-h-11 cursor-pointer self-center px-4 type-chip text-pen-text">

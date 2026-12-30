@@ -95,6 +95,9 @@ export function lookAgain(key: string, fetching: () => boolean, refetch: () => v
   else refetch();
 }
 
+/** Home's reads, whoever asks for one. */
+export const HOME_KEY = "live:home";
+
 /** The one cached game a listener keeps up to date. */
 export interface GameCache {
   update: (change: <G extends LiveGame>(game: G) => G) => void;

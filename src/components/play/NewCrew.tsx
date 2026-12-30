@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
-import { CrewColors, CrewDot, CrewStrip } from "@/components/parts/CrewDot";
-import { CrewMarks, markWords } from "@/components/parts/CrewMarks";
+import { CrewDot, CrewStrip } from "@/components/parts/CrewDot";
+import { CrewLookFields } from "@/components/parts/CrewLookFields";
+import { CrewMarks } from "@/components/parts/CrewMarks";
 import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
 import { PersonFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
@@ -148,18 +149,7 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
           <SectionLabel>{NEW_CREW_WORD.name}</SectionLabel>
           <TextField aria-label={NEW_CREW_WORD.name} placeholder={NEW_CREW_WORD.namePlaceholder} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         </section>
-        <section className="flex flex-col gap-1">
-          <SectionLabel>{NEW_CREW_WORD.color}</SectionLabel>
-          <CrewColors label={NEW_CREW_WORD.color} value={color} onPick={setColor} />
-        </section>
-        <section className="flex flex-col gap-2">
-          <SectionLabel>{NEW_CREW_WORD.icon}</SectionLabel>
-          <button type="button" aria-haspopup="dialog" onClick={() => stepOverlay(CREW_ICON)} className="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-[14px] bg-card px-3 py-2 text-left">
-            <CrewDot color={color} mark={mark} size={40} />
-            <span className="flex-1 type-row-title">{markWords(mark)}</span>
-            <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-quiet" />
-          </button>
-        </section>
+        <CrewLookFields color={color} mark={mark} onColor={setColor} onIcon={() => stepOverlay(CREW_ICON)} />
         <section className="flex flex-col gap-2.5">
           <SectionLabel>{NEW_CREW_WORD.people}</SectionLabel>
           <div className="grid grid-cols-4 gap-x-1 gap-y-[18px] pt-1.5">

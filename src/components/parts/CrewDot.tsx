@@ -1,8 +1,13 @@
 import { CREW_COLORS, type CrewColor, type CrewMark } from "@/lib/storedNames";
 import { CREW_MARK_PATHS } from "./crewMarks";
 
+/** A crew's color, or the gray every archived or deleted one has in its place. */
+export type CrewLook = CrewColor | "ended";
+export const crewVar = (look: CrewLook) => (look === "ended" ? "var(--color-band-quiet)" : `var(--color-crew-${look})`);
+
 /** Tailwind finds a class only where it's written out. */
-const FILL: Record<CrewColor, string> = {
+const FILL: Record<CrewLook, string> = {
+  ended: "bg-band-quiet",
   red: "bg-crew-red",
   orange: "bg-crew-orange",
   ochre: "bg-crew-ochre",
@@ -35,9 +40,9 @@ function Mark({ mark, size }: { mark: CrewMark; size: number }) {
 }
 
 /** `ds.dot`: a crew, as its color with its mark. */
-export function CrewDot({ color, mark, size = 30 }: { color: CrewColor; mark: CrewMark; size?: number }) {
+export function CrewDot({ color, mark, size = 30 }: { color: CrewLook; mark: CrewMark; size?: number }) {
   return (
-    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-full text-card ${FILL[color]}`} style={{ width: size, height: size }}>
+    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-full ${color === "ended" ? "text-ink" : "text-card"} ${FILL[color]}`} style={{ width: size, height: size }}>
       <Mark mark={mark} size={Math.round(size * 0.55)} />
     </span>
   );
@@ -65,4 +70,4 @@ export function CrewColors({ label, value, onPick }: { label: string; value: Cre
 }
 
 /** The crew's color along the top of a band (`ds.header_band`'s strip). */
-export const CrewStrip = ({ color }: { color: CrewColor }) => <div aria-hidden="true" className={`h-[5px] ${FILL[color]}`} />;
+export const CrewStrip = ({ color }: { color: CrewLook }) => <div aria-hidden="true" className={`h-[5px] ${FILL[color]}`} />;

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { HOME } from "./paths";
+import { HOME, type CrewTab } from "./paths";
 
 /** The game last opened from a list in this tab, and that list's page, so that ‹ goes back there. From anywhere else it goes Home. */
 const KEY = "pmdf.openedFrom.v2";
@@ -17,6 +17,11 @@ export function openedFrom(gameId: string, place: Place) {
   left.place = place;
 }
 export const openedFromHome = () => sessionStorage.removeItem(KEY);
+
+/** The tab a crew's page was on when its gear was tapped, for the way back from its settings. */
+let tabLeft: { crewId: string; tab: CrewTab } | null = null;
+export const leaveCrewTab = (crewId: string, tab: CrewTab) => void (tabLeft = { crewId, tab });
+export const crewTabLeft = (crewId: string): CrewTab => (tabLeft?.crewId === crewId ? tabLeft.tab : "current");
 
 /** The page it was opened from. Only ever an address of ours: a tab's storage is the reader's to change. */
 function pageOf(gameId: string) {

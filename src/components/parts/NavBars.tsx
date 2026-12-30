@@ -12,8 +12,8 @@ const HOME_TAB: Item = { tab: "home", href: HOME, icon: House };
 const CREWS_TAB: Item = { tab: "crews", href: CREWS, icon: Users };
 const YOU_TAB: Item = { tab: "you", href: YOU, icon: User };
 
-/** `ds.bottom_bar`: the phone's tabs around the +, with the page fading out above them. */
-export function BottomBar({ on }: { on: Tab }) {
+/** `ds.bottom_bar`: the phone's tabs around the +, with the page fading out above them. `starts`: a game can be started from this page. */
+export function BottomBar({ on, starts = true }: { on: Tab; starts?: boolean }) {
   const tab = ({ tab, href, icon: Icon }: Item) => (
     <Link replace href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-[3px] ${on === tab ? "text-band-pen" : "text-band-quiet"}`}>
       <Icon aria-hidden="true" size={22} />
@@ -25,7 +25,9 @@ export function BottomBar({ on }: { on: Tab }) {
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-[45px] h-11 bg-linear-to-t from-page to-transparent" />
       {tab(HOME_TAB)}
       {tab(CREWS_TAB)}
-      <button type="button" onClick={openStart} aria-haspopup="dialog" aria-label={TAB_WORD.start} className="flex size-[54px] cursor-pointer items-center justify-center justify-self-center rounded-full bg-pen text-on-pen"><Plus aria-hidden="true" size={28} strokeWidth={1.8} /></button>
+      {starts ? (
+        <button type="button" onClick={openStart} aria-haspopup="dialog" aria-label={TAB_WORD.start} className="flex size-[54px] cursor-pointer items-center justify-center justify-self-center rounded-full bg-pen text-on-pen"><Plus aria-hidden="true" size={28} strokeWidth={1.8} /></button>
+      ) : <span className="h-[54px]" />}
       {tab(YOU_TAB)}
     </nav>
   );

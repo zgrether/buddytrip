@@ -39,6 +39,13 @@ read.
 - Home, Your games and a crew's History show **In review** in place of the result until it closes. A crew's Stats still count
   the game as it finished.
 
+**A game in a crew that's archived or deleted**
+
+- Archived: it can be scored, finished and corrected as before, and it still finishes by itself. Nobody can start a new
+  game in the crew, so its finished games have no **Play again**.
+- Deleted: every open copy closes, and scoring stops. Scores a phone was still holding for that game are dropped when it
+  closes, even if the crew is restored later. A game that was due to finish by itself still does, unseen, and comes back finished.
+
 **When a game finishes by itself**
 
 - Three days after a player asks. They can ask once there have been no new scores for three days, and any new score
@@ -70,6 +77,10 @@ data is in Postgres, hosted by Supabase.
 
 A phone that was asleep or offline reads the whole game again when it's back.
 
+A crew's new name, color or icon comes the same way, on each member's own channel, and `src/lib/crewChange.ts` puts it on
+every screen that shows the crew. When the crew is deleted, that same message makes an open game read itself again, and the
+refusal closes it. A phone that missed the message closes the game on its first refused score.
+
 Totals and winners are worked out in TypeScript, never in the database. The live screen, the server and the background
 worker all call the same functions. The result is stored when the game finishes.
 
@@ -97,6 +108,7 @@ for every row.
 | `src/components/play/ScoreSheet.tsx`, `GolfRound.tsx` | The two scoring screens |
 | `src/components/play/useCancel.tsx` | Cancel, while correcting a finished game |
 | `src/lib/entrySaver.ts` | Keeps, sends and retries scores |
+| `src/lib/crewChange.ts` | What a change to a crew does to each screen |
 | `src/lib/playedGame.ts` | Who can score, and golf results |
 | `src/lib/sheets/result.ts` | Who won a score sheet |
 | `src/server/routers/play.ts` | The server calls for playing a game |

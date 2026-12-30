@@ -84,6 +84,51 @@ describe("crews", () => {
     expect((await ann.crews.get({ crewId })).access).toBe("manage");
     await expect(eve.crews.get({ crewId })).rejects.toMatchObject(FORBIDDEN);
     await expect(bob.crews.update({ crewId, name: "Mine now" })).rejects.toMatchObject(FORBIDDEN);
+    expect(await ann.crews.update({ crewId, color: "blue" }), "all three, as they are now").toEqual({ name: "Router test crew", color: "blue", mark: "golf" });
+  });
+});
+
+describe("ending a crew", () => {
+  const ended = async (name: string) => {
+    const id = await newCrew(name);
+    await join(id, users.planner, "Bob");
+    return id;
+  };
+  const state = async (id: string) => (await admin.from("crews").select("archived_at, deleted_at").eq("id", id).maybeSingle()).data;
+
+  it("is an admin's, every way of it", async () => {
+    const id = await ended("Not Bob's to end");
+    for (const change of ["archive", "bringBack", "delete", "restore", "deleteNow"] as const) {
+      await expect(bob.crews[change]({ crewId: id }), `${change}, a member`).rejects.toMatchObject(FORBIDDEN);
+      await expect(eve.crews[change]({ crewId: id }), `${change}, a stranger`).rejects.toMatchObject(FORBIDDEN);
+    }
+    expect(await state(id)).toEqual({ archived_at: null, deleted_at: null });
+  });
+  it("archived: everyone still opens it, nobody changes it, and it comes back", async () => {
+    const id = await ended("Put away");
+    await ann.crews.archive({ crewId: id });
+    expect((await bob.crews.get({ crewId: id })).archived_at).not.toBeNull();
+    await expect(ann.crews.update({ crewId: id, name: "Renamed" })).rejects.toMatchObject(conflict("crew_ended"));
+    await expect(ann.people.add({ crewId: id, name: "New", email: "new@example.com" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await ann.crews.bringBack({ crewId: id });
+    await ann.crews.update({ crewId: id, name: "Renamed" });
+    expect(await bob.crews.get({ crewId: id })).toMatchObject({ name: "Renamed", archived_at: null });
+  });
+  it("deleted: nobody but an admin finds it, and restored it's archived again if it was", async () => {
+    const id = await ended("Deleted and back");
+    await ann.crews.archive({ crewId: id });
+    await ann.crews.delete({ crewId: id });
+    await expect(bob.crews.get({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
+    await ann.crews.restore({ crewId: id });
+    expect(await bob.crews.get({ crewId: id })).toMatchObject({ archived_at: expect.any(String), deleted_at: null });
+  });
+  it("Delete everything now is only for a deleted one, and nobody restores it after", async () => {
+    const id = await ended("Gone for good");
+    await expect(ann.crews.deleteNow({ crewId: id })).rejects.toMatchObject(conflict("crew_not_deleted"));
+    await ann.crews.delete({ crewId: id });
+    await ann.crews.deleteNow({ crewId: id });
+    await expect(ann.crews.restore({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
+    await expect(ann.crews.get({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
   });
 });
 

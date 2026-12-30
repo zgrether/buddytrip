@@ -1,0 +1,159 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ARCHIVED_CREWS_WORD, CREW_SETTINGS_WORD, CREWS_WORD, FINISHED_WORD, SHEET_WORD } from "../src/lib/vocabulary";
+import { call, cell, database, newGame, openLive, putAway, score, traffic, twoPhones, type TwoPhones } from "./twoPhones";
+
+/** A crew's settings, archiving and deleting (CREW_PAGES.md, part 3): Ann runs the crew, and Bob's phone is told. */
+
+let phones: TwoPhones;
+test.beforeEach(async ({ browser }) => {
+  phones = await twoPhones(browser);
+});
+test.afterEach(() => putAway(phones));
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const nameOf = async ({ ann, crewId }: TwoPhones) => (await call<{ name: string }>(ann, "crews.get", { crewId }, true)).name;
+/** The color its dot is drawn in, wherever `within` has one. */
+const dot = (page: Page, within: string) => page.locator(within).locator("span.rounded-full[class*='bg-']").first();
+async function end(page: Page, how: string, action: string) {
+  await button(page, new RegExp(`^${CREW_SETTINGS_WORD.end}`)).click();
+  await page.getByRole("radio", { name: new RegExp(`^${how}`) }).click();
+  await button(page, action).click();
+}
+
+test("a new color and name reach an open game, and archiving reaches the crew's page", async () => {
+  const { ann, bob, crewId } = phones;
+  const name = await nameOf(phones);
+  const { gameId } = await newGame(phones);
+  await openLive(bob, gameId);
+  const asked = traffic(bob);
+  await expect(dot(bob, "header")).toHaveClass(/bg-crew-default/);
+
+  await ann.goto(`/crews/${crewId}/stats`);
+  await ann.getByRole("link", { name: CREW_SETTINGS_WORD.gear }).click();
+  await ann.getByRole("radio", { name: "blue" }).click();
+  await expect(dot(bob, "header")).toHaveClass(/bg-crew-blue/);
+  await ann.getByLabel("Name", { exact: true }).fill(`${name} renamed`);
+  await ann.getByLabel("Name", { exact: true }).press("Enter");
+  await expect(bob.getByRole("banner").getByRole("button", { name: `${name} renamed` })).toBeVisible();
+  expect(asked, "Bob's phone asked for nothing").toEqual([]);
+  // Emptied, the name comes back.
+  await ann.getByLabel("Name", { exact: true }).fill("  ");
+  await ann.getByLabel("Name", { exact: true }).press("Enter");
+  await expect(ann.getByLabel("Name", { exact: true })).toHaveValue(`${name} renamed`);
+  await ann.getByRole("banner").getByRole("link", { name: "Back" }).click();
+  await expect(ann, "to the tab it was opened from").toHaveURL(`/crews/${crewId}/stats`);
+  await ann.reload();
+  await expect(dot(ann, "header")).toHaveClass(/bg-crew-blue/);
+
+  // Bob's on the crew's page when it's archived. His game goes on.
+  await bob.goto(`/crews/${crewId}`);
+  await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
+  await expect(bob.getByRole("link", { name: CREW_SETTINGS_WORD.gear }), "not an admin").toHaveCount(0);
+  await bob.waitForTimeout(3000);
+  await ann.getByRole("link", { name: CREW_SETTINGS_WORD.gear }).click();
+  await button(ann, new RegExp(`^${CREW_SETTINGS_WORD.end}`)).click();
+  await expect(ann.getByText("1 game is still on. It can be scored to the end.")).toBeVisible();
+  await button(ann, CREW_SETTINGS_WORD.keepDo).click();
+  for (const page of [ann, bob]) {
+    await expect(page.getByText(ARCHIVED_CREWS_WORD.readOnly)).toBeVisible();
+    await expect(dot(page, "header")).toHaveClass(/bg-band-quiet/);
+    await expect(page.getByRole("tab", { name: "Current" }), "a game is still on").toBeVisible();
+    await expect(page.getByRole("link", { name: CREW_SETTINGS_WORD.gear })).toHaveCount(0);
+  }
+  await expect(button(bob, ARCHIVED_CREWS_WORD.bringBack)).toHaveCount(0);
+  await bob.goto(`/game/${gameId}`);
+  await score(bob, "Bob", 1, "7");
+  await expect.poll(async () => (await database.from("score_entries").select("value").eq("game_id", gameId)).data).toEqual([{ value: 7 }]);
+
+  await button(ann, ARCHIVED_CREWS_WORD.bringBack).click();
+  await expect(ann.getByRole("link", { name: CREW_SETTINGS_WORD.gear })).toBeVisible();
+  await expect(dot(ann, "header")).toHaveClass(/bg-crew-blue/);
+});
+
+test("a crew deleted during a game closes it, and what wasn't sent is lost", async () => {
+  const { ann, bob, crewId } = phones;
+  const name = await nameOf(phones);
+  const { gameId } = await newGame(phones);
+  await openLive(bob, gameId);
+  // Bob's score can't get out.
+  await bob.route("**/api/trpc/play.setScore**", (route) => route.abort());
+  await score(bob, "Bob", 1, "7");
+  const kept = () => bob.evaluate((id) => Object.keys(localStorage).filter((k) => k.endsWith(id)).length, gameId);
+  expect(await kept()).toBe(1);
+
+  await ann.goto(`/crews/${crewId}/settings`);
+  await end(ann, CREW_SETTINGS_WORD.delete, CREW_SETTINGS_WORD.deleteDo);
+  await expect(ann).toHaveURL("/crews/archived");
+  await expect(bob.getByText(SHEET_WORD.gone)).toBeVisible();
+  await expect.poll(kept).toBe(0);
+  await bob.goto(`/crews/${crewId}`);
+  await expect(bob.getByRole("heading", { name: CREWS_WORD.gone })).toBeVisible();
+
+  // Restored, it's there again on the page that said it was gone.
+  const row = ann.getByRole("listitem").filter({ hasText: name });
+  await row.getByRole("button", { name: ARCHIVED_CREWS_WORD.restore, exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(bob.getByRole("heading", { name })).toBeVisible();
+  await bob.unroute("**/api/trpc/play.setScore**");
+  await bob.goto(`/game/${gameId}`);
+  await expect(bob.getByRole("grid", { name: "Scores" })).toBeVisible();
+  await bob.waitForTimeout(1500);
+  expect((await database.from("score_entries").select("value").eq("game_id", gameId)).data, "not sent after all").toEqual([]);
+});
+
+test("a phone that missed it closes on the first refused score", async () => {
+  const { ann, bob, crewId } = phones;
+  // Bob's phone never hears anything.
+  await bob.routeWebSocket(/realtime/, () => {});
+  const { gameId } = await newGame(phones);
+  await bob.goto(`/game/${gameId}`);
+  await expect(cell(bob, "Bob", 1)).toBeVisible();
+  await call(ann, "crews.delete", { crewId });
+  await score(bob, "Bob", 1, "7");
+  await expect(bob.getByText(SHEET_WORD.gone)).toBeVisible();
+});
+
+test("Archived crews: opened, deleted, and everything deleted now", async () => {
+  const { ann, bob, crewId } = phones;
+  const name = await nameOf(phones);
+  const { gameId } = await newGame(phones, "Hearts");
+  await database.from("games").update({ status: "complete", finished_at: new Date().toISOString(), started_at: new Date().toISOString() }).eq("id", gameId);
+  await call(ann, "crews.archive", { crewId });
+
+  await bob.goto("/crews");
+  await bob.getByRole("link", { name: /^Archived crews/ }).click();
+  await bob.getByRole("link", { name: new RegExp(name) }).click();
+  await expect(bob.getByText(ARCHIVED_CREWS_WORD.readOnly)).toBeVisible();
+  await expect(bob.getByRole("tab"), "nothing is on").toHaveText(["Stats", "History"]);
+  await expect(button(bob, "Keep score")).toHaveCount(0);
+  // Its settings aren't there to be typed in either.
+  await bob.goto(`/crews/${crewId}/settings`);
+  await expect(bob).toHaveURL(`/crews/${crewId}`);
+  await bob.goto(`/game/${gameId}`);
+  await expect(button(bob, FINISHED_WORD.again)).toHaveCount(0);
+
+  await ann.goto("/crews/archived");
+  await ann.getByRole("link", { name: new RegExp(name) }).click();
+  await button(ann, ARCHIVED_CREWS_WORD.delete).click();
+  await expect(ann.getByText("Deletes its 1 game for everyone. An admin can restore it for 30 days.")).toBeVisible();
+  await button(ann, CREW_SETTINGS_WORD.deleteDo).click();
+  await expect(ann).toHaveURL("/crews/archived");
+  const row = ann.getByRole("listitem").filter({ hasText: name });
+  await expect(row).toContainText(/Deleted .+ restore until /);
+  await row.getByRole("button", { name: ARCHIVED_CREWS_WORD.deleteNow }).click();
+  await expect(row.getByText(ARCHIVED_CREWS_WORD.deleteNowLine)).toBeVisible();
+  await row.getByRole("button", { name: ARCHIVED_CREWS_WORD.deleteNowDo }).click();
+  await expect(row).toHaveCount(0);
+  const { data } = await database.from("crews").select("deleted_at").eq("id", crewId);
+  expect(data!.every((c) => Date.now() - Date.parse(c.deleted_at) > 29 * 86_400_000), "its 30 days are over").toBe(true);
+});
+
+test("a change that isn't saved goes back, and says so", async () => {
+  const { ann, crewId } = phones;
+  await ann.goto(`/crews/${crewId}/settings`);
+  await ann.route("**/api/trpc/crews.update**", (route) => route.abort());
+  await ann.getByRole("radio", { name: "pink" }).click();
+  await expect(ann.getByRole("alert").filter({ hasText: CREW_SETTINGS_WORD.notSaved })).toBeVisible();
+  await expect(dot(ann, "header")).toHaveClass(/bg-crew-default/);
+  await expect(ann.getByRole("radio", { name: "default" })).toBeChecked();
+});
