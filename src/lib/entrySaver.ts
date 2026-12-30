@@ -1,6 +1,8 @@
 import { cellKey, heldIn, resetAt, sameEntry, withEntries, type EntryKind, type EntryValue, type Held, type PhoneClock } from "./entryOrder";
+import { gameLockState } from "./gameLifecycle";
 import type { PlayedGame } from "./playedGame";
 import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
+import { SCORE_REFUSAL_WORD } from "./vocabulary";
 
 /**
  * Getting one game's entries from this phone to the server (P1-28): scores, hole winners and skins, set or cleared.
@@ -11,6 +13,7 @@ import { isTerminalRefusal, refusalMessage } from "./terminalRefusal";
  *   - The answer is what the cell holds now, which may be someone else's newer entry. That is what is shown.
  *   - An entry that got there late and lost to someone else's newer one is told (`Replaced`). One that was saved and is
  *     changed later isn't: the sheet just shows the new one.
+ *   - One refused because the game had closed is told too (`TooLate`), and isn't shown: the result was made without it.
  *
  * `src/hooks/useEntrySaver.ts` is the React side.
  */
@@ -56,6 +59,13 @@ export interface Replaced extends EntryCell {
   at: number;
 }
 
+/** What this person entered that the game closed without (P3-19). */
+export interface TooLate extends EntryCell {
+  key: string;
+  /** Null: they cleared it. */
+  value: EntryValue | null;
+}
+
 export interface EntrySaverOptions {
   gameId: string;
   /** Whose entries these are. What is kept on a shared phone is never sent as someone else's. */
@@ -84,9 +94,11 @@ export interface Unsaved {
   replaced: Replaced[];
   /** How many of them were answered since the first. */
   answered: number;
+  /** Refused because the game is finished, until it's opened again. */
+  tooLate: TooLate[];
 }
 
-export const NOTHING_UNSAVED: Unsaved = { status: {}, refusals: {}, replaced: [], answered: 0 };
+export const NOTHING_UNSAVED: Unsaved = { status: {}, refusals: {}, replaced: [], answered: 0, tooLate: [] };
 
 const RETRIES = 4;
 const backoff = (tries: number) => 500 * 2 ** tries;
@@ -176,6 +188,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
   /** Answered, and maybe not in the copy of the game on screen yet. */
   const settled = new Map<string, Held>();
   const replaced = new Map<string, Replaced & { told: boolean }>();
+  const tooLate = new Map<string, Entry>();
   let answered = 0;
   let game: PlayedGame | null = null;
   let resetDone = -Infinity;
@@ -189,7 +202,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
   const changed = () => {
     const told = [...replaced.values()].filter((r) => r.told).sort((a, b) => a.at - b.at);
     if (!told.length) answered = 0;
-    unsaved = { status: {}, refusals: {}, replaced: told, answered };
+    unsaved = { status: {}, refusals: {}, replaced: told, answered, tooLate: [...tooLate].map(([key, { kind, unitId, label, value }]) => ({ key, kind, unitId, label, value })) };
     for (const [key, p] of pending) {
       unsaved.status[key] = p.state;
       if (p.refusal) unsaved.refusals[key] = p.refusal;
@@ -253,13 +266,14 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
    * canceled (P3-16). It isn't sent again, and nothing is said about it.
    */
   function dropOlder(reset: number) {
-    const before = pending.size;
+    const before = pending.size + tooLate.size;
     for (const [key, p] of pending) {
       if (p.entry.at > reset) continue;
       pending.delete(key);
       drop(p.entry);
     }
-    if (pending.size < before) changed();
+    for (const [key, entry] of tooLate) if (entry.at <= reset) tooLate.delete(key);
+    if (pending.size + tooLate.size < before) changed();
   }
 
   function place(entry: Entry, corrections = 0) {
@@ -281,7 +295,11 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
         if (!current()) return;
         if (isTerminalRefusal(error)) {
           (background ? putBy : drop)(p.entry);
-          Object.assign(p, { state: "error", refusal: refusalMessage(error) ?? "" });
+          const refusal = refusalMessage(error) ?? "";
+          if (refusal === SCORE_REFUSAL_WORD.finished && !background) {
+            pending.delete(key);
+            tooLate.set(key, p.entry);
+          } else Object.assign(p, { state: "error", refusal });
           return changed();
         }
         if (tries === RETRIES) {
@@ -330,7 +348,12 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
   return {
     /** The game as the server last said it is. Call it with each new copy. */
     see(next: PlayedGame & { serverTime?: string }) {
+      const opened = game && gameLockState(game).isLocked && !gameLockState(next).isLocked;
       game = next;
+      if (opened && tooLate.size) {
+        tooLate.clear();
+        changed();
+      }
       if (next.serverTime) clock.sync(next.serverTime);
       const held = heldIn(next);
       const reset = resetAt(next);
@@ -339,13 +362,14 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       forget(held, reset);
       dropOlder(reset);
     },
-    /** The game with this phone's own entries on it. */
-    show: <G extends PlayedGame>(g: G): G => withEntries(g, [...settled.values(), ...[...pending.values()].map((p) => p.entry)], resetDone),
+    /** The game with this phone's own entries on it. A finished one's result was made without what isn't saved. */
+    show: <G extends PlayedGame>(g: G): G => withEntries(g, [...settled.values(), ...(gameLockState(g).isLocked ? [] : [...pending.values()].map((p) => p.entry))], resetDone),
 
     /** A tap: the one place an entry gets its time. A null value clears the cell. */
     enter(cell: EntryCell, value: EntryValue | null) {
       const key = cellKey(cell);
       replaced.delete(key);
+      tooLate.delete(key);
       place({ ...cell, value, at: clock.stamp(Math.max(latest(key), pending.get(key)?.entry.at ?? -Infinity)) });
       changed();
     },
@@ -378,6 +402,20 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       failed.forEach(resend);
       if (failed.length) changed();
     },
+    /** Waits until everything entered has its answer, what failed before included. Whether all of it is saved. */
+    allSaved(): Promise<boolean> {
+      this.retryAll();
+      const late = tooLate.size;
+      return new Promise((done) => {
+        const look = () => {
+          if ([...pending.values()].some((p) => p.state === "saving")) return;
+          listeners.delete(look);
+          done(!pending.size && tooLate.size <= late);
+        };
+        listeners.add(look);
+        look();
+      });
+    },
 
     /** The correction these were typed in was canceled: what hasn't been sent never is. */
     forgetAll() {
@@ -385,6 +423,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       pending.clear();
       settled.clear();
       replaced.clear();
+      tooLate.clear();
       justSaved.delete(kept);
       phoneChanged();
       changed();

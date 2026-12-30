@@ -12,6 +12,7 @@ import { AfterButtons, AfterFinish } from "./Finished";
 import { useThisGame } from "./GameProvider";
 import { faceOf } from "./GolfRound";
 import { GolfScorecard } from "./GolfScorecard";
+import { NotInResult } from "./NotInResult";
 
 const COLUMN = "mx-auto flex w-full flex-1 flex-col gap-3 px-3 pt-3.5 pb-[max(12px,env(safe-area-inset-bottom))] lg:max-w-[650px] lg:pt-6";
 
@@ -26,6 +27,7 @@ export function GolfFinished({ card }: { card: { open: boolean; onOpen: () => vo
   return (
     <div className={COLUMN}>
       <ResultCard title={title} sub={golfResultLine({ what, course: game.courseName, finishedAt: game.finishedAt })} />
+      <NotInResult />
       <section className="flex flex-col gap-2 pt-1">
         <div className="px-1"><SectionLabel>{GOLF_WORD.final}</SectionLabel></div>
         {sides ? (

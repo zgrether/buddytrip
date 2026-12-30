@@ -32,7 +32,7 @@ export function undoProblem(error: unknown): string | null {
  * `covered` is for the sheet: what was being typed is entered first, so it counts as a change.
  */
 export function useCancel(): { cancel?: Canceling; covered: boolean } {
-  const { game, manage, correcting, anyUnsaved, forgetUnsaved, reload } = useThisGame();
+  const { game, manage, correcting, closing, anyUnsaved, forgetUnsaved, reload } = useThisGame();
   const { client } = trpc.useUtils();
   const [stage, go] = useState<"correcting" | "checking" | "asking">("correcting");
   const { id: gameId, correctionId } = game;
@@ -63,7 +63,7 @@ export function useCancel(): { cancel?: Canceling; covered: boolean } {
   return {
     covered: stage !== "correcting",
     cancel: {
-      onCancel: stage === "correcting" && !isPending ? () => go("checking") : undefined,
+      onCancel: stage === "correcting" && !isPending && !closing ? () => go("checking") : undefined,
       busy: stage !== "correcting",
       problem: stage === "correcting" ? problem : null,
       asking: stage === "asking" && (

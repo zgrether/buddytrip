@@ -2,7 +2,6 @@ import { golfFinish, isGolf } from "@/lib/golf";
 import { sheetState, sheetUnits, unitName } from "@/lib/sheets/result";
 import { rulesOf } from "@/lib/sheets/library";
 import type { PlayedGame } from "@/lib/playedGame";
-import { trpc } from "@/lib/trpc-client";
 import { FINISH_REFUSAL_WORD, winWords } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 
@@ -15,10 +14,7 @@ function sheetFinish(game: PlayedGame) {
 
 /** Finishing this game, the first time or after its scores were corrected. */
 export function useFinish() {
-  const { game, unsaved, retryAll, savingSetup, reload } = useThisGame();
-  // Here and not on the call: the finish's own live message can take this away before the answer is in, and what
-  // was given with the call would go with it.
-  const finish = trpc.play.finish.useMutation({ onSuccess: () => reload(), onError: () => void reload() });
+  const { game, unsaved, retryAll, savingSetup, closing, finish } = useThisGame();
   const { ready, words } = isGolf(game) ? golfFinish(game, game.finishing.lastScoredAt) : sheetFinish(game);
   const states = Object.values(unsaved.status);
   const failed = states.filter((s) => s === "error").length;
@@ -29,10 +25,11 @@ export function useFinish() {
     asked: isGolf(game) ? golfFinish(game, null).words : words,
     /** Scores that aren't saved. */
     failed,
-    /** Something is on its way to the server. */
-    busy: savingSetup || states.length > failed,
-    ready: ready && !savingSetup && states.length === failed && !finish.isPending && !finish.isSuccess,
+    /** It can be finished, and everything in it is saved: what it says about the winner is so. */
+    ready: ready && !closing && !savingSetup && states.length === failed,
     // A score still on this phone isn't in the result: it goes first.
-    run: () => (failed ? retryAll() : finish.mutate({ gameId: game.id })),
+    run: () => (failed ? retryAll() : finish()),
+    /** From the sheet itself: what's typed and what isn't saved goes first, and then it finishes. */
+    save: ready && !closing ? finish : undefined,
   };
 }
