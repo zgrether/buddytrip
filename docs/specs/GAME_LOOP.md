@@ -337,13 +337,16 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   looks only at crews the person is a member of now, and only at the people in them, never at a crew's name. Capitals
   and spaces at the ends don't count. The card names the crew, and everyone by name: "Zach, Mom and Dad are all in
   that crew.", not p-NoCrewMatch's "You" (Zach, 28 Dec). Not now isn't asked again for that game.
+- **A crew with everyone but one** is asked about next, the same way: "Steve stays a guest.", with Make a new crew
+  instead under the buttons (Zach, 29 Dec; `CREW_PAGES.md`, section 6).
 - **Make a crew with Sam?** is asked in its place when none of their crews has everyone: "It keeps your games
   together. You add their email, and they don't have to sign up." (the page after it needs at least one). When two do,
   nothing is asked. One Not now on any game of theirs ends this offer for every game, on every device (Zach, 29 Dec).
   That's read from `games.crew_declined`, so it goes if that game is deleted. Add it is still asked game by game, and
   the dashed dot and New crew stay.
 - **A crew from a game** (changes D46 (10)): every name given an email is invited, and joins by tapping Join. For an
-  address with an account the check says "Already on Put Me Down For. We'll ask them to join.", and they wear the mail
+  address with an account the check says "Already on Put Me Down For.", and nothing about asking them until the emails
+  go out (Zach, 29 Dec). They wear the mail
   badge until they join. No invite email goes out until the invite page works (P3-07), and the sheet doesn't promise one.
   Someone without an email isn't in the crew, and stays a guest on the game. The page says so while anyone has none, and
   Make the crew is off until somebody has one, so nobody makes a crew of one by accident (Zach, 28 Dec).
@@ -426,7 +429,7 @@ score: when it comes due, the worker looks at the game again, and puts the event
 | Home | three short reads, with the scores of the games on it, and once more after joining. It listens to each game that's on (20 at most): a score there reads nothing. The rows don't ask for a game's page before the tap |
 | First open, the free sheet | nothing until someone signs up |
 | Your games | one page of 30, by date, without scores; and two small reads for the filters |
-| A finished game of yours in no crew | three short reads, once, for what it asks |
+| A finished game of yours in no crew | three short reads, once, for what it asks, and one more when no crew of yours has everyone |
 | An open sheet where nothing changes | nothing, except the slow backstop |
 
 Before any screen uses live updates, the first join waits for the sign-in token (#1800), and the phone catches up

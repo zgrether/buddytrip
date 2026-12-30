@@ -66,6 +66,18 @@ describe("crews", () => {
     expect((await bob.crews.mine()).find((c) => c.id === crewId)).toMatchObject({ myRole: "member", myPersonId: bobP });
     expect((await eve.crews.mine()).some((c) => c.id === crewId)).toBe(false);
   });
+  it("makes one with its people, once however often it's sent, and never into someone else's", async () => {
+    const id = crypto.randomUUID();
+    crews.push(id);
+    const sent = { id, name: "Thursday cards", people: [{ name: "Mom", email: `mom-${id}@example.com`, role: "admin" as const }, { name: "Sam", email: `sam-${id}@example.com`, role: "member" as const }] };
+    expect(await ann.crews.create(sent)).toEqual({ id });
+    expect(await ann.crews.create(sent)).toEqual({ id });
+    const { data } = await admin.from("people").select("name, role, state").eq("crew_id", id).neq("name", "Mom").neq("name", "Sam");
+    expect(data).toMatchObject([{ role: "admin", state: "member" }]);
+    const { data: added } = await admin.from("people").select("name, role, state").eq("crew_id", id).eq("state", "pending").order("name");
+    expect(added).toEqual([{ name: "Mom", role: "admin", state: "pending" }, { name: "Sam", role: "member", state: "pending" }]);
+    await expect(eve.crews.create({ id, name: "Mine now" })).rejects.toMatchObject(FORBIDDEN);
+  });
   it("opens for its members, and only its admins change it", async () => {
     await ann.crews.update({ crewId, color: "green", mark: "golf" });
     expect(await bob.crews.get({ crewId })).toMatchObject({ color: "green", mark: "golf", access: "see" });

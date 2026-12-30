@@ -1,46 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GAME_CREW_WORD, NEW_CREW_WORD, YOUR_GAMES_WORD } from "../src/lib/vocabulary";
-import { call, database as admin, PHONE } from "./twoPhones";
-import { deleteTestCrew } from "../src/__tests__/helpers/sweepLeakedCrews";
+import { finished, newPerson, removeThem } from "./someoneNew";
+import { call, PHONE } from "./twoPhones";
 
 /** Your games, a game into a crew, and a crew from a game (GAME_LOOP.md section 5b), as someone with none to begin with. */
 test.use({ viewport: PHONE, storageState: { cookies: [], origins: [] } });
 
-const logins: string[] = [];
-test.afterAll(async () => {
-  for (const id of logins) {
-    const { data } = await admin.from("people").select("crew_id").eq("account_id", id);
-    for (const { crew_id } of data ?? []) await deleteTestCrew(admin, crew_id);
-    await admin.auth.admin.deleteUser(id);
-  }
-});
-/** Someone new, signed in. */
-async function newPerson(page: Page, name: string): Promise<string> {
-  const email = `game-crew-${crypto.randomUUID().slice(0, 8)}@example.com`;
-  const password = crypto.randomUUID();
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (error) throw error;
-  logins.push(data.user.id);
-  await admin.from("accounts").update({ display_name: name }).eq("id", data.user.id);
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Use a password" }).click();
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("link", { name: "You" }).first()).toBeVisible();
-  return email;
-}
-/** A finished sheet of mine, in no crew. Whoever is first wins. */
-async function finished(page: Page, names: string[], name: string | null = null) {
-  const gameId = crypto.randomUUID();
-  const players = names.map((name, seat) => ({ id: crypto.randomUUID(), name, seat, isMe: name === "Zed" }));
-  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { name, players } });
-  for (const [i, p] of players.entries()) await call(page, "play.setScore", { gameId, playerId: p.id, label: "1", value: 50 - i, enteredAt: new Date().toISOString() });
-  await call(page, "play.finish", { gameId });
-  return { gameId, players };
-}
+removeThem();
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
-const crewDot = (page: Page, name: string) => page.getByRole("banner").getByRole("img", { name });
+const crewDot = (page: Page, name: string) => page.getByRole("banner").getByRole("button", { name });
 
 test("a crew from a game, once however often it's sent, and the next game goes in it", async ({ page }) => {
   await newPerson(page, "Zed");

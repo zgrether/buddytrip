@@ -52,7 +52,7 @@ export function StartCrew({ draft, playing, start, busy, onStart, onClose }: {
       action={<Button size="full" disabled={busy} onClick={() => onStart(crew)}>{start}</Button>}
     >
       <div role="radiogroup" aria-label={GAME_CREW_WORD.which} className="flex flex-col gap-1.5">
-        <ChoiceRow title={GAME_CREW_WORD.none} sub={GAME_CREW_WORD.noneLine} on={!crew} lead={<NoCrewDot plus />} onPick={() => pick(null)} />
+        <ChoiceRow title={GAME_CREW_WORD.none} sub={GAME_CREW_WORD.sees(null)} on={!crew} lead={<NoCrewDot plus />} onPick={() => pick(null)} />
         {!!crews?.length && <div className="pt-1.5"><SectionLabel>{GAME_CREW_WORD.yourCrews}</SectionLabel></div>}
         {crews?.map((c) => <ChoiceRow key={c.id} title={c.name} sub={crewLine(c, names)} on={c === crew} lead={<CrewDot color={c.color} mark={c.mark} />} onPick={() => pick(c.id)} />)}
       </div>

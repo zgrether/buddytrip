@@ -1,10 +1,19 @@
 import { showOverlay } from "@/hooks/useOverlay";
-import { CREW_NEW } from "./paths";
+import { CREW_NEW, crewAt, START } from "./paths";
 
 /** The crew the next game begins with, on this phone: the one last picked in + Start, or at Start. `NO_CREW` is one too. */
 const key = (accountId: string) => `pmdf.startCrew.v1:${accountId}`;
 export const lastCrew = (accountId: string) => localStorage.getItem(key(accountId));
 export const rememberCrew = (accountId: string, crewId: string) => localStorage.setItem(key(accountId), crewId);
+
+/** The crew whose page + Start is over, until another is picked in it. */
+let here: string | null | undefined;
+export const crewHere = () => (here === undefined ? (crewAt(window.location.pathname)?.crewId ?? null) : here);
+export const leaveCrewHere = () => void (here = null);
+export function openStart() {
+  here = undefined;
+  showOverlay(START);
+}
 
 /** The game + New crew at Start began. The crew made from it is the next game's too; one made from any other game isn't. */
 const MAKING = "pmdf.startNewCrew.v1";

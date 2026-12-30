@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { LegalDoc } from "@/components/legal/LegalDoc";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -19,8 +20,11 @@ export default function PrivacyPage() {
     "utf-8"
   );
   return (
-    <main style={{ minHeight: "100dvh", background: "var(--color-bt-base)" }}>
-      <LegalDoc content={content} />
-    </main>
+    <>
+      <main style={{ minHeight: "100dvh", background: "var(--color-bt-base)" }}>
+        <LegalDoc content={content} />
+      </main>
+      <SiteFooter />
+    </>
   );
 }

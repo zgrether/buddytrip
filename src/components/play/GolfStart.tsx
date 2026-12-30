@@ -135,7 +135,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
         label={STEP_NAME[on === "crew" ? step : on]}
         // Once Start is tapped there is a game on its way.
         onClose={() => !busy && close()}
-        band={<StepHeader step={STEP_NAME[on === "crew" ? step : on]} crew={crew} art={CATEGORY_ART.golf} name={at.name} sub={at.sub} onBack={busy ? undefined : () => stepBack(at.back)} />}
+        band={<StepHeader step={STEP_NAME[on === "crew" ? step : on]} crew={crew} art={CATEGORY_ART.golf} name={at.name} sub={at.sub} sees={step === "who"} onBack={busy ? undefined : () => stepBack(at.back)} />}
         buttons={
           <>
             <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => cancelStart(me.id)}>{START_WORD.cancel}</Button>

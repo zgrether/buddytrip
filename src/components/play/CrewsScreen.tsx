@@ -1,0 +1,52 @@
+"use client";
+
+import { Button } from "@/components/parts/Button";
+import { CrewRow } from "@/components/parts/CrewRow";
+import { SectionLabel } from "@/components/parts/SectionLabel";
+import { showOverlay, useOverlay } from "@/hooks/useOverlay";
+import { useAuthUser } from "@/lib/auth-context";
+import { trpc } from "@/lib/trpc-client";
+import { CREWS_WORD, SHEET_WORD } from "@/lib/vocabulary";
+import { NewCrew } from "./NewCrew";
+import { CREW_NEW, crewPath } from "./paths";
+import { TabScreen } from "./TabScreen";
+
+/** The Crews tab, at /crews: mine, the one last played in first. */
+export function CrewsScreen() {
+  const user = useAuthUser();
+  const { open } = useOverlay();
+  // Read whenever it's opened, and by nothing after that.
+  const { data: crews, error, refetch } = trpc.crewPage.list.useQuery(undefined, { enabled: !!user, staleTime: 0 });
+  const add = <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => showOverlay(CREW_NEW)}>+ {CREWS_WORD.newCrew}</Button>;
+  return (
+    <TabScreen tab="crews">
+      {error && !crews && (
+        <div className="flex flex-col items-start gap-3 px-1 pt-2">
+          <p className="type-body">{CREWS_WORD.failed}</p>
+          <Button kind="outline" onClick={() => void refetch()}>{SHEET_WORD.tryAgain}</Button>
+        </div>
+      )}
+      {crews?.length === 0 && (
+        <div className="flex w-full max-w-[680px] flex-col gap-4 px-1 pt-2.5 max-xl:mx-auto">
+          <div className="flex flex-col gap-1">
+            <h1 className="type-sheet-title">{CREWS_WORD.none}</h1>
+            <p className="type-body text-quiet">{CREWS_WORD.noneLine}</p>
+          </div>
+          {add}
+        </div>
+      )}
+      {!!crews?.length && (
+        <section className="flex w-full max-w-[680px] flex-col gap-1.5 max-xl:mx-auto">
+          <div className="px-1"><SectionLabel>{CREWS_WORD.yours(crews.length)}</SectionLabel></div>
+          <ul className="grid gap-2 xl:grid-cols-2">
+            {crews.map((c) => (
+              <li key={c.id} className="min-w-0"><CrewRow href={crewPath(c.id)} name={c.name} color={c.color} mark={c.mark} line={CREWS_WORD.line(c.others, c.people, c.playedAt ? new Date(c.playedAt) : null)} /></li>
+            ))}
+          </ul>
+          <div className="grid pt-2.5 xl:grid-cols-2 xl:gap-2">{add}</div>
+        </section>
+      )}
+      {open?.startsWith(CREW_NEW) && <NewCrew open={open} />}
+    </TabScreen>
+  );
+}
