@@ -2,12 +2,12 @@
 
 import { ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useState } from "react";
 import { CrewDot, NoCrewDot } from "@/components/parts/CrewDot";
 import { useOverlay } from "@/hooks/useOverlay";
 import { isGolf, type GolfFormat } from "@/lib/golf";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
-import { GAME_CREW_WORD, GEAR_WORD } from "@/lib/vocabulary";
+import { GAME_CREW_WORD, GEAR_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { AfterFinish, Correcting, Result, SaveChanges } from "./Finished";
 import { AskToFinish } from "./AskToFinish";
@@ -16,13 +16,13 @@ import { GameCrew } from "./GameCrew";
 import { GolfFinished } from "./GolfFinished";
 import { GolfRound, type GolfRoundProps } from "./GolfRound";
 import { rememberGolf } from "./golfSeen";
+import { NotInResult } from "./NotInResult";
 import { useWayBack } from "./openedFrom";
 import { FINISH, GAME_CREW, settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
 import { useCancel } from "./useCancel";
-import { useFinish } from "./useFinish";
 
 const RULES = "rules";
 const CARD = "card";
@@ -42,28 +42,33 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew, mine = false,
   );
 }
 
+/** How long a finish is on its way before it says so. */
+const SAY_AFTER_MS = 1000;
+/** While the game is closing the sheet is covered, so it enters what's typed, and it takes nothing more (P3-19). */
+function useClosing() {
+  const { closing } = useThisGame();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(() => setLate(true), SAY_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [closing]);
+  return closing ? { says: late ? SHEET_WORD.saving : null } : undefined;
+}
+
 /** A round that takes scores: a live one, or a finished one being put right. */
 function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
-  const { game, manage, mayScore, enterCell, unsaved, retryAll, newer, correcting } = useThisGame();
-  const { ready, failed, busy, run } = useFinish();
+  const { game, manage, mayScore, enterCell, unsaved, retryAll, newer, correcting, finish } = useThisGame();
   const { cancel, covered: asked } = useCancel();
-  // What was just tapped is still on its way, and has to be in the result.
-  const wanted = useRef(false);
-  const [, look] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    if (!wanted.current || busy) return;
-    wanted.current = false;
-    if (ready && !failed) run();
-  });
+  const closing = useClosing();
   return (
     <GolfRound
-      game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterCell} covered={covered || asked} cancel={cancel} unsaved={unsaved} onRetry={retryAll} newer={newer} card={card}
+      game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterCell} covered={covered || asked || !!closing} waiting={closing} cancel={cancel} unsaved={unsaved} onRetry={retryAll} newer={newer} card={card}
       top={correcting ? undefined : <AskToFinish />}
-      onFinish={manage ? () => {
-        if (failed) retryAll();
-        wanted.current = true;
-        look();
-      } : undefined}
+      onFinish={manage ? finish : undefined}
     />
   );
 }
@@ -72,12 +77,14 @@ function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
 function Sheet({ covered, onFinish }: { covered: boolean; onFinish: () => void }) {
   const { game, manage, mayScore, enter, unsaved, retryAll, newer, locked, correcting } = useThisGame();
   const { cancel, covered: asked } = useCancel();
+  const closing = useClosing();
   return (
     <ScoreSheet
       top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
+      under={locked && <NotInResult />}
       foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges cancel={cancel} />}
       asking={cancel?.asking}
-      game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? onFinish : undefined} covered={covered || asked} unsaved={unsaved} onRetry={retryAll} newer={newer}
+      game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? onFinish : undefined} covered={covered || asked || !!closing} waiting={closing} unsaved={unsaved} onRetry={retryAll} newer={newer}
     />
   );
 }
