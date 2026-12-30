@@ -47,7 +47,7 @@ export function CrewHeader({ crew, people, back, settings, onSettings, tabs }: {
   return (
     <Band crew={crew} back={back} phoneBack={crew.color !== "ended"} look="pb-2 xl:py-[22px]" foot={tabs}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 xl:flex-row xl:items-center xl:gap-6">
-        <h1 className="truncate type-title max-xl:leading-6 xl:flex-1">{crew.name}</h1>
+        <h1 className="truncate type-title max-xl:h-6 max-xl:content-center xl:flex-1">{crew.name}</h1>
         <div role="img" aria-label={CREWS_WORD.people(people.count)} className="flex items-center">
           {people.faces.map((f, i) => (
             <span key={f.id} className={`relative flex rounded-full ${i ? "-ml-1.5" : ""}`} style={ring}>
