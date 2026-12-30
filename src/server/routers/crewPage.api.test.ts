@@ -140,6 +140,12 @@ describe("a crew's page", () => {
       { name: "Gus", personId: null, score: "40", placed: true, first: true },
       { name: "Bob", personId: c.bobP, score: null, placed: false, first: false },
     ]);
+    const open = async () => (await bob.crewPage.history({ crewId: c.id, mine: false })).games.find((g) => g.id === id)!.correctionsOpen;
+    const stats = await bob.crewPage.stats({ crewId: c.id });
+    expect(await open()).toBe(false);
+    await must(admin.from("games").update({ corrections_open: true }).eq("id", id));
+    expect(await open()).toBe(true);
+    expect(await bob.crewPage.stats({ crewId: c.id }), "it counts as it finished until it's saved").toEqual(stats);
   });
 
   it("gives both of a pair their side's score, and a match its margin", async () => {

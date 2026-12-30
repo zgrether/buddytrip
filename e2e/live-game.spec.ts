@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FINISHED_WORD, GEAR_WORD, NEWER_WORD } from "../src/lib/vocabulary";
+import { FINISHED_WORD, GAME_STATE_WORD, GEAR_WORD, NEWER_WORD } from "../src/lib/vocabulary";
 import { call, cell, database, newGame, openLive, press, putAway, score, total, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** One game on two phones (P2-10). Ann runs it; Bob plays. */
@@ -175,6 +175,48 @@ test("Home shows the standings of a live game as it's scored, without reading an
   expect(asked).toEqual([]);
   await bob.getByRole("link", { name: "Back" }).click();
   await expect(card).toHaveText(/LiveTwo phones \d+Bob 113 · 1 more$/);
+});
+
+test("Home says a finished game is in review while it's being corrected, without reading anything (P3-16)", async () => {
+  const { ann, bob } = phones;
+  const { gameId, seats } = await newGame(phones, "Reviewed");
+  const enter = (value: number) => call(ann, "play.setScore", { gameId, playerId: seats.bob, label: "1", value, enteredAt: new Date().toISOString() });
+  await enter(20);
+  await call(ann, "play.finish", { gameId });
+  const row = bob.locator(`a[href="/game/${gameId}"]`);
+  const badge = row.getByText(GAME_STATE_WORD.inReview, { exact: true });
+  const DAY = /[A-Z][a-z]{2} \d{1,2}$/;
+  await bob.goto("/");
+  await expect(row).toHaveText(DAY);
+  await bob.waitForTimeout(3_500); // joined, and caught up
+  const asked = traffic(bob);
+  const reopened = async () => {
+    await call(ann, "play.reopen", { gameId });
+    await expect(badge).toBeVisible();
+    await expect(row).not.toHaveText(DAY);
+  };
+  const closed = async () => {
+    await expect(row).toHaveText(DAY);
+    await expect(badge).toHaveCount(0);
+  };
+
+  await reopened();
+  await enter(25);
+  await call(ann, "play.finish", { gameId });
+  await closed();
+
+  await reopened();
+  await enter(30);
+  const { correctionId } = await call<{ correctionId: string }>(ann, "play.get", { gameId }, true);
+  expect(await call(ann, "play.cancelCorrection", { gameId, correctionId, sure: true })).toEqual({ closed: true });
+  await closed();
+
+  // The worker, a day after it was opened.
+  await reopened();
+  await database.from("games").update({ corrections_open: false }).eq("id", gameId);
+  await closed();
+  await bob.waitForTimeout(2_500);
+  expect(asked).toEqual([]);
 });
 
 test("a game opened from Home is drawn at once, and nothing moves when its scores are in", async () => {

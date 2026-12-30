@@ -118,7 +118,7 @@ export const MATCH_LEVEL_WORD: Record<MatchLevel, string> = {
 /**
  * A game's or match's state as a chip or a status word. `live` and `final`
  * are the states the board and the pick'em cards show; `inReview` is a finished
- * game reopened for a correction (`corrections_open`, the board's badge) —
+ * game reopened for a correction (`corrections_open`, the badge in place of its result) —
  * NEVER "correction" for a re-credit, which is its own action below.
  */
 export const GAME_STATE_WORD = {
@@ -833,8 +833,8 @@ export const YOUR_GAMES_WORD = {
   empty: "Games you finish show up here.",
   more: "Show more",
   loading: "Loading\u2026",
-  line: ({ winners, tied, margin, crew }: { winners: readonly string[]; tied: boolean; margin: string | null; crew: { name: string } | null }) =>
-    [winners.length > 0 && whoWonWords({ winners, tied, margin }), crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
+  line: ({ winners, tied, margin, crew, correctionsOpen }: { winners: readonly string[]; tied: boolean; margin: string | null; crew: { name: string } | null; correctionsOpen: boolean }) =>
+    [winners.length > 0 && !correctionsOpen && whoWonWords({ winners, tied, margin }), crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
   /** "December", and its year once that's over. */
   month: (at: Date, now = new Date()) => at.toLocaleDateString("en-US", { month: "long", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) }),
 } as const;

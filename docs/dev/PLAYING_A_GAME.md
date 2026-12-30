@@ -36,6 +36,8 @@ read.
 - **Cancel** puts back every score from the copy, whoever changed it, and closes the correction. The result stays as it
   was. It asks first only if something changed. A new name isn't a scoring change, so it stays.
 - A score still on its way from a phone when the correction closes is refused.
+- Home, Your games and a crew's History show **In review** in place of the result until it closes. A crew's Stats still count
+  the game as it finished.
 
 **When a game finishes by itself**
 

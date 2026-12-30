@@ -26,12 +26,13 @@ it("says who is in a crew as it's drawn", () => {
 });
 
 describe("Your games", () => {
-  const line = { winners: ["Zach", "Mom"], tied: false, margin: null, crew: { name: "Test Crew" } };
+  const line = { winners: ["Zach", "Mom"], tied: false, margin: null, crew: { name: "Test Crew" }, correctionsOpen: false };
   it("says who won and where", () => {
     expect(YOUR_GAMES_WORD.line({ ...line, margin: "3&2" })).toBe("Zach and Mom won 3&2 \u00b7 Test Crew");
     expect(YOUR_GAMES_WORD.line({ ...line, margin: "1 UP" })).toBe("Zach and Mom won 1 up \u00b7 Test Crew");
     expect(YOUR_GAMES_WORD.line({ ...line, tied: true, crew: null })).toBe("Zach and Mom tied \u00b7 No crew");
     expect(YOUR_GAMES_WORD.line({ ...line, winners: [], crew: null }), "no result").toBe("No crew");
+    expect(YOUR_GAMES_WORD.line({ ...line, margin: "3&2", correctionsOpen: true }), "open for corrections").toBe("Test Crew");
   });
   it("is by month, with the year once it's over", () => {
     const now = new Date(2026, 11, 28);

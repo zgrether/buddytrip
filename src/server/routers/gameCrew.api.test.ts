@@ -242,9 +242,18 @@ describe("Your games", () => {
     expect(all.slice(0, 3).map((g) => g.id)).toEqual([tied.gameId, ...same]);
     expect(all.map((g) => g.id)).not.toContain(live.gameId);
     const row = (id: string) => all.find((g) => g.id === id);
-    expect(row(tied.gameId)).toEqual({ id: tied.gameId, title: null, at: expect.stringContaining("2035-01-02"), crew: { id: old.id, name: tag, color: "default", mark: "pmdf" }, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", winners: [expect.any(String), mom], tied: true, margin: null });
+    expect(row(tied.gameId)).toEqual({ id: tied.gameId, title: null, at: expect.stringContaining("2035-01-02"), crew: { id: old.id, name: tag, color: "default", mark: "pmdf" }, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", winners: [expect.any(String), mom], tied: true, margin: null, correctionsOpen: false });
     expect(row(won.gameId)).toMatchObject({ winners: [mom], tied: false, margin: null, crew: null });
     expect(row(gameId)).toMatchObject({ winners: ["Lou", "Kay"], tied: false, margin: "5&4" });
+
+    // Open for corrections it says so, here and on Home, and closed again it doesn't.
+    const says = async () => [(await cat.home.finished({ crew: "none" })).games, (await cat.home.get({ today: "2035-01-03" })).recent.map((g) => ({ id: g.id, correctionsOpen: g.game!.correctionsOpen }))]
+      .map((games) => games.find((g) => g.id === won.gameId)?.correctionsOpen);
+    expect(await says()).toEqual([false, false]);
+    await cat.play.reopen({ gameId: won.gameId });
+    expect(await says()).toEqual([true, true]);
+    await cat.play.finish({ gameId: won.gameId });
+    expect(await says()).toEqual([false, false]);
 
     // An archived crew's are kept here, and can be asked for.
     expect((await cat.home.finished({ crew: old.id })).games.map((g) => g.id)).toEqual([tied.gameId]);

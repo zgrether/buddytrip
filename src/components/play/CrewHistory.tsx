@@ -6,7 +6,7 @@ import { Choice } from "@/components/parts/Choice";
 import { RecentRow } from "@/components/parts/GameRow";
 import { ResultColumns } from "@/components/parts/ResultColumns";
 import { SectionLabel } from "@/components/parts/SectionLabel";
-import { COLUMNS, inColumns, rowLine, type CrewGame } from "@/lib/crewHistory";
+import { COLUMNS, inColumns, rowLine, spokenLine, type CrewGame } from "@/lib/crewHistory";
 import { artOf, titleOf } from "@/lib/gameArt";
 import { isGolf, type GolfFormat } from "@/lib/golf";
 import { trpc } from "@/lib/trpc-client";
@@ -55,11 +55,11 @@ export function CrewHistory({ crewId, people, page }: { crewId: string; people: 
       {list.error && !games && <Failed onRetry={() => void list.refetch()} />}
       {games?.length === 0 && <p className="px-1 type-sub text-quiet">{mine ? CREWS_WORD.noneOfMine : CREWS_WORD.noHistory}</p>}
       {!!games?.length && (people.count <= COLUMNS ? (
-        <ResultColumns people={people.faces} rows={games.map((g) => ({ id: g.id, name: nameOf(g), ...inColumns(g, people.faces), says: `${nameOf(g)}, ${dayWords(new Date(g.at))}: ${rowLine(g)}`, ...opens(g) }))} />
+        <ResultColumns people={people.faces} rows={games.map((g) => ({ id: g.id, name: nameOf(g), ...inColumns(g, people.faces), inReview: g.correctionsOpen, says: `${nameOf(g)}, ${dayWords(new Date(g.at))}: ${spokenLine(g)}`, ...opens(g) }))} />
       ) : (
         <ul className="overflow-hidden rounded-[14px] bg-card py-0.5">
           {games.map((g) => (
-            <li key={g.id} className="group"><RecentRow art={artOf(g)} name={[nameOf(g), g.course].filter(Boolean).join(" \u00b7 ")} crew={rowLine(g)} day={dayWords(new Date(g.at))} {...opens(g)} /></li>
+            <li key={g.id} className="group"><RecentRow art={artOf(g)} name={[nameOf(g), g.course].filter(Boolean).join(" \u00b7 ")} crew={rowLine(g)} day={dayWords(new Date(g.at))} inReview={g.correctionsOpen} {...opens(g)} /></li>
           ))}
         </ul>
       ))}
