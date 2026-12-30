@@ -148,8 +148,9 @@ the app.
   game finished, whoever changed them, and closes. The result, who won and the day it finished stay. With nothing changed it
   closes without asking; the database compares the scores, so one typed and put back is no change, and another phone's fix is
   one. Otherwise it asks, in place of the keypad: "Undo the scoring changes?", "The scores go back to how the game finished.",
-  Keep correcting, Undo changes. If it can't reach the server: "Couldn't undo the changes. Try again." Another phone correcting
-  the same game goes to the finished game with no message. A game that was open before migration 017 has no copy, and no Cancel.
+  Keep correcting, Undo changes. If it can't reach the server: "Couldn't undo the changes. Try again." A score
+  this phone hasn't sent yet is a change too, and Cancel drops it. Another phone correcting the same game goes to the finished
+  game with no message, once it has the old scores, so it never shows the wrong winner. A game that was open before migration 017 has no copy, and no Cancel.
 - **A forgotten correction closes by itself** a day after its last change (section 6; Zach, 30 Dec).
 - **A finished game can be renamed** (Zach, 30 Dec): Settings has its name at the top, editable in place as during play, when
   it's finished and while it's being corrected. The other settings stay hidden. A Cancel keeps the new name.

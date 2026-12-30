@@ -248,6 +248,20 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
     if (replaced.size < before) changed();
   }
 
+  /**
+   * What was entered by `reset` is gone, whatever became of it on the way: the game was reset, or a correction was
+   * canceled (P3-16). It isn't sent again, and nothing is said about it.
+   */
+  function dropOlder(reset: number) {
+    const before = pending.size;
+    for (const [key, p] of pending) {
+      if (p.entry.at > reset) continue;
+      pending.delete(key);
+      drop(p.entry);
+    }
+    if (pending.size < before) changed();
+  }
+
   function place(entry: Entry, corrections = 0) {
     const p: Pending = { entry, state: "saving", refusal: null, corrections };
     pending.set(cellKey(entry), p);
@@ -323,6 +337,7 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       for (const [key, s] of settled) if (s.at <= Math.max(reset, held.get(key)?.at ?? -Infinity)) settled.delete(key);
       if (resetUnsure !== null && reset >= resetUnsure) resetUnsure = null;
       forget(held, reset);
+      dropOlder(reset);
     },
     /** The game with this phone's own entries on it. */
     show: <G extends PlayedGame>(g: G): G => withEntries(g, [...settled.values(), ...[...pending.values()].map((p) => p.entry)], resetDone),
@@ -364,6 +379,17 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
       if (failed.length) changed();
     },
 
+    /** The correction these were typed in was canceled: what hasn't been sent never is. */
+    forgetAll() {
+      for (const { entry } of pending.values()) drop(entry);
+      pending.clear();
+      settled.clear();
+      replaced.clear();
+      justSaved.delete(kept);
+      phoneChanged();
+      changed();
+    },
+
     /** Stamped later than everything on this screen. Throws if it was refused, or nobody answered. */
     async reset() {
       const newest = () => {
@@ -402,6 +428,8 @@ export function createEntrySaver({ gameId, accountId, clock, send, sendReset, wh
     /** Sends what an earlier visit left unsaved, with the times it had. */
     start() {
       run = ++runs;
+      const reset = game ? resetAt(game) : -Infinity;
+      for (const entry of Object.values(stored())) if (entry.at <= reset) drop(entry);
       const unsent = new Map([...pending].filter(([, p]) => p.refusal === null).map(([key, p]) => [key, p.entry]));
       for (const [key, entry] of Object.entries(stored())) if (!(unsent.get(key)?.at ?? pending.get(key)?.entry.at)) unsent.set(key, entry);
       for (const [key, entry] of unsent) {

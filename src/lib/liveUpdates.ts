@@ -44,11 +44,14 @@ export function gameChange(message: LiveMessage): (<G extends LiveGame>(game: G)
   const scored = entriesChange(message);
   if (scored) return scored;
   if (message.kind === "game" && GAME_STATUSES.includes(message.status as GameStatus)) {
-    return (game) => ({
+    // A correction that opens or closes waits for the read that follows. A canceled one's scores went back, which the
+    // message doesn't have, and the finished game would show the wrong winner until they're in (P3-16).
+    const open = message.correctionsOpen === true;
+    return (game) => (game.status === "complete" && message.status === "complete" && game.correctionsOpen !== open ? game : {
       ...game,
       status: message.status as GameStatus,
       scoringEnabled: message.scoringEnabled === true,
-      correctionsOpen: message.correctionsOpen === true,
+      correctionsOpen: open,
       startedAt: (message.startedAt as string | null) ?? null,
     });
   }

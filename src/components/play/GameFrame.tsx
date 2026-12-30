@@ -13,7 +13,7 @@ import { scoresFor } from "@/lib/playedGame";
 import { trpc } from "@/lib/trpc-client";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
-import { AfterButtons, Correcting, Result, SaveButton } from "./Finished";
+import { AfterButtons, Correcting, Result, SaveButtons } from "./Finished";
 import { SheetIcons } from "./GameScreen";
 import { GolfFinishedFrame } from "./GolfFinished";
 import { GolfRound } from "./GolfRound";
@@ -56,14 +56,14 @@ export function GameFrame({ gameId, known, onBack }: { gameId: string; known: Ho
       {golf ? (
         // A finished round's scores aren't on Home.
         (known ? locked : seen?.finished) ? <GolfFinishedFrame correct={manage} says={waiting.says} />
-        : <GolfRound game={known ? game : { ...game, gameTypeId: seen!.format }} mayScore={(id) => !locked && mine(id)} onEnter={() => {}} onFinish={manage ? () => {} : undefined} waiting={waiting} />
+        : <GolfRound game={known ? game : { ...game, gameTypeId: seen!.format }} mayScore={(id) => !locked && mine(id)} onEnter={() => {}} onFinish={manage ? () => {} : undefined} cancel={{}} waiting={waiting} />
       ) : <ScoreSheet
         game={game}
         mayScore={(unitId) => !locked && mine(unitId)}
         onEnter={() => {}}
         onFinish={manage && !correcting ? () => {} : undefined}
         top={locked ? <Result game={{ ...game, finishedAt: known!.at }} /> : correcting && <Correcting />}
-        foot={locked ? <AfterButtons correct={manage} /> : correcting && manage && <SaveButton />}
+        foot={locked ? <AfterButtons correct={manage} /> : correcting && manage && <SaveButtons cancel={{}} />}
         waiting={waiting}
       />}
     </Screen>

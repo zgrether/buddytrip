@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PlayedGame } from "../src/lib/playedGame";
-import { GOLF_WORD } from "../src/lib/vocabulary";
+import { FINISHED_WORD, GOLF_WORD } from "../src/lib/vocabulary";
 import { call, database, PHONE, press, putAway, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** A round of golf (GAME_LOOP.md section 5a): each format from the + to its result, on a phone. */
@@ -316,7 +316,7 @@ for (const format of ["stroke play", "a match played by scores"]) {
     const save = button(page, "Save scoring changes");
     const inView = async (hole: number, name: string) => {
       await at(hole, name);
-      for (const part of [save, box(hole, name), key("0").or(key("10+"))]) await expect(part).toBeInViewport({ ratio: 1 });
+      for (const part of [save, button(page, FINISHED_WORD.cancel), box(hole, name), key("0").or(key("10+"))]) await expect(part).toBeInViewport({ ratio: 1 });
     };
     await fromCard(14, "Ann");
     for (let hole = 14; hole <= HOLES; hole++) {
@@ -333,6 +333,23 @@ for (const format of ["stroke play", "a match played by scores"]) {
     if (match) await expect(page.getByLabel("Keypad")).toHaveCount(0);
     else await inView(18, "Cat");
     await expect(save).toBeInViewport({ ratio: 1 });
+
+    // Cancel, straight after a tap that hasn't been sent: it's a change, so it asks, and undoing puts the old one back.
+    await box(18, "Bob").click();
+    await key("9").click();
+    await expect(box(18, "Bob")).toHaveAccessibleName(/: 9$/);
+    await button(page, FINISHED_WORD.cancel).click();
+    const question = page.getByRole("group", { name: FINISHED_WORD.undoAsk });
+    await expect(question).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Keypad")).toHaveCount(0);
+    await expect(save).toHaveCount(0);
+    await button(page, FINISHED_WORD.undo).click();
+    await button(page, "Correct scores").click();
+    await fromCard(18, "Bob");
+    await expect(box(18, "Bob")).toHaveAccessibleName(/: 4$/);
+    await button(page, FINISHED_WORD.cancel).click();
+    await expect(button(page, "Correct scores")).toBeVisible();
+    await expect(question).toHaveCount(0);
   });
 }
 

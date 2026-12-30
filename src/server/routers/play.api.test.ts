@@ -442,6 +442,35 @@ describe("finishing", () => {
     await bob.play.delete({ gameId });
     await expect(bob.play.get({ gameId })).rejects.toMatchObject(FORBIDDEN);
   });
+  it("a canceled correction: closed at once with nothing different, and otherwise only when they're sure (P3-16)", async () => {
+    const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
+    for (const [playerId, value] of [[s.bob, 5], [s.cat, 4]] as const) for (const label of ["1", "2", "3", "4"]) await bob.play.setScore({ gameId, enteredAt: tap(), playerId, label, value });
+    await bob.play.finish({ gameId });
+    const before = await bob.play.get({ gameId });
+    expect(before.correctionId).toBeNull();
+    const open = async () => {
+      await bob.play.reopen({ gameId });
+      return (await bob.play.get({ gameId })).correctionId!;
+    };
+
+    let correctionId = await open();
+    await expect(cat.play.cancelCorrection({ gameId, correctionId, sure: false })).rejects.toMatchObject(FORBIDDEN);
+    expect(await bob.play.cancelCorrection({ gameId, correctionId, sure: false })).toEqual({ closed: true });
+    expect(await bob.play.cancelCorrection({ gameId, correctionId, sure: true }), "sent again, its answer lost").toEqual({ closed: true });
+
+    correctionId = await open();
+    await cat.play.setScore({ gameId, enteredAt: tap(), playerId: s.cat, label: "1", value: 9 });
+    expect(await bob.play.cancelCorrection({ gameId, correctionId, sure: false })).toEqual({ closed: false });
+    expect(await bob.play.get({ gameId }), "nothing happened yet").toMatchObject({ correctionsOpen: true, correctionId });
+    // A new name isn't a change to the scores, and stays.
+    const { version } = await bob.play.saveSetup({ gameId, version: (await bob.play.get({ gameId })).version, setup: { name: "Sunday" } });
+    await expect(cat.play.saveSetup({ gameId, version, setup: { name: "Mine" } })).rejects.toMatchObject(FORBIDDEN);
+    expect(await bob.play.cancelCorrection({ gameId, correctionId, sure: true })).toEqual({ closed: true });
+    const after = await bob.play.get({ gameId });
+    const scores = (g: typeof after) => g.scores.map((x) => [x.unitId, x.label, x.value, x.at]).sort();
+    expect(scores(after)).toEqual(scores(before));
+    expect(after).toMatchObject({ name: "Sunday", correctionsOpen: false, correctionId: null, finishedAt: before.finishedAt, results: before.results });
+  });
   it("stroke play that stopped early, on the holes everyone has played", async () => {
     const { gameId, s } = await started("gtt_stroke_play", () => ({ scorecardSchema: FOUR }));
     const score = (playerId: string, label: string, value: number) => bob.play.setScore({ gameId, enteredAt: tap(), playerId, label, value });

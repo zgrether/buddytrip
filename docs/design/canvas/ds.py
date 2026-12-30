@@ -396,6 +396,16 @@ def changes_card():
     return (f'<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: {s["wash"]}; box-shadow: inset 0 0 0 1px {s["line"]}">'
             f'<span style="{t("bodyStrong", s["text"])}">Scoring changes permitted</span><span style="{t("sub", s["text"])}">Tap a score to change it.</span></div>')
 
+def correct_buttons(problem=''):
+    """RULED (p-GameCorrect; Zach, 29 and 30 Dec): under a sheet while its scores are open to change, the keypad above them.
+    Cancel puts the scores back to how the game finished, and Save scoring changes keeps them. When something is different
+    Cancel asks first, in place of the keypad and of these:
+      confirm_card('Undo the scoring changes?', 'The scores go back to how the game finished.', 'Undo changes', keep='Keep correcting')
+    A correction with nothing to go back to has Save alone. problem: Cancel was tried and didn't happen."""
+    says = f'<span style="{t("sub", STATUS["danger"]["text"])}; text-align: center">{problem}</span>' if problem else ''
+    save = btn('Save scoring changes', 'settle', 'full', 'light').replace('style="', 'style="flex: 1; ', 1)
+    return f'<div style="display: flex; flex-direction: column; gap: 8px">{says}<div style="display: flex; gap: 8px">{btn("Cancel", "outline", "full", "light")}{save}</div></div>'
+
 def person_card(name, title, sub, action=''):
     """RULED (p-AskFinish, p-AskedFinish, p-AskFinishOrg; the words, Zach 27 Dec): above a live sheet, a line about someone and
     the one thing to do about it. It speaks to the reader, so it says "you".
@@ -1604,13 +1614,15 @@ def modifier_card(title, desc, on, setting=''):
             f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{title}</span>'
             f'<span style="{t("sub", MODES["light"]["quiet"])}">{desc}</span></span>{switch(on)}</div>{knob}</div>')
 
-def confirm_card(question, line='', action='Remove', tone='danger'):
+def confirm_card(question, line='', action='Remove', tone='danger', keep='Cancel', problem=''):
     """RULED (Zach, 6 Dec, today's in-place delete confirm): a destructive action asks in place, where it was tapped,
     not in a dialog. The question names the thing; one line only when something else moves with it ("Match 3 moves to
     8:30."). Cancel, then the action filled in danger.
     tone='neutral' (RULED, Zach 15 Dec): leaving a crew is not a warning, it's someone who doesn't want to be in it
     any more. The same card in white on the card line, the action filled in Pen. Danger stays for what deletes or
-    removes someone, and for the one real warning, the last admin trying to leave."""
+    removes someone, and for the one real warning, the last admin trying to leave.
+    keep (Zach, 30 Dec): the way out, where Cancel would be read two ways: "Keep correcting", when Cancel is what was tapped.
+    problem: it was tried and didn't happen, "Couldn't undo the changes. Try again." The card stays."""
     D = STATUS['danger']
     small = 'height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; box-sizing: border-box; ' + t('button')
     if tone == 'neutral':
@@ -1619,7 +1631,8 @@ def confirm_card(question, line='', action='Remove', tone='danger'):
         box, act = f'background: {D["wash"]}; box-shadow: inset 0 0 0 1.5px {D["line"]}55', f'background: {D["line"]}; color: #FFFFFF'
     return (f'<div style="padding: 14px; border-radius: 14px; {box}; display: flex; flex-direction: column; gap: 10px">'
             f'<span style="{t("rowTitle")}">{question}</span>' + (f'<span style="{t("body", MODES["light"]["quiet"])}">{line}</span>' if line else '')
-            + f'<div style="display: flex; justify-content: flex-end; gap: 8px"><span style="{small}; border: 1.5px solid {_SL}; background: #FFFFFF">Cancel</span>'
+            + (f'<span style="{t("sub", D["text"])}">{problem}</span>' if problem else '')
+            + f'<div style="display: flex; justify-content: flex-end; gap: 8px"><span style="{small}; border: 1.5px solid {_SL}; background: #FFFFFF">{keep}</span>'
               f'<span style="{small}; {act}">{action}</span></div></div>')
 
 def match_name(name, team, align='left', strokes=None):

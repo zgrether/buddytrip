@@ -19,8 +19,9 @@ import { goesRound, holeAfter, holeInPlay, nextEmpty, nextFixed, pressGolf, roun
 import { matchStates, skinsTallies, type GamePlayer, type PlayedGame } from "@/lib/playedGame";
 import { FINISHED_WORD, finishWord, GOLF_LINE_WORD, GOLF_WORD, holeWords, MATCH_LEVEL_WORD } from "@/lib/vocabulary";
 import { EntryNotices, type EntryNoticesProps } from "./EntryNotices";
-import { Correcting, SaveButton } from "./Finished";
+import { Correcting, SaveButtons } from "./Finished";
 import { GolfScorecard } from "./GolfScorecard";
+import type { Canceling } from "./useCancel";
 
 const FROM_KEYBOARD: Record<string, GolfKey> = { "0": "10+", "+": "+1", "-": "-1", Enter: "next", Backspace: "back" };
 const WINNERS = ["side_a", "halved", "side_b"] as const;
@@ -42,6 +43,8 @@ export interface GolfRoundProps extends Pick<EntryNoticesProps, "unsaved" | "onR
   card?: { open: boolean; onOpen: () => void; onClose: () => void };
   /** For whoever may finish it: on a card in place of Next hole once the round is in, and always while a finished one is put right. */
   onFinish?: () => void;
+  /** Put a finished one's scores back as they were. */
+  cancel?: Canceling;
   /** Above the round. */
   top?: ReactNode;
   /** Drawn from what was known before the game was read, which may be nothing. Nothing can be entered yet. */
@@ -49,7 +52,7 @@ export interface GolfRoundProps extends Pick<EntryNoticesProps, "unsaved" | "onR
 }
 
 /** A round of golf, a hole at a time: stroke play, match play and skins (GAME_LOOP.md section 5a). */
-export function GolfRound({ game: held, courseName = null, mayScore, onEnter, covered = false, card: sheet, onFinish, top, unsaved, onRetry, newer, waiting }: GolfRoundProps) {
+export function GolfRound({ game: held, courseName = null, mayScore, onEnter, covered = false, card: sheet, onFinish, cancel, top, unsaved, onRetry, newer, waiting }: GolfRoundProps) {
   const saved = roundEntry(held);
   const { kind, ids } = saved;
   const mine = ids.filter(mayScore);
@@ -63,6 +66,9 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   const keypad = kind === "score";
   const isIn = roundIsIn(game);
   const { isCorrecting: correcting } = gameLockState(held);
+  /** A question has the keypad's place, and nothing is entered until it's answered. */
+  const asking = cancel?.asking;
+  const still = !!waiting || !!asking;
   /** Not even how many holes there are. */
   const blank = !!waiting && !held.scorecardSchema;
 
@@ -121,7 +127,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     latest.current = { onPress, back, onward, selected };
   });
   useEffect(() => {
-    if (waiting) return;
+    if (still) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
       const on = e.target as HTMLElement;
@@ -137,7 +143,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [waiting]);
+  }, [still]);
 
   const [only] = ids;
   /** The rows of a hole that has a winner. Tapped again, the chosen one is cleared. */
@@ -148,7 +154,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
       chosen: on,
       dim: now !== undefined && !on,
       unsaved: on && failed(unitId),
-      onPick: mine.includes(unitId) && !waiting ? () => entry.tap(unitId, unit.label, on ? null : value) : undefined,
+      onPick: mine.includes(unitId) && !still ? () => entry.tap(unitId, unit.label, on ? null : value) : undefined,
     };
   };
   const rows = (): ReactNode => {
@@ -170,7 +176,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
           {sides.map((s) => (
             <SideScoreRow
               key={s.id} faces={s.players.map(faceOf)} about={strokeAt(s.id)} score={(values[s.id][unit.label] as number | undefined) ?? null} par={unit.par}
-              on={selected === s.id} unsaved={failed(s.id)} label={labelFor(s.id)} onPick={mine.includes(s.id) && !waiting ? () => pick(at, s.id) : undefined}
+              on={selected === s.id} unsaved={failed(s.id)} label={labelFor(s.id)} onPick={mine.includes(s.id) && !still ? () => pick(at, s.id) : undefined}
             />
           ))}
         </ul>
@@ -200,7 +206,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
             <GolfPlayerRow
               key={p.id} face={{ name: p.name, mark: p.mark, photo: p.avatarUrl }} about={about || undefined} total={blank ? null : total}
               score={(values[p.id][unit.label] as number | undefined) ?? null} par={unit.par} on={selected === p.id} unsaved={failed(p.id)} label={labelFor(p.id)}
-              onPick={mine.includes(p.id) && !waiting ? () => pick(at, p.id) : undefined}
+              onPick={mine.includes(p.id) && !still ? () => pick(at, p.id) : undefined}
             />
           );
         })}
@@ -209,7 +215,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   };
 
   // On a short phone the players scroll, so Next and Save scoring changes stay on the screen (Zach, 29 Dec).
-  const fits = correcting && !!selected && mine.length > 1;
+  const fits = correcting && !!selected && mine.length > 1 && !asking;
   const players = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const list = players.current;
@@ -231,7 +237,8 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   const result = correcting && !waiting ? golfFinish(game, null) : null;
   const done = mine.length > 0 && nextEmpty(mine, values, unit.label) === null;
   let foot: ReactNode = null;
-  if (selected || (blank && keypad)) {
+  if (asking) foot = null;
+  else if (selected || (blank && keypad)) {
     foot = (
       <>
         <EntryLine unit={selected ? GOLF_WORD.hole(unit.label) : ""} who={selected ? nameOf(selected) : ""} right={waiting && <span role="status" className="type-sub text-quiet">{waiting.says}</span>} />
@@ -246,12 +253,12 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     foot = <RoundInCard title={all ? GOLF_WORD.thatIs(units.length) : GOLF_WORD.thatIsTheMatch} sub={keypad ? FINISHED_WORD.openHint : GOLF_WORD.changeWinner} action={finishWord(true)} onFinish={finish} inert={!!waiting} />;
   } else if (nextHole && (keypad || done)) foot = <Button size="full" className={wide} disabled={!!waiting} onClick={nextHole}>{GOLF_WORD.nextHole}</Button>;
 
-  const below = correcting && onFinish && (
+  const below = asking || (correcting && onFinish && (
     <>
       {result && !result.ready && <p className="text-center type-sub text-quiet">{result.words}</p>}
-      <SaveButton onSave={result?.ready ? finish : undefined} />
+      <SaveButtons onSave={result?.ready ? finish : undefined} cancel={cancel} />
     </>
-  );
+  ));
   const state = sides && matchStates(game).get(game.matches[0].id);
   const fresh = units.length === 18 && at === 0 && mine.length > 0 && !waiting && !correcting && ids.every((id) => !Object.keys(values[id] ?? {}).length);
   return (

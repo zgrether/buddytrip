@@ -29,6 +29,8 @@ export interface ScoreSheetProps extends Pick<EntryNoticesProps, "unsaved" | "on
   under?: ReactNode;
   /** Beneath everything else. */
   foot?: ReactNode;
+  /** A question about the whole sheet, in place of the keypad and the foot. No score is chosen while it's there. */
+  asking?: ReactNode;
   panels?: typeof ENTRY_PANELS;
   /** Drawn from what was known before the game was read, which may be nothing. It takes no scores yet. */
   waiting?: EntryPanelProps["waiting"];
@@ -43,7 +45,7 @@ const keyOf = (unitId: string, round: number) => cellKey({ kind: "score", unitId
  * A game's score sheet: the names, the rounds, TOTAL, and the panel that takes a round (GAME_LOOP.md section 5).
  * It reads the game's properties, and never asks which game it is or how a round is entered.
  */
-export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false, unsaved, onRetry, newer, top, under, foot, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
+export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false, unsaved, onRetry, newer, top, under, foot, asking, panels = ENTRY_PANELS, waiting }: ScoreSheetProps) {
   const rules = useMemo(() => rulesOf(game.config), [game.config]);
   const units = useMemo(() => sheetUnits(rules, game), [rules, game]);
   const mine = units.filter(mayScore);
@@ -78,7 +80,7 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
   };
 
   useEffect(() => {
-    if (!selected || waiting) return;
+    if (!selected || waiting || asking) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
       const by = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -115,7 +117,7 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
           roundWord={rules.roundWord}
           cellAt={(id, round) => ({ text: same(typing?.cell, { unitId: id, round }) ? typing?.text : undefined, value: values.get(keyOf(id, round)) ?? null, unsaved: unsaved?.status[keyOf(id, round)] === "error" })}
           selected={selected}
-          onSelect={(id) => (mayScore(id) && !waiting ? (round) => pick({ unitId: id, round }) : undefined)}
+          onSelect={(id) => (mayScore(id) && !waiting && !asking ? (round) => pick({ unitId: id, round }) : undefined)}
         />
         <EntryNotices
           newer={newer}
@@ -126,15 +128,15 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
           unitOf={(label) => unitOf(roundOf(label))}
         />
         {under}
-        {!panelAt && foot}
+        {!panelAt && (asking || foot)}
       </div>
       {panelAt && (
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-[366px]">
           {/* Drawn while the game is on its way too, so the sheet doesn't move when it's in. */}
-          {onFinish && between && leaders.length > 0 && (
+          {!asking && onFinish && between && leaders.length > 0 && (
             <FinishCard title={leadWords(leaders.map((p) => nameOf(p.unitId)), leaders[0].total)} sub={afterWords(state.rounds, rules.roundWord)} action={finishWord(false)} onFinish={onFinish} inert={!!waiting} />
           )}
-          <Panel
+          {!asking && <Panel
             key={keyOf(panelAt.unitId, panelAt.round)}
             cell={panelAt}
             unit={!panelAt.unitId ? "" : unitOf(panelAt.round)}
@@ -145,8 +147,8 @@ export function ScoreSheet({ game, mayScore, onEnter, onFinish, covered = false,
             covered={covered}
             onEnter={onEnter}
             onNext={next}
-          />
-          {foot}
+          />}
+          {asking || foot}
         </div>
       )}
     </div>

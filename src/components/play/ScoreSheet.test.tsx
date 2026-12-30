@@ -4,7 +4,9 @@ import type { PlayedGame } from "@/lib/playedGame";
 import { SHEETS } from "@/lib/sheets/library";
 import { ROUND_POINTS } from "@/lib/sheets/result";
 import { ENTRY_PANELS, type EntryPanelProps } from "./entryPanels";
+import { SaveButtons } from "./Finished";
 import { ScoreSheet, type ScoreSheetProps } from "./ScoreSheet";
+import { undoProblem, type Canceling } from "./useCancel";
 
 const player = (id: string, name: string) => ({ id, name, personId: null, mark: null, avatarUrl: null, groupId: null, strokes: null, seat: null });
 const game = (more: Partial<PlayedGame> = {}): PlayedGame => ({
@@ -73,6 +75,33 @@ describe("the score sheet", () => {
     expect(html).not.toContain("Keypad");
     expect(leaders(html)).toEqual(["Ann: 120"]);
     expect(asked[0]).toMatchObject({ cell: { unitId: "c", round: 1 }, unit: "Hand 1", who: "Cat", held: null });
+  });
+});
+
+describe("canceling a correction (P3-16)", () => {
+  const correcting = game({ status: "complete", correctionsOpen: true });
+  const buttons = (cancel?: Canceling) => renderToStaticMarkup(<SaveButtons onSave={() => {}} cancel={cancel} />);
+  const off = (html: string, name: string) => new RegExp(`<button[^>]*disabled=""[^>]*>${name}</button>`).test(html);
+  it("has Cancel beside Save only when there is something to go back to", () => {
+    expect(buttons()).not.toContain(">Cancel<");
+    const html = buttons({ onCancel: () => {} });
+    expect(html).toMatch(/>Cancel<\/button>.*>Save scoring changes<\/button>/);
+    expect([off(html, "Cancel"), off(html, "Save scoring changes")]).toEqual([false, false]);
+    const busy = buttons({ busy: true });
+    expect([off(busy, "Cancel"), off(busy, "Save scoring changes")], "while it's on its way").toEqual([true, true]);
+  });
+  it("asks in place of the foot, and no score can be tapped meanwhile", () => {
+    const foot = <SaveButtons onSave={() => {}} cancel={{}} />;
+    expect(draw({ game: correcting, foot })).toContain("Save scoring changes");
+    const html = draw({ game: correcting, foot, asking: <p>Undo?</p> });
+    expect(html).toContain("Undo?");
+    expect(html).not.toContain("<button");
+  });
+  it("says it couldn't be done when nobody answered, and otherwise what the server said", () => {
+    expect(undoProblem(null)).toBeNull();
+    expect(undoProblem(new Error("Failed to fetch"))).toBe("Couldn\u2019t undo the changes. Try again.");
+    expect(undoProblem({ message: "<html>", data: { code: "INTERNAL_SERVER_ERROR" } })).toBe("Couldn\u2019t undo the changes. Try again.");
+    expect(undoProblem({ message: "Look again.", data: { code: "CONFLICT" } })).toBe("Look again.");
   });
 });
 

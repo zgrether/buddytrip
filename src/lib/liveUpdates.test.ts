@@ -57,6 +57,13 @@ describe("a game's message", () => {
     const change = gameChange({ kind: "game", status: "complete", scoringEnabled: true, correctionsOpen: true, startedAt: "2026-12-24" })!;
     expect(change(game)).toMatchObject({ status: "complete", correctionsOpen: true, startedAt: "2026-12-24", scores: game.scores });
   });
+  it("waits for the read when a correction opens or closes, whose scores may have gone back (P3-16)", () => {
+    const says = (correctionsOpen: boolean) => gameChange({ kind: "game", status: "complete", scoringEnabled: true, correctionsOpen })!;
+    const [finished, correcting] = [false, true].map((correctionsOpen) => ({ ...game, status: "complete" as const, correctionsOpen }));
+    expect(says(false)(correcting)).toBe(correcting);
+    expect(says(true)(finished)).toBe(finished);
+    expect(says(false)(game), "finishing shows at once").toMatchObject({ status: "complete", correctionsOpen: false });
+  });
   it.each([["refetch", null], ["outcomes", undefined], ["outcomes", null], ["results", undefined], ["config", undefined], ["something new", undefined], ["scores", null]])("%s only says to look again", (kind, cells) => {
     expect(gameChange({ kind, cells })).toBeNull();
   });

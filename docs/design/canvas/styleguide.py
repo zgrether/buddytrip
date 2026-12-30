@@ -596,7 +596,10 @@ play_parts = (
            'In the order they sit. The grip moves one; the name opens Remove.'),
       item('A finished game', RULED, 'p-GameDone, p2-Tied \u00b7 Zach, 27 Dec \u00b7 ds.result_card', _page(result_card('Kate won', '10 rounds \u00b7 High score wins \u00b7 Dec 27')),
            'Who won, by name. A tie names everyone in it.'),
-      item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card', _page(changes_card()), 'Above a finished sheet while its scores are open to change.')) +
+      item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card, ds.correct_buttons, ds.confirm_card',
+           _page('<div style="display: flex; flex-direction: column; gap: 12px">' + changes_card() + correct_buttons()
+                 + confirm_card('Undo the scoring changes?', 'The scores go back to how the game finished.', 'Undo changes', keep='Keep correcting') + '</div>'),
+           'The card is above a finished sheet while its scores are open to change, the buttons under it. Cancel asks in their place, and the keypad\u2019s, when something is different.')) +
   row(item('Asking to finish', RULED, 'p-AskFinish, p-AskedFinish, p-AskFinishOrg \u00b7 ds.person_card',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">'
                  + person_card('Gina', 'No scores since Dec 4', 'Gina is the organizer and can finish the game.', btn('Ask Gina to finish the game', 'outline', mode='light'))

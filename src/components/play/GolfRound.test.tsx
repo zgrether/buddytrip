@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PlayedGame } from "@/lib/playedGame";
 import { FINISH_REFUSAL_WORD } from "@/lib/vocabulary";
 import { GolfRound } from "./GolfRound";
+import type { Canceling } from "./useCancel";
 
 const labels = Array.from({ length: 9 }, (_, i) => String(i + 1));
 const game = (more: Partial<PlayedGame> = {}): PlayedGame => ({
@@ -110,5 +111,14 @@ describe("putting a finished round right", () => {
     const html = draw(round(on("1", "Zach")), undefined, finish);
     expect(html).toContain(FINISH_REFUSAL_WORD.noRound.replace("'", "&#x27;"));
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save scoring changes/);
+  });
+  it("has Cancel when there is something to go back to, and its question takes the keypad's place (P3-16)", () => {
+    const g = round(all.filter((s) => s.unitId !== "Brandon" || s.label !== "9"));
+    const with_ = (cancel?: Canceling) => renderToStaticMarkup(<GolfRound game={g} mayScore={() => true} onEnter={() => {}} onFinish={finish} cancel={cancel} />);
+    expect(with_()).not.toContain(">Cancel<");
+    expect(with_({ onCancel: () => {} })).toMatch(/10\+.*>Cancel<\/button>.*>Save scoring changes/);
+    const asking = with_({ asking: <p>Undo?</p> });
+    expect(asking).toContain("Undo?");
+    for (const gone of ["10+", "Save scoring changes", 'aria-pressed="true"']) expect(asking).not.toContain(gone);
   });
 });

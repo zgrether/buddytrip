@@ -301,10 +301,10 @@ describe("access", () => {
 
 describe("words", () => {
   it("every reason the database gives has them, or is waiting for the screen that shows it", async () => {
-    // Trips, competitions, names and games (and P3-16's Cancel, whose screen is the next PR): their procedures come with the phase that uses them.
-    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|correction_over|trip_started|key_changed|kind_not_offered)$/;
-    // Said another way: with the trip's name; as "unknown"; with the link; to the phone, not the person.
-    const ELSEWHERE = ["last_organizer", "lookup_limit", "invite_note_link", "clock_ahead"];
+    // Trips, competitions, names and games: their procedures come with the phase that uses them.
+    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|trip_started|key_changed|kind_not_offered)$/;
+    // Said another way: with the trip's name; as "unknown"; with the link; to the phone, not the person; the game as it is now.
+    const ELSEWHERE = ["last_organizer", "lookup_limit", "invite_note_link", "clock_ahead", "correction_over"];
     const { readMigrations } = await import("@/__tests__/db/guardTemplate");
     const raised = new Set(readMigrations().flatMap((m) => [...m.sql.matchAll(/HINT = '([a-z_]+)'/g)].map((x) => x[1])));
     expect([...raised].filter((h) => !LATER.test(h) && !ELSEWHERE.includes(h)).sort()).toEqual(Object.keys({ ...CREW_REFUSAL_WORD, ...GAME_REFUSAL_WORD }).sort());

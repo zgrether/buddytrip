@@ -103,7 +103,7 @@ export const playRouter = router({
   get: authedProcedure.input(game).query(async ({ ctx, input }) => {
     const access = await requireAccess(ctx, "game", input.gameId, "see");
     const row = await readGame(ctx.supabase, input.gameId);
-    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, mine: !row.crew_id && row.owner_account_id === ctx.user.id, crewDeclined: row.crew_declined, courseId: row.course_id, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
+    return { ...toGame(row), finishing: finishingOf(row, ctx.user.id), crew: row.crew, mine: !row.crew_id && row.owner_account_id === ctx.user.id, crewDeclined: row.crew_declined, courseId: row.course_id, courseName: row.course?.name ?? null, version: row.setup_version, specialRules: row.rules_for_today, startedAt: row.started_at, finishedAt: row.finished_at, correctionId: row.correction_id, results: row.results, meId: meIn(row, ctx.user.id), access, serverTime: serverTime() };
   }),
 
   /**
@@ -256,6 +256,18 @@ export const playRouter = router({
       await ctx.supabase.from("games").update({ corrections_open: true }, { count: "exact" }).eq("id", input.gameId).eq("status", "complete"),
       "game",
     );
+  }),
+
+  /**
+   * Put the scores back to how the game finished, and close the correction, whoever changed them (P3-16). It closes at
+   * once when nothing is different. Otherwise nothing happens unless `sure`, and `closed` is false: ask first.
+   */
+  cancelCorrection: authedProcedure.input(game.extend({ correctionId: z.uuid(), sure: z.boolean() })).mutation(async ({ ctx, input }) => {
+    const { data, error } = await ctx.supabase.rpc("cancel_correction", { p_game_id: input.gameId, p_correction_id: input.correctionId, p_sure: input.sure });
+    // Saved or canceled already: by someone else, or by this very call, whose first answer was lost.
+    if (error?.hint === "correction_over") return { closed: true };
+    const closed: boolean = answerOrThrow({ data: data as boolean | null, error }, "game");
+    return { closed };
   }),
 
   /** Every score entered before it goes; the players and the settings stay. Sent twice, the second does nothing. */

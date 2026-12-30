@@ -624,6 +624,13 @@ export const FINISHED_WORD = {
   open: "Scoring changes permitted",
   openHint: "Tap a score to change it.",
   save: "Save scoring changes",
+  cancel: "Cancel",
+  /** Everyone's changes, not only the reader's (Zach, 30 Dec). */
+  undoAsk: "Undo the scoring changes?",
+  undoLine: "The scores go back to how the game finished.",
+  keepCorrecting: "Keep correcting",
+  undo: "Undo changes",
+  undoFailed: "Couldn\u2019t undo the changes. Try again.",
   justNow: "just now",
 } as const;
 /** "6 rounds \u00b7 high score wins \u00b7 Oct 26" */
