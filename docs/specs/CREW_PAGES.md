@@ -101,7 +101,8 @@ them simply, in sections that can become columns later, with no wide layout of o
    **Mine** and **All**, as drawn.
 8. **A stroke play round names no winner in History:** scores with no gold box in the columns, and "18 holes · Tony, Zach,
    Bill, Ray" in the rows. Match play and skins say who won. Partners each show their side's score. Guests and past
-   members have no column; when one of them won, the row says who.
+   members have no column; when one of them won, the row says who: "Guest Antonio won" for a name that was only on that
+   game, and "Steve won" for a past member (Zach, 30 Dec).
 9. **Make the crew stays off until somebody has an email.** Part 6 looks at this again, once a crew has a link to share.
 10. **Everyone added has the mail badge,** an account or not, because nobody is in a crew until they join. The same when a
     crew is made from a game.
@@ -112,12 +113,13 @@ them simply, in sections that can become columns later, with no wide layout of o
 15. **Back from a game opened on a crew's page** goes to that crew, on the tab you left.
 16. **The side bar gets a Crews link.** The list of crews in it waits for P4-06.
 
-**As built (part 2),** where nothing was drawn or said. Zach sees these at the STOP:
+**As built (part 2),** where nothing was drawn or said. Zach looked, 30 Dec:
 
 - A match has no scores to put in History's columns, so its winner's gold box says "3&2", the loser has a dash, and a tie
   says "Tied". Skins has each player's skins.
 - A crew counts as played once somebody has a score, so one with a game that has just been started has no date yet.
-- On Who's playing the crew's dot, and the dashed one, are pictures. The crew is changed a step back.
+- On Who's playing the crew's dot, and the dashed one, are pictures. The crew is changed a step back. The dashed one has
+  no + there, because it opens nothing; the one on a game keeps it.
 - Make a new crew instead (7d) opens New crew on the game, and changes nothing until Make the crew.
 
 Not drawn, and built plainly: Stats and History with nothing finished, loading, a read that failed, a crew you can't see any

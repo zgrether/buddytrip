@@ -29,7 +29,7 @@ export function StepHeader({ step, crew, art, name, sub, sees = false, onBack }:
           </button>
           <h1 className="flex-1 type-row-title text-band-quiet">{step}</h1>
           {crew && <span role="img" aria-label={crew.name} className="flex pr-2"><CrewDot color={crew.color} mark={crew.mark} /></span>}
-          {sees && !crew && <span className="flex pr-2"><NoCrewDot plus /></span>}
+          {sees && !crew && <span className="flex pr-2"><NoCrewDot /></span>}
         </div>
         <div className="flex items-center gap-3 px-2">
           <GameTile art={art} size={56} />

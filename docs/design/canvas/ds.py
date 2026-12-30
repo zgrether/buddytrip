@@ -188,9 +188,10 @@ def dot(color, mark, size=30, chosen=False):
     return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
             f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
 
-def no_crew_dot(size=30, color=FAINT):
-    """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one."""
-    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; box-sizing: border-box; border: 2px dashed {color}; color: {color}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .55)}px; line-height: 1">+</span>'
+def no_crew_dot(size=30, color=FAINT, plus=True):
+    """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one. plus=False where it opens nothing: Who's playing's
+    band, and beside No crew in What are you playing? (Zach, 30 Dec)."""
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; box-sizing: border-box; border: 2px dashed {color}; color: {color}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .55)}px; line-height: 1">{"+" if plus else ""}</span>'
 
 # ---------------------------------------------------------------- signals and status -----------------------
 def live(on_band=False):
@@ -336,7 +337,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
     and the logo's line with its blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle.
     Someone in no crew has no chip. Cancel, in start_layer's buttons, is the way out."""
     m = MODES['dark']
-    lead = dot(color, mark, 30) if crew else no_crew_dot().replace('>+<', '><')
+    lead = dot(color, mark, 30) if crew else no_crew_dot(plus=False)
     chip = (f'<span style="display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 250px; padding: 0 12px 0 5px; box-sizing: border-box; border-radius: 22px; '
             f'border: 1.5px solid {m["band_line"]}">{lead}<span style="{t("chip", PAPER)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{crew or "No crew"}</span>'
             f'<span style="color: {m["band_quiet"]}; display: inline-flex">{lu(icon("chevron-down"), 14, 2.6)}</span></span>')
@@ -349,7 +350,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
 def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB', sees=''):
     """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
     tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it". sees (p3-WhoSees,
-    p3-WhoSeesNone, 29 Dec): who can see the game, on a line of its own that wraps."""
+    p3-WhoSeesNone, 29 Dec): who can see the game, on a line of its own that wraps. right: the crew's dot, or no_crew_dot(plus=False)."""
     m = MODES['dark']
     top = f'border-top: 5px solid {strip}; ' if strip else ''
     hint = '' if name else f'<span style="{t("sub", m["band_quiet"])}">Tap to name it</span>'
@@ -534,7 +535,9 @@ def people_table(heads, rows):
 def result_columns(people, rows):
     """RULED (p3-CrewHistory, Zach 29 Dec): a small crew's finished games, a column of 58 for each person. rows: (game, day, [score or
     None, ...], who won, by place in the row). Gold is only ever the winner, so a round of stroke play has none. Empty: they
-    didn't play. When somebody with no column won, the line under the game's name says who, before the day."""
+    didn't play. When somebody with no column won, the line under the game's name says who, before the day: "Guest Antonio won" for a
+    name that was only on that game, and "Steve won" for someone who has left the crew (30 Dec). A match has no scores: the
+    winner's says "3&2" and the loser's is a dash."""
     grid = f'display: grid; grid-template-columns: minmax(0, 1fr) repeat({len(people)}, 58px); padding: 0 12px'
     top = ''.join(f'<span style="text-align: center; {t("label", INK)}">{n}</span>' for n in people)
     def cell(v, won):

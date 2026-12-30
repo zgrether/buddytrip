@@ -732,6 +732,8 @@ export const CREWS_WORD = {
   noScore: "\u2013",
   won: "Won",
   tied: "Tied",
+  /** Who won, when they were only a name on that game. */
+  guest: (name: string) => `Guest ${name}`,
 } as const;
 /** As the crew screens are drawn: "Mom, Dad and Kate". */
 const people = new Intl.ListFormat("en-GB", { type: "conjunction" });

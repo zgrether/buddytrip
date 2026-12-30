@@ -587,7 +587,7 @@ _band = lambda body, w=358, pad=0: f'<div style="width: {w}px; box-sizing: borde
 play_parts = (
   row(item('+ Start\u2019s band', RULED, 'p2-Start \u00b7 Zach, 26 and 27 Dec \u00b7 ds.start_header', _band(start_header('Test Crew', '#C2410C', 'home')),
            'The crew chip asks Which crew?, and the logo\u2019s blank is filled in by hand. No X: Cancel is the way out.'),
-      item('Who\u2019s playing\u2019s band', RULED, 'p-BlankWho \u00b7 Zach, 19 and 26 Dec \u00b7 ds.who_header', _band(who_header()) + _band(who_header('Rummy 500', strip=CREW_COLORS[1][1], sees='Everyone in Mom, Dad & me can see this game.')),
+      item('Who\u2019s playing\u2019s band', RULED, 'p-BlankWho \u00b7 Zach, 19 and 26 Dec \u00b7 ds.who_header', _band(who_header()) + _band(who_header('Rummy 500', strip=CREW_COLORS[1][1], sees='Everyone in Mom, Dad & me can see this game.')) + _band(who_header('Rummy 500', right=f'<span style="padding-right: 8px">{no_crew_dot(plus=False)}</span>', sees='Only you can see this game.')),
            'The game\u2019s tile and its name. Tapping it types over it in place.'),
       item('The + Start layer', RULED, 'p2-Start, d2-Start \u00b7 Zach, 27 Dec \u00b7 ds.start_layer',
            f'<div style="zoom: .6">{start_layer(who_header("Rummy 500"), player_rows(["Gina", "Lou"]), start="Start", wide=True)}</div>',
@@ -628,7 +628,7 @@ play_parts = (
       item('Nothing on in a crew', RULED, 'p3-CrewEmpty \u00b7 ds.quiet_card', _page(quiet_card())),
       item('A game\u2019s crew', RULED, 'p3-CrewDot \u00b7 ds.crew_sheet', _page(crew_sheet('Mom, Dad & me', '#C2410C', 'home')), 'In a sheet, from the crew\u2019s dot on a game.')) +
   row(item('A crew\u2019s stats', RULED, 'p3-CrewStats \u00b7 ds.people_table', _page(people_table(['Played', 'Wins'], [('Zach', [70, 31]), ('Mom', [70, 27])]) + '<div style="height: 12px"></div>' + people_table(['Rounds'], [('Zach', [12]), ('Dad', [9])]))),
-      item('A small crew\u2019s History', RULED, 'p3-CrewHistory \u00b7 ds.result_columns', _page(result_columns(['Zach', 'Mom', 'Dad'], [('Hearts', 'Oct 26', [61, 54, 23], [2]), ('Golf', 'Oct 20', [82, None, 91], []), ('Cribbage', 'Steve won \u00b7 Oct 5', [104, None, None], [])])), 'Up to four people. From five it\u2019s rows.'))
+      item('A small crew\u2019s History', RULED, 'p3-CrewHistory \u00b7 ds.result_columns', _page(result_columns(['Zach', 'Mom', 'Dad'], [('Hearts', 'Oct 26', [61, 54, 23], [2]), ('Golf', 'Oct 20', [82, None, 91], []), ('Match play', 'Oct 12', ['3&2', '\u2013', None], [0]), ('Cribbage', 'Guest Antonio won \u00b7 Oct 5', [104, None, None], [])])), 'Up to four people. From five it\u2019s rows.'))
 ) + row(
       item('Golf\u2019s steps', RULED, 'p2-GolfHow, p2-GolfWho, p2-GolfOptions \u00b7 Zach, 27 Dec \u00b7 ds.golf_step_header',
            _band(golf_step_header('How to score')) + _band(golf_step_header('Who\u2019s playing', sub='Stroke play \u00b7 Pine Ridge', pencil=True)),

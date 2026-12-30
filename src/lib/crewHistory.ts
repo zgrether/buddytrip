@@ -18,6 +18,16 @@ export const rowLine = (game: CrewGame): string => {
   return [game.holes ? GOLF_WORD.holes(game.holes) : "", nameList(game.players.map((p) => p.name))].filter(Boolean).join(" \u00b7 ");
 };
 
+/** The winners, saying who was a guest: only a name on that game. Someone who has left the crew isn't one. */
+function withGuests(game: CrewGame) {
+  const first = game.players.filter((p) => p.first);
+  return game.winners.map((name) => {
+    const at = first.findIndex((p) => p.name === name);
+    const [p] = at < 0 ? [] : first.splice(at, 1);
+    return p && !p.personId ? CREWS_WORD.guest(name) : name;
+  });
+}
+
 /** What each column has, and the line under the game's name: the day, and who won when they have no column. */
 export function inColumns(game: CrewGame, people: readonly { id: string }[], now = new Date()) {
   const gold = names(game);
@@ -31,5 +41,6 @@ export function inColumns(game: CrewGame, people: readonly { id: string }[], now
   });
   const elsewhere = gold && game.players.some((p) => p.first && !people.some(({ id }) => id === p.personId));
   const day = dayWords(new Date(game.at), now);
-  return { cells, line: elsewhere ? `${whoWonWords({ ...game, margin: null })} \u00b7 ${day}` : day };
+  // A long name wraps, and the dot never begins the second line.
+  return { cells, line: elsewhere ? `${whoWonWords({ ...game, winners: withGuests(game), margin: null })}\u00a0\u00b7 ${day}` : day };
 }

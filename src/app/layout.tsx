@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/lib/providers";
-import { SiteFooter } from "@/components/SiteFooter";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/pwaInstall";
 import { siteUrl } from "@/lib/siteUrl";
 import "./globals.css";
@@ -81,8 +80,6 @@ export default function RootLayout({
         </Script>
         <Providers>
           {children}
-          {/* Global legal footer: Privacy and Terms. First open carries its own. */}
-          <SiteFooter />
         </Providers>
       </body>
     </html>

@@ -28,9 +28,10 @@ describe("a crew's History", () => {
     expect(rowLine(g)).toBe("Zach and Mom won 3&2");
     expect(shown({ ...g, margin: null, tied: true, players: [players[0], player("Dad", { first: true })] })).toEqual(["Oct 5", "[Tied]", null, "[Tied]"]);
   });
-  it("says who won when they have no column: a guest, or someone who left", () => {
+  it("says who won when they have no column: a guest as one, and someone who left by name", () => {
     const g = game({ winners: ["Steve"], players: [player("Zach", { score: "104" }), player("Steve", { personId: null, score: "121", first: true })] });
-    expect(shown(g)).toEqual(["Steve won \u00b7 Oct 5", "104", null, null]);
-    expect(shown({ ...g, players: [g.players[0], { ...g.players[1], personId: "gone" }] })[0]).toBe("Steve won \u00b7 Oct 5");
+    expect(shown(g)).toEqual(["Guest Steve won\u00a0\u00b7 Oct 5", "104", null, null]);
+    expect(shown({ ...g, winners: ["Mom", "Steve"], tied: true, players: [player("Mom", { score: "121", first: true }), g.players[1]] })[0]).toBe("Mom and Guest Steve tied\u00a0\u00b7 Oct 5");
+    expect(shown({ ...g, players: [g.players[0], { ...g.players[1], personId: "gone" }] })[0]).toBe("Steve won\u00a0\u00b7 Oct 5");
   });
 });

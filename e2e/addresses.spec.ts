@@ -14,6 +14,8 @@ const NOBODYS = "00000000-0000-4000-8000-000000000000";
 /** The address, where it ends up, and what is on the screen there. The # and what follows aren't compared. */
 type Row = [address: string, endsAt: string, shows: (page: Page) => ReturnType<Page["getByRole"]>];
 const OLD = ["/quick-game", "/quick-game?format=stroke", "/dashboard", "/trips", "/trips/abc", "/trips/new", "/trips/abc/leaderboard", "/trips/abc/games/scorecard?game=1", "/courses/new"];
+/** The pages with v1's footer. No screen of the rebuild has it (Zach, 30 Dec). */
+const V1_LOOK = ["/invite", "/privacy", "/terms"];
 const EITHER: Row[] = [
   ["/invite", "/invite", (page) => page.getByText("This invite link isn't valid")],
   ["/auth/reset-password", "/auth/reset-password", (page) => page.getByRole("button", { name: "Save the password" })],
@@ -61,6 +63,7 @@ async function opens(page: Page, rows: Row[], gameId: string, crewId: string) {
       const answer = await page.goto(real(address));
       expect(answer?.status()).toBe(200);
       await expect(shows(page)).toBeVisible();
+      await expect(page.getByText(/^\u00a9 \d+ BuddyTrip$/), "v1's footer").toHaveCount(V1_LOOK.includes(address) ? 1 : 0);
       const { pathname, search } = new URL(page.url());
       expect(OLD.includes(address) ? pathname : pathname + search).toBe(real(endsAt));
     });
