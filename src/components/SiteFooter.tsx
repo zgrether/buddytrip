@@ -1,39 +1,10 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
-const OWN_SCREEN = new Set(["/", "/login", "/sheet", "/welcome", "/auth/reset-password"]);
 
 /**
- * SiteFooter — a minimal, low-emphasis legal footer rendered globally (root
- * layout) so Privacy + Terms are reachable from EVERY page, First open
- * included (required for Google OAuth brand verification).
- *
- * Suppressed where the page is a whole screen of its own: First open (`/`),
- * which has the same links, and signing in, the free sheet and /welcome.
- *
- * Also suppressed on every route that renders `AppShell` (`/trips/[tripId]`
- * and its sub-routes — but NOT the standalone `/trips/new`
- * form) — those pages own their own persistent bottom navigation (AppTabBar /
- * FaceBottomNav), and this footer is a normal in-flow block that trails
- * AFTER the whole page regardless. That's harmless on an ordinarily-scrolling
- * page, but the chat overlay (`ChatSheet`, Phase 6) is `position: fixed`,
- * pinned to the viewport (top of the mobile bottom nav / `--bt-bottomnav-height`)
- * rather than sized off document height — a footer stacked below it as extra
- * in-flow page content would sit BEHIND the overlay's scrim/panel rather than
- * visibly break its sizing, but it would still be an unreachable dead zone of
- * page underneath a fixed surface that never scrolls it into view. The
- * footer just doesn't belong on these routes.
+ * v1's legal footer: Privacy and Terms, under the pages still in v1's look. A page that wants it draws it, so a screen of
+ * the rebuild never has it (Zach, 30 Dec). First open has the same links of its own, which Google's sign-in review needs.
  */
 export function SiteFooter() {
-  const pathname = usePathname();
-  const isAppShellRoute =
-    pathname.startsWith("/game/") ||
-    pathname === "/you" ||
-    (pathname.startsWith("/trips/") && !pathname.startsWith("/trips/new"));
-  if (OWN_SCREEN.has(pathname) || isAppShellRoute) return null;
-
   const link: React.CSSProperties = {
     fontSize: 12,
     color: "var(--color-bt-text-dim)",

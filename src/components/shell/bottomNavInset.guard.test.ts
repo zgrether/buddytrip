@@ -83,7 +83,7 @@ const ALLOWED: Record<string, string> = {
     "against (its own comment says exactly this). The 24px is the CTA's gutter; the env() is " +
     "the home indicator.",
   "components/SiteFooter.tsx":
-    "suppressed on every AppShell route — i.e. on every route that HAS a bottom nav. The 18px " +
+    "only on the invite, privacy and terms pages, none of which HAS a bottom nav. The 18px " +
     "is the footer's own padding; the env() is the home indicator.",
 };
 

@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/parts/Button";
+import { Button, TextButton } from "@/components/parts/Button";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { CrewDot } from "@/components/parts/CrewDot";
 import { OfferCard } from "@/components/parts/OfferCard";
@@ -12,17 +13,18 @@ import { WhosWho } from "@/components/parts/WhosWho";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
 import { closeOverlay, showOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import type { CrewFit } from "@/lib/gameCrew";
+import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
 import { GAME_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
-import { NewCrew } from "./NewCrew";
-import { CREW_NEW, crewWho, crewWhoAt, GAME_CREW } from "./paths";
+import { NewCrewFrom } from "./NewCrew";
+import { CREW_NEW, crewPath, crewWho, crewWhoAt, GAME_CREW } from "./paths";
 
 /** The names typed for a game with no crew: everyone but me. */
 const typed = ({ players, meId }: ReturnType<typeof useThisGame>["game"]) => players.filter((p) => p.id !== meId && !p.personId);
 
-/** Under a finished game with no crew: the crew everyone in it is in, or a new one. Not now is for good, and for a new crew on every game. */
+/** Under a finished game with no crew: the crew everyone in it is in, or everyone but one, or a new one. Not now is for good, and for a new crew on every game. */
 export function CrewOffer() {
   const { game, locked, reload } = useThisGame();
   const names = typed(game).map((p) => p.name);
@@ -46,8 +48,14 @@ export function CrewOffer() {
       </OfferCard>
     );
   }
+  const guest = typed(game).find((p) => !offer.seats.some((s) => s.id === p.id));
   return (
-    <OfferCard title={GAME_CREW_WORD.addAsk(offer.crew.name)} line={GAME_CREW_WORD.addLine([...(me ? [me.name] : []), ...names])} problem={problem}>
+    <OfferCard
+      title={GAME_CREW_WORD.addAsk(offer.crew.name)}
+      line={guest ? GAME_CREW_WORD.staysGuest(guest.name) : GAME_CREW_WORD.addLine([...(me ? [me.name] : []), ...names])}
+      problem={problem}
+      more={guest && <TextButton disabled={busy} onClick={() => showOverlay(CREW_NEW)}>{GAME_CREW_WORD.makeInstead}</TextButton>}
+    >
       <Button size="full" className="flex-2" disabled={busy} onClick={() => put.mutate({ gameId: game.id, crewId: offer.crew.id, seats: offer.seats }, { onSuccess: () => added(offer.crew.name) })}>{GAME_CREW_WORD.add}</Button>
       {notNow}
     </OfferCard>
@@ -61,12 +69,36 @@ export function crewLine(c: CrewFit, names: readonly { id: string; name: string 
   return out.length ? GAME_CREW_WORD.notIn(out) : GAME_CREW_WORD.allIn(names.map((p) => p.name));
 }
 
-/** What the dashed dot opens. */
+/** What the dot opens: the game's crew, or Which crew? for one with none. */
 export function GameCrew({ open }: { open: string | null }) {
   const { game } = useThisGame();
+  if (game.crewId && game.crew) return open === GAME_CREW ? <CrewSheet crew={{ id: game.crewId, ...game.crew }} /> : null;
   if (!game.mine) return null;
-  if (open?.startsWith(CREW_NEW)) return <NewCrew open={open} />;
+  if (open?.startsWith(CREW_NEW)) return <NewCrewFrom open={open} />;
   return open === GAME_CREW || crewWhoAt(open) ? <WhichCrew who={crewWhoAt(open)} /> : null;
+}
+
+/** `ds.crew_sheet`: who can see the game, and the way to its crew. */
+function CrewSheet({ crew }: { crew: { id: string; name: string; color: CrewColor; mark: CrewMark } }) {
+  const router = useRouter();
+  return (
+    <BottomSheet
+      title={crew.name}
+      head={
+        <div className="mb-1 flex items-center gap-3">
+          <CrewDot color={crew.color} mark={crew.mark} size={48} />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="type-sheet-title break-words">{crew.name}</h2>
+            <p className="type-sub break-words text-quiet">{GAME_CREW_WORD.sees(crew.name)}</p>
+          </div>
+        </div>
+      }
+      onClose={() => closeOverlay()}
+      action={<Button kind="outline" size="full" onClick={() => closeOverlay(() => router.push(crewPath(crew.id)))}>{GAME_CREW_WORD.goTo(crew.name)}</Button>}
+    >
+      {null}
+    </BottomSheet>
+  );
 }
 
 function WhichCrew({ who }: { who: string | null }) {

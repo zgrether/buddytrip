@@ -1,42 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/parts/Button";
-import { GameRow, RecentRow } from "@/components/parts/GameRow";
+import { RecentRow } from "@/components/parts/GameRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
-import { StandingsLine } from "@/components/parts/StandingsLine";
-import { showOverlay } from "@/hooks/useOverlay";
 import { useLiveHome } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { phoneChanges, watchPhone } from "@/lib/entrySaver";
-import { artOf, titleOf } from "@/lib/gameArt";
-import { isGolf } from "@/lib/golf";
-import { standingsOf, withPhone, type HomeItem } from "@/lib/home";
+import { artOf } from "@/lib/gameArt";
+import { withPhone } from "@/lib/home";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { trpc } from "@/lib/trpc-client";
-import { dayWords, HOME_WORD, nameList, SHEET_WORD } from "@/lib/vocabulary";
-import { goToGame } from "./arriving";
+import { dayWords, HOME_WORD, SHEET_WORD } from "@/lib/vocabulary";
+import { CurrentGame, nameOf, playable, useOpenGame } from "./CurrentGame";
 import { openedFromHome } from "./openedFrom";
-import { gamePath, START, YOUR_GAMES } from "./paths";
+import { openStart } from "./lastCrew";
+import { gamePath, YOUR_GAMES } from "./paths";
 import { TabScreen } from "./TabScreen";
 
-/** How long a game read on a press waits to be opened. */
-const PRESS_MS = 3000;
 const COLUMN = "flex w-full max-w-[680px] flex-col gap-1.5 max-xl:mx-auto";
 /** Today where the reader is, as YYYY-MM-DD. */
 const today = () => new Date().toLocaleDateString("en-CA");
-/** What has a screen so far. */
-const playable = (i: HomeItem) => i.kind === "game" && (!!i.sheet || isGolf(i));
-const nameOf = (i: HomeItem) => titleOf({ ...i, name: i.title });
-
-/** A live game's standings, and who's in it until there are any. */
-function lineOf(item: HomeItem) {
-  const standings = item.state === "active" && item.game && standingsOf(item);
-  return standings ? <StandingsLine {...standings} /> : nameList(item.game?.players.map((p) => p.name) ?? []);
-}
-
 /** Home, at /: what's on, and the last few games. */
 export function HomeScreen() {
   const user = useAuthUser();
@@ -47,17 +32,7 @@ export function HomeScreen() {
   const current = (data?.current.filter(playable) ?? []).map((g) => (user ? withPhone(g, user.id) : g));
   useLiveHome(user?.id, current.map((g) => g.id));
   const recent = data?.recent.filter(playable) ?? [];
-  const utils = trpc.useUtils();
-  const router = useRouter();
-  // The game starts loading as the finger goes down, and is asked for once however often that happens.
-  const opens = (game: HomeItem) => ({
-    onPress: () => void utils.play.get.prefetch({ gameId: game.id }, { staleTime: PRESS_MS, gcTime: PRESS_MS }),
-    onOpen: (e: { preventDefault: () => void }) => {
-      e.preventDefault();
-      openedFromHome();
-      goToGame(router, game);
-    },
-  });
+  const opens = useOpenGame(openedFromHome);
   return (
     <TabScreen tab="home">
       {error && !data && (
@@ -70,12 +45,12 @@ export function HomeScreen() {
         <section className={COLUMN}>
           <div className="px-1"><SectionLabel>{HOME_WORD.current}</SectionLabel></div>
           {current.map((g) => (
-            <GameRow key={g.id} href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} live={g.state === "active"} line={lineOf(g)} crew={g.crew?.color} crewName={g.crew?.name} {...opens(g)} />
+            <CurrentGame key={g.id} game={g} {...opens(g)} />
           ))}
           {!current.length && (
             <>
               <p className="px-1 type-sub text-quiet">{HOME_WORD.quiet}</p>
-              <Button kind="add" size="full" aria-haspopup="dialog" className="mt-2.5" onClick={() => showOverlay(START)}>+ {HOME_WORD.keepScore}</Button>
+              <Button kind="add" size="full" aria-haspopup="dialog" className="mt-2.5" onClick={openStart}>+ {HOME_WORD.keepScore}</Button>
             </>
           )}
         </section>

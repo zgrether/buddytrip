@@ -682,7 +682,7 @@ export const addPlayerWords = (names: readonly string[]) => ["Add", names.length
 export const removeWords = (name: string) => ({ ask: `Remove ${name}?`, line: `${name}\u2019s scores come off the sheet.` });
 
 /** The tabs. */
-export const TAB_WORD = { label: "Main", home: "Home", you: "You", start: "Keep score", new: "New" } as const;
+export const TAB_WORD = { label: "Main", home: "Home", crews: "Crews", you: "You", start: "Keep score", new: "New" } as const;
 export const HOME_WORD = {
   current: "Current",
   quiet: "All quiet",
@@ -691,6 +691,49 @@ export const HOME_WORD = {
   all: "All games",
   live: "Live",
   failed: "Your games couldn\u2019t be loaded.",
+} as const;
+/** The Crews tab, and a crew's page (CREW_PAGES.md). */
+export const CREWS_WORD = {
+  yours: (count: number) => `Your crews \u00b7 ${count}`,
+  none: "No crews yet",
+  noneLine: "A crew keeps your games together. You add people by email, and they don\u2019t have to sign up.",
+  newCrew: "New crew",
+  failed: "Your crews couldn\u2019t be loaded.",
+  /** "Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18", and only who until they've played. */
+  line: (others: readonly string[], people: number, played: Date | null, now = new Date()) =>
+    [people === 1 ? "Just you" : people - 1 <= others.length ? others.join(", ") : `${people} people`, played && `played ${played.toDateString() === now.toDateString() ? "today" : dayWords(played, now)}`].filter(Boolean).join(" \u00b7 "),
+  tabs: { current: "Current", stats: "Stats", history: "History" },
+  people: (count: number) => `${count} ${count === 1 ? "person" : "people"}`,
+  quiet: "All quiet",
+  quietLine: "Nobody\u2019s keeping score right now.",
+  keepScore: "Keep score",
+  pageFailed: "This crew couldn\u2019t be loaded.",
+  /** They left, were taken out, or it was never theirs. */
+  gone: "You can\u2019t see this crew.",
+  goneLine: "Only the people in it can.",
+  toCrews: "Go to Crews",
+  games: "Games",
+  gamesCount: (count: number) => `Games \u00b7 ${count}`,
+  golfCount: (rounds: number) => `Golf \u00b7 ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+  since: (year: number) => `Since ${year}`,
+  played: "Played",
+  wins: "Wins",
+  rounds: "Rounds",
+  allPeople: (count: number) => `All ${count}`,
+  noStats: "Finish a game with someone and it counts here.",
+  which: "Whose games",
+  mine: "Mine",
+  all: "All",
+  noHistory: "Games you finish in this crew show up here.",
+  noneOfMine: "You haven\u2019t finished a game in this crew.",
+  more: "Show more",
+  loading: "Loading\u2026",
+  /** In a person's column: they played, with no score to show, and a match's winner. */
+  noScore: "\u2013",
+  won: "Won",
+  tied: "Tied",
+  /** Who won, when they were only a name on that game. */
+  guest: (name: string) => `Guest ${name}`,
 } as const;
 /** As the crew screens are drawn: "Mom, Dad and Kate". */
 const people = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -713,7 +756,12 @@ export const GAME_CREW_WORD = {
   yourCrews: "Your crews",
   /** One of the choices before a game is started: in no crew. */
   none: "No crew",
-  noneLine: "Only you see it.",
+  /** On Who's playing, and behind the crew's dot on a game. Null: in no crew. */
+  sees: (crew: string | null) => (crew ? `Everyone in ${crew} can see this game.` : "Only you can see this game."),
+  goTo: (crew: string) => `Go to ${crew}`,
+  /** Everyone but one is in the crew. */
+  staysGuest: (name: string) => `${name} stays a guest.`,
+  makeInstead: "Make a new crew instead",
   newCrew: "New crew",
   /** Under a crew that has everyone in the game, or some of them. */
   allIn: (names: readonly string[]) => (names.length === 1 ? `${names[0]} is in it` : `${few(names)} are ${names.length === 2 ? "both" : "all"} in it`),
@@ -753,8 +801,8 @@ export const NEW_CREW_WORD = {
   roles: { member: "Member", admin: "Admin" },
   save: "Save",
   remove: "Take them out",
-  /** What the check beside an email says. Nothing about an invite email: none goes out yet (P3-07). */
-  check: { account: "Already on Put Me Down For. We\u2019ll ask them to join.", none: "No account yet." },
+  /** What the check beside an email says. Nothing about an invite: none goes out yet (P3-07). */
+  check: { account: "Already on Put Me Down For.", none: "No account yet." },
   twice: "Someone in this crew already has that email.",
   /** What a new crew is called until it's named: "Scrabble night", "Saturday golf". */
   nightOf: (game: string) => `${game} night`,
@@ -762,6 +810,9 @@ export const NEW_CREW_WORD = {
   golfOn: (at: Date) => `${at.toLocaleDateString("en-US", { weekday: "long" })} golf`,
 } as const;
 
+/** "Zach and Mom won 3&2", "Mom and Dad tied". */
+export const whoWonWords = ({ winners, tied, margin }: { winners: readonly string[]; tied: boolean; margin: string | null }) =>
+  `${list.format(winners)} ${tied ? "tied" : "won"}${margin && !tied ? ` ${margin.replace("UP", "up")}` : ""}`;
 /** Your games: who won, and where. "Zach and Mom won 3&2 \u00b7 Test Crew", "Mom and Dad tied \u00b7 No crew". */
 export const YOUR_GAMES_WORD = {
   title: "Your games",
@@ -773,7 +824,7 @@ export const YOUR_GAMES_WORD = {
   more: "Show more",
   loading: "Loading\u2026",
   line: ({ winners, tied, margin, crew }: { winners: readonly string[]; tied: boolean; margin: string | null; crew: { name: string } | null }) =>
-    [winners.length > 0 && `${list.format(winners)} ${tied ? "tied" : "won"}${margin && !tied ? ` ${margin.replace("UP", "up")}` : ""}`, crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
+    [winners.length > 0 && whoWonWords({ winners, tied, margin }), crew?.name ?? "No crew"].filter(Boolean).join(" \u00b7 "),
   /** "December", and its year once that's over. */
   month: (at: Date, now = new Date()) => at.toLocaleDateString("en-US", { month: "long", ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }) }),
 } as const;

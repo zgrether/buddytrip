@@ -49,7 +49,7 @@ million. Sending counts as a message, and so does each phone that receives it.
 |---|---|---|---|---|---|
 | Peak connections at once | Supabase → Reports → Realtime | not measured yet | 250 | 500 (billed past it, $10 per 1,000); 10,000 is where a phone can't join | Close channels for screens in the background, or accept the $10 |
 | Messages a month | Supabase → Usage | not measured yet | 2.5 million | 5 million (billed past it) | Fewer messages per save (batch them), or accept the $2.50 per million |
-| Channels one phone joins at once | `useLiveHome` in `src/hooks/useLive.ts` | 1 and one for each game that's on (P2-10) | 10 games on at once, for someone | 21, the most Home asks for | Send a game's scores to each player's own topic from the database |
+| Channels one phone joins at once | `useLiveHome` and `useLiveCrew` in `src/hooks/useLive.ts` | 1 and one for each game that's on, on Home (P2-10) or a crew's page (P3-02) | 10 games on at once, for someone or in one crew | 21, the most either asks for | Send a game's scores to each player's own topic from the database |
 | Messages from one save, at its worst | the load test (P1-28); 005 fixed the 40,600 case | 200, when a 200-person competition ends; a score sends 1 (local and copy) | 1,000 | 2,500 (a save that alone hits the per-second limit) | Batch Home updates per save |
 
 ## The database (Micro compute) · P1-03
@@ -78,4 +78,5 @@ The Pro plan includes 8 GB of disk; more is billed per GB.
 | Database time for a crew's Stats, at the biggest crew | `crew_stats`, on a copy of the load test's data with results added; opened by hand, never live | 25 ms at 408 games and 280 ms at 5,000, 16 players in each (local) | 300 ms | 1 s (the tab feels stuck) | Keep each person's totals as games finish |
 | Database time for the Crews tab, for someone in the biggest crew | `my_crews`, the same way | 3 ms at 5,000 games (local) | 50 ms | 300 ms | An index on a crew's games by `finished_at` |
 | Database time for one page of History, by the day a game finished | the draft query, the same way | 5 ms at 5,000 games with no index of its own, 3.6 with one (local) | 50 ms | 300 ms | The same index |
+| Extra reads for one page of History | `crewPage.history`: one for each stroke play round somebody didn't finish | none for most pages; 30 at the most | 5 on a usual page | 30 (the page waits on them) | Keep how many holes a round was ranked on when it finishes |
 | Score save, round trip on a phone (95th percentile) | Vercel → Observability | not measured yet on a phone; 38 ms with 30 people scoring and no network (local); the database's part is 1.6 ms, 3.5 at most (copy) | 300 ms | 1 s (entering scores feels laggy) | Find what the save waits on: every follow-up step belongs to the worker |

@@ -78,22 +78,6 @@ describe("the paged lists", () => {
     c = await crew("Lists test crew");
   });
 
-  it("a crew's games: newest first, one state, and not a trip's", async () => {
-    const at = (s: string) => ({ crew_id: c.id, game_type_id: "gtt_skins", status: "complete", created_at: s });
-    // Two made in the same microsecond, and two a microsecond apart; a page ends between each pair.
-    const [old, tieA, tieB, late, later, newest] = await add("games", [
-      at("2026-01-01T00:00:00Z"), at("2026-02-01T00:00:00.000001Z"), at("2026-02-01T00:00:00.000001Z"), at("2026-03-01T00:00:00.000001Z"), at("2026-03-01T00:00:00.000002Z"),
-      at("2026-03-02T00:00:00Z"),
-    ]);
-    const [trip] = await add("trips", [{ crew_id: c.id, name: "Elsewhere" }]);
-    await add("games", [{ ...at("2026-04-01T00:00:00Z"), trip_id: trip }, { ...at("2026-04-01T00:00:00Z"), status: "canceled" }]);
-    const ids = await walk<{ value: string; id: string }>(async (cursor) => {
-      const page = await bob.lists.crewGames({ crewId: c.id, status: "complete", limit: 2, cursor });
-      return { ids: page.games.map((g) => g.id), nextCursor: page.nextCursor };
-    });
-    expect(ids).toEqual([newest, later, late, ...byId(tieA, tieB), old]);
-  });
-
   it("a trip's games: in the organizer's order, then the ones without a place", async () => {
     const [trip] = await add("trips", [{ crew_id: c.id, name: "Ordered" }]);
     await must(admin.from("trip_people").insert({ trip_id: trip, person_id: c.bobP, crew_id: c.id, invited_at: "2026-01-01" }));
@@ -156,7 +140,6 @@ describe("the paged lists", () => {
   });
 
   it("open to the crew only", async () => {
-    await expect(eve.lists.crewGames({ crewId: c.id, status: "complete" })).rejects.toMatchObject(FORBIDDEN);
     await expect(eve.lists.crewTrips({ crewId: c.id })).rejects.toMatchObject(FORBIDDEN);
     await expect(eve.lists.crewCompetitions({ crewId: c.id, status: "active" })).rejects.toMatchObject(FORBIDDEN);
   });

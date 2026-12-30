@@ -89,6 +89,7 @@ function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetD
           <StepHeader
             step={PLAYERS_WORD.who}
             crew={crew}
+            sees
             art={sheet.art}
             onBack={busy ? undefined : () => stepBack(START)}
             name={<NameInPlace value={draft.title} fallback={sheet.name} label={START_WORD.gameName} look="type-step" onChange={(title) => change({ ...draft, title })} />}

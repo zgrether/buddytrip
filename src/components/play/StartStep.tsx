@@ -15,7 +15,7 @@ import { CATEGORY_ART } from "@/lib/gameArt";
 import { SHEETS } from "@/lib/sheets/library";
 import { trpc } from "@/lib/trpc-client";
 import { GAME_CREW_WORD, GOLF_WORD, START_WORD } from "@/lib/vocabulary";
-import { lastCrew, rememberCrew } from "./lastCrew";
+import { crewHere, lastCrew, leaveCrewHere, rememberCrew } from "./lastCrew";
 import { golfStep, NO_CREW, START, START_CREW, whoStep } from "./paths";
 import { cancelStart, dropDrafts } from "./startDrafts";
 
@@ -28,11 +28,12 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
   const shutCrews = () => stepBack(START);
 
   const crews = data?.filter((c) => !c.archived_at && !c.deleted_at) ?? [];
-  // The crew of the last game started here, to begin with.
-  const wanted = picked ?? (user && data ? lastCrew(user.id) : null);
+  // On a crew's page it's that crew, and anywhere else the crew of the last game started here.
+  const wanted = picked ?? (user && data ? (crewHere() ?? lastCrew(user.id)) : null);
   const crew = wanted === NO_CREW ? undefined : (crews.find((c) => c.id === wanted) ?? crews[0]);
   const pick = (id: string) => {
     setPicked(id);
+    leaveCrewHere();
     if (user) rememberCrew(user.id, id);
     shutCrews();
   };
@@ -84,7 +85,7 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
       {crewsOpen && crews.length > 0 && (
         <BottomSheet title={START_WORD.whichCrew} onClose={shutCrews} action={null}>
           <div role="radiogroup" aria-label={START_WORD.whichCrew} className="flex flex-col gap-1.5">
-            <ChoiceRow title={GAME_CREW_WORD.none} sub={GAME_CREW_WORD.noneLine} on={!crew} lead={<NoCrewDot plus />} onPick={() => pick(NO_CREW)} />
+            <ChoiceRow title={GAME_CREW_WORD.none} sub={GAME_CREW_WORD.sees(null)} on={!crew} lead={<NoCrewDot plus />} onPick={() => pick(NO_CREW)} />
             <div className="pt-1.5"><SectionLabel>{GAME_CREW_WORD.yourCrews}</SectionLabel></div>
             {crews.map((c) => <ChoiceRow key={c.id} title={c.name} on={c.id === crew?.id} lead={<CrewDot color={c.color} mark={c.mark} />} onPick={() => pick(c.id)} />)}
           </div>

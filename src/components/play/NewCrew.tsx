@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button } from "@/components/parts/Button";
@@ -21,7 +22,7 @@ import { showToast } from "@/lib/toast";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { rememberMade } from "./lastCrew";
-import { CREW_ADD, CREW_ICON, CREW_NEW, crewPerson, crewPersonAt } from "./paths";
+import { CREW_ADD, CREW_ICON, CREW_NEW, crewPath, crewPerson, crewPersonAt } from "./paths";
 
 const LONGEST = 80;
 /** Enough to ask about it. Whether it's a good one is the database's to say. */
@@ -38,21 +39,36 @@ interface Draft {
   added: boolean;
 }
 
-/** A crew made from this game: what it's called and looks like, and who's in it. A name with no email stays a name on the game. */
+/** A new crew, from the Crews tab: me, and whoever is added here. Making it opens its page. */
 export function NewCrew({ open }: { open: string }) {
+  const router = useRouter();
+  const utils = trpc.useUtils();
+  // Made here, so one sent twice makes one crew.
+  const [id] = useState(() => crypto.randomUUID());
+  const make = trpc.crews.create.useMutation({
+    onSuccess: () => {
+      void utils.crews.mine.invalidate();
+      void utils.crewPage.list.invalidate();
+      closeOverlay(() => router.push(crewPath(id)));
+    },
+  });
+  return (
+    <CrewForm
+      open={open} first="" begin={[]} making={make}
+      onMake={({ people, ...crew }) => make.mutate({ id, ...crew, people: people.map(({ name, email, role }) => ({ name, email, role })) })}
+    />
+  );
+}
+
+/** A crew made from this game. A name with no email stays a name on the game. */
+export function NewCrewFrom({ open }: { open: string }) {
   const { game, title, reload } = useThisGame();
   const utils = trpc.useUtils();
   const user = useAuthUser();
-  const { data: me } = trpc.users.getMe.useQuery();
   const golf = isGolf(game);
   const played = new Date(game.finishedAt ?? game.startedAt ?? game.serverTime);
   // "Scrabble · Dec 3", and golf's "Stroke play · Pine Ridge".
   const about = `${golf && !game.name ? GOLF_FORMATS[game.gameTypeId as GolfFormat].name : title} · ${(golf && game.courseName) || dayWords(played)}`;
-
-  const [name, setName] = useState(() => (golf ? NEW_CREW_WORD.golfOn(played) : !game.name && game.sheet === FREE_SHEET.id ? NEW_CREW_WORD.gameNight : NEW_CREW_WORD.nightOf(title)).slice(0, LONGEST));
-  const [color, setColor] = useState<CrewColor>("default");
-  const [mark, setMark] = useState<CrewMark>("pmdf");
-  const [people, setPeople] = useState<Draft[]>(() => game.players.filter((p) => p.id !== game.meId).map((p) => ({ id: p.id, name: p.name, email: "", role: "member", added: false })));
   const make = trpc.gameCrew.make.useMutation({
     onSuccess: ({ crewId }, sent) => {
       if (user) rememberMade(user.id, game.id, crewId);
@@ -61,7 +77,33 @@ export function NewCrew({ open }: { open: string }) {
       closeOverlay(() => void reload());
     },
   });
-  const busy = make.isPending || make.isSuccess;
+  return (
+    <CrewForm
+      open={open} from={{ gameId: game.id, about }} making={make}
+      first={(golf ? NEW_CREW_WORD.golfOn(played) : !game.name && game.sheet === FREE_SHEET.id ? NEW_CREW_WORD.gameNight : NEW_CREW_WORD.nightOf(title)).slice(0, LONGEST)}
+      begin={game.players.filter((p) => p.id !== game.meId).map((p) => ({ id: p.id, name: p.name, email: "", role: "member", added: false }))}
+      onMake={({ people, ...crew }) => make.mutate({ gameId: game.id, ...crew, people: people.map(({ id, name, email, role, added }) => ({ ...(!added && { id }), name, email, role })) })}
+    />
+  );
+}
+
+/** What a new crew is called and looks like, and who's in it. */
+function CrewForm({ open, first, begin, from, making, onMake }: {
+  open: string;
+  /** What it's called, and who's in it, to begin with. */
+  first: string;
+  begin: Draft[];
+  /** The game it's made from. */
+  from?: { gameId: string; about: string };
+  making: { isPending: boolean; isSuccess: boolean; error: { message: string } | null };
+  onMake: (crew: { name: string; color: CrewColor; mark: CrewMark; people: Draft[] }) => void;
+}) {
+  const { data: me } = trpc.users.getMe.useQuery();
+  const [name, setName] = useState(first);
+  const [color, setColor] = useState<CrewColor>("default");
+  const [mark, setMark] = useState<CrewMark>("pmdf");
+  const [people, setPeople] = useState(begin);
+  const busy = making.isPending || making.isSuccess;
   const back = () => stepBack(CREW_NEW);
   const asked = people.find((p) => p.id === crewPersonAt(open));
   const save = (next: Draft) => {
@@ -90,14 +132,11 @@ export function NewCrew({ open }: { open: string }) {
       }
       buttons={
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          {make.error && <p role="alert" className="text-center type-sub text-danger-text">{make.error.message}</p>}
+          {making.error && <p role="alert" className="text-center type-sub text-danger-text">{making.error.message}</p>}
           <Button
             size="full"
             disabled={!name.trim() || !people.some((p) => p.email) || busy}
-            onClick={() => make.mutate({
-              gameId: game.id, name: name.trim(), color, mark,
-              people: people.filter((p) => p.email).map(({ id, name, email, role, added }) => ({ ...(!added && { id }), name, email, role })),
-            })}
+            onClick={() => onMake({ name: name.trim(), color, mark, people: people.filter((p) => p.email) })}
           >
             {NEW_CREW_WORD.make}
           </Button>
@@ -132,7 +171,7 @@ export function NewCrew({ open }: { open: string }) {
           {people.some((p) => !p.email) && <p className="type-sub text-quiet">{NEW_CREW_WORD.hint}</p>}
           <Button kind="add" size="full" onClick={() => stepOverlay(CREW_ADD)}>+ {NEW_CREW_WORD.addSomeone}</Button>
         </section>
-        <p className="type-sub text-quiet">{NEW_CREW_WORD.goesIn(about)}</p>
+        {from && <p className="type-sub text-quiet">{NEW_CREW_WORD.goesIn(from.about)}</p>}
       </div>
       {open === CREW_ICON && (
         <BottomSheet title={NEW_CREW_WORD.icon} onClose={back} action={null}>
@@ -147,21 +186,20 @@ export function NewCrew({ open }: { open: string }) {
       )}
       {asked && (
         <PersonSheet
-          key={asked.id} person={asked} sub={asked.added ? undefined : NEW_CREW_WORD.nameOn(about)} taken={(email) => taken(asked.id, email)} onSave={save} onClose={back}
+          key={asked.id} gameId={from?.gameId} person={asked} sub={asked.added || !from ? undefined : NEW_CREW_WORD.nameOn(from.about)} taken={(email) => taken(asked.id, email)} onSave={save} onClose={back}
           onRemove={asked.added ? () => {
             setPeople(people.filter((p) => p.id !== asked.id));
             back();
           } : undefined}
         />
       )}
-      {open === CREW_ADD && <PersonSheet person={null} taken={(email) => taken(undefined, email)} onSave={save} onClose={back} />}
+      {open === CREW_ADD && <PersonSheet gameId={from?.gameId} person={null} taken={(email) => taken(undefined, email)} onSave={save} onClose={back} />}
     </LayerPanel>
   );
 }
 
 /** One person in the new crew. A name from the game may be left without an email; anyone else needs one. */
-function PersonSheet({ person, sub, taken, onSave, onRemove, onClose }: { person: Draft | null; sub?: string; taken: (email: string) => boolean; onSave: (next: Draft) => void; onRemove?: () => void; onClose: () => void }) {
-  const { game } = useThisGame();
+function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: { gameId?: string; person: Draft | null; sub?: string; taken: (email: string) => boolean; onSave: (next: Draft) => void; onRemove?: () => void; onClose: () => void }) {
   const [name, setName] = useState(person?.name ?? "");
   const [email, setEmail] = useState(person?.email ?? "");
   const [role, setRole] = useState<CrewRole>(person?.role ?? "member");
@@ -174,7 +212,7 @@ function PersonSheet({ person, sub, taken, onSave, onRemove, onClose }: { person
     const timer = setTimeout(() => settle(address), CHECK_AFTER_MS);
     return () => clearTimeout(timer);
   }, [address]);
-  const check = trpc.gameCrew.checkEmail.useQuery({ gameId: game.id, email: settled }, { enabled: EMAIL.test(settled) && !taken(settled), staleTime: Infinity, retry: false });
+  const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: EMAIL.test(settled) && !taken(settled), staleTime: Infinity, retry: false });
   const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
   const optional = !!person && !person.added;
   const ready = !!name.trim() && (good ? !twice : optional && !address);

@@ -188,9 +188,10 @@ def dot(color, mark, size=30, chosen=False):
     return (f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; flex-shrink: 0; background: {color}; color: {fg}; {rs}'
             f'display: inline-flex; align-items: center; justify-content: center">{mark_svg(mark, "crew", round(size * .55)) if mark else ""}</span>')
 
-def no_crew_dot(size=30, color=FAINT):
-    """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one."""
-    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; box-sizing: border-box; border: 2px dashed {color}; color: {color}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .55)}px; line-height: 1">+</span>'
+def no_crew_dot(size=30, color=FAINT, plus=True):
+    """RULED (D32, 1 Dec): no crew is a dashed circle; tap it to pick one. plus=False where it opens nothing: Who's playing's
+    band, and beside No crew in What are you playing? (Zach, 30 Dec)."""
+    return f'<span aria-hidden="true" style="width: {size}px; height: {size}px; border-radius: 50%; box-sizing: border-box; border: 2px dashed {color}; color: {color}; display: inline-flex; align-items: center; justify-content: center; font-size: {int(size * .55)}px; line-height: 1">{"+" if plus else ""}</span>'
 
 # ---------------------------------------------------------------- signals and status -----------------------
 def live(on_band=False):
@@ -336,7 +337,7 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
     and the logo's line with its blank filled in, in Caveat Brush, the logo's own hand. crew '': No crew, a dashed circle.
     Someone in no crew has no chip. Cancel, in start_layer's buttons, is the way out."""
     m = MODES['dark']
-    lead = dot(color, mark, 30) if crew else no_crew_dot().replace('>+<', '><')
+    lead = dot(color, mark, 30) if crew else no_crew_dot(plus=False)
     chip = (f'<span style="display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 250px; padding: 0 12px 0 5px; box-sizing: border-box; border-radius: 22px; '
             f'border: 1.5px solid {m["band_line"]}">{lead}<span style="{t("chip", PAPER)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{crew or "No crew"}</span>'
             f'<span style="color: {m["band_quiet"]}; display: inline-flex">{lu(icon("chevron-down"), 14, 2.6)}</span></span>')
@@ -346,9 +347,10 @@ def start_header(crew, color, mark, strip=None, answer='a game'):
             f'<div style="padding-top: 4px; {t("display", PAPER)}; white-space: nowrap">Put me down for</div>'
             f'{logo_blank(answer)}</div>')
 
-def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB'):
+def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_name='any-game', tint='#C8D6FB', sees=''):
     """RULED (p-BlankWho, Zach 19 Dec; tile 26 Dec): Who's playing's band. The game's big tile, and its name with a pencil:
-    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it"."""
+    tapping it types over it in place. Until it has a name it shows the sheet's, over "Tap to name it". sees (p3-WhoSees,
+    p3-WhoSeesNone, 29 Dec): who can see the game, on a line of its own that wraps. right: the crew's dot, or no_crew_dot(plus=False)."""
     m = MODES['dark']
     top = f'border-top: 5px solid {strip}; ' if strip else ''
     hint = '' if name else f'<span style="{t("sub", m["band_quiet"])}">Tap to name it</span>'
@@ -356,7 +358,8 @@ def who_header(name='', sheet_name='Score sheet', strip=None, right='', glyph_na
             f'<div style="height: 44px; display: flex; align-items: center; gap: 6px"><span style="width: 40px; display: inline-flex; justify-content: center; color: {PAPER}">{lu(I["back"], 22, 2.4)}</span>'
             f'<span style="flex: 1; {t("rowTitle", m["band_quiet"])}">Who’s playing</span>{right}</div>'
             f'<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">{tile(glyph(glyph_name, 33), tint, 56)}'
-            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div></div>')
+            f'<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; {t("step", PAPER)}">{name or sheet_name}{lu(I["pencil"], 16)}</span>{hint}</span></div>'
+            + (f'<div style="padding: 0 8px; {t("sub", m["band_quiet"])}">{sees}</div>' if sees else '') + '</div>')
 
 def golf_step_header(step, name='Golf', sub='Up to 4 players', pencil=False, strip=None, right=''):
     """RULED (p2-GolfHow, p2-GolfWho, p2-GolfOptions, Zach 27 Dec): the band of golf's steps in + Start. Who's playing's band, with the
@@ -444,7 +447,7 @@ def code_field(digits='', focus=True):
         return f'<span style="flex: 1; height: 56px; border-radius: 12px; {look}; display: inline-flex; align-items: center; justify-content: center; {t("score")}">{digits[i:i + 1]}</span>'
     return f'<div style="display: flex; gap: 8px">{"".join(box(i) for i in range(6))}</div>'
 
-def side_bar(chosen='Home', only=('Home', 'You')):
+def side_bar(chosen='Home', only=('Home', 'Crews', 'You')):
     """RULED (d-Home; Zach 27 Dec: only the tabs that work so far): a wide screen's tabs, 260px, beside every page. + New starts
     a game. From 1280px; narrower than that keeps the bottom bar."""
     m = MODES['dark']
@@ -468,13 +471,14 @@ def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=Fa
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{name}</span><span style="{t("sub", q)}">{line}</span></span>'
             f'<span style="{t("sub", q)}">{day}</span></div>')
 
-def offer_card(title, line, yes, no='Not now'):
+def offer_card(title, line, yes, no='Not now', more=''):
     """RULED (p-NoCrewMatch, p-NoCrewNew): under a finished game with no crew, what the app offers to do. A white card with a
-    line around it, the Pen button twice as wide as Not now."""
+    line around it, the Pen button twice as wide as Not now. more (p3-AddToExisting, 29 Dec): another way, in words under them."""
     grow = lambda b, n: b.replace('display: inline-flex', f'display: flex; flex: {n}', 1)
     return (f'<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
             f'<span style="{t("rowTitle")}">{title}</span><span style="{t("sub", MODES["light"]["quiet"])}">{line}</span>'
-            f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div></div>')
+            f'<div style="display: flex; gap: 8px">{grow(btn(yes, "settle", "full"), 2)}{grow(btn(no, "outline", "full"), 1)}</div>'
+            + (f'<div style="min-height: 36px; display: flex; align-items: center; justify-content: center; {t("chip", MODES["light"]["pen_text"])}">{more}</div>' if more else '') + '</div>')
 
 def whos_who(rows):
     """RULED (p-AddToCrew): each typed name, and the crew person it is. Tap one to change it; '' is a Guest, which is only a word
@@ -503,6 +507,53 @@ def mark_picker(color, chosen='spade'):
                       + ''.join(f'<span style="display: inline-flex; {ring if n == chosen else ""}">{dot(color, n, 40)}</span>' for n in ns) + '</div>')
     return ('<div style="display: flex; flex-direction: column; gap: 12px">'
             + ''.join(f'<div style="display: flex; flex-direction: column; gap: 6px">{section_label(g, "light")}{row(ns)}</div>' for g, ns in CREW_MARKS) + '</div>')
+
+def crew_row(name, color, mark, line):
+    """RULED (p3-Crews, Zach 29 Dec): one of your crews on the Crews tab: its dot at 44, its name over who's in it and when it last
+    played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). The number of
+    things waiting on you goes before the chevron once something can wait (P3-04)."""
+    return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid #FFFFFF; background: #FFFFFF">{dot(color, mark, 44)}'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+            f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{chevron()}</div>')
+
+def quiet_card(title='All quiet', line='Nobody\u2019s keeping score right now.'):
+    """RULED (p3-CrewEmpty, Zach 29 Dec): nothing is on in a crew. A dashed card, the dice at rest a little askew."""
+    q = MODES['light']['quiet']
+    return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; border: 1.5px dashed {PAGE["line"]}">'
+            f'<span style="width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: {MODES["dark"]["raised"]}; color: {q}; transform: rotate(-12deg)">{glyph("any-game", 22)}</span>'
+            f'<span style="display: flex; flex-direction: column"><span style="{t("rowTitle")}">{title}</span><span style="margin-top: 2px; {t("sub", q)}">{line}</span></span></div>')
+
+def people_table(heads, rows):
+    """RULED (p3-CrewStats, Zach 29 Dec): a crew's people and their counts, in columns of 64. The last column is what they're
+    ordered by, in bodyStrong. Games is Played and Wins; Golf is Rounds, and nobody wins one."""
+    grid = f'display: grid; grid-template-columns: minmax(0, 1fr) {"64px " * len(heads)}; align-items: center; padding: 0 12px'
+    top = ''.join(f'<span style="text-align: center; {t("label", MODES["light"]["quiet"])}">{h}</span>' for h in heads)
+    out = ''.join(f'<div style="{grid}; min-height: 48px; {"border-top: 1px solid " + PAGE["ground"] if i else ""}">{person(n)}'
+                  + ''.join(f'<span style="text-align: center; {t("bodyStrong" if j == len(v) - 1 else "body")}">{x}</span>' for j, x in enumerate(v)) + '</div>' for i, (n, v) in enumerate(rows))
+    return f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="{grid}; min-height: 32px"><span></span>{top}</div>{out}</div>'
+
+def result_columns(people, rows):
+    """RULED (p3-CrewHistory, Zach 29 Dec): a small crew's finished games, a column of 58 for each person. rows: (game, day, [score or
+    None, ...], who won, by place in the row). Gold is only ever the winner, so a round of stroke play has none. Empty: they
+    didn't play. When somebody with no column won, the line under the game's name says who, before the day: "Guest Antonio won" for a
+    name that was only on that game, and "Steve won" for someone who has left the crew (30 Dec). A match has no scores: the
+    winner's says "3&2" and the loser's is a dash."""
+    grid = f'display: grid; grid-template-columns: minmax(0, 1fr) repeat({len(people)}, 58px); padding: 0 12px'
+    top = ''.join(f'<span style="text-align: center; {t("label", INK)}">{n}</span>' for n in people)
+    def cell(v, won):
+        if v is None: return '<span></span>'
+        if won: return f'<span style="justify-self: center; min-width: 40px; padding: 3px 6px; box-sizing: border-box; border-radius: 8px; text-align: center; background: {WON["fill"]}; {t("bodyStrong")}; font-variant-numeric: tabular-nums">{num(v)}</span>'
+        return f'<span style="text-align: center; {t("body")}; font-variant-numeric: tabular-nums">{num(v)}</span>'
+    out = ''.join(f'<div style="{"border-top: 1px solid " + PAGE["ground"] + "; " if i else ""}{grid}; align-items: center; min-height: 50px"><span style="display: flex; flex-direction: column; min-width: 0">'
+                  f'<span style="{t("rowTitle")}">{game}</span><span style="{t("meta", MODES["light"]["quiet"])}">{day}</span></span>{"".join(cell(v, j in won) for j, v in enumerate(scores))}</div>' for i, (game, day, scores, won) in enumerate(rows))
+    return f'<div style="border-radius: 14px; background: #FFFFFF; overflow: hidden"><div style="{grid}; align-items: end; padding-top: 10px; padding-bottom: 6px; border-bottom: 1.5px solid {INK}"><span></span>{top}</div>{out}</div>'
+
+def crew_sheet(name, color, mark):
+    """RULED (p3-CrewDot, Zach 29 Dec): what the crew's dot on a game opens: who can see the game, and the way to the crew. The same line
+    is on Who's playing, under the game's name."""
+    return (f'<div style="display: flex; align-items: center; gap: 12px">{dot(color, mark, 48)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("sheetTitle")}">{name}</span>'
+            f'<span style="{t("sub", MODES["light"]["quiet"])}">Everyone in {name} can see this game.</span></span></div>'
+            + btn(f'Go to {name}', 'outline', 'full').replace('display: inline-flex', 'display: flex; width: 100%', 1))
 
 def bottom_bar(mode='dark', chosen='Home', only=None):
     """RULED (D5, D30): Home · Crews · + · Events · You on the band; the chosen item in Pen (Pen on Paper in light mode).

@@ -93,6 +93,22 @@ describe("the crew a finished game asks about", () => {
     expect((await ann.gameCrew.crews({ gameId })).map((c) => c.id)).not.toContain(second.id);
   });
 
+  it("is the crew with everyone but one, who stays a guest, and never one of two", async () => {
+    const [mom, dad, steve] = [own("Mom"), own("Dad"), own("Steve")];
+    const { gameId, seats } = await sheet(ann, [mom, steve, dad]);
+    const mine = await crewOf(ann, "Mine", [mom, dad]);
+    const offer = await ann.gameCrew.suggest({ gameId });
+    expect(offer).toMatchObject({ ask: "add", crew: { id: mine.id } });
+    expect(offer?.ask === "add" && offer.seats.find((s) => s.id === seats[2]), "Steve").toBeUndefined();
+    expect(offer).toMatchObject({ seats: expect.arrayContaining([{ id: seats[1], personId: mine.people[0] }, { id: seats[3], personId: mine.people[1] }]) });
+    // A crew with everyone comes first, whatever another is one short of.
+    const whole = await crewOf(ann, "Whole", [mom, dad, steve]);
+    expect(await ann.gameCrew.suggest({ gameId })).toMatchObject({ ask: "add", crew: { id: whole.id } });
+    await admin.from("crews").update({ archived_at: new Date().toISOString() }).eq("id", whole.id);
+    await crewOf(ann, "Mine too", [mom, dad]);
+    expect(await ann.gameCrew.suggest({ gameId }), "two are one short").toEqual({ ask: "make" });
+  });
+
   it("is never a crew I've left", async () => {
     const kate = own("Kate");
     const { id: crewId } = await crewOf(ann, "Bob was here", [kate]);
@@ -186,6 +202,8 @@ describe("putting it in one", () => {
     const { gameId } = await sheet(ann, ["Sam"]);
     expect(await ann.gameCrew.checkEmail({ gameId, email: users.member.email })).toBe("account");
     expect(await ann.gameCrew.checkEmail({ gameId, email: email() })).toBe("none");
+    expect(await ann.gameCrew.checkEmail({ email: users.member.email }), "no game").toBe("account");
+    expect(await ann.gameCrew.checkEmail({ email: email() }), "no game").toBe("none");
     await expect(eve.gameCrew.checkEmail({ gameId, email: users.member.email })).rejects.toMatchObject(FORBIDDEN);
   });
 });
