@@ -79,10 +79,10 @@ If the whole thing went wrong, Settings can reset the scores and keep the player
 
 **Good to know**
 
-- While it's open, the other players can fix scores too.
+- While it's open, the other players can fix scores too, but they can't save or cancel.
 - Canceling undoes everyone's fixes, not only yours.
 - Forgot to save? The app saves your fixes for you after a day.
-- You can rename a game, even after it's finished.
+- Whoever can open a finished game up again can also rename it.
 - A reset or a delete can't be undone. A deleted game is gone for everyone.
 
 ## Finish
