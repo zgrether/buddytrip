@@ -95,7 +95,9 @@ describe("what a login reads", () => {
       await fillEveryTable(db, w);
       const tables = (await db.sql<{ t: string }>("SELECT relname AS t FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p', 'v', 'm') ORDER BY 1")).map((r) => r.t);
       for (const t of tables) {
-        const read = async (l: Login) => (await db.rowsAs<{ row: string }>(l, `SELECT to_jsonb(x)::text AS row FROM ${t} x`)).map((r) => r.row);
+        // The columns a login may name: one it may not is no login's to read (row 166).
+        const cols = await db.sql<{ c: string }>("SELECT attname AS c FROM pg_attribute WHERE attrelid = $1::regclass AND attnum > 0 AND NOT attisdropped AND has_column_privilege('authenticated', attrelid, attnum, 'SELECT')", [t]);
+        const read = async (l: Login) => (await db.rowsAs<{ row: string }>(l, `SELECT to_jsonb(x)::text AS row FROM (SELECT ${cols.map((r) => r.c).join(", ") || "*"} FROM ${t}) x`)).map((r) => r.row);
         if (CLOSED.includes(t)) {
           await expect(read(w.ann), `${t}: no login reads it`).rejects.toMatchObject({ code: "42501" });
           continue;

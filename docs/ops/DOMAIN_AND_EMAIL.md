@@ -52,7 +52,7 @@ Two **separate** email paths share one Resend account + one verified domain:
 | **B. App** | `src/lib/email.ts` (Resend API) | crew invites (through the worker, `WORKER.md`), beta feedback | `RESEND_FROM` env var |
 
 ### Env vars (app path B)
-All four are for **Production only**. Outside Production the app never calls Resend, whatever is set.
+All five are for **Production only**. Outside Production the app never calls Resend, whatever is set.
 
 | Var | Value | Notes |
 |-----|-------|-------|
@@ -60,6 +60,16 @@ All four are for **Production only**. Outside Production the app never calls Res
 | `RESEND_FROM` | `Put Me Down For <onboarding@resend.dev>` | Resend's test sender, until we own a domain. Resend delivers it only to the address on the Resend account. Missing: the send fails and is retried. |
 | `EMAIL_ONLY_TO` | the address on the Resend account | Who may be emailed: addresses with commas between them, or `everyone` at launch. **Missing: nobody.** It covers every email the app sends. |
 | `FEEDBACK_TO_EMAIL` | founder inbox | Destination for in-app beta feedback. It has to be in `EMAIL_ONLY_TO` too. |
+| `EMAIL_HASH_KEY` | (secret) 64 characters, made once | Turns an address into the hash that "don't email me again" is kept by (P3-07). **Never change it, and keep a copy in a password manager:** with another key, or none, every invite email fails and is retried. Nothing reads it until the second half of Part 4 is out. |
+
+**Making `EMAIL_HASH_KEY`,** once, after migration 019 is on PMDF. In PowerShell:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') })
+```
+
+Save the line it prints in the password manager. Then in Vercel, project `pmdf`, Settings, Environment Variables: add
+`EMAIL_HASH_KEY` with that value, for Production only, marked Sensitive.
 
 **At launch,** once the new invite page works (P3-07) and #1782 is done: verify the domain in Resend, change `RESEND_FROM`
 to an address on it, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.

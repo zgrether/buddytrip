@@ -133,6 +133,11 @@ SQL: Appendix B, B2 and B3.
   (`postpone_event`) without using up a try. **No name in the email can become a link:** crew, inviter and member
   names are taken apart where a mail app would link them ("evil. com") and shortened, in the subject, the HTML and the
   plain text (`nameInEmail`).
+- **The invite rules** (P3-07, migration 019; `CREW_PAGES.md` section 5): an address that said stop isn't emailed by any
+  crew, checked at a save and again before each send, by a keyed hash that only our server can make. **No hash, no words to
+  send.** Three a day to one address across every crew. A refused address sets `person_contacts.failed_at`, for admins; any
+  other failure doesn't. Someone with the invited email confirmed can join or decline in the app. The email names nobody
+  but the inviter.
 - **A name typed at game time is not a person** (D37): a `game_players` row with a `name` and no `person_id`.
   No access, never carries over.
 - **Leaving, being removed, and deleting a login** (D16, D20 corrected, D46 (2)): `remove_person`. A member's
@@ -1024,6 +1029,15 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 157 | A purge that is cut off carries on (018) | a stopped call deletes nothing and goes again; a run that ends before it can say so leaves the next call waiting; after five failed tries another is queued; one is always coming until the crew is gone | forget the next call; give up for good |
 | 158 | Two runs on one crew take turns (018) | 450 games: 200 each and one call waiting, then the last 50 and the crew, and neither run fails | don't hold the crew |
 | 159 | A purge sends nothing about what it deletes (018) | its admins hear that it's gone, then nothing is sent; a delete anywhere else still tells people. Row 154's test also refuses a new delete trigger that sends without asking | it tells of all of it; nothing is ever told |
+| 160 | Stop takes them out of every crew that asked, and nothing else (P3-07) | invited or suggested, emailed there or not: with results a past member, without gone, and no crew keeps the address; a crew they joined, and everyone else, untouched; allowing again puts them back in none | the row goes, results or not; only where they were emailed; everyone; allowing does nothing |
+| 161 | No key, no email | a missing key, another key, a missing hash, and an address where the hash goes: refused, and the send is still there to try again; the stop functions refuse another key too | a missing key passes; a missing hash passes; any key |
+| 162 | A stopped address isn't emailed, however it got there | saved by a direct call: caught when it's asked for, and before the send when it was asked for with no key, and taken out as if they'd pressed it then; stopped while one was on its way; an account with the address lifts it once it's confirmed, and a later stop counts | asking doesn't check; sending doesn't; they stay; any account lifts it; always lifted; never lifted |
+| 163 | Only a refused address starts the 30 days, and only an invite really on its way ends them | our mistake and five failed tries: no count; over the admin's or the address's limit, or held before it went: it runs on from the same day; queued or corrected: it ends; refused again: a new one | any failure starts it; a refusal doesn't; asking ends it; sending doesn't; one held ends it; a corrected one keeps it |
+| 164 | Three a day to one address, from all crews together | a fourth crew is refused, one on its way counts and a failed one doesn't; asked for with no key, the check before the send holds; two admins at once: one of them | no limit; sending doesn't check; nobody takes turns |
+| 165 | An invite is answered by whoever has shown the address is theirs | the card, Join and Dismiss go by the confirmed sign-in email: not unconfirmed, not someone else, not a suggestion, not an archived or deleted crew, not one they're in; a copied link is enough for a card and being listed isn't; declined: no card, link or email, and an old link brought back stays over; Admin counts only when confirmed | a crew they're in; unconfirmed; everybody's cards; anyone declines; an archived crew; a suggestion; tell nobody; a new link; an email; the old link; an unconfirmed admin |
+| 166 | What the page behind the link says | who asked last, while they are still in the crew, and a login can't sign for someone else; the invited address only to someone signed in, while the invite works | whoever made the link; someone who left; sign for anyone; a dead link gives the address |
+| 167 | Nobody but our server asks who stopped | no login or signed-out caller runs the four stop functions or reads the list, the key's mark or the sends; an admin can't read the hash; the check shares the sixty email checks an hour, by the number of addresses | a login asks; an admin reads the hash; don't count it; a long list is one check |
+| 168 | The version before 019 sends to nobody it can't check, and names nobody | the old `invite_to_send` gives no other member's name and no counts, and refuses once anyone has stopped | send without checking |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,

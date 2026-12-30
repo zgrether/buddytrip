@@ -259,6 +259,8 @@ const WORKER = {
   claim_events: "SELECT * FROM claim_events(1)",
   purge_crew: "SELECT purge_crew(gen_random_uuid())",
   invite_to_send: "SELECT invite_to_send(0, 1)",
+  invite_send_address: "SELECT invite_send_address(0, 1)",
+  "invite_to_send, with the hash": `SELECT invite_to_send(0, 1, '${"a".repeat(64)}', '${"b".repeat(64)}')`,
   end_invite_send: "SELECT end_invite_send(0, 1, 'sent')",
   postpone_event: "SELECT postpone_event(0, 1, now(), '')",
 };

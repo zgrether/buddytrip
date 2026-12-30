@@ -176,10 +176,16 @@ hasn't joined. Nobody sees a member's email, an admin included:
 | Turned down on the card | declined Dec 29 | Remove | No |
 
 - **Only a refused address or a bounce starts the 30 days,** and that is stored as its own date (`failed_at`). The age of
-  the row is never used. Sending again or fixing the email ends the count.
+  the row is never used. Fixing the email ends the count, and so does an invite that is really on its way. One that is held
+  back by `EMAIL_ONLY_TO` or over a daily limit doesn't, so the count runs on from the same day (Zach, 30 Dec). Refused
+  again after that is a new 30 days.
 - **Given up on says nothing about the address:** the mail service was down, or refused our key or sender (`WORKER.md`), or
-  `EMAIL_HASH_KEY` is missing. It never sets `failed_at`. Today both kinds end as `failed`, so part 4 has to tell them
-  apart. It also has to check what a refusal was about: `sendEmail` reads every 422 from Resend as a refused address.
+  `EMAIL_HASH_KEY` is missing. It never sets `failed_at`. The database keeps the two apart: a send ends as
+  `refused` or `failed` (019).
+- **Which errors are about the address:** Resend's `validation_error`, with status 400 or 422, whose message names the `to`
+  field ("Invalid `to` field"). Any other error is ours, that name with another message included. Resend's error page
+  gives the status as 400, and other projects have logged 422 (Zach, 30 Dec). If the wording ever changes, people read
+  "Not sent" and nobody is deleted.
 - With a `failed_at`, the person's sheet names the day: "This email is deleted on Jan 28 unless an invite gets through."
 - **When it's cleared, or the person is removed, or they stop invites:** someone with results becomes a past member, by
   name. Someone without goes. The email is deleted either way. It's the rule `remove_person` has now.
@@ -213,9 +219,16 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 - The database can't make the hash, so **our server** makes it and passes it in. The check is made when an admin saves an
   email, and again just before each send. The second one is the guarantee, since a login can call `add_person` directly.
 - The two-day record of sends (`invite_sends`) holds a plain hash today. It moves to the keyed one.
-- The link carries the hash, so it works after the person's row is gone.
+- The link carries the hash, so it works after the person's row is gone, **and a signature** made with the same key. Our
+  server checks the signature before it asks the database anything. Without one, anybody who had read the table could undo
+  people's stops, and a stranger could fill the list with hashes they made up (Zach, 30 Dec).
 - **The key is never changed.** With a new one, everyone who stopped could be emailed again. A send without the key fails, and is
-  tried again like any outage (section 5b).
+  tried again like any outage (section 5b). The database remembers what the first key made from a fixed word, and refuses
+  any other key the same way. That can't be turned back into the key.
+- **The check at a save can be missed:** with no key, on a preview, in an outage, or past the 60 email checks an hour each
+  person has (this shares them). The save goes through, and the check before the send holds. Someone found then is
+  treated as if they had pressed the button after they were added: a past member with results, gone without.
+- Someone who stopped, or dismissed a card, can still ask to join from a crew link, and an admin can let them in.
 - An admin who tries the address sees "This email can't be invited." Nothing is saved.
 - Making an account with that address, and confirming it, lifts the stop. Anyone can also undo it from the same link:
   **Allow invites again**. That doesn't put them back in a crew.
@@ -228,7 +241,11 @@ Vercel for Production, and never in the database. So a copy of the table can't b
   sees which address was invited; only a signed-in person sees it.
 - **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
   with. Someone who signs up with invites waiting lands on Crews.
-- **Dismiss** turns down that crew only, and ends its link.
+  **Only for someone an admin has really asked:** an invite was sent for, or their link was copied. Someone who is only
+  listed ("pending invite", or from v1) has no card (Zach, 30 Dec). It's gone once they're in the crew another way.
+- **Whose name:** the last admin who asked, on the card, the page and the email. Nobody's, once that admin has left.
+- **Dismiss** turns down that crew only, and ends its link. That row can't be invited again, by email or by copying a link.
+  An admin who wants to ask again removes them and adds them again, within the limits above.
 - **The crew link** opens at the same address and asks to join. An admin approves each one.
 - **Admin counts** only for someone who joins with the invited email (D47).
 
@@ -241,6 +258,15 @@ join. The email has to be typed, because it was deleted when they left. They com
 - **Adding someone with a past member's name** asks "Is this the Dad who was in the crew?" It's never decided for the admin.
 - **Approving someone from the crew link** can say they're a past member, and their login goes onto that person.
 - Joining up two people who already exist stays in Later.
+
+### 5g. Failed emails (part 7)
+
+- **Resend keeps a suppression list of its own.** It covers the whole account, both domains, and an address stays on it until it's
+  removed there. After a bounce it takes later emails to that address and delivers none, so a Send again would look sent.
+- **Listen for `email.suppressed` as well as `email.bounced`.** Each sets `failed_at`.
+- **`email.failed` never sets `failed_at` by itself.** It also covers our own mistakes and limits.
+- The daily clean-up also gives a hash to rows that were never emailed, because only our server can make one. Until then a
+  stop finds those by the address itself, as long as one row for it has been emailed and is still there.
 
 ## 6. Who can see a game
 
@@ -261,8 +287,8 @@ played, or a game of two would fit every crew you're in.
 | 016 | 2 | `crew_stats`: played, won and rounds of golf for each person. `crew_but_one`: the crew that has everyone in a game but one. `make_crew`: a crew and its people in one step, with no game. `email_has_account_for_new_crew`: the email check for it. `my_crews`: the Crews tab's list |
 | 017 | P3-16 | Not a crew page: the copy a correction keeps, and `cancel_correction` |
 | 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already; the worker then deletes it 200 games at a time. An index for every key to a person, a game or a crew |
-| 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
-| 020 | 6 | Invite a past member back; approve a request as a past member |
+| 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview, and "Is this you?". The cap for each address. A send in two steps: the address, then, for its hash, the words, without other people's names. The old form of `invite_to_send` stays for the code that is out |
+| 020 | 6 | Invite a past member back; approve a request as a past member. Drops the old `invite_to_send` |
 | 021 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
@@ -288,10 +314,13 @@ Each is one thread, starts with a Phase 0 report and stops.
 2. **The Crews tab and the crew page (P3-02, P3-13).** Migration 016, New crew, and who can see a game. **STOP: Zach looks.**
 3. **Settings, archive and delete (P3-03, P3-06).** Migration 018 first, in its own PR: the
    permissions were there, but nobody was told of a change. Then the screens. **STOP: Zach looks.**
-4. **The invite rules (P3-07).** Migration 019 and its tests. No screens.
+4. **The invite rules (P3-07).** Migration 019 and its tests, then the worker and the email's words. No screens. Between the
+   two, Zach pushes 019 and adds `EMAIL_HASH_KEY` on Vercel (`DOMAIN_AND_EMAIL.md`).
 5. **Invites and joining (P3-07). The riskiest part.** `/invite`, the crew link, the stop page, the Invited card. It's where a
    stranger with a link becomes someone who can see a crew's games, and it crosses signing in, signing up and joining.
-   **STOP: Zach looks.**
+   **STOP: Zach looks.** Nothing can be queued on a preview, so an Invited card there comes from a link: once an admin's link
+   for someone is made (`crewInvites.forPerson`), whoever signs in with that confirmed email has the card. No screen has a
+   button for that before part 6; 019's PR has a query that does the same.
 6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 020. Saving starts to send
    here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
 7. **Failed emails (#1782).** Migration 021, a webhook from Resend for bounces, and the 30 days.
@@ -341,6 +370,7 @@ to join from a link; bring back someone who left; say who can see the game you'r
 
 - Build Coming Up, Events, trips, a crew-wide email, or Delete account.
 - Send an email from anywhere but the worker, or add someone to a crew without their tap.
+- Send from a path that hasn't given the database the hash of the address.
 - Put the hash key, or a stopped address, in the database, a log or the repo.
 - Clear an email by its age, because it was held back, or because we gave up on sending it. Only `failed_at` counts.
 - Do anything when the stop page is opened.
