@@ -1,225 +1,114 @@
 # Playing a game
 
-Put Me Down For keeps score for people who play together. One person starts a game on their phone, and the app adds
-up the scores, says who's winning, and keeps the result. You can score any game that has points, and three kinds of golf.
+Put Me Down For keeps score so nobody has to do the math or hunt for a pencil. It works for any game with points, and it
+knows three kinds of golf.
 
-A **crew** is a group of people you play with. A game can belong to one crew, or to no crew.
+## Keep score
 
-## Starting a game
+You don't need an account to keep score. Without one, you get a simple score sheet for up to four people that stays on
+your phone. Sign up at any point and the game comes with you, scores included.
 
-### Without signing in
+An account gets you the rest: more players, golf, everyone's scores on their own phones, and a history of who won.
 
-Open the app and tap **Keep score**. Add up to four names and tap **Start**. You get a score sheet, and it works
-right away.
+The score sheet is like the paper one, except the totals are always right. If a round is scored in pieces, type
+10 + 10 + 5 and let the app add it up.
 
-This sheet lives only on your phone. It survives a refresh, and next time the button says **Keep scoring**. It has no
-settings and no way to finish, and there's no golf. **Start over** deletes it.
+<img src="images/score-sheet.png" width="240" alt="A Scrabble sheet after three rounds. The leader's total is highlighted, and a card says who leads.">
 
-To keep the game, tap **Sign up**. You can use Google, a 6-digit code sent to your email, or a password. The app then
-asks **Which one is you?** Pick your name, tap **Save the game**, and it's in your account with every score. While the
-app is being tested, only approved email addresses can make a new account.
+**Good to know**
 
-### Signed in
+- Does the low score win? Change **Who wins** in Settings, behind the gear.
+- Someone can join late, with a starting score so they aren't hopelessly behind.
+- Removing a player removes their scores.
+- While the app is being tested, only approved email addresses can make a new account.
 
-Tap the **+** at the bottom of the screen.
+## Play golf
 
-1. **What are you playing?** Pick **Score sheet** or **Golf**. The crew is at the top. Tap it to pick another crew, or
-   **No crew**.
-2. **Who's playing.** Tap people in the crew, or tap **Add** to type a name. A typed name needs no account. You're in
-   the game already, and you can take yourself out. Tap the game's name to change it.
-3. **Start.** If nobody else playing is in the crew you picked, the app asks **Which crew?** first, because a game can't
-   leave its crew later.
+Up to four of you can play a round, one hole at a time. There are three ways to compete:
 
-| Starting a game | A score sheet | A golf match |
+| | Players | What it's like |
 |---|---|---|
-| <img src="images/start.png" width="240" alt="What are you playing? Golf or Score sheet, with The Usual Crew at the top"> | <img src="images/score-sheet.png" width="240" alt="A Scrabble sheet after three rounds, with the keypad and the Finish game button"> | <img src="images/golf-match.png" width="240" alt="Hole 7 of a match between two pairs, with one pair 3 up"> |
+| **Stroke play** | 1 to 4 | Every shot counts, and the lowest total wins. |
+| **Match play** | 2 or 4 | Alone or in pairs, win the most holes. One bad hole costs you only that hole. |
+| **Skins** | 2 to 4 | Win a hole outright to take its skin. Tie, and the next hole is worth more. |
 
-## Score sheets
+Match play and skins don't need strokes. Just say who won the hole.
 
-A score sheet works for any game with points. Names go across the top, rounds go down, and **Total** is at the bottom.
-There's always one empty round after the last one.
+<img src="images/golf-match.png" width="240" alt="Hole 7 of a match between two pairs. One pair is 3 up, and has been picked as the winner of the hole.">
 
-Type a score and tap **Next**. The **+** and **−** keys add up pieces, such as 10 + 10 + 5. To change a score, tap it
-and type a new one. Scores can be below zero, and a blank counts as 0.
+Choose your course to see par as you play. With a course, stroke play and match play can use handicaps, so players of
+different levels have a fair game, and stroke play can use Stableford points. Without one, you can still play 9 or 18 holes.
 
-The highest total wins, unless you change **Who wins** to **Lowest total** in Settings. Equal totals share a place.
+To keep 18 holes interesting to the end, make the last few count double in skins, or in a match where you pick who won
+each hole.
 
-## Golf
+**Good to know**
 
-Golf shows one hole at a time, for up to four players on one screen. Pick a course for par, or play 9 or 18 holes with
-no course. Without a course there's no par, no Stableford and no handicaps in the round.
+- Once there's a score, you can't change the course or the kind of golf. Match play and skins also keep the same players.
+- You can start on hole 10, but only choose it before anyone has a score.
 
-| Way to score | Players | How it works |
-|---|---|---|
-| **Stroke play** | 1 to 4 | The lowest total wins. With a course you can use Stableford points or give handicaps. |
-| **Match play** | 2 or 4 | Two people, or two pairs. The side that wins the most holes wins. Tap who won each hole, or enter scores. |
-| **Skins** | 2 to 4 | Win a hole outright to take its skin. If the hole is tied, its skin carries over to the next one. |
+## Score together
 
-Skins can make the last holes count double, if you play 18. So can a match where you tap who won each hole. To start on
-the back nine, tap **Start on hole 10** before anyone has a score.
+Put a game in a crew and nobody has to be the scorekeeper. A **crew** is the group you play with. Everyone in the crew
+who's playing can enter scores from their own phone, and each score shows up on everyone else's. Anyone else in the crew can
+follow along.
 
-**Scorecard** shows every hole. Tap a score there to go back to it.
+Bad signal doesn't stop you. Keep scoring, and your phone holds on to the scores until it can send them. If someone else
+changed one of them in the meantime, the app shows you both and lets you choose.
 
-## Who can enter scores
+<img src="images/newer-score.png" width="240" alt="A message says Brad Gallagher changed Marcus Thornton's score to 15. It was 12. The choices are Use 12 and Keep 15.">
 
-One person runs each game: whoever started it. In a crew game, the crew's admins can run it too. They can enter any
-score, and only they see the gear that opens **Settings**.
+**Good to know**
 
-Other players need to be signed in and in the game's crew. Then:
+- With no crew, a game is yours alone. Nobody else can see it, even if you typed their name.
+- You do need a signal to open the app, and to start or finish a game.
 
-| Game | Who can enter |
-|---|---|
-| Score sheet | Anyone playing, for everyone |
-| Golf | Anyone in the round, for everyone |
-| A crew game you're not in | You can watch, but not score |
-| A game with no crew | Only the person who started it. Nobody else can see it |
+## Fix a mistake
 
-## What other phones see
+During a game, tap any score and type over it. In golf, the scorecard takes you back to any hole.
 
-Scores appear on other open phones by themselves, as soon as they're saved. Golf saves when you leave the hole, or
-about three seconds after your last tap.
+Once a game is finished, whoever started it, or an admin of its crew, can open it up again:
 
-**Home** shows the games you're playing in, marked **Live**, with the scores so far. The crew's page, under **Crews**,
-shows all of the crew's games.
+1. Open the game from Home, or under **You**, in **Your games**.
+2. Tap **Correct scores** at the bottom.
+3. Fix what's wrong, then tap **Save scoring changes**. The app works out the winner again.
 
-If two people score the same box, the score entered last stays.
+If the whole thing went wrong, Settings can reset the scores and keep the players, or delete the game.
 
-## Losing signal while scoring
+**Good to know**
 
-Keep scoring. Each score shows at once and stays on your phone until it's saved. If it can't be saved, you see
-**1 score not saved** and a **Try again** button. You don't have to tap it. The app keeps trying, and tries again when
-the signal comes back or when you next open the app.
+- While it's open, the other players can fix scores too.
+- Each fix is saved as you make it, so you can't back out of them all at once.
+- A reset or a delete can't be undone. A deleted game is gone for everyone.
 
-A saved-up score keeps the time you typed it. If someone else changed the same score after that, theirs stays, and the
-app tells you. You choose which one to use.
+## Finish
 
-| Not saved yet | Someone changed it |
-|---|---|
-| <img src="images/not-saved.png" width="240" alt="1 score not saved, with a Try again button"> | <img src="images/newer-score.png" width="240" alt="Brad Gallagher changed Marcus Thornton's score to 15, with Use 12 and Keep 15"> |
+Finishing settles it: the app names the winner, or the tie, and keeps the result in your history. Want revenge?
+**Play again** starts a new game with the same people.
 
-You do need a signal to open the app, start a game, finish one, or change its settings. If you sign out with unsaved
-scores, the app warns you first.
+You can stop early. Stroke play is then decided on the holes everyone has played, so nobody is judged on a hole they
+didn't get to.
 
-## Finishing
+Did whoever started the game forget about it? After a few quiet days, anyone else playing can ask them to finish. If they
+don't, the game finishes by itself.
 
-Whoever runs the game finishes it.
+**Good to know**
 
-- **Score sheet:** between rounds, a card says who leads. Tap **Finish game** on it.
-- **Golf:** when the round is over, tap **Finish round**. A match can be over before the last hole.
-- **Stopping early:** use the same button in Settings. Stroke play that stops early counts only the holes everyone has
-  played.
+- Only the person who started the game, or an admin of its crew, can finish it.
+- Asking doesn't send a notification. They see it when they next open the game.
+- A golf round with nothing left to play also finishes by itself after a while.
 
-Before a score sheet finishes, or a game finishes from Settings, the app names the winner and asks you to confirm.
+## Share a game with your crew
 
-The finished game shows who won. A score sheet shows every score, and golf has them under **Scorecard**. **Play again** starts a new game with the same people. Finished games
-are under **Recent** on Home, and in **Your games** under **You**.
+If a game has no crew, you can add it to one, and then everyone in the crew can see it. When you finish, the app may
+suggest the right crew. To do it yourself, tap the dashed circle at the top of the game. Anyone
+who isn't in the crew stays on the game as a **Guest**.
 
-### Asking someone to finish
+No crew yet? Make one from the game, with the people you played with already listed. You need an email address for at least
+one person.
 
-After three days with no new scores, other players see a card with a button to ask the organizer to finish. The
-organizer sees the request when they open the game. The app doesn't send a notification.
+**Good to know**
 
-If nobody finishes it, the game finishes by itself three days after the request. Any new score cancels the request.
-
-### Games that finish by themselves
-
-A round of golf that's over, with every hole in or the match won, finishes by itself seven days after its last score.
-A round that stopped short waits for a person. So does a score sheet, unless someone asks.
-
-## Correcting, resetting and deleting
-
-All three are for whoever runs the game.
-
-**Correct scores** opens a finished game again. Anyone who could enter scores before can now fix them. Each fix is
-saved as it's typed, and shows on the other phones. Tap **Save scoring changes** to close the game and work out the
-winner again. If nobody does, it closes by itself a day after the last change.
-
-**Reset scores**, in Settings, clears every score and keeps the players. A finished game goes back to being played.
-
-**Delete game**, in Settings, removes the game for everyone. Neither a reset nor a delete can be undone, and the app
-asks before each one.
-
-## What's locked once there are scores
-
-| | What you can still change | What's locked |
-|---|---|---|
-| **Score sheet** | Game name, special rules, who wins, player order, adding and removing players | Nothing |
-| **Stroke play** | Game name, special rules, handicaps, adding and removing players, up to four | Course, format |
-| **Match play** | Game name, special rules, handicap | Course, format, players |
-| **Skins** | Game name, special rules | Course, format, players |
-
-A player who joins a score sheet late can be given a starting score. Removing a player removes their scores.
-
-To change something that's locked, reset the scores. Once a game is finished, Settings offers only **Correct scores**,
-**Reset scores** and **Delete game**.
-
-| Locked in Settings | Finished, with no crew |
-|---|---|
-| <img src="images/locked-settings.png" width="240" alt="Golf settings with locks on the course and the format"> | <img src="images/finished.png" width="240" alt="Marcus Thornton won, and a card that says Add it to The Usual Crew?"> |
-
-## Putting a game in a crew
-
-If your game has no crew, you can put it in one. Then everyone in the crew can see it.
-
-When you finish a game, the app may suggest the crew you were playing with, or offer to make a new one. Tap **Not now**
-to skip it. You can also tap the dashed circle at the top of the game at any time.
-
-For each typed name, pick who that is in the crew, or leave them as a **Guest**. A guest is only a name on that one game.
-This can't be undone: a game stays in its crew.
-
-A new crew needs at least one person with an email address. The app doesn't email invitations yet, so for now
-the people you add are only listed as invited.
-
----
-
-## For developers
-
-### The path a score takes
-
-The app is one Next.js project. The screens are React components that run in the browser. The server code is in the
-same repository, and the browser calls it through tRPC, which works like calling a typed Java interface over HTTP. The
-data is in Postgres, hosted by Supabase.
-
-1. The keypad hands the score to `src/lib/entrySaver.ts`. It stamps the time, writes the score to the browser's
-   `localStorage`, and shows it right away.
-2. It calls `setScore` in `src/server/routers/play.ts`, and retries until the server answers. Golf hole winners use
-   `setHole`, and skins use `setSkin`.
-3. The server writes one row as the signed-in user, so the database's own access rules apply. An older entry never
-   replaces a newer one.
-4. A database trigger sends the new score to that game's private Realtime channel. Realtime is Supabase's push service
-   over a WebSocket.
-5. The other phones get the message in `src/lib/liveChannel.ts`. `src/lib/liveUpdates.ts` puts the score into the copy of
-   the game they already hold, without asking the server again.
-
-A phone that was asleep or offline reads the whole game again when it's back.
-
-Totals and winners are worked out in TypeScript, never in the database. The live screen, the server and the background
-worker all call the same functions. The result is stored when the game finishes.
-
-### Rules that live in the database
-
-These hold even if the app has a bug:
-
-- Who can see, run and score a game
-- Which settings lock once there are scores, and that a finished game refuses new ones
-- The newest entry wins
-- Finishing, resetting, deleting, and putting a game in a crew each happen completely or not at all
-- When a game is due to finish by itself, or a correction to close. Every minute the database looks for something due, and
-  only then calls the worker
-
-They're in `supabase/migrations/`. Access rules use row level security: a condition on each table that Postgres checks
-for every row.
-
-### Files to open first
-
-| File | What it does |
-|---|---|
-| `src/components/play/GameScreen.tsx` | Picks the screen for a game |
-| `src/components/play/GameProvider.tsx` | Holds the open game, and what this person can do |
-| `src/components/play/ScoreSheet.tsx`, `GolfRound.tsx` | The two scoring screens |
-| `src/lib/entrySaver.ts` | Keeps, sends and retries scores |
-| `src/lib/playedGame.ts` | Who can score, and golf results |
-| `src/lib/sheets/result.ts` | Who won a score sheet |
-| `src/server/routers/play.ts` | The server calls for playing a game |
-| `src/server/lib/worker.ts` | The background worker |
-| `src/lib/vocabulary.ts` | The words on screen |
+- A game can't leave its crew, or move to another one.
+- Only the person who started the game can put it in a crew.
+- The app doesn't email invitations yet. For now, the people you add are only listed as invited.
