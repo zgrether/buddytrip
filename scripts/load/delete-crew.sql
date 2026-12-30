@@ -2,9 +2,10 @@
 --
 --   docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/delete-crew.sql
 --
--- `delete_crew_now` as the crew's admin, whose call stops at 8 seconds, and `purge_crew` as the worker. No limit here,
--- so a slow one is timed and not cut off. What waits for the commit is counted too. `messages` is what the
--- database sends; Supabase takes 2,500 a second. Connect to Realtime once first, or it sends nothing.
+-- `delete_crew_now` as the crew's admin, then `purge_crew` as the worker, called until the crew is gone. Any call
+-- on Supabase stops at 8 seconds, so the slowest one is what matters. What waits for the commit is counted too.
+-- `messages` is what the database sends: at the delete and Delete everything now, then during the purge. Connect to
+-- Realtime once first, or it sends nothing.
 
 \set ON_ERROR_STOP 1
 SET statement_timeout = 0;
@@ -12,28 +13,32 @@ SET statement_timeout = 0;
 \pset tuples_only on
 \pset format unaligned
 
-CREATE FUNCTION pg_temp.time_it(p_what text, p_crew text, p_login text) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE v_crew uuid := ('10ad0002-0000-4000-8000-' || lpad(p_crew, 12, '0'))::uuid; t0 timestamptz; ms numeric; sent bigint; games bigint; answer text;
+CREATE FUNCTION pg_temp.time_it(p_crew text, p_login text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_crew uuid := ('10ad0002-0000-4000-8000-' || lpad(p_crew, 12, '0'))::uuid; t0 timestamptz; ms numeric;
+  tap numeric; slowest numeric := 0; total numeric := 0; calls integer := 0; games bigint; told bigint; sent bigint;
 BEGIN
   SELECT count(*) INTO games FROM public.games WHERE crew_id = v_crew;
-  -- An UPDATE can't backdate it: the time is the database's.
-  SET LOCAL session_replication_role = replica;
-  UPDATE public.crews SET deleted_at = now() - interval '31 days' WHERE id = v_crew;
-  SET LOCAL session_replication_role = origin;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', CASE WHEN p_login IS NULL THEN 'service_role' ELSE 'authenticated' END,
-    'sub', '10ad0001-0000-4000-8000-' || lpad(p_login, 12, '0'))::text, true);
-  IF p_login IS NULL THEN SET LOCAL ROLE service_role; ELSE SET LOCAL ROLE authenticated; END IF;
+  UPDATE public.crews SET deleted_at = now() WHERE id = v_crew;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', '10ad0001-0000-4000-8000-' || lpad(p_login, 12, '0'))::text, true);
+  SET LOCAL ROLE authenticated;
   t0 := clock_timestamp();
-  IF p_login IS NULL THEN PERFORM public.purge_crew(v_crew); ELSE PERFORM public.delete_crew_now(v_crew); END IF;
-  SET CONSTRAINTS ALL IMMEDIATE;
-  ms := extract(epoch FROM clock_timestamp() - t0) * 1000;
+  PERFORM public.delete_crew_now(v_crew);
+  tap := extract(epoch FROM clock_timestamp() - t0) * 1000;
+  RESET ROLE;
+  SELECT count(*) INTO told FROM realtime.messages WHERE inserted_at >= now();
+  SET LOCAL ROLE service_role;
+  LOOP
+    t0 := clock_timestamp();
+    EXIT WHEN NOT public.purge_crew(v_crew);
+    SET CONSTRAINTS ALL IMMEDIATE;
+    ms := extract(epoch FROM clock_timestamp() - t0) * 1000;
+    SET CONSTRAINTS ALL DEFERRED;
+    calls := calls + 1; total := total + ms; slowest := GREATEST(slowest, ms);
+  END LOOP;
   RESET ROLE;
   SELECT count(*) INTO sent FROM realtime.messages WHERE inserted_at >= now();
-  SELECT CASE WHEN count(*) = 0 THEN '' ELSE '  STILL THERE' END INTO answer FROM public.crews WHERE id = v_crew;
-  RETURN format('%s, %s games: %s s, %s messages%s', p_what, games, round(ms / 1000, 2), sent, answer);
+  RETURN format('%s games: delete_crew_now %s ms; purge_crew %s calls, slowest %s s, %s s in all; %s messages before the purge, %s during it', games, round(tap), calls, round(slowest / 1000, 2), round(total / 1000, 2), told, sent - told);
 END; $$;
 
-BEGIN; SELECT pg_temp.time_it('delete_crew_now', '408', '101'); ROLLBACK;
-BEGIN; SELECT pg_temp.time_it('purge_crew     ', '408', NULL); ROLLBACK;
-BEGIN; SELECT pg_temp.time_it('delete_crew_now', '5000', '1'); ROLLBACK;
-BEGIN; SELECT pg_temp.time_it('purge_crew     ', '5000', NULL); ROLLBACK;
+BEGIN; SELECT pg_temp.time_it('408', '101'); ROLLBACK;
+BEGIN; SELECT pg_temp.time_it('5000', '1'); ROLLBACK;

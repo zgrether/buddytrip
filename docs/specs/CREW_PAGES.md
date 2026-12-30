@@ -260,7 +260,7 @@ played, or a game of two would fit every crew you're in.
 |---|---|---|
 | 016 | 2 | `crew_stats`: played, won and rounds of golf for each person. `crew_but_one`: the crew that has everyone in a game but one. `make_crew`: a crew and its people in one step, with no game. `email_has_account_for_new_crew`: the email check for it. `my_crews`: the Crews tab's list |
 | 017 | P3-16 | Not a crew page: the copy a correction keeps, and `cancel_correction` |
-| 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already |
+| 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already; the worker then deletes it 200 games at a time. An index for every key to a person, a game or a crew |
 | 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
 | 020 | 6 | Invite a past member back; approve a request as a past member |
 | 021 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |

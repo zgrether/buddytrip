@@ -7,41 +7,45 @@
 --      (CREWS_FOUNDATION.md, section 17, item 23; Zach, 30 Dec).
 --   3. An archived or deleted crew keeps its name, color and icon. An admin brings it back first.
 --   4. The day it was archived is the database's, as the day it was deleted already is.
---   5. "Delete everything now" is only for a crew that is deleted already.
+--   5. "Delete everything now" is only for a crew that is deleted already. It ends the crew's 30 days there and then, so
+--      nobody sees it or brings it back, and the worker deletes it 200 games at a time. In one go a large crew takes longer
+--      than the 8 seconds any call gets, the worker's too, and would never have been deleted. A crew can now be half gone,
+--      so once its 30 days are over nothing brings it back, one more call always waits until it is all gone, and nobody
+--      is sent anything about games they can't see.
 --
 --   6. An index for every key to a person, a game or a crew that had none.
 --
--- It changes no row: only functions, triggers, indexes and one policy. The code on `main` works before and after: Home reads
+-- It changes no row: only functions, triggers, indexes, policies and one list of words. The code on `main` works before and after: Home reads
 -- itself again for any message on its topic, and nothing else listens there yet.
 
 -- ── 1. Telling the crew ────────────────────────────────────────────────────
 -- One message for each person with a login, on `account:`. The crew's own topic can't do it: Home and the Crews tab would
 -- need one for each crew, and nobody can join a deleted crew's. It carries what those people could read of the crew
 -- when it was sent, so a screen changes what it shows and reads nothing.
+-- Its 30 days are over: nobody brings it back.
+CREATE OR REPLACE FUNCTION private.crew_is_gone(p_deleted_at timestamptz) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = '' AS $$
+  SELECT COALESCE(p_deleted_at <= now() - interval '30 days', false);
+$$;
 CREATE OR REPLACE FUNCTION private.broadcast_crew() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE c public.crews := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
 BEGIN
   PERFORM realtime.send(
-            jsonb_build_object('kind', 'crew', 'crewId', c.id, 'name', c.name, 'color', c.color, 'mark', c.mark,
-                               'archivedAt', c.archived_at, 'deletedAt', c.deleted_at, 'gone', TG_OP = 'DELETE'),
+            jsonb_build_object('kind', 'crew', 'crewId', NEW.id, 'name', NEW.name, 'color', NEW.color, 'mark', NEW.mark,
+                               'archivedAt', NEW.archived_at, 'deletedAt', NEW.deleted_at, 'gone', private.crew_is_gone(NEW.deleted_at)),
             'changed', 'account:' || p.account_id, true)
      FROM public.people p
-    WHERE p.crew_id = c.id AND p.state = 'member' AND p.account_id IS NOT NULL
+    WHERE p.crew_id = NEW.id AND p.state = 'member' AND p.account_id IS NOT NULL
       -- Gone for good: only its admins could still see it.
-      AND (TG_OP = 'UPDATE' OR c.deleted_at IS NULL OR p.role = 'admin');
-  RETURN c;
-EXCEPTION WHEN OTHERS THEN RETURN c;       -- a failed send never undoes the write
+      AND (p.role = 'admin' OR NOT private.crew_is_gone(NEW.deleted_at));
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN RETURN NULL;       -- a failed send never undoes the write
 END; $$;
 DROP TRIGGER IF EXISTS live ON public.crews;
 CREATE TRIGGER live AFTER UPDATE OF name, color, mark, archived_at, deleted_at ON public.crews
   FOR EACH ROW WHEN ((OLD.name, OLD.color, OLD.mark, OLD.archived_at, OLD.deleted_at)
                      IS DISTINCT FROM (NEW.name, NEW.color, NEW.mark, NEW.archived_at, NEW.deleted_at))
   EXECUTE FUNCTION private.broadcast_crew();
--- Before, while its people are still there to be told.
-DROP TRIGGER IF EXISTS live_gone ON public.crews;
-CREATE TRIGGER live_gone BEFORE DELETE ON public.crews
-  FOR EACH ROW EXECUTE FUNCTION private.broadcast_crew();
 
 -- ── 2. Nobody new in an archived crew ──────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.invite_preview(p_token uuid)
@@ -156,25 +160,113 @@ CREATE TRIGGER archive_stamp BEFORE UPDATE OF archived_at ON public.crews
   FOR EACH ROW EXECUTE FUNCTION private.crew_archive_stamp();
 
 -- ── 5. Delete everything now ───────────────────────────────────────────────
+-- A crew whose 30 days are over is nobody's, whether the worker has got to it or not.
+DROP POLICY IF EXISTS crews_select ON public.crews;
+CREATE POLICY crews_select ON public.crews FOR SELECT TO authenticated USING (
+  id IN (SELECT private.my_crew_ids()) OR (private.is_crew_admin(id) AND NOT private.crew_is_gone(deleted_at)));
+DROP POLICY IF EXISTS crews_update ON public.crews;
+CREATE POLICY crews_update ON public.crews FOR UPDATE TO authenticated
+  USING (private.is_crew_admin(id) AND NOT private.crew_is_gone(deleted_at)) WITH CHECK (private.is_crew_admin(id));
+
+ALTER TABLE private.signals DROP CONSTRAINT IF EXISTS signals_kind_check;
+ALTER TABLE private.signals ADD CONSTRAINT signals_kind_check
+  CHECK (kind IN ('deleting_competition', 'detaching_competition', 'crediting_game', 'restoring_scores', 'ending_crew', 'purging_crew'));
+CREATE OR REPLACE FUNCTION private.crew_delete_stamp() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  -- The policy says so too, as of when the request began. This is as of now, once it has waited for a purge that held the
+  -- crew, and it goes for our server as well.
+  IF NEW.deleted_at IS NULL AND OLD.deleted_at <= clock_timestamp() - interval '30 days' THEN
+    RAISE EXCEPTION 'this crew is gone' USING ERRCODE = '55000', HINT = 'crew_gone';
+  END IF;
+  IF NEW.deleted_at IS NOT NULL AND NOT private.signaled('ending_crew', NEW.id) THEN
+    NEW.deleted_at := COALESCE(OLD.deleted_at, now());
+  END IF;
+  RETURN NEW;
+END; $$;
+
 CREATE OR REPLACE FUNCTION public.delete_crew_now(p_crew_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_deleted timestamptz;
 BEGIN
   IF NOT private.is_crew_admin(p_crew_id) THEN
     RAISE EXCEPTION 'not an admin of this crew' USING ERRCODE = '42501';
   END IF;
   -- Held, so another admin's Restore is either before this, and it's refused, or after, and there's nothing to restore.
-  PERFORM 1 FROM public.crews c WHERE c.id = p_crew_id AND c.deleted_at IS NOT NULL FOR UPDATE;
-  IF NOT FOUND THEN
+  SELECT c.deleted_at INTO v_deleted FROM public.crews c WHERE c.id = p_crew_id FOR UPDATE;
+  IF v_deleted IS NULL THEN
     RAISE EXCEPTION 'this crew is not deleted' USING ERRCODE = '55000', HINT = 'crew_not_deleted';
   END IF;
-  DELETE FROM public.games WHERE crew_id = p_crew_id;
-  DELETE FROM public.crews WHERE id = p_crew_id;
+  IF private.crew_is_gone(v_deleted) THEN RETURN; END IF;       -- asked twice
+  PERFORM private.signal_on('ending_crew', p_crew_id);
+  UPDATE public.crews SET deleted_at = now() - interval '30 days' WHERE id = p_crew_id;
+  PERFORM private.signal_off('ending_crew', p_crew_id);
+  PERFORM private.enqueue('crew_purge', jsonb_build_object('crewId', p_crew_id), p_crew_id::text || ':now');
 END; $$;
+
+-- 200 games a call, and again until there are none: then the crew and everything under it. The worker calls it as before,
+-- and each call is an event of its own, with its own tries. What it deletes and the next call are saved together, so one
+-- that is cut off leaves both as they were. Two at once take turns.
+CREATE OR REPLACE FUNCTION public.purge_crew(p_crew_id uuid) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM 1 FROM public.crews c WHERE c.id = p_crew_id AND private.crew_is_gone(c.deleted_at) FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
+  PERFORM private.signal_on('purging_crew', p_crew_id);
+  DELETE FROM public.games WHERE id IN (SELECT g.id FROM public.games g WHERE g.crew_id = p_crew_id LIMIT 200);
+  IF EXISTS (SELECT 1 FROM public.games g WHERE g.crew_id = p_crew_id) THEN
+    PERFORM private.enqueue('crew_purge', jsonb_build_object('crewId', p_crew_id), p_crew_id::text || ':now');
+  ELSE
+    DELETE FROM public.crews WHERE id = p_crew_id;
+  END IF;
+  PERFORM private.signal_off('purging_crew', p_crew_id);
+  RETURN true;
+END; $$;
+
+-- Five failed tries and an event is given up on. A crew that is still there is tried again a day later, for as long as it is;
+-- each time shows in `events` as dead (WATCHLIST.md).
+CREATE OR REPLACE FUNCTION private.purge_again() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM private.enqueue('crew_purge', jsonb_build_object('crewId', c.id), c.id::text || ':now', now() + interval '1 day')
+     FROM public.crews c WHERE c.id::text = NEW.payload ->> 'crewId' AND private.crew_is_gone(c.deleted_at);
+  RETURN NULL;
+END; $$;
+DROP TRIGGER IF EXISTS purge_again ON public.events;
+CREATE TRIGGER purge_again AFTER UPDATE OF status ON public.events
+  FOR EACH ROW WHEN (NEW.status = 'dead' AND OLD.status <> 'dead' AND NEW.kind = 'crew_purge') EXECUTE FUNCTION private.purge_again();
+
+-- Nobody can see a deleted crew's games, so a purge says nothing about them. Until now it sent about five messages a game.
+CREATE OR REPLACE FUNCTION private.purging() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM private.signals s WHERE s.txid = txid_current() AND s.kind = 'purging_crew');
+$$;
+DO $$
+DECLARE t record;
+BEGIN
+  FOR t IN SELECT * FROM (VALUES
+    ('people', 'broadcast_people', ''), ('score_entries', 'broadcast_scores', ''),
+    ('match_hole_outcomes', 'broadcast_outcomes', ''), ('skins_hole_outcomes', 'broadcast_outcomes', ''),
+    ('game_results', 'broadcast_game_signal', '''results'''), ('play_groups', 'broadcast_game_signal', '''config'''),
+    ('game_players', 'broadcast_game_signal', '''config'''), ('game_organizers', 'broadcast_game_signal', '''config'''),
+    ('game_matches', 'broadcast_game_signal', '''config'''), ('pickem_games', 'broadcast_game_signal', '''config'''),
+    ('pickem_slate_games', 'broadcast_game_signal', '''config'''), ('bracket_entrants', 'broadcast_game_signal', '''config'''),
+    ('bracket_entrant_members', 'broadcast_game_signal', '''config'''), ('bracket_matches', 'broadcast_game_signal', '''config'''))
+    AS v (tbl, fn, arg)
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS live_del ON public.%I', t.tbl);
+    EXECUTE format('CREATE TRIGGER live_del AFTER DELETE ON public.%I REFERENCING OLD TABLE AS changed
+                    FOR EACH STATEMENT WHEN (NOT private.purging()) EXECUTE FUNCTION private.%I(%s)', t.tbl, t.fn, t.arg);
+  END LOOP;
+END $$;
+DROP TRIGGER IF EXISTS live ON public.games;
+CREATE TRIGGER live AFTER INSERT OR UPDATE OR DELETE ON public.games
+  FOR EACH ROW WHEN (NOT private.purging()) EXECUTE FUNCTION private.broadcast_game();
 
 -- ── Who may call what ──────────────────────────────────────────────────────
 -- What is replaced keeps the grants it has. The new ones are triggers', and nobody's to call.
-REVOKE ALL ON FUNCTION private.broadcast_crew(), private.crew_keeps_its_look(), private.crew_archive_stamp()
-  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.broadcast_crew(), private.crew_keeps_its_look(), private.crew_archive_stamp(), private.crew_is_gone(timestamptz),
+  private.purge_again(), private.purging() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.crew_is_gone(timestamptz) TO authenticated;      -- the policies call it as whoever is asking
+GRANT EXECUTE ON FUNCTION private.purging() TO authenticated, service_role;     -- and so do the triggers; it says nothing about any crew
 
 -- ── 6. Deleting a person, a game or a crew finds what points at it ──────────
 -- A key with no index makes each delete read the whole other table, once for each person or game that goes. All of

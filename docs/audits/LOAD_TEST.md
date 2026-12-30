@@ -123,20 +123,26 @@ after 30 seconds instead of five minutes, and nothing changes while the database
 
 ## Deleting a crew for good
 
-30 Dec 2026 (P3-06), local, `scripts/load/delete-crew.sql`. Supabase stops any call at 8 seconds, the worker's too:
-`purge_crew` on the 5,000-game crew, called as the worker calls it, came back cancelled at 8.0 seconds with nothing deleted.
+30 Dec 2026 (P3-06), local, `scripts/load/delete-crew.sql`. Supabase stops any call at 8 seconds, the worker's too.
 
-| | 408 games | 5,000 games | Messages sent, 408 / 5,000 |
-|---|---|---|---|
-| `delete_crew_now`, as its admin | 1.8 s | 22.2 s | 2,042 / 25,002 |
-| `purge_crew`, as the worker | 1.9 s | 21.8 s | 2,042 / 25,002 |
-| With a million games in the table, before migration 018's indexes | 10.1 s | not run | |
-| The same, with them | 1.5 s | 23.0 s | |
+| | 408 games | 5,000 games |
+|---|---|---|
+| All in one go, as it was | 1.9 s | 22 s |
+| The same, with a million games in the table | 10.1 s | not run |
+| The same, with a million games and migration 018's indexes | 1.5 s | 23 s |
+| **200 games a call (018):** the admin's tap | 3 ms | 1 ms |
+| The worker's slowest call | 0.9 s | 1.1 s |
+| All its calls | 1.9 s, 3 calls | 20 s, 25 calls |
+| Live messages, before 018 sent none during a purge | not kept | 25,118 |
+| **Live messages (018)** | 117 | 117 |
 
-- **The time is the crew's own games**, about 4.5 ms each, most of it the live message about each game's deleted scores.
-  With no triggers at all the 5,000 still take 5.8 seconds, so no tuning brings them safely under 8.
+- **In one go the large crew could never be deleted**: `purge_crew`, called as the worker calls it, was cancelled at 8.0
+  seconds with nothing gone.
+- **The time is the crew's own games**, about 5 ms each in one go, much of it the live messages about its deleted scores. With
+  no triggers at all the 5,000 still took 5.8 seconds.
 - **The indexes stop it growing with everyone else's games.**
-- **In pieces it fits:** 200 games take 0.7 seconds, 400 take 1.7.
+- **A purge sends nothing.** The 117 are the crew's members hearing it was deleted, and its admins that it's gone for good,
+  so the count goes by people, not games. It used to send about 5 a game, about games nobody could see.
 
 ## On a throwaway copy
 

@@ -209,6 +209,7 @@ describe("leaving, and deleting", () => {
       const now = (l: Login) => refusal(db.as(l, "SELECT delete_crew_now($1)", [w.crew]));
       expect([await now(w.eve), await now(w.dan)], "only an admin deletes it at once").toEqual(["42501", "42501"]);
       expect(await now(w.fay), "any one admin does").toBe("accepted");
+      await db.service("SELECT purge_crew($1)", [w.crew]);
       expect(await db.one("SELECT (SELECT count(*) FROM crews WHERE id = $1) + (SELECT count(*) FROM games WHERE crew_id = $1)", [w.crew])).toBe(0);
     },
     [

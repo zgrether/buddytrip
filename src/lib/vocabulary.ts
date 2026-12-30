@@ -547,6 +547,7 @@ export const CREW_REFUSAL_WORD = {
   already_in_crew: "You're already in this crew.",
   crew_ended: "This crew is archived or deleted. Bring it back first.",
   crew_not_deleted: "Delete the crew first.",
+  crew_gone: "This crew is gone for good.",
 } as const;
 
 /** What a game refuses once it has scores (migration 003). `game_finished` is for whoever runs the game. */

@@ -185,6 +185,12 @@ SQL: Appendix B, B3 to B8.
 - **A crew that loses its last member is deleted** (ruled, D46): the same soft delete, by trigger, purged
   30 days later.
   **Delete everything now** is `delete_crew_now`, an admin's explicit call, for a crew that is deleted already (018).
+  It ends the 30 days there and then: no admin sees the crew or brings it back, and the purge is due at once.
+  **`purge_crew` deletes 200 games a call** and queues the next, until there are none; then the crew. In one go a
+  large crew passed the 8 seconds any call gets, the worker's too. So a crew can be half gone, and four things hold: once its
+  30 days are over nobody brings it back, our server included; what a call deletes and the next one are saved together, and one
+  given up on is tried again a day later; two at once take turns; and a purge sends no live messages, since nobody can see
+  those games.
 - **Archived** (018): nobody new gets in, by any way, and nothing starts in it; what was on is played to the end. Its time
   is the database's too. An archived or deleted crew keeps its name, color and icon until it's brought back.
 - Made by `create_crew`, which makes the crew and its first admin together.
@@ -1011,8 +1017,13 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 150 | An archived crew takes nobody new, and starts nothing | a personal invite, approving, a new link, adding, suggesting, a new game, a game put in it: refused, and the preview says so; declining works; brought back, all of it does | each of the first three; a preview that looks fine |
 | 151 | What was on in an archived crew is played to the end | a score, and a correction; in a deleted crew neither; restored, it's archived as it was | archiving stops scoring; deleting doesn't |
 | 152 | An archived or deleted crew keeps its look, and its dates are the database's | name, color and icon refused; a client's date becomes now, and said twice the first stays; a member learns nothing | archived may; deleted may; only the name; the client's date; the day moves |
-| 153 | Delete everything now is for a crew that is deleted already | refused on one that's on or archived, and to a member or an outsider; a Restore a moment before wins; then the crew, its games and its people go, and nobody's own games | any crew; anyone; don't hold it |
+| 153 | Delete everything now is for a crew that is deleted already | refused on one that's on or archived, and to a member or an outsider; a Restore a moment before wins; at once its admins neither see it nor bring it back; one purge, due now; then the crew, its games and its people go, and nobody's own games | any crew; anyone; admins still see it; queue nothing; leave the signal on; don't hold it |
 | 154 | Every key to a person, a game or a crew has an index (018) | read from the catalogue: an index that starts with the column and covers every row that has one, or a stated reason; none is left out today | a new key to each of the three; an index for some of the rows; one that starts with another column |
+| 155 | A large crew goes 200 games at a time (018) | 450 games take three calls, one waiting at a time, and the crew goes with the last; nothing goes within its 30 days | all in one go; stop after the first; a crew on its first day |
+| 156 | Nobody brings back a crew once a purge has started on it (018) | past its 30 days, purged yet or not, an admin's Restore changes nothing and our server's is refused; a Restore from the last second is refused if the purge got there first, and if it was first itself every game is still there | admins can for as long as it's there; only the policy says so; as of when the request began; the purge doesn't hold the crew |
+| 157 | A purge that is cut off carries on (018) | a stopped call deletes nothing and goes again; a run that ends before it can say so leaves the next call waiting; after five failed tries another is queued; one is always coming until the crew is gone | forget the next call; give up for good |
+| 158 | Two runs on one crew take turns (018) | 450 games: 200 each and one call waiting, then the last 50 and the crew, and neither run fails | don't hold the crew |
+| 159 | A purge sends nothing about what it deletes (018) | its admins hear that it's gone, then nothing is sent; a delete anywhere else still tells people. Row 154's test also refuses a new delete trigger that sends without asking | it tells of all of it; nothing is ever told |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
