@@ -133,8 +133,7 @@ after 30 seconds instead of five minutes, and nothing changes while the database
 | **200 games a call (018):** the admin's tap | 3 ms | 1 ms |
 | The worker's slowest call | 0.9 s | 1.1 s |
 | All its calls | 1.9 s, 3 calls | 20 s, 25 calls |
-| Live messages, before 018 sent none during a purge | not kept | 25,118 |
-| **Live messages (018)** | 117 | 117 |
+| Live messages in all | 117 | 117 (25,118 before) |
 
 - **In one go the large crew could never be deleted**: `purge_crew`, called as the worker calls it, was cancelled at 8.0
   seconds with nothing gone.
