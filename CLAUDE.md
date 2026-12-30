@@ -143,6 +143,8 @@ on the Board in a phase does. The PM Claude triages and Zach rules.
 - **The phase gate.** A phase isn't done until: every open issue is triaged; every issue on this phase's items
   is closed or moved to a later phase with Zach's OK and a reason; and anything this phase made obsolete is
   closed. Then the next phase starts.
+- **The guide.** A phase isn't done until its page in `docs/guide` is written or updated.
+  When behavior changes, the PR that changes it updates the page.
 - A PR that fixes an issue says `Closes #N`. The phase lives on the Board, not in a label or milestone, so
   there is one place to look.
 
