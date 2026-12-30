@@ -118,6 +118,8 @@ test("Archived crews: opened, deleted, and everything deleted now", async () => 
   const name = await nameOf(phones);
   const { gameId } = await newGame(phones, "Hearts");
   await database.from("games").update({ status: "complete", finished_at: new Date().toISOString(), started_at: new Date().toISOString() }).eq("id", gameId);
+  await bob.goto(`/game/${gameId}`);
+  await expect(button(bob, FINISHED_WORD.again)).toBeEnabled();
   await call(ann, "crews.archive", { crewId });
 
   await bob.goto("/crews");
@@ -129,7 +131,10 @@ test("Archived crews: opened, deleted, and everything deleted now", async () => 
   // Its settings aren't there to be typed in either.
   await bob.goto(`/crews/${crewId}/settings`);
   await expect(bob).toHaveURL(`/crews/${crewId}`);
-  await bob.goto(`/game/${gameId}`);
+  // Play again comes with the game, not with the sheet drawn while it's read.
+  await Promise.all([bob.waitForResponse(/play\.get/), bob.goto(`/game/${gameId}`)]);
+  await expect(bob.getByRole("banner").getByRole("button", { name })).toBeVisible();
+  await bob.waitForTimeout(500);
   await expect(button(bob, FINISHED_WORD.again)).toHaveCount(0);
 
   await ann.goto("/crews/archived");
