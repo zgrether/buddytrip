@@ -16,6 +16,8 @@ export interface CrewNow extends CrewLooks {
   crewId: string;
   archivedAt: string | null;
   deletedAt: string | null;
+  /** Deleted, and nobody can restore it any more. */
+  gone?: boolean;
 }
 export const crewNow = (message: LiveMessage): CrewNow | null => (message.kind === "crew" && typeof message.crewId === "string" ? (message as unknown as CrewNow) : null);
 
@@ -54,7 +56,7 @@ export function showCrew(queries: QueryClient, crewId: string, { name, color, ma
  * ended or came back makes a list or an open game read itself again.
  */
 export function crewChanged(queries: QueryClient, now: CrewNow): void {
-  const { crewId, archivedAt, deletedAt } = now;
+  const { crewId, archivedAt, deletedAt, gone = false } = now;
   const ended = !!archivedAt || !!deletedAt;
   const key = {
     home: getQueryKey(trpc.home.get), list: getQueryKey(trpc.crewPage.list), archived: getQueryKey(trpc.crewPage.archived),
@@ -74,13 +76,17 @@ export function crewChanged(queries: QueryClient, now: CrewNow): void {
 
   showCrew(queries, crewId, now);
   const state = { archived_at: archivedAt, deleted_at: deletedAt };
-  queries.setQueryData<Out["crews"]["get"]>(key.crew, (d) => d && { ...d, ...state });
+  const putPage = () => void queries.setQueryData<Out["crews"]["get"]>(key.crew, (d) => d && { ...d, ...state, gone });
+  putPage();
+  // Its page says it was deleted, by name. A read of it on its way knows less: it's from before, or refused.
+  const pageKnows = !!deletedAt && !!page?.data;
+  if (pageKnows) void queries.cancelQueries({ queryKey: key.crew }).then(putPage);
   queries.setQueriesData<Out["crews"]["mine"]>({ queryKey: key.mine }, (d) => d?.map((c) => (c.id === crewId ? { ...c, ...state } : c)));
   queries.setQueriesData<Out["play"]["get"]>({ queryKey: key.games }, (d) => (d?.crewId === crewId && d.crew ? { ...d, crew: { ...d.crew, archived_at: archivedAt } } : d));
 
   // A read on its way may have been answered before this, and would put the old crew back: it's followed by another.
   const late = Object.entries(key).filter(([, queryKey]) => queries.isFetching({ queryKey }) > 0);
-  for (const [screen, queryKey] of late) if (screen !== "home") readAgain(queries, queryKey);
+  for (const [screen, queryKey] of late) if (screen !== "home" && !(screen === "crew" && pageKnows)) readAgain(queries, queryKey);
   if (!newLook || late.some(([screen]) => screen === "home")) homeSoon(queries);
   if (!listed) readAgain(queries, key.list);
   if (!known) readAgain(queries, key.mine);

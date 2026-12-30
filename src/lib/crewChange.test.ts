@@ -77,6 +77,17 @@ it("archived: its page and its games know at once, and the lists are read again"
   expect(read.sort()).toEqual(["archived", "home", "list"]);
 });
 
+it("deleted: a read of its page that was on its way doesn't take back what the message said", async () => {
+  showing();
+  const reading = queries.fetchQuery({ queryKey: KEYS.crew, staleTime: 0, queryFn: () => new Promise((done) => setTimeout(() => done(DATA.crew), 100)) }).catch(() => {});
+  crewChanged(queries, now({ ...OLD, deletedAt: DAY, gone: true }));
+  expect(get("crew")).toMatchObject({ name: "Family", deleted_at: DAY, gone: true });
+  await settle();
+  await reading;
+  expect(get("crew")).toMatchObject({ name: "Family", deleted_at: DAY, gone: true });
+  expect(read).not.toContain("crew");
+});
+
 it("deleted: its page is gone at once, and an open game is read, which closes it", async () => {
   showing();
   crewChanged(queries, now({ ...OLD, deletedAt: DAY }));

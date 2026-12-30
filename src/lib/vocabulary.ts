@@ -724,6 +724,10 @@ export const CREWS_WORD = {
   /** They left, were taken out, or it was never theirs. */
   gone: "You can\u2019t see this crew.",
   goneLine: "Only the people in it can.",
+  /** A crew that was deleted while they were in it. */
+  deleted: (crew: string) => `${crew} was deleted.`,
+  deletedLine: "Want it back? Ask an admin. They can restore it for 30 days.",
+  deletedAdminLine: "You can restore it for 30 days.",
   toCrews: "Go to Crews",
   games: "Games",
   gamesCount: (count: number) => `Games \u00b7 ${count}`,

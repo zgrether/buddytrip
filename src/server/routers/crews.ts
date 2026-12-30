@@ -72,7 +72,8 @@ export const crewsRouter = router({
     const rest = rowsOrThrow(others, "people");
     const faces = [...(mine ? [mine] : []), ...rest.filter((p) => p.id !== mine?.id)].slice(0, FACES)
       .map((p) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark ?? null, photo: p.account?.avatar_url ?? null, pending: p.state === "pending" }));
-    return { ...crew, access, people: { count: others.count ?? rest.length, faces } };
+    // `gone`: nobody can restore it. This refuses one that is, so only the live message says so (`crewChange.ts`).
+    return { ...crew, access, gone: false, people: { count: others.count ?? rest.length, faces } };
   }),
 
   /** Whoever makes a crew is its first admin. */

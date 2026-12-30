@@ -20,7 +20,7 @@ import { CrewHistory } from "./CrewHistory";
 import { CrewStats } from "./CrewStats";
 import { Failed } from "./Failed";
 import { openStart } from "./lastCrew";
-import { NoCrew } from "./NoCrew";
+import { isGone, NoCrew } from "./NoCrew";
 import { leaveCrewTab, openedFrom } from "./openedFrom";
 import { CREW_TABS, crewAt, crewPath, CREWS, CREWS_ARCHIVED, crewSettingsPath, type CrewTab } from "./paths";
 
@@ -41,9 +41,7 @@ export function CrewScreen({ crewId }: { crewId: string }) {
   const games = current.data?.current.filter(playable).map((g) => (user ? withPhone(g, user.id) : g));
   useLiveCrew(crew.data?.id, games?.map((g) => g.id) ?? []);
 
-  const forbidden = crew.error?.data?.code === "FORBIDDEN";
-  const gone = !leaving && (forbidden || !!crew.data?.deleted_at);
-  if (gone || (crew.error && !crew.data)) return <NoCrew gone={gone} onRetry={() => void crew.refetch()} />;
+  if (!leaving && isGone(crew)) return <NoCrew crew={crew} />;
   const archivedAt = crew.data?.archived_at;
   // An archived crew has nothing on, unless a game was when it was archived.
   const tabs = CREW_TABS.filter((t) => t !== "current" || !archivedAt || !!games?.length);
@@ -61,7 +59,7 @@ export function CrewScreen({ crewId }: { crewId: string }) {
           settings={crew.data.access === "manage" && !archivedAt ? crewSettingsPath(crewId) : undefined} onSettings={() => leaveCrewTab(crewId, tab)}
           tabs={<FolderTabs label={crew.data.name} idFor={PANEL} tabs={tabs.map((id) => ({ id, name: CREWS_WORD.tabs[id] }))} on={tab} onPick={pick} />}
         />
-      ) : <div className="h-[125px] shrink-0 bg-raised" />}
+      ) : <div className="h-[117px] shrink-0 xl:h-[125px] bg-raised" />}
       <main ref={page} className="min-h-0 flex-1 overflow-y-auto p-3 pb-12 xl:px-10 xl:pt-7">
         {crew.data && archivedAt && <div className="mb-4"><ArchivedCard crew={{ ...crew.data, archived_at: archivedAt }} manage={crew.data.access === "manage"} onLeaving={leave} /></div>}
         <div id={PANEL} role="tabpanel" aria-label={CREWS_WORD.tabs[tab]} className="flex flex-col gap-4">

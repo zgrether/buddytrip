@@ -11,10 +11,11 @@ import { SectionLabel } from "@/components/parts/SectionLabel";
 import { useAuthUser } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
-import { ARCHIVED_CREWS_WORD, CREW_REFUSAL_WORD, dayWords, SHEET_WORD } from "@/lib/vocabulary";
+import { ARCHIVED_CREWS_WORD, dayWords, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { crewPath, CREWS } from "./paths";
 import { TabScreen } from "./TabScreen";
+import { useRestoreCrew } from "./useRestoreCrew";
 
 /** How long a deleted crew can be restored (`private.crew_is_gone`). */
 const RESTORE_DAYS = 30;
@@ -63,14 +64,7 @@ function Deleted({ crew }: { crew: inferRouterOutputs<AppRouter>["crewPage"]["ar
   const utils = trpc.useUtils();
   const [asking, ask] = useState(false);
   const read = () => Promise.all([utils.crewPage.archived.invalidate(), utils.crewPage.list.invalidate(), utils.crews.mine.invalidate()]);
-  const restore = useMutation({
-    mutationFn: () => utils.client.crews.restore.mutate({ crewId: crew.id }),
-    // Said here: another admin may have deleted everything a moment ago, and then the row goes too.
-    meta: { suppressErrorToast: true },
-    onSuccess: () => showToast(ARCHIVED_CREWS_WORD.restored(crew.name), "info"),
-    onError: (e) => showToast((e as { data?: { code?: string } }).data?.code === "FORBIDDEN" ? CREW_REFUSAL_WORD.crew_gone : e.message || SHEET_WORD.tryAgain),
-    onSettled: read,
-  });
+  const restore = useRestoreCrew(crew.id, () => showToast(ARCHIVED_CREWS_WORD.restored(crew.name), "info"));
   const deleteNow = useMutation({ mutationFn: () => utils.client.crews.deleteNow.mutate({ crewId: crew.id }), meta: { suppressErrorToast: true }, onSuccess: read });
   const busy = restore.isPending || deleteNow.isPending;
   return (

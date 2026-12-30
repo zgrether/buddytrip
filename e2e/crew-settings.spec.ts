@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ARCHIVED_CREWS_WORD, CREW_SETTINGS_WORD, CREWS_WORD, FINISHED_WORD, SHEET_WORD } from "../src/lib/vocabulary";
-import { call, cell, database, newGame, openLive, press, putAway, score, traffic, twoPhones, type TwoPhones } from "./twoPhones";
+import { call, cell, database, newGame, openLive, PHONE, press, putAway, score, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** A crew's settings, archiving and deleting (CREW_PAGES.md, part 3): Ann runs the crew, and Bob's phone is told. */
 
@@ -99,6 +99,78 @@ test("a crew deleted during a game closes it, and what wasn't sent is lost", asy
   await expect(bob.getByRole("grid", { name: "Scores" })).toBeVisible();
   await bob.waitForTimeout(1500);
   expect((await database.from("score_entries").select("value").eq("game_id", gameId)).data, "not sent after all").toEqual([]);
+});
+
+test("a crew deleted while it's open says so: to a member, to an admin who can restore it, and once it's gone for good", async () => {
+  const { ann, bob, crewId } = phones;
+  const name = await nameOf(phones);
+  const says = (page: Page) => page.getByRole("heading", { name: CREWS_WORD.deleted(name) });
+  const restore = (page: Page) => button(page, ARCHIVED_CREWS_WORD.restore);
+  const toCrews = (page: Page) => page.getByRole("link", { name: CREWS_WORD.toCrews });
+  // Ann has its settings open on another phone.
+  const other = await ann.context().newPage();
+  await other.goto(`/crews/${crewId}/settings`);
+  await bob.goto(`/crews/${crewId}`);
+  await expect(other.getByLabel("Name", { exact: true })).toBeVisible();
+  await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
+  await bob.waitForTimeout(3000);
+
+  await ann.goto("/crews");
+  await call(ann, "crews.delete", { crewId });
+  await expect(says(bob)).toBeVisible();
+  await expect(bob.getByText(CREWS_WORD.deletedLine)).toBeVisible();
+  await expect(restore(bob)).toHaveCount(0);
+  await expect(says(other)).toBeVisible();
+  await expect(other.getByText(CREWS_WORD.deletedAdminLine)).toBeVisible();
+  // It still says so once the page has tried to read the crew again.
+  await bob.waitForTimeout(3000);
+  await expect(says(bob)).toBeVisible();
+  await expect(toCrews(bob)).toBeVisible();
+
+  await restore(other).click();
+  await expect(other.getByLabel("Name", { exact: true })).toHaveValue(name);
+  await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
+
+  await other.goto(`/crews/${crewId}`);
+  await expect(other.getByRole("tab", { name: "Current" })).toBeVisible();
+  await other.waitForTimeout(3000);
+  await call(ann, "crews.delete", { crewId });
+  await expect(restore(other)).toBeVisible();
+  await call(ann, "crews.deleteNow", { crewId });
+  await expect(restore(other)).toHaveCount(0);
+  await expect(says(other)).toBeVisible();
+  await expect(other.getByText(CREWS_WORD.deletedAdminLine)).toHaveCount(0);
+  await toCrews(other).click();
+  await expect(other).toHaveURL("/crews");
+});
+
+test("someone taken out of a crew can't see it, and isn't told it was deleted", async () => {
+  const { ann, bob, crewId, people } = phones;
+  await bob.goto(`/crews/${crewId}`);
+  await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
+  await bob.waitForTimeout(3000);
+  await call(ann, "people.remove", { personId: people.bob });
+  await expect(bob.getByRole("heading", { name: CREWS_WORD.gone })).toBeVisible();
+  await expect(bob.getByText(/was deleted/)).toHaveCount(0);
+});
+
+test("the arrow and the dot are in the same place on a crew's page and its settings, on a phone", async () => {
+  const { ann, crewId } = phones;
+  await ann.setViewportSize(PHONE);
+  const boxes = async (path: string) => {
+    await ann.goto(`/crews/${crewId}${path}`);
+    const header = ann.getByRole("banner");
+    await expect(header.getByRole("heading")).toBeVisible();
+    const box = async (what: string) => (await header.locator(what).first().boundingBox())!;
+    const [band, title] = [await header.boundingBox(), await header.locator("h1").boundingBox()];
+    return { arrow: await box("a[aria-label=Back]"), dot: await box("span.rounded-full"), left: title!.x, top: title!.y, height: band!.height };
+  };
+  const [page, settings] = [await boxes(""), await boxes("/settings")];
+  expect(settings.arrow).toEqual(page.arrow);
+  expect(settings.dot).toEqual(page.dot);
+  expect(settings.left).toBe(page.left);
+  // The strip is 5px, then 6 and the 54px row on both. Under it: 8 and the 44px tabs, or 6 and a 1px line.
+  expect([page.dot.y, page.height, settings.height]).toEqual([5 + 6 + (54 - 40) / 2, 5 + 6 + 54 + 8 + 44, 5 + 6 + 54 + 6 + 1]);
 });
 
 /** Every "wasn't saved" this page shows from now on, however briefly. */

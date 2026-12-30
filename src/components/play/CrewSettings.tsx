@@ -25,7 +25,7 @@ import { trpc } from "@/lib/trpc-client";
 import { CREW_SETTINGS_WORD, CREWS_WORD, GEAR_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { Failed } from "./Failed";
-import { NoCrew } from "./NoCrew";
+import { isGone, NoCrew } from "./NoCrew";
 import { crewTabLeft } from "./openedFrom";
 import { crewPath, CREWS_ARCHIVED } from "./paths";
 import { TabScreen } from "./TabScreen";
@@ -43,16 +43,15 @@ export function CrewSettings({ crewId }: { crewId: string }) {
   useLiveCrew(crew.data?.id, NO_GAMES);
   const [leaving, leave] = useState(false);
   const [back] = useState(() => crewPath(crewId, crewTabLeft(crewId)));
-  const forbidden = crew.error?.data?.code === "FORBIDDEN";
-  const gone = !leaving && (forbidden || !!crew.data?.deleted_at);
+  const gone = !leaving && isGone(crew);
   // An archived crew has no gear, and neither does someone who isn't an admin.
   const shut = !leaving && !gone && !!crew.data && (crew.data.access !== "manage" || !!crew.data.archived_at);
   useEffect(() => {
     if (shut) goUp(router, back);
   }, [shut, router, back]);
 
-  if (gone || (crew.error && !crew.data)) return <NoCrew gone={gone} onRetry={() => void crew.refetch()} />;
-  if (!crew.data || shut) return <TabScreen tab="crews" band={<div className="h-[68px] shrink-0 bg-raised" />}>{null}</TabScreen>;
+  if (gone) return <NoCrew crew={crew} />;
+  if (!crew.data || shut) return <TabScreen tab="crews" band={<div className="h-[72px] shrink-0 xl:h-[68px] bg-raised" />}>{null}</TabScreen>;
   return (
     <TabScreen tab="crews" band={<CrewPageHeader crew={crew.data} page={CREW_SETTINGS_WORD.title} back={back} />}>
       <div className="flex w-full max-w-[576px] flex-col gap-4 max-xl:mx-auto">
