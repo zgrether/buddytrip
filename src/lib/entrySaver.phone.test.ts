@@ -3,6 +3,7 @@ import { createPhoneClock } from "./entryOrder";
 import { createEntrySaver, gamesWaiting, onThisPhone, type Entry, type EntryAnswer } from "./entrySaver";
 import { withPhone, type HomeItem } from "./home";
 import type { PlayedGame } from "./playedGame";
+import { SCORE_REFUSAL_WORD } from "./vocabulary";
 
 /** What waits on the phone: sent without its game open (#1831), and shown on Home before it's saved (#1832). */
 function memory() {
@@ -72,7 +73,7 @@ describe("sending what waits, with the game closed", () => {
 });
 
 describe("a correction that was canceled (P3-16)", () => {
-  const game = (clearedAt: number) => ({ status: "complete", correctionsOpen: false, scores: [{ unitId: "p", label: "1", value: 4, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], players: [{ id: "p" }], groups: [], matches: [], clears: [{ kind: null, at: new Date(clearedAt).toISOString() }] }) as unknown as PlayedGame;
+  const game = (clearedAt: number, correctionsOpen = false) => ({ status: "complete", correctionsOpen, scores: [{ unitId: "p", label: "1", value: 4, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], players: [{ id: "p" }], groups: [], matches: [], clears: [{ kind: null, at: new Date(clearedAt).toISOString() }] }) as unknown as PlayedGame;
   const shown = (s: ReturnType<typeof saver>, g: PlayedGame) => s.show(g).scores.map((x) => x.value);
 
   it("on another phone: what it hadn't sent goes, and nothing is said", async () => {
@@ -82,7 +83,7 @@ describe("a correction that was canceled (P3-16)", () => {
     s.enter(cell, 9);
     await settle();
     expect(Object.values(s.unsaved().status)).toEqual(["error"]);
-    const older = game(Date.now() - 60_000);
+    const older = game(Date.now() - 60_000, true);
     s.see(older);
     expect(shown(s, older), "typed since the last Cancel").toEqual([9]);
     const canceled = game(Date.now() + 1000);
@@ -143,5 +144,51 @@ describe("Home, before a score is saved", () => {
     vi.useFakeTimers({ now: Date.now() + 11_000 });
     expect(onThisPhone("ann", "h2", storage)).toEqual([]);
     vi.useRealTimers();
+  });
+});
+
+describe("the game closing with something still to send (P3-19)", () => {
+  const finished = () => Promise.reject(Object.assign(new Error(SCORE_REFUSAL_WORD.finished), { data: { code: "FORBIDDEN" } }));
+  const game = (status: "active" | "complete", correctionsOpen = false) =>
+    ({ status, correctionsOpen, players: [{ id: "p" }], groups: [], matches: [], scores: [{ unitId: "p", label: "1", value: 9, at: "2026-12-30T10:00:00Z" }], holes: [], skins: [] }) as unknown as PlayedGame;
+
+  it("waits for the answer, and says whether everything is saved", async () => {
+    let answer!: () => void;
+    const s = saver(memory(), "late1", (e) => new Promise((r) => (answer = () => r({ saved: true, value: e.value, at: new Date(e.at).toISOString() }))));
+    s.start();
+    expect(await s.allSaved(), "nothing to wait for").toBe(true);
+    s.enter(cell, 14);
+    const done = vi.fn();
+    void s.allSaved().then(done);
+    await settle();
+    expect(done).not.toHaveBeenCalled();
+    answer();
+    await settle();
+    expect(done).toHaveBeenCalledExactlyOnceWith(true);
+  });
+  it("sends what failed again, and says no while it still does", async () => {
+    let up = false;
+    const s = saver(memory(), "late2", (e) => (up ? saved(e) : offline()));
+    s.start();
+    s.enter(cell, 14);
+    expect(await s.allSaved()).toBe(false);
+    up = true;
+    expect(await s.allSaved()).toBe(true);
+  });
+  it("tells one refused because the game is finished, doesn't show it, and forgets it once the game is opened again", async () => {
+    const storage = memory();
+    const s = saver(storage, "late3", finished);
+    s.start();
+    s.see(game("active"));
+    s.enter(cell, 14);
+    expect(s.show(game("active")).scores[0].value).toBe(14);
+    expect(s.show(game("complete")).scores[0].value, "not in the result").toBe(9);
+    expect(await s.allSaved()).toBe(false);
+    s.see(game("complete"));
+    expect(s.unsaved()).toMatchObject({ status: {}, refusals: {}, tooLate: [{ unitId: "p", label: "1", value: 14 }] });
+    expect(s.show(game("complete")).scores[0].value).toBe(9);
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+    s.see(game("complete", true));
+    expect(s.unsaved().tooLate).toEqual([]);
   });
 });

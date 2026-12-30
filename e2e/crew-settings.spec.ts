@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ARCHIVED_CREWS_WORD, CREW_SETTINGS_WORD, CREWS_WORD, FINISHED_WORD, SHEET_WORD } from "../src/lib/vocabulary";
-import { call, cell, database, newGame, openLive, putAway, score, traffic, twoPhones, type TwoPhones } from "./twoPhones";
+import { call, cell, database, newGame, openLive, press, putAway, score, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** A crew's settings, archiving and deleting (CREW_PAGES.md, part 3): Ann runs the crew, and Bob's phone is told. */
 
@@ -101,16 +101,53 @@ test("a crew deleted during a game closes it, and what wasn't sent is lost", asy
   expect((await database.from("score_entries").select("value").eq("game_id", gameId)).data, "not sent after all").toEqual([]);
 });
 
-test("a phone that missed it closes on the first refused score", async () => {
-  const { ann, bob, crewId } = phones;
-  // Bob's phone never hears anything.
-  await bob.routeWebSocket(/realtime/, () => {});
-  const { gameId } = await newGame(phones);
-  await bob.goto(`/game/${gameId}`);
-  await expect(cell(bob, "Bob", 1)).toBeVisible();
+/** Every "wasn't saved" this page shows from now on, however briefly. */
+async function toldUnsaved(page: Page) {
+  await page.evaluate(() => {
+    const told: string[] = ((window as unknown as { told: string[] }).told = []);
+    new MutationObserver(() => {
+      const said = /[^.]*(wasn.t|weren.t) saved[^.]*/.exec(document.body.innerText);
+      if (said) told.push(said[0]);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { told: string[] }).told);
+}
+
+for (const since of ["was still on", "was finished too"]) {
+  test(`a phone that missed it closes on the first refused score, when the game ${since}`, async () => {
+    const { ann, bob, crewId } = phones;
+    // Bob's phone never hears anything.
+    await bob.routeWebSocket(/realtime/, () => {});
+    const { gameId, seats } = await newGame(phones);
+    await call(ann, "play.setScore", { gameId, playerId: seats.ann, label: "1", value: 3, enteredAt: new Date(Date.now() - 60_000).toISOString() });
+    await bob.goto(`/game/${gameId}`);
+    await expect(cell(bob, "Bob", 1)).toBeVisible();
+    const told = await toldUnsaved(bob);
+    if (since === "was finished too") await call(ann, "play.finish", { gameId });
+    await call(ann, "crews.delete", { crewId });
+    await score(bob, "Bob", 1, "7");
+    await expect(bob.getByText(SHEET_WORD.gone)).toBeVisible();
+    expect(await told(), "it isn't called finished").toEqual([]);
+  });
+}
+
+test("Save with a score only typed closes it too, and finishes nothing", async () => {
+  const { ann, crewId } = phones;
+  await ann.routeWebSocket(/realtime/, () => {});
+  const { gameId, seats } = await newGame(phones);
+  await call(ann, "play.setScore", { gameId, playerId: seats.ann, label: "1", value: 10, enteredAt: new Date(Date.now() - 60_000).toISOString() });
+  await call(ann, "play.finish", { gameId });
+  await call(ann, "play.reopen", { gameId });
+  await ann.goto(`/game/${gameId}`);
+  await cell(ann, "Ann", 1).click();
+  await press(ann, "3", "0");
+  const told = await toldUnsaved(ann);
+  let finishes = 0;
+  ann.on("request", (r) => void (r.url().includes("play.finish") && finishes++));
   await call(ann, "crews.delete", { crewId });
-  await score(bob, "Bob", 1, "7");
-  await expect(bob.getByText(SHEET_WORD.gone)).toBeVisible();
+  await button(ann, "Save scoring changes").click();
+  await expect(ann.getByText(SHEET_WORD.gone)).toBeVisible();
+  expect([await told(), finishes]).toEqual([[], 0]);
 });
 
 test("Archived crews: opened, deleted, and everything deleted now", async () => {

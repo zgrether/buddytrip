@@ -74,6 +74,36 @@ function useGame(accountId: string, data: Loaded) {
     onError: reload,
   });
 
+  const savingSetup = setup.isPending || remove.isPending;
+
+  // Finishing it, or saving a correction. The sheet is covered first, so it enters what's typed, and takes no more until
+  // the finished game is here: a score that comes after the finish is refused (P3-19).
+  const [closing, close] = useState(false);
+  const { mutate: finish, isPending: finishing } = useMutation({
+    // Never held back until the phone is online again: by then someone may still be scoring.
+    networkMode: "always",
+    mutationFn: async () => {
+      // One that can't be saved isn't in the result. The sheet says so, and they can try again.
+      if (!(await saver.allSaved())) return false;
+      await utils.client.play.finish.mutate({ gameId });
+      return true;
+    },
+    onSuccess: (finished) => (finished ? reload() : undefined),
+    onError: () => void reload(), // it may be finished all the same
+    onSettled: () => close(false),
+  });
+  // Once what's typed is entered: a screen's own effects run before this one.
+  useEffect(() => {
+    if (closing && !savingSetup && !finishing) finish();
+  }, [closing, savingSetup, finishing, finish]);
+
+  // Refused because it's finished, and this phone hasn't heard that it is.
+  const tooLate = saver.tooLate.length;
+  useEffect(() => {
+    const now = tooLate && utils.play.get.getData({ gameId });
+    if (now && !gameLockState(now).isLocked) void utils.play.get.invalidate({ gameId });
+  }, [tooLate, gameId, utils]);
+
   // The message that its crew was deleted may have been missed. A score that isn't theirs to save says so too, and reading
   // the game closes it if it's gone.
   const barred = Object.values(saver.refusals).includes(NO_ACCESS_WORD);
@@ -99,6 +129,8 @@ function useGame(accountId: string, data: Loaded) {
     unsaved: { status: saver.status, refusals: saver.refusals },
     /** Scores entered here that arrived late and lost to someone else's newer ones. */
     newer: { replaced: saver.replaced, answered: saver.answered, use: saver.useOlder, keep: saver.keepNewer },
+    /** Scores entered here that it finished without. */
+    tooLate: saver.tooLate,
     leaveSheet: saver.leave,
     retryAll: saver.retryAll,
     reset: saver.reset,
@@ -106,7 +138,10 @@ function useGame(accountId: string, data: Loaded) {
     forgetUnsaved: saver.forgetAll,
     reload,
     saveSetup: setup.mutate,
-    savingSetup: setup.isPending || remove.isPending,
+    savingSetup,
+    /** It's on its way to being finished, and takes nothing more. */
+    closing,
+    finish: () => close(true),
     removePlayer: remove.mutate,
   };
 }

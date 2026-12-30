@@ -584,6 +584,7 @@ export const SHEET_WORD = {
   done: "Done",
   start: "Start",
   loading: "Loading",
+  saving: "Saving",
   gone: "This game isn't here, or you can't see it.",
   notLoaded: "That couldn\u2019t be loaded.",
   notSaved: "That wasn\u2019t saved. Try again.",
@@ -1141,6 +1142,16 @@ export const SHEET_KEYS_WORD = [
 ] as const;
 /** Scores still on this phone after it stopped trying by itself. */
 export const unsavedWords = (n: number) => (n === 1 ? "1 score not saved" : `${n} scores not saved`);
+/** What someone entered that a game finished without. Three are named, and more are counted. `manage`: they can put it right. */
+export const tooLateWords = Object.assign(
+  (what: readonly string[], manage: boolean) =>
+    `${what.length > 3 ? `${what.length} scores` : list.format(what)} ${what.length > 1 ? "weren't" : "wasn't"} saved. ${manage ? `Tap ${FINISHED_WORD.correct} to change ${what.length > 1 ? "them" : "it"}.` : "This game is finished."}`,
+  {
+    /** Null: the score was cleared. */
+    score: (whose: string, value: string | null) => `${whose}'s ${value ?? "cleared score"}`,
+    winner: (unit: string) => `${unit}'s winner`,
+  },
+);
 
 /** Someone's newer score took the place of one this person entered. */
 export const NEWER_WORD = {

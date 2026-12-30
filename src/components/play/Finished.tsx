@@ -81,8 +81,8 @@ export const Correcting = () => <ChangesCard title={FINISHED_WORD.open} sub={FIN
 
 /** The ways out of a correction: keep what was changed, or put it all back. */
 export function SaveChanges({ cancel }: { cancel?: Canceling }) {
-  const { ready, run } = useFinish();
-  return <SaveButtons onSave={ready ? run : undefined} cancel={cancel} />;
+  const { save } = useFinish();
+  return <SaveButtons onSave={save} cancel={cancel} />;
 }
 /** Without what they do, they're off. Without `cancel`, there is nothing to go back to and no Cancel. */
 export const SaveButtons = ({ onSave, cancel }: { onSave?: () => void; cancel?: Canceling }) => (
