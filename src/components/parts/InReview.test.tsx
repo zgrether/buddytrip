@@ -17,6 +17,13 @@ describe("a finished game open for corrections", () => {
     expect(words(row(false))).toEqual(["Hearts", "The Porters", "Dec 29"]);
     expect(words(row(true))).toEqual(["Hearts", "The Porters", "In review"]);
   });
+  it("has the day under a name that has nothing else there, in Recent and in a crew's rows", () => {
+    const row = (inReview: boolean, crew?: string) => words(<RecentRow href="/g" art={art} name="Scrabble" crew={crew} day="Dec 27" inReview={inReview} />);
+    expect(row(true)).toEqual(["Scrabble", "Dec 27", "In review"]);
+    expect(row(true, "")).toEqual(["Scrabble", "Dec 27", "In review"]);
+    expect(row(false)).toEqual(["Scrabble", "Dec 27"]);
+    expect(row(true, "18 holes \u00b7 Zach, Dad")).toEqual(["Scrabble", "18 holes \u00b7 Zach, Dad", "In review"]);
+  });
   it("has the badge in place of every score in a crew's columns, and keeps the day", () => {
     const columns = (inReview: boolean) => (
       <ResultColumns people={[{ id: "a", name: "Ann" }, { id: "b", name: "Bob" }]} rows={[{ id: "g", href: "/g", name: "Hearts", line: "Dec 29", cells: [{ text: "61", won: false }, { text: "23", won: true }], inReview, says: "" }]} />

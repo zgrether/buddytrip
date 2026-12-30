@@ -475,8 +475,11 @@ def review_badge():
 
 def recent_row(name, day, crew='', glyph_name='any-game', review=False):
     """RULED (p2-Home): a finished game under Recent on Home: its glyph, its name over its crew's (none without a crew), the day.
-    review (Zach, 30 Dec): it's open for corrections, so review_badge has the day's place."""
+    A crew's History has it too, with who won, or a round's holes and players, where the crew is. review (Zach, 30 Dec): it's open
+    for corrections, so review_badge has the day's place and nobody is named as the winner. A game that would have only its name
+    has the day under it; a round keeps its holes and players."""
     q = MODES['light']['quiet']
+    if review: crew = crew or day
     day = review_badge() if review else f'<span style="{t("sub", q)}">{day}</span>'
     under = f'<span style="{t("meta", q)}">{crew}</span>' if crew else ''
     return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid {PAGE["line"]}"><span style="color: {q}; display: inline-flex">{glyph(glyph_name, 18)}</span>'

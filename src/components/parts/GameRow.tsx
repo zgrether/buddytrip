@@ -48,14 +48,15 @@ export function FinishedRow({ href, art, name, line, day, inReview, onPress, onO
   );
 }
 
-/** `ds.recent_row`: a finished game, its crew if it has one, and the day. In review, the badge has the day's place. */
+/** `ds.recent_row`: a finished game, its crew if it has one, and the day. In review, the badge has the day's place, and the day goes under a name with nothing else there. */
 export function RecentRow({ href, art, name, crew, day, inReview, onPress, onOpen }: { href: string; art: GameArt; name: string; crew?: string; day: string; inReview: boolean } & Opening) {
+  const under = crew || (inReview && day);
   return (
     <Link href={href} prefetch={false} onPointerDown={onPress} onNavigate={onOpen} className="flex min-h-[52px] items-center gap-2.5 border-b border-line px-2.5 py-1 group-last:border-b-0">
       <GameGlyph name={art.glyph} size={18} className="shrink-0 text-quiet" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate type-body">{name}</span>
-        {crew && <span className="truncate type-meta text-quiet">{crew}</span>}
+        {under && <span className="truncate type-meta text-quiet">{under}</span>}
       </span>
       {inReview ? <InReview /> : <span className="shrink-0 pr-1 type-sub text-quiet">{day}</span>}
     </Link>
