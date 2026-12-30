@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createPhoneClock } from "./entryOrder";
 import { createEntrySaver, gamesWaiting, onThisPhone, type Entry, type EntryAnswer } from "./entrySaver";
 import { withPhone, type HomeItem } from "./home";
+import type { PlayedGame } from "./playedGame";
 
 /** What waits on the phone: sent without its game open (#1831), and shown on Home before it's saved (#1832). */
 function memory() {
@@ -66,6 +67,52 @@ describe("sending what waits, with the game closed", () => {
     open.start();
     await settle();
     await settle();
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+  });
+});
+
+describe("a correction that was canceled (P3-16)", () => {
+  const game = (clearedAt: number) => ({ status: "complete", correctionsOpen: false, scores: [{ unitId: "p", label: "1", value: 4, at: "2026-01-01T00:00:00Z" }], holes: [], skins: [], players: [{ id: "p" }], groups: [], matches: [], clears: [{ kind: null, at: new Date(clearedAt).toISOString() }] }) as unknown as PlayedGame;
+  const shown = (s: ReturnType<typeof saver>, g: PlayedGame) => s.show(g).scores.map((x) => x.value);
+
+  it("on another phone: what it hadn't sent goes, and nothing is said", async () => {
+    const storage = memory();
+    const s = saver(storage, "c1", offline);
+    s.start();
+    s.enter(cell, 9);
+    await settle();
+    expect(Object.values(s.unsaved().status)).toEqual(["error"]);
+    const older = game(Date.now() - 60_000);
+    s.see(older);
+    expect(shown(s, older), "typed since the last Cancel").toEqual([9]);
+    const canceled = game(Date.now() + 1000);
+    s.see(canceled);
+    expect(s.unsaved()).toMatchObject({ status: {}, refusals: {} });
+    expect(shown(s, canceled)).toEqual([4]);
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+  });
+  it("on a phone that was closed: it isn't sent when the game is opened", async () => {
+    const storage = memory();
+    await typed(storage, "c2", 9);
+    const send = vi.fn(saved);
+    const s = saver(storage, "c2", send);
+    s.see(game(Date.now() + 1000));
+    s.start();
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+    expect(gamesWaiting("ann", storage)).toEqual([]);
+  });
+  it("on this phone: all of it goes, whatever this phone's clock says", async () => {
+    const storage = memory();
+    const s = saver(storage, "c3", offline);
+    s.start();
+    s.enter(cell, 9);
+    s.forgetAll();
+    await settle();
+    const before = game(Date.now() - 60_000);
+    s.see(before);
+    expect(s.unsaved().status).toEqual({});
+    expect(shown(s, before)).toEqual([4]);
     expect(gamesWaiting("ann", storage)).toEqual([]);
   });
 });

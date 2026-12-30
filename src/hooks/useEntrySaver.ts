@@ -50,5 +50,5 @@ export function useEntrySaver<G extends PlayedGame & { serverTime: string }>(acc
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `unsaved` is new whenever what `show` puts on top is
   const shown = useMemo(() => game && saver.show(game), [saver, game, unsaved]);
-  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, retryAll: saver.retryAll, reset: saver.reset, keepNewer: saver.keepNewer, useOlder: (key: string) => saver.useOlder(key), leave: saver.leave };
+  return { shown, ...unsaved, enter: saver.enter, retry: saver.retry, retryAll: saver.retryAll, reset: saver.reset, forgetAll: saver.forgetAll, /** Asked now, and not as of the last render. */ anyUnsaved: () => Object.keys(saver.unsaved().status).length > 0, keepNewer: saver.keepNewer, useOlder: (key: string) => saver.useOlder(key), leave: saver.leave };
 }

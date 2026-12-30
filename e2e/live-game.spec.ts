@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { GEAR_WORD, NEWER_WORD } from "../src/lib/vocabulary";
+import { expect, test, type Page } from "@playwright/test";
+import { FINISHED_WORD, GEAR_WORD, NEWER_WORD } from "../src/lib/vocabulary";
 import { call, cell, database, newGame, openLive, press, putAway, score, total, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
 /** One game on two phones (P2-10). Ann runs it; Bob plays. */
@@ -65,6 +65,88 @@ test("a finish and a delete show on the other phone", async () => {
   await ann.getByRole("button", { name: /^Delete/ }).click();
   await ann.getByRole("button", { name: /^Delete/ }).last().click();
   await expect(bob.getByRole("grid", { name: "Scores" })).toHaveCount(0, { timeout: 10_000 });
+});
+
+test("Cancel while correcting puts everyone's scores back, on both phones, and a late one can't change them (P3-16)", async () => {
+  const { ann, bob } = phones;
+  const { gameId, seats } = await newGame(phones);
+  for (const [playerId, value] of [[seats.ann, 10], [seats.bob, 20]] as const) await call(ann, "play.setScore", { gameId, playerId, label: "1", value, enteredAt: new Date().toISOString() });
+  await call(ann, "play.finish", { gameId });
+  await Promise.all([openLive(ann, gameId), openLive(bob, gameId)]);
+  await ann.setViewportSize({ width: 390, height: 667 });
+  const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+  const question = ann.getByRole("group", { name: FINISHED_WORD.undoAsk });
+  const finished = async (page: Page) => {
+    await expect(page.getByRole("heading", { name: "Bob won" })).toBeVisible();
+    await expect(cell(page, "Ann", 1)).toHaveAccessibleName("Ann, Round 1: 10");
+    await expect(cell(page, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 20");
+  };
+
+  // Nothing is different: it closes, and doesn't ask.
+  await button(ann, FINISHED_WORD.correct).click();
+  await expect(bob.getByText(FINISHED_WORD.open)).toBeVisible();
+  await expect(button(bob, FINISHED_WORD.cancel), "Bob doesn't run it").toHaveCount(0);
+  await button(ann, FINISHED_WORD.cancel).click();
+  await finished(ann);
+  await expect(question).toHaveCount(0);
+  await finished(bob);
+
+  // Bob's fix is the only one, and Ann is asked about it.
+  await button(ann, FINISHED_WORD.correct).click();
+  await expect(bob.getByText(FINISHED_WORD.open)).toBeVisible();
+  await score(bob, "Bob", 1, "3");
+  await expect(cell(ann, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 3");
+  await cell(ann, "Ann", 1).click();
+  for (const part of [button(ann, FINISHED_WORD.cancel), button(ann, FINISHED_WORD.save), ann.getByLabel("Keypad"), cell(ann, "Ann", 1)]) await expect(part).toBeInViewport({ ratio: 1 });
+  await button(ann, FINISHED_WORD.cancel).click();
+  await expect(question).toBeInViewport({ ratio: 1 });
+  await expect(ann.getByLabel("Keypad")).toHaveCount(0);
+  await question.getByRole("button", { name: FINISHED_WORD.keepCorrecting }).click();
+  await expect(ann.getByLabel("Keypad")).toBeVisible();
+  await expect(cell(ann, "Bob", 1)).toHaveAccessibleName("Bob, Round 1: 3");
+
+  // Typed and not entered yet is a change too. It can't reach the server, says so, and then does.
+  await press(ann, "7");
+  await button(ann, FINISHED_WORD.cancel).click();
+  await expect(question).toBeVisible();
+  await ann.route("**/play.cancelCorrection*", (route) => route.abort());
+  await question.getByRole("button", { name: FINISHED_WORD.undo }).click();
+  await expect(question.getByText(FINISHED_WORD.undoFailed)).toBeVisible();
+  await ann.unroute("**/play.cancelCorrection*");
+
+  // Another of Bob's is held on its way until it's over. Neither phone may ever call Ann the winner: 7 against 3.
+  let letGo!: () => void;
+  const held = new Promise<void>((r) => (letGo = r));
+  await bob.route("**/play.setScore*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await score(bob, "Ann", 1, "55");
+  for (const page of [ann, bob]) await page.evaluate(() => new MutationObserver(() => {
+    if (/Ann won/.test(document.body.innerText)) Object.assign(window, { wrong: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true }));
+  await question.getByRole("button", { name: FINISHED_WORD.undo }).click();
+  await finished(ann);
+  await finished(bob);
+  const late = bob.waitForResponse((r) => r.url().includes("play.setScore"));
+  letGo();
+  await late;
+  await bob.waitForTimeout(1_000);
+  for (const page of [ann, bob]) {
+    await finished(page);
+    expect(await page.evaluate(() => "wrong" in window)).toBe(false);
+    await expect(page.getByText(/not saved|This game is finished/)).toHaveCount(0);
+  }
+  const { scores } = await call<{ scores: { unitId: string; value: number }[] }>(ann, "play.get", { gameId }, true);
+  expect(new Map(scores.map((s) => [s.unitId, s.value]))).toEqual(new Map([[seats.ann, 10], [seats.bob, 20]]));
+
+  // A finished game's name can be changed, and nothing else about it.
+  await ann.getByRole("link", { name: GEAR_WORD.settings }).click();
+  await ann.getByRole("button", { name: /^Game name/ }).click();
+  await ann.getByRole("textbox", { name: "Game name" }).fill("Christmas");
+  await ann.keyboard.press("Enter");
+  await expect(ann.getByText(GEAR_WORD.players, { exact: true })).toHaveCount(0);
+  await expect(bob.getByRole("heading", { name: "Christmas" })).toBeVisible();
 });
 
 /** Another spec running beside this one, on the same logins, makes Home read. CI runs one at a time. */

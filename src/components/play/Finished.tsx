@@ -18,6 +18,7 @@ import { CrewOffer } from "./GameCrew";
 import { useThisGame } from "./GameProvider";
 import { rememberGolf } from "./golfSeen";
 import { gamePath } from "./paths";
+import type { Canceling } from "./useCancel";
 import { useFinish } from "./useFinish";
 
 /** Who won, above a finished sheet. */
@@ -76,10 +77,18 @@ export function AfterButtons({ card, onCard, onAgain, correct, onCorrect }: { ca
 /** Above a finished sheet whose scores are open. */
 export const Correcting = () => <ChangesCard title={FINISHED_WORD.open} sub={FINISHED_WORD.openHint} />;
 
-export function SaveChanges() {
+/** The ways out of a correction: keep what was changed, or put it all back. */
+export function SaveChanges({ cancel }: { cancel?: Canceling }) {
   const { ready, run } = useFinish();
-  return <SaveButton onSave={ready ? run : undefined} />;
+  return <SaveButtons onSave={ready ? run : undefined} cancel={cancel} />;
 }
-export const SaveButton = ({ onSave }: { onSave?: () => void }) => (
-  <Button size="full" disabled={!onSave} onClick={onSave} className="mt-auto shrink-0 lg:mt-1">{FINISHED_WORD.save}</Button>
+/** Without what they do, they're off. Without `cancel`, there is nothing to go back to and no Cancel. */
+export const SaveButtons = ({ onSave, cancel }: { onSave?: () => void; cancel?: Canceling }) => (
+  <div className="mt-auto flex shrink-0 flex-col gap-2 lg:mt-1">
+    {cancel?.problem && <p role="alert" className="text-center type-sub text-danger-text">{cancel.problem}</p>}
+    <div className="flex gap-2">
+      {cancel && <Button kind="outline" size="full" disabled={!cancel.onCancel} onClick={cancel.onCancel}>{FINISHED_WORD.cancel}</Button>}
+      <Button size="full" disabled={!onSave || cancel?.busy} onClick={onSave} className="flex-1 whitespace-nowrap">{FINISHED_WORD.save}</Button>
+    </div>
+  </div>
 );

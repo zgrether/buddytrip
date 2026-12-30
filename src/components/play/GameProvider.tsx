@@ -95,6 +95,8 @@ function useGame(accountId: string, data: Loaded) {
     leaveSheet: saver.leave,
     retryAll: saver.retryAll,
     reset: saver.reset,
+    anyUnsaved: saver.anyUnsaved,
+    forgetUnsaved: saver.forgetAll,
     reload,
     saveSetup: setup.mutate,
     savingSetup: setup.isPending || remove.isPending,

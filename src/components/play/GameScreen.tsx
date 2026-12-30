@@ -21,6 +21,7 @@ import { FINISH, GAME_CREW, settingsPath } from "./paths";
 import { Screen } from "./Screen";
 import { ScoreSheet } from "./ScoreSheet";
 import { SpecialRules } from "./SpecialRules";
+import { useCancel } from "./useCancel";
 import { useFinish } from "./useFinish";
 
 const RULES = "rules";
@@ -45,6 +46,7 @@ export function SheetIcons({ gameId, manage, rules, onRules, crew, mine = false,
 function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
   const { game, manage, mayScore, enterCell, unsaved, retryAll, newer, correcting } = useThisGame();
   const { ready, failed, busy, run } = useFinish();
+  const { cancel, covered: asked } = useCancel();
   // What was just tapped is still on its way, and has to be in the result.
   const wanted = useRef(false);
   const [, look] = useReducer((n: number) => n + 1, 0);
@@ -55,7 +57,7 @@ function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
   });
   return (
     <GolfRound
-      game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterCell} covered={covered} unsaved={unsaved} onRetry={retryAll} newer={newer} card={card}
+      game={game} courseName={game.courseName} mayScore={mayScore} onEnter={enterCell} covered={covered || asked} cancel={cancel} unsaved={unsaved} onRetry={retryAll} newer={newer} card={card}
       top={correcting ? undefined : <AskToFinish />}
       onFinish={manage ? () => {
         if (failed) retryAll();
@@ -66,9 +68,23 @@ function LiveGolf({ covered, card }: Pick<GolfRoundProps, "covered" | "card">) {
   );
 }
 
+/** A score sheet: live, finished, or being put right. */
+function Sheet({ covered, onFinish }: { covered: boolean; onFinish: () => void }) {
+  const { game, manage, mayScore, enter, unsaved, retryAll, newer, locked, correcting } = useThisGame();
+  const { cancel, covered: asked } = useCancel();
+  return (
+    <ScoreSheet
+      top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
+      foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges cancel={cancel} />}
+      asking={cancel?.asking}
+      game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? onFinish : undefined} covered={covered || asked} unsaved={unsaved} onRetry={retryAll} newer={newer}
+    />
+  );
+}
+
 /** One game, at /game/[gameId]. */
 export function GameScreen() {
-  const { game, title, manage, mayScore, enter, unsaved, retryAll, locked, correcting, newer, leaveSheet } = useThisGame();
+  const { game, title, manage, locked, correcting, leaveSheet } = useThisGame();
   const { open, show, close } = useOverlay();
   useEffect(() => leaveSheet, [leaveSheet]);
   const back = useWayBack(game.id);
@@ -86,12 +102,7 @@ export function GameScreen() {
     >
       {golf && locked ? <GolfFinished card={card} />
       : golf ? <LiveGolf key={correcting ? "correcting" : "live"} covered={!!open} card={card} />
-      : <ScoreSheet
-        key={locked ? "finished" : correcting ? "correcting" : "live"}
-        top={locked ? <Result game={game} /> : correcting ? <Correcting /> : <AskToFinish />}
-        foot={locked ? <AfterFinish /> : correcting && manage && <SaveChanges />}
-        game={game} mayScore={mayScore} onEnter={enter} onFinish={manage && !correcting ? () => show(FINISH) : undefined} covered={!!open} unsaved={unsaved} onRetry={retryAll} newer={newer}
-      />}
+      : <Sheet key={locked ? "finished" : correcting ? "correcting" : "live"} covered={!!open} onFinish={() => show(FINISH)} />}
       {open === RULES && <SpecialRules onClose={close} />}
       {open === FINISH && <FinishAsk />}
       <GameCrew open={open} />

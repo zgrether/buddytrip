@@ -50,6 +50,7 @@ export function GameSettings() {
     <Screen title={title} back={back} crew={game.crew?.color} right={<span className="pr-3 type-chip text-band-quiet">{GEAR_WORD.settings}</span>}>
       {manage && (
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 px-3 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <GameName />
           {!locked && !correcting && <Playing />}
           {locked && <SettingsRow icon={PencilLine} title={FINISHED_WORD.correct} disabled={reopening} onClick={() => void reopen().then(() => goUp(router, back))} />}
           <Danger />
@@ -58,6 +59,16 @@ export function GameSettings() {
       {/* Out here, to see the game finished and go to it. */}
       {open === FINISH && <FinishAsk to={back} />}
     </Screen>
+  );
+}
+
+/** Whenever, a finished game's too (Zach, 30 Dec). */
+function GameName() {
+  const { game, saveSetup } = useThisGame();
+  return (
+    <div className="px-1 pt-1">
+      <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
+    </div>
   );
 }
 
@@ -77,10 +88,6 @@ function Playing() {
 
   return (
     <>
-      <div className="px-1 pt-1">
-        <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
-      </div>
-
       <SettingsZone label={golf ? GEAR_WORD.gameManagement : GEAR_WORD.scoring} />
       {golf && <CourseAndFormat />}
       {sheet?.mayChange.wins && (
