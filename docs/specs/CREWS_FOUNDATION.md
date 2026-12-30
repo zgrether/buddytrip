@@ -184,7 +184,9 @@ SQL: Appendix B, B3 to B8.
   has been for 30 days: its games first, then the crew and everything under it.
 - **A crew that loses its last member is deleted** (ruled, D46): the same soft delete, by trigger, purged
   30 days later.
-  **Delete everything now** is `delete_crew_now`, an admin's explicit call.
+  **Delete everything now** is `delete_crew_now`, an admin's explicit call, for a crew that is deleted already (018).
+- **Archived** (018): nobody new gets in, by any way, and nothing starts in it; what was on is played to the end. Its time
+  is the database's too. An archived or deleted crew keeps its name, color and icon until it's brought back.
 - Made by `create_crew`, which makes the crew and its first admin together.
 
 ### Trips (`trips`, `trip_people`, `trip_organizers`)
@@ -521,7 +523,7 @@ SQL: Appendix B, B13.
   | `game:{gameId}` | `visible_game_ids()` | the cells a statement changed (`scores`); match results (`matches`); `refetch` in place of more than 40 cells; the holes and skins a statement changed (`outcomes`), with no cells for more than 40, and as a signal for pick'em and brackets; `results` and `config` as signals; the game's lifecycle (`game`) |
   | `competition:{competitionId}` | `my_open_competition_ids()` | the stage's standings when the worker writes them; a game added, removed, or changing status |
   | `crew:{crewId}` | the crew's members | a crew game added, removed or changing status; `people` as a signal |
-  | `account:{accountId}` | that login | `home` as a signal; Home reads itself again |
+  | `account:{accountId}` | that login | `home` as a signal; Home reads itself again. `crew`: a crew they're in changed its name, color, icon, archived or deleted state, with all five, or is `gone` for good (018; its admins only) |
 
 - **A payload carries only what every listener may already read.** The crew topic is the widest audience, so it
   never carries anything from a trip or a competition. Score cells go only to the game's topic. A competition's
@@ -1004,6 +1006,13 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 145 | A change at the same moment as that save | one that landed first puts it off a day; one behind it is refused, as behind a person's Save, so the result and the scores agree | don't look again, on either side; don't wait, saving or closing |
 | 146 | Which corrections close by themselves | not a competition's, not a pick'em; one that was open when 017 ran gets its day from then, and is saved, since it has no copy | a competition's, opened, changed or queued; a pick'em; forget the open ones; give them no time |
 | 147 | Renaming a finished game | whoever runs it, finished or being corrected; not a player or an outsider | lock the name; anyone, through the function or the policy |
+| 148 | Who changes a crew (P3-03, P3-06, migration 018) | any admin renames, recolors, changes the icon, archives, brings back, deletes and restores; a member, an outsider and anyone signed out do none of it | any member; anyone who can name it; no restore |
+| 149 | Everyone in a crew is told of a change, once | each member with an account, on their own topic, with the crew as it is now; not the invited, the suggested, an outsider or someone who left; a save that changes nothing tells nobody; gone for good tells its admins | tell nobody; the suggested; ignore the color; ignore archiving; tell of nothing new; say nothing when it's gone; tell its members |
+| 150 | An archived crew takes nobody new, and starts nothing | a personal invite, approving, a new link, adding, suggesting, a new game, a game put in it: refused, and the preview says so; declining works; brought back, all of it does | each of the first three; a preview that looks fine |
+| 151 | What was on in an archived crew is played to the end | a score, and a correction; in a deleted crew neither; restored, it's archived as it was | archiving stops scoring; deleting doesn't |
+| 152 | An archived or deleted crew keeps its look, and its dates are the database's | name, color and icon refused; a client's date becomes now, and said twice the first stays; a member learns nothing | archived may; deleted may; only the name; the client's date; the day moves |
+| 153 | Delete everything now is for a crew that is deleted already | refused on one that's on or archived, and to a member or an outsider; a Restore a moment before wins; then the crew, its games and its people go, and nobody's own games | any crew; anyone; don't hold it |
+| 154 | Every key to a person, a game or a crew has an index (018) | read from the catalogue: an index that starts with the column and covers every row that has one, or a stated reason; none is left out today | a new key to each of the three; an index for some of the rows; one that starts with another column |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
@@ -1120,8 +1129,8 @@ in the SQL. Items 1 to 3 were the places two decisions pulled apart, and are rul
 22. **Anyone signed in can add a course**, as today, and a course has no author column (every login reads
     every course, so an author would show account ids to everyone). X8's edit history, Phase 4, is where
     "who" goes.
-23. **An archived crew refuses new requests from its crew link**; a personal invite into an archived crew
-    still works.
+23. **An archived crew refuses new requests from its crew link**; a personal invite into an archived crew is
+    refused too, and works again once the crew is back (Zach, 30 Dec 2026, migration 018; it used to work).
 24. **A cup's first stage is head to head or standings; a bracket stage may only follow.** A series is one
     series stage. `create_competition` refuses a bracket competition (Later-26).
 25. **A push endpoint follows whoever is signed in on that browser**, so a second login on one phone takes

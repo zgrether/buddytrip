@@ -242,6 +242,7 @@ describe("the last organizer", () => {
       await db.sql("INSERT INTO competition_people (competition_id, person_id, crew_id) VALUES ($1, $2, $3), ($1, $4, $3)", [c, w.p.dan, w.crew, w.p.cat]);
       await db.as(w.fay, "DELETE FROM competition_people WHERE competition_id = $1 AND person_id = $2", [c, w.p.dan]);
       expect(await organizers(db, "competition", c), "a player going changes nothing").toEqual(["Fay"]);
+      await db.as(w.ann, "UPDATE crews SET deleted_at = now() WHERE id = $1", [w.crew]);
       expect(await refusal(db.as(w.ann, "SELECT delete_crew_now($1)", [w.crew])), "deleting it all isn't held up").toBe("accepted");
     },
     [

@@ -85,7 +85,7 @@ them simply, in sections that can become columns later, with no wide layout of o
 - **Settings save as they change.** A new name, color or icon reaches everyone in the crew and every game's dot without a
   reload (P3-03). An icon that's no longer in the set shows the default.
 - **An archived crew is read only.** An admin brings it back at any time, or restores a deleted one for 30 days. "Delete
-  everything now" is asked in place.
+  everything now" is asked in place. Section 4b has the rest.
 
 ### 4a. Zach's answers for part 2 (29 Dec)
 
@@ -124,6 +124,25 @@ them simply, in sections that can become columns later, with no wide layout of o
 
 Not drawn, and built plainly: Stats and History with nothing finished, loading, a read that failed, a crew you can't see any
 more, Show more (30 at a time), and New crew's words when there's no game behind it.
+
+### 4b. Zach's answers for part 3 (30 Dec)
+
+1. **A crew can be archived with a game still on.** End this crew says so. The game can be scored, finished and corrected
+   as before, and it still finishes by itself. "Read only" means the crew starts nothing new and takes nobody new.
+2. **Deleting a crew stops all scoring in it.** An open game closes at once to "This game isn't here, or you can't see
+   it.", and also on the first refused score. Scores that hadn't been sent are lost, restored or not. A game that was due
+   to finish by itself still does, unseen, and comes back finished.
+3. **An archived crew can't be renamed or recolored.** Its page has no gear. Bring it back first.
+4. **Restore is the outlined button, and Delete everything now is quiet red words beside it.** The red question opens under
+   the row.
+5. **Someone whose only crew is archived** sees "No crews right now", + New crew and the Archived crews link. For an admin
+   the link counts the deleted ones too.
+6. **Only admins see deleted crews.** Members see the archived ones and can open them, with nothing to change.
+7. **A personal invite to an archived crew doesn't work** until it's brought back. This replaces item 23 in
+   `CREWS_FOUNDATION.md` section 17, which let it.
+8. **Its games:** archived, they stay in Your games and leave Home's Recent, and one that's on stays in Current. Deleted,
+   they leave both, and come back with it.
+9. **A crew that was archived when it was deleted** is archived again when it's restored.
 
 ## 5. Members and invites
 
@@ -235,15 +254,16 @@ played, or a game of two would fit every crew you're in.
 
 ## 7. What the database needs
 
-017 is P3-16's (Cancel while correcting scores, `GAME_LOOP.md` section 5), so Part 4 starts at 018. Each migration is its own PR, pushed by Zach before the code that reads it.
+017 is P3-16's (Cancel while correcting scores, `GAME_LOOP.md` section 5), and 018 is Part 3's, so Part 4 starts at 019. Each migration is its own PR, pushed by Zach before the code that reads it.
 
 | Migration | Part | Change |
 |---|---|---|
 | 016 | 2 | `crew_stats`: played, won and rounds of golf for each person. `crew_but_one`: the crew that has everyone in a game but one. `make_crew`: a crew and its people in one step, with no game. `email_has_account_for_new_crew`: the email check for it. `my_crews`: the Crews tab's list |
 | 017 | P3-16 | Not a crew page: the copy a correction keeps, and `cancel_correction` |
-| 018 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
-| 019 | 6 | Invite a past member back; approve a request as a past member |
-| 020 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
+| 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already |
+| 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
+| 020 | 6 | Invite a past member back; approve a request as a past member |
+| 021 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
 
@@ -253,6 +273,8 @@ played, or a game of two would fit every crew you're in.
 | A crew | the crew, its faces, and one page of games. One live topic for the crew and one for each game that's on, as Home has: scores go only to a game's own topic. It grows with what's being played now, never with history |
 | Stats | one query, when the tab is opened. It grows with the crew's games, so it gets a row in `WATCHLIST.md` |
 | Members | a page of 50 |
+| A crew's name, color or icon changes | the save. The new look comes in the message, one for each member with an account, and no screen reads again |
+| A crew is archived, brought back, deleted or restored | the save, the same messages, and one read by each phone with a list or that crew open. People with something of a deleted crew's on Home get a second message, from migration 005 |
 | Any of them, when nothing changes | nothing |
 | An invite | one email. Resend's free 100 a day is shared with sign-in emails once P3-15 is done |
 
@@ -264,14 +286,15 @@ Each is one thread, starts with a Phase 0 report and stops.
 
 1. **Drawings (P3-11).** Done by the PM Claude on the canvas, after this spec. No build thread. The list is section 9.
 2. **The Crews tab and the crew page (P3-02, P3-13).** Migration 016, New crew, and who can see a game. **STOP: Zach looks.**
-3. **Settings, archive and delete (P3-03, P3-06).** No migration: the columns and `delete_crew_now` are there.
-4. **The invite rules (P3-07).** Migration 018 and its tests. No screens.
+3. **Settings, archive and delete (P3-03, P3-06).** Migration 018 first, in its own PR: the
+   permissions were there, but nobody was told of a change. Then the screens. **STOP: Zach looks.**
+4. **The invite rules (P3-07).** Migration 019 and its tests. No screens.
 5. **Invites and joining (P3-07). The riskiest part.** `/invite`, the crew link, the stop page, the Invited card. It's where a
    stranger with a link becomes someone who can see a crew's games, and it crosses signing in, signing up and joining.
    **STOP: Zach looks.**
-6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 019. Saving starts to send
+6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 020. Saving starts to send
    here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
-7. **Failed emails (#1782).** Migration 020, a webhook from Resend for bounces, and the 30 days.
+7. **Failed emails (#1782).** Migration 021, a webhook from Resend for bounces, and the 30 days.
 8. **Contact us, and v1's invite code out (P3-08).**
 9. **Close out (P3-09, P3-10, P3-12).** Agent testing, Zach's look on a phone, the gate.
 

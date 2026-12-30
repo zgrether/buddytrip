@@ -34,6 +34,12 @@ const NO_KEY: Record<string, string> = {
   "push_send_log.trip_id": "the log outlives what it is about",
 };
 
+/**
+ * Keys to a person, a game or a crew with no index to find them by, and why. Deleting one reads the other table through
+ * the index, or, without one, all of it, once for each person or game that goes (row 154).
+ */
+const NO_INDEX: Record<string, string> = {};
+
 /** Everything a policy or a grant can get wrong by omission. */
 async function catalogue(db: GuardDb) {
   expect(await list(db, `SELECT c.relname FROM pg_class c WHERE ${TABLES} AND NOT c.relrowsecurity`), "every table has row security on").toEqual([]);
@@ -61,6 +67,19 @@ async function catalogue(db: GuardDb) {
      WHERE ${TABLES} AND a.atttypid = 'uuid'::regtype AND a.attname LIKE '%\\_id'
        AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey)) ORDER BY 1`);
   expect(unkeyed, "every id column has a foreign key, or a reason").toEqual(Object.keys(NO_KEY).sort());
+
+  // The index has to start with the column that holds the id, and cover every row that has one: an index for some of
+  // the rows, or one that starts with something else, isn't used.
+  const unindexed = await list(db, `
+    SELECT k.conrelid::regclass || '.' || a.attname FROM pg_constraint k
+      JOIN pg_attribute r ON r.attrelid = k.confrelid AND r.attname = 'id'
+      JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[array_position(k.confkey, r.attnum)]
+     WHERE k.contype = 'f' AND k.connamespace IN ('public'::regnamespace, 'private'::regnamespace)
+       AND k.confrelid IN ('public.people'::regclass, 'public.games'::regclass, 'public.crews'::regclass)
+       AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = k.conrelid AND i.indisvalid AND i.indkey[0] = a.attnum
+                          AND (i.indpred IS NULL OR pg_get_expr(i.indpred, i.indrelid) = format('(%I IS NOT NULL)', a.attname)))
+     ORDER BY 1`);
+  expect(unindexed, "every key to a person, a game or a crew has an index, or a reason").toEqual(Object.keys(NO_INDEX).sort());
 
   expect(
     await list(db, "SELECT conrelid::regclass, conname FROM pg_constraint WHERE contype = 'f' AND confrelid IN ('auth.users'::regclass, 'public.accounts'::regclass) AND confdeltype IN ('a', 'r') AND connamespace IN ('public'::regnamespace, 'private'::regnamespace)"),
@@ -199,6 +218,9 @@ describe("the catalogue", () => {
     { name: "a login spends the course count", mutate: run("GRANT EXECUTE ON FUNCTION record_api_call(text, integer) TO authenticated"), fails: "a login can't ask" },
     { name: "a function reads a setting", mutate: breakFunction("private.my_crew_ids()", "BEGIN RETURN QUERY", "BEGIN PERFORM current_setting('pmdf.x', true); RETURN QUERY"), fails: "no function reads a setting" },
     { name: "an id with no key", mutate: run("ALTER TABLE teams ADD COLUMN zebra_id uuid"), fails: "or a reason" },
+    ...["people", "games", "crews"].map((t) => ({ name: `a new key to ${t} with no index`, mutate: run(`ALTER TABLE courses ADD COLUMN zebra_id uuid REFERENCES ${t} (id)`), fails: "has an index, or a reason" })),
+    { name: "a key indexed for some of its rows", mutate: run("DROP INDEX games_by_crew"), fails: "has an index, or a reason" },
+    { name: "a key that comes second in its index", mutate: run("DROP INDEX invites_by_creator", "CREATE INDEX zebra ON invites (crew_id, created_by)"), fails: "has an index, or a reason" },
     { name: "a key that holds an account", mutate: run("ALTER TABLE teams ADD COLUMN made_by uuid REFERENCES accounts (id)"), fails: "no key stops an account" },
     { name: "a word only the database knows", mutate: run("ALTER TABLE games DROP CONSTRAINT games_status_check", "ALTER TABLE games ADD CONSTRAINT games_status_check CHECK (status IN ('pending','active','complete','canceled','paused'))"), fails: "is its library's" },
   ]);

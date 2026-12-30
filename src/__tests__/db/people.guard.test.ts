@@ -75,7 +75,7 @@ describe("getting into a crew", () => {
       { name: "links don't expire", mutate: breakFunction("public.request_to_join(uuid)", "(i.expires_at IS NOT NULL AND i.expires_at < now())", "false"), fails: "an expired link takes no request" },
       { name: "links have no limit", mutate: breakFunction("public.request_to_join(uuid)", "(i.max_uses IS NOT NULL AND i.uses >= i.max_uses)", "false"), fails: "one at its limit" },
       { name: "a deleted crew takes requests", mutate: breakFunction("public.request_to_join(uuid)", "(c.deleted_at IS NOT NULL OR c.archived_at IS NOT NULL)", "false"), fails: "a deleted crew takes no request" },
-      { name: "a deleted crew takes invites", mutate: breakFunction("public.accept_invite(uuid)", "c.id = i.crew_id AND c.deleted_at IS NOT NULL", "false"), fails: "nor its own invite" },
+      { name: "a deleted crew takes invites", mutate: breakFunction("public.accept_invite(uuid)", "(c.deleted_at IS NOT NULL OR c.archived_at IS NOT NULL)", "false"), fails: "nor its own invite" },
     ],
   );
 
@@ -205,6 +205,7 @@ describe("leaving, and deleting", () => {
       expect(await db.one("SELECT (run_after - c.deleted_at) = interval '30 days' FROM events e, crews c WHERE e.kind = 'crew_purge' AND c.id = $1", [w.crew]), "a purge is queued 30 days out").toBe(true);
       expect(await changed(db.as(w.ann, "UPDATE crews SET deleted_at = NULL WHERE id = $1", [w.crew])), "she brings it back").toBe(1);
       expect(await reach(w.dan)).toBe(1);
+      await db.as(w.ann, "UPDATE crews SET deleted_at = now() WHERE id = $1", [w.crew]);
       const now = (l: Login) => refusal(db.as(l, "SELECT delete_crew_now($1)", [w.crew]));
       expect([await now(w.eve), await now(w.dan)], "only an admin deletes it at once").toEqual(["42501", "42501"]);
       expect(await now(w.fay), "any one admin does").toBe("accepted");

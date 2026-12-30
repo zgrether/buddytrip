@@ -121,6 +121,23 @@ and its jobs wait five minutes.
 and taking or ending a job waits 10 seconds at most. No run can pass 58 seconds, a job that ran out of time goes again
 after 30 seconds instead of five minutes, and nothing changes while the database answers in a second.
 
+## Deleting a crew for good
+
+30 Dec 2026 (P3-06), local, `scripts/load/delete-crew.sql`. Supabase stops any call at 8 seconds, the worker's too:
+`purge_crew` on the 5,000-game crew, called as the worker calls it, came back cancelled at 8.0 seconds with nothing deleted.
+
+| | 408 games | 5,000 games | Messages sent, 408 / 5,000 |
+|---|---|---|---|
+| `delete_crew_now`, as its admin | 1.8 s | 22.2 s | 2,042 / 25,002 |
+| `purge_crew`, as the worker | 1.9 s | 21.8 s | 2,042 / 25,002 |
+| With a million games in the table, before migration 018's indexes | 10.1 s | not run | |
+| The same, with them | 1.5 s | 23.0 s | |
+
+- **The time is the crew's own games**, about 4.5 ms each, most of it the live message about each game's deleted scores.
+  With no triggers at all the 5,000 still take 5.8 seconds, so no tuning brings them safely under 8.
+- **The indexes stop it growing with everyone else's games.**
+- **In pieces it fits:** 200 games take 0.7 seconds, 400 take 1.7.
+
 ## On a throwaway copy
 
 `lib.mjs` names the copy's exact address while there is one (`COPY`), and refuses PMDF's and v1's whatever it says.
@@ -156,6 +173,7 @@ With Docker running, from the repo's root:
 scripts/start-local-supabase.sh
 docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/seed-bulk.sql    # 25 seconds
 docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/db.sql           # 5 seconds
+docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/delete-crew.sql  # 50 seconds
 set -a; . ./.env.test; set +a; npx next build; npx next start -p 3210 &
 node --env-file=.env.test scripts/load/load.mjs --reads
 node --env-file=.env.test scripts/load/load.mjs --scorers 30 --watchers 40 --duration 45 --hole-every 10

@@ -64,6 +64,9 @@ live with `broadcast_outcomes`. Rows 16, 24d and 118 to 120.
 `keeps_copy`, `scores_key` and `cancel_correction`, a second look at whether the game is open on the three score tables and in `clear_entry`, and the signal
 `restoring_scores`; it replaces `setup_version_moves`, `set_submitter`, `broadcast_scores`, `broadcast_outcomes`, `game_scores_key`,
 `finish_due`, `call_off_ask` and `game_finish_step`. Rows 138 to 147.
+`20261230170000_018_crew_changes.sql` (P3-03, P3-06) adds `broadcast_crew`, `crew_keeps_its_look` and `crew_archive_stamp`, all triggers on
+`crews`; it replaces `invite_preview`, `accept_invite`, `review_suggested`, `delete_crew_now` and the `invites_insert` policy, and adds 14
+indexes, so that every key to a person, a game or a crew has one. Rows 148 to 154.
 
 Rules for every block:
 
