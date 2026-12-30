@@ -44,6 +44,14 @@ describe("the worker", () => {
     await must(admin.from("crews").delete().eq("id", back));
   });
 
+  it("deletes a crew of more games than one call takes, in one run", async () => {
+    const crew = await crewDeleted(31);
+    await must(admin.from("games").insert(Array.from({ length: 210 }, (_, n) => ({ crew_id: crew, game_type_id: "gtt_stroke_play", name: `Game ${n}` }))));
+    await queued("crew_purge", { crewId: crew });
+    await runWorker(admin);
+    expect(await crewExists(crew)).toBe(false);
+  });
+
   it("puts a failed one back and carries on with the rest", async () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     const crew = await crewDeleted(31);

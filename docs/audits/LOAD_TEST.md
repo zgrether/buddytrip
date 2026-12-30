@@ -121,6 +121,28 @@ and its jobs wait five minutes.
 and taking or ending a job waits 10 seconds at most. No run can pass 58 seconds, a job that ran out of time goes again
 after 30 seconds instead of five minutes, and nothing changes while the database answers in a second.
 
+## Deleting a crew for good
+
+30 Dec 2026 (P3-06), local, `scripts/load/delete-crew.sql`. Supabase stops any call at 8 seconds, the worker's too.
+
+| | 408 games | 5,000 games |
+|---|---|---|
+| All in one go, as it was | 1.9 s | 22 s |
+| The same, with a million games in the table | 10.1 s | not run |
+| The same, with a million games and migration 018's indexes | 1.5 s | 23 s |
+| **200 games a call (018):** the admin's tap | 3 ms | 1 ms |
+| The worker's slowest call | 0.9 s | 1.1 s |
+| All its calls | 1.9 s, 3 calls | 20 s, 25 calls |
+| Live messages in all | 117 | 117 (25,118 before) |
+
+- **In one go the large crew could never be deleted**: `purge_crew`, called as the worker calls it, was cancelled at 8.0
+  seconds with nothing gone.
+- **The time is the crew's own games**, about 5 ms each in one go, much of it the live messages about its deleted scores. With
+  no triggers at all the 5,000 still took 5.8 seconds.
+- **The indexes stop it growing with everyone else's games.**
+- **A purge sends nothing.** The 117 are the crew's members hearing it was deleted, and its admins that it's gone for good,
+  so the count goes by people, not games. It used to send about 5 a game, about games nobody could see.
+
 ## On a throwaway copy
 
 `lib.mjs` names the copy's exact address while there is one (`COPY`), and refuses PMDF's and v1's whatever it says.
@@ -156,6 +178,7 @@ With Docker running, from the repo's root:
 scripts/start-local-supabase.sh
 docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/seed-bulk.sql    # 25 seconds
 docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/db.sql           # 5 seconds
+docker exec -i supabase_db_buddytrip psql -U postgres -d postgres < scripts/load/delete-crew.sql  # 50 seconds
 set -a; . ./.env.test; set +a; npx next build; npx next start -p 3210 &
 node --env-file=.env.test scripts/load/load.mjs --reads
 node --env-file=.env.test scripts/load/load.mjs --scorers 30 --watchers 40 --duration 45 --hole-every 10

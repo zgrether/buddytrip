@@ -4,9 +4,9 @@ import { goLive, newGame, SCORE, seat, world } from "./world";
 
 /** Section 16, rows 89 to 92: what is on Home, and who is told (P1-19). */
 
-/** The accounts told their Home changed since the last look, one entry per message. */
+/** The accounts told their Home changed since the last look, one entry per message. A crew's own changes are row 149. */
 async function told(db: GuardDb): Promise<string[]> {
-  const rows = await db.sql<{ topic: string }>("SELECT topic FROM realtime.messages WHERE topic LIKE 'account:%' ORDER BY topic");
+  const rows = await db.sql<{ topic: string }>("SELECT topic FROM realtime.messages WHERE topic LIKE 'account:%' AND payload ->> 'kind' = 'home' ORDER BY topic");
   await db.sql("DELETE FROM realtime.messages");
   return rows.map((r) => r.topic.slice("account:".length));
 }

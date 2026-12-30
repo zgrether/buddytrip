@@ -56,7 +56,8 @@ select status_code, error_msg, created from net._http_response order by created 
   one under Secret keys in Supabase (`sb_secret_…`), and Production redeployed after the change.
 
 An event that failed five times is `dead` and stays in the table until someone looks: `select * from events where
-status = 'dead'`.
+status = 'dead'`. A dead `crew_purge` queues another for a day later while its crew is still there, so a crew is never left
+half deleted with nothing coming (018).
 
 ## Invite emails
 

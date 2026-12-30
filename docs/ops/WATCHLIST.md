@@ -61,6 +61,7 @@ The Pro plan includes 8 GB of disk; more is billed per GB.
 |---|---|---|---|---|---|
 | Peak CPU | Supabase → Reports → Database | not measured yet | 60% sustained | 90% sustained (slow saves) | Find the slow query first; then Small compute ($15 a month) |
 | Connections in use at peak | Supabase → Reports → Database | not measured yet on PMDF; 31 with 30 people scoring, 29 of them open before it starts (local) | 40 of 60 direct, or 120 of 200 pooler | the limit (requests wait or fail; the 2026-09 stall) | Check for leaked or unpooled connections; then a larger compute |
+| Games in the largest crew, for deleting it for good | `select crew_id, count(*) from games group by 1 order by 2 desc limit 1`; time it with `scripts/load/delete-crew.sql` | 1.1 s for the slowest call and 20 s in all for 5,000 games, 200 a call, no live messages (local, 30 Dec) | 4 s for one call on PMDF, or any `crew_purge` that is `dead` in `events` | 8 s for one call: Supabase stops it, the worker's too, and that crew is tried again every day and never goes | Fewer games a call: the 200 in `purge_crew` |
 | Database size | Supabase → Reports → Database | not measured yet | 5 GB | 8 GB (billed past it) and 10 GB (Micro's recommended most) | Prune old events and logs; then a larger compute |
 
 ## Vercel · `scripts/vercel-ignore-build.sh`, P1-36
