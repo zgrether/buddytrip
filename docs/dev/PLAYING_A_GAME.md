@@ -1,0 +1,91 @@
+# Playing a game, for developers
+
+What a player can do is in [the player's page](../guide/PLAYING_A_GAME.md). This page has the exact rules, and how
+the code does it.
+
+## The rules
+
+**Who can enter scores.** Whoever started a game runs it. In a crew game, the crew's admins run it too. They can enter any
+score, and only they can change settings, finish, correct, reset or delete.
+
+| Game | Who else can enter scores |
+|---|---|
+| Score sheet in a crew | Any crew member who's playing, for everyone |
+| Golf in a crew | Any crew member in the round, for everyone |
+| Crew member who isn't playing | Can watch, but not score |
+| No crew | Nobody. Only its owner can see it |
+
+**What's locked once there are scores.** A reset unlocks it. The game's name and special rules can change until it's
+finished.
+
+| Game | Can still change | Locked |
+|---|---|---|
+| Score sheet | Who wins, player order, adding and removing players | Nothing |
+| Stroke play | Handicaps (with a course), player order, adding players up to four, removing all but one | Course, format |
+| Match play | Handicap (with a course), player order | Course, format, players |
+| Skins | Player order | Course, format, players |
+
+A finished game's Settings has only **Correct scores**, **Reset scores** and **Delete game**. While it's being corrected,
+only the last two.
+
+**When a game finishes by itself**
+
+- Three days after a player asks. They can ask once there have been no new scores for three days, and any new score
+  cancels the request.
+- Seven days after the last score, for golf with every hole in or the match won. A score sheet, or a round that stopped
+  short, finishes by itself only if someone asks.
+- Never while there's no result to make, such as stroke play with no hole that everyone has played.
+- A correction left open is saved and closed one day after its last change.
+
+**Which score stays.** The one entered last, by the time it was typed, not the time it arrived. A golf score is sent when
+you leave the hole, or three seconds after the last tap.
+
+## The path a score takes
+
+The app is one Next.js project. The screens are React components that run in the browser. The server code is in the
+same repository, and the browser calls it through tRPC, which works like calling a typed Java interface over HTTP. The
+data is in Postgres, hosted by Supabase.
+
+1. The keypad hands the score to `src/lib/entrySaver.ts`. It stamps the time, writes the score to the browser's
+   `localStorage`, and shows it right away.
+2. It calls `setScore` in `src/server/routers/play.ts`, and retries until the server answers. Golf hole winners use
+   `setHole`, and skins use `setSkin`.
+3. The server writes one row as the signed-in user, so the database's own access rules apply. An older entry never
+   replaces a newer one.
+4. A database trigger sends the new score to that game's private Realtime channel. Realtime is Supabase's push service
+   over a WebSocket.
+5. The other phones get the message in `src/lib/liveChannel.ts`. `src/lib/liveUpdates.ts` puts the score into the copy of
+   the game they already hold, without asking the server again.
+
+A phone that was asleep or offline reads the whole game again when it's back.
+
+Totals and winners are worked out in TypeScript, never in the database. The live screen, the server and the background
+worker all call the same functions. The result is stored when the game finishes.
+
+## Rules that live in the database
+
+These hold even if the app has a bug:
+
+- Who can see, run and score a game
+- Which settings lock once there are scores, and that a finished game refuses new ones
+- The newest entry wins
+- Finishing, resetting, deleting, and putting a game in a crew each happen completely or not at all
+- When a game is due to finish by itself, or a correction to close. Every minute the database looks for something due, and
+  only then calls the worker
+
+They're in `supabase/migrations/`. Access rules use row level security: a condition on each table that Postgres checks
+for every row.
+
+## Files to open first
+
+| File | What it does |
+|---|---|
+| `src/components/play/GameScreen.tsx` | Picks the screen for a game |
+| `src/components/play/GameProvider.tsx` | Holds the open game, and what this person can do |
+| `src/components/play/ScoreSheet.tsx`, `GolfRound.tsx` | The two scoring screens |
+| `src/lib/entrySaver.ts` | Keeps, sends and retries scores |
+| `src/lib/playedGame.ts` | Who can score, and golf results |
+| `src/lib/sheets/result.ts` | Who won a score sheet |
+| `src/server/routers/play.ts` | The server calls for playing a game |
+| `src/server/lib/worker.ts` | The background worker |
+| `src/lib/vocabulary.ts` | The words on screen |
