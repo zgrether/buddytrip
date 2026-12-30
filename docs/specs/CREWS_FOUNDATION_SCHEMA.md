@@ -60,6 +60,10 @@ competition scores for everyone in it. Row 16.
 `20261227220000_014_golf.sql` (P2-09) replaces `can_score` (stroke play by group), `finish_due`, `call_off_ask`,
 `game_finish_step` and `finish_game_itself` (golf's seven days), adds `finishes_alone`, and sends hole winners and skins
 live with `broadcast_outcomes`. Rows 16, 24d and 118 to 120.
+`20261230140000_017_cancel_correction.sql` (P3-16) adds `private.correction_copies`, `games.correction_id` and `correction_opened_at`, `result_basis`,
+`keeps_copy`, `scores_key` and `cancel_correction`, a second look at whether the game is open on the three score tables and in `clear_entry`, and the signal
+`restoring_scores`; it replaces `setup_version_moves`, `set_submitter`, `broadcast_scores`, `broadcast_outcomes`, `game_scores_key`,
+`finish_due`, `call_off_ask` and `game_finish_step`. Rows 138 to 147.
 
 Rules for every block:
 

@@ -300,7 +300,7 @@ describe("golf, seven days after its last score", () => {
       await db.sql("DELETE FROM events");
       await db.sql("UPDATE games SET status = 'complete', corrections_open = true WHERE id = $1", [g]);
       await db.as(w.cat, SCORE, [g, s.dan, "4", 4]);
-      expect(await waiting(db), "a correction to a finished round doesn't").toEqual([]);
+      expect(await waiting(db), "a correction to a finished round has a day of its own (row 144)").toEqual([{ game: g, days: 1 }]);
     },
     [
       { name: "nothing is queued", mutate: breakFunction("private.call_off_ask()", "PERFORM private.queue_finish(v_game, now() + interval '7 days');", "NULL;"), fails: "the first score" },

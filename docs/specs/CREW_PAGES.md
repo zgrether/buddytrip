@@ -225,14 +225,15 @@ played, or a game of two would fit every crew you're in.
 
 ## 7. What the database needs
 
-The next free number is 016. Each migration is its own PR, pushed by Zach before the code that reads it.
+017 is P3-16's (Cancel while correcting scores, `GAME_LOOP.md` section 5), so Part 4 starts at 018. Each migration is its own PR, pushed by Zach before the code that reads it.
 
 | Migration | Part | Change |
 |---|---|---|
 | 016 | 2 | `crew_stats`: played, won and rounds of golf for each person. `crew_but_one`: the crew that has everyone in a game but one. `make_crew`: a crew and its people in one step, with no game. `email_has_account_for_new_crew`: the email check for it. `my_crews`: the Crews tab's list |
-| 017 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
-| 018 | 6 | Invite a past member back; approve a request as a past member |
-| 019 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
+| 017 | P3-16 | Not a crew page: the copy a correction keeps, and `cancel_correction` |
+| 018 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview. The cap for each address. `invite_to_send` without other people's names |
+| 019 | 6 | Invite a past member back; approve a request as a past member |
+| 020 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
 
@@ -254,13 +255,13 @@ Each is one thread, starts with a Phase 0 report and stops.
 1. **Drawings (P3-11).** Done by the PM Claude on the canvas, after this spec. No build thread. The list is section 9.
 2. **The Crews tab and the crew page (P3-02, P3-13).** Migration 016, New crew, and who can see a game. **STOP: Zach looks.**
 3. **Settings, archive and delete (P3-03, P3-06).** No migration: the columns and `delete_crew_now` are there.
-4. **The invite rules (P3-07).** Migration 017 and its tests. No screens.
+4. **The invite rules (P3-07).** Migration 018 and its tests. No screens.
 5. **Invites and joining (P3-07). The riskiest part.** `/invite`, the crew link, the stop page, the Invited card. It's where a
    stranger with a link becomes someone who can see a crew's games, and it crosses signing in, signing up and joining.
    **STOP: Zach looks.**
-6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 018. Saving starts to send
+6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 019. Saving starts to send
    here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
-7. **Failed emails (#1782).** Migration 019, a webhook from Resend for bounces, and the 30 days.
+7. **Failed emails (#1782).** Migration 020, a webhook from Resend for bounces, and the 30 days.
 8. **Contact us, and v1's invite code out (P3-08).**
 9. **Close out (P3-09, P3-10, P3-12).** Agent testing, Zach's look on a phone, the gate.
 

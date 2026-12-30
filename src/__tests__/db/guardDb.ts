@@ -98,12 +98,12 @@ export class GuardDb {
    * Two requests at the same moment. The first does its work and holds it uncommitted, checks at commit
    * included; the second starts, and either finishes or waits for the first; then both commit.
    */
-  async together(first: [Login, string], second: [Login, string]): Promise<[string, string]> {
+  async together(first: [Login | "worker", string], second: [Login | "worker", string]): Promise<[string, string]> {
     const [a, b] = [await connect(this.name), await connect(this.name)];
-    const begin = async (client: Client, login: Login) => {
+    const begin = async (client: Client, login: Login | "worker") => {
       await client.query("BEGIN");
-      await client.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: login.id, role: "authenticated" })]);
-      await client.query("SET LOCAL ROLE authenticated");
+      await client.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify(login === "worker" ? { role: "service_role" } : { sub: login.id, role: "authenticated" })]);
+      await client.query(`SET LOCAL ROLE ${login === "worker" ? "service_role" : "authenticated"}`);
     };
     const act = async (client: Client, text: string) => {
       await client.query(text);

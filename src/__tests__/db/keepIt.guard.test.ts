@@ -402,7 +402,7 @@ describe("which crew is this", () => {
     },
     [
       { name: "it asks again", mutate: breakFunction(FIND, " AND NOT g.crew_declined", ""), fails: "not asked again" },
-      { name: "it counts as setup", mutate: breakFunction("private.setup_version_moves()", "  'crew_declined'];", "  'x'];"), fails: "a change to the setup" },
+      { name: "it counts as setup", mutate: breakFunction("private.setup_version_moves()", "'crew_declined',", "'x',"), fails: "a change to the setup" },
     ],
   );
 });

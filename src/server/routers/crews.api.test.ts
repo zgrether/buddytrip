@@ -301,8 +301,8 @@ describe("access", () => {
 
 describe("words", () => {
   it("every reason the database gives has them, or is waiting for the screen that shows it", async () => {
-    // Trips, competitions, names and games: their procedures come with the phase that uses them.
-    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|trip_started|key_changed|kind_not_offered)$/;
+    // Trips, competitions, names and games (and P3-16's Cancel, whose screen is the next PR): their procedures come with the phase that uses them.
+    const LATER = /^(recredit_|name_|stage_|typed_name_)|^(competition_started|game_started|correction_over|trip_started|key_changed|kind_not_offered)$/;
     // Said another way: with the trip's name; as "unknown"; with the link; to the phone, not the person.
     const ELSEWHERE = ["last_organizer", "lookup_limit", "invite_note_link", "clock_ahead"];
     const { readMigrations } = await import("@/__tests__/db/guardTemplate");

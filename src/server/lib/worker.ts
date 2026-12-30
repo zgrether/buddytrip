@@ -47,7 +47,11 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
    * which is how P5-04 finds the stages to work out first.
    */
   standings_compute: async () => {},
-  /** A game that finishes by itself. The database says whether it's time, and again as it saves the result. */
+  /**
+   * A game that finishes by itself, or a correction nobody came back to, saved as Save scoring changes would. The
+   * database says whether it's time, and again as it saves the result. A correction that changed nothing it closes
+   * itself, and answers "never".
+   */
   game_finish: async (admin, { id, attempts, payload }) => {
     const claim = { p_event_id: id, p_attempt: attempts };
     for (let tries = 1; ; tries++) {
@@ -63,12 +67,13 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
       try {
         result = resultOf(row);
       } catch (e) {
-        // Nothing to store, such as every score cleared. Another try would find the same, so it stays open.
+        // Nothing to store, such as every score cleared. Another try would find the same, so it stays open. In a
+        // correction the next change queues another look.
         if (e instanceof TRPCError && e.code === "PRECONDITION_FAILED") return;
         throw e;
       }
       // No scores key: the database gives one only to a login. A score can't slip in all the same, because it calls
-      // the ask off, and finish_game_itself looks for that with the game held.
+      // the ask off, or starts the days again, and finish_game_itself looks for that with the game held.
       const saved = await admin.rpc("finish_game_itself", { ...claim, p_version: result.version, p_scores_key: null, p_results: result.results, p_matches: result.matches, p_round_in: roundIn });
       // Someone scored (false), or changed the game, while this was worked out.
       if (tries < 3 && (saved.data === false || resultMoved(saved.error))) continue;

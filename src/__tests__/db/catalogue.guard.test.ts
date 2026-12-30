@@ -26,6 +26,7 @@ const NOT_ABOUT_A_CONTAINER = [
 ];
 /** Uuid columns that point at nothing on purpose, and why. */
 const NO_KEY: Record<string, string> = {
+  "games.correction_id": "the copy it names is in `private` and points at the game, not the other way round (row 138)",
   "game_recredits.batch_id": "groups the rows of one re-credit; there is no batch table",
   "push_send_log.actor_person_id": "the log outlives what it is about",
   "push_send_log.competition_id": "the log outlives what it is about",
@@ -139,6 +140,7 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.finish_game(uuid,integer,text,jsonb,jsonb)", `'${g}', 0, '', '[]', '[]'`],
     ["public.clear_entry(uuid,text,timestamp with time zone,uuid,uuid,uuid,uuid)", `'${g}', '1', now(), '${w.seat[g].cat}'`],
     ["public.reset_game(uuid,timestamp with time zone)", `'${g}'`],
+    ["public.cancel_correction(uuid,uuid,boolean)", `'${g}', '${g}'`],
     ["public.remove_player(uuid,uuid)", `'${g}', '${w.seat[g].bob}'`],
     ["public.ask_to_finish(uuid)", `'${g}'`],
     ["public.crew_for_game(uuid)", `'${w.ownGame}'`, w.cat],

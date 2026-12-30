@@ -622,6 +622,18 @@ behind the messages are refused at once.
   started from; `remove_player` takes one player out with their scores, before the finish; and no login deletes a score row
   directly any more (#1799). Rows 108 to 111. v1's `scores`, `matchOutcomes` and `skinsOutcomes` routers still try to, on
   screens that don't run on this database.
+- **Canceling a correction** (P3-16, `20261230140000_017_cancel_correction.sql`): opening a finished game copies its score rows
+  whole into `private.correction_copies`, by trigger, and `games.correction_id` names the copy. `cancel_correction` puts the rows
+  back with their own times, so they are older than the mark it leaves in `cleared_cells`: **a row older than its game's mark is
+  a score like any other**, not something to clear. From 017 a score, a hole, a skin or a clear also looks again whether the game
+  is open once it has waited for it, because a policy answers from before the wait. A new table that holds results has to be
+  added to the copy before its type gets a Cancel. Rows 138 to 143.
+- **A correction nobody comes back to closes a day after its last change** (P3-16, 017). `finish_due` answers for a finished
+  game that is open for corrections too, by `games.correction_opened_at` and `last_scored`, and the same `game_finish` event
+  wakes the worker: opening queues it, and a change queues another only when none is waiting. `game_finish_step` closes one with
+  nothing different itself and answers `never`; for the rest the worker saves what Save would. `worker.ts` asks and sends what it
+  did before 017, so the worker that is live when 017 is pushed handles corrections rightly too. Not in a competition, until
+  Phase 4. Rows 144 to 146.
 - **Asking for a finish** (P2-10, `20261227190000_012_asked_finish.sql`): `ask_to_finish` keeps who asked and when on the
   game, which is not setup, and queues `game_finish`. A score, a correction, a clear, a reset or a finish takes the ask
   away and leaves the event. The worker asks `game_finish_step` what to do, and finishes through `finish_game_itself`,
@@ -982,6 +994,16 @@ Rules for all of them (CLAUDE.md, "prove the instrument can produce a red"):
 | 135 | A crew and its people, with no game (P3-02) | under the phone's own id; the maker is its admin, everyone else is invited, an account or not, and sees nothing until they tap Join; no email is sent; one bad email leaves no crew behind; sent again, or twice at once, one crew and nothing added; another login, one of the invited too, can't take its id | the maker not an admin; refuse it again; tell anyone it's theirs; add more; invite nobody |
 | 136 | The email check for a new crew | yes or no, for someone with an account; one sixty an hour with the other two checks, for each login; never from a login | anyone; don't count it; let a login |
 | 137 | The Crews tab's list | only crews the caller is a member of now, an archived one marked, a deleted one gone; last played first, then the newest; everyone counted, the invited too, and three others by name; a trip's or a competition's game is never told to the crew | everyone's crews; count the suggested, or whoever left; the caller among the others; a trip's; a competition's; by the day made; ignore a game that's on |
+| 138 | The copy a correction keeps (P3-16, migration 017) | made when a finished game is opened, once: opening it again keeps the first; the game says which; not a change to the setup; gone with a Cancel, a Save, a reset or the game; none for pick'em, brackets and the other types until Phase 5 | none; copy again; count it as setup; keep it when the game closes; keep it after a reset; let it outlive the game; every type; not a score sheet |
+| 139 | Canceling a correction puts the scores back | scores, holes and skins, changed, cleared and added, by the player and by the organizer: every row as it was, with its id, who entered it and when; the result and the day it finished don't move; phones hear only that it closed; an entry by someone deleted since comes back as nobody's | forget each table; keep what was added; sign them as the canceler; finish again; send each score; send each hole; leave the signal on; keep the deleted name |
+| 140 | Who may cancel, and what | whoever runs the game, not a player who typed a fix, a member, an outsider or anyone signed out; only while it's open, and only the correction they were looking at; two at once, one closes it; one with no copy can't be. No role reads or writes a copy, our server's too | anyone; whoever may score; any correction; an old one; a login reads the copy; a login names one |
+| 141 | It closes without asking only when nothing is different | nothing typed, or typed and put back; a change, a clear or an addition from another phone answers "changed" and undoes nothing until they're sure | never ask; always ask; count a new time; ignore holes; ignore skins |
+| 142 | What is on its way when a game closes never lands in it | a fix, a new score and a clear that waited for a Cancel or a Save are refused; one typed before the Cancel is dropped, even with the game open again; a fix that was first is undone; an outsider can't tell a finished game from an open one | forget the Cancel; an old clear counts; no second look, on each table; only for new rows; not for clears; don't hold the game; tell an outsider |
+| 143 | A Cancel is refused when what the result stands on changed | the settings, strokes, a match's worth or its result, a place; put back, it goes through; a new name is no reason | look at nothing; not players; not matches; not results; count the name |
+| 144 | A correction nobody comes back to closes (P3-16) | a day after its last change, or after it was opened: with nothing different it just closes, else it is saved; the day it finished stays; one that made no result is looked at again a day after the next change; no login does it | queue nothing; don't wait; never; save when nothing changed; by when it was opened alone; by the last score alone; close over a change; over changed settings; let a login; finish on another day; forget the next change |
+| 145 | A change at the same moment as that save | one that landed first puts it off a day; one behind it is refused, as behind a person's Save, so the result and the scores agree | don't look again, on either side; don't wait, saving or closing |
+| 146 | Which corrections close by themselves | not a competition's, not a pick'em; one that was open when 017 ran gets its day from then, and is saved, since it has no copy | a competition's, opened, changed or queued; a pick'em; forget the open ones; give them no time |
+| 147 | Renaming a finished game | whoever runs it, finished or being corrected; not a player or an outsider | lock the name; anyone, through the function or the policy |
 
 **Two lessons from the review's survivors, for whoever writes these:** a refusal reached through a second guard
 proves nothing about the first (rows 13, 36, 44 and 47 each had one: assert from a login, or with arguments,
