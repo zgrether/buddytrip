@@ -73,16 +73,16 @@ Once a game is finished, whoever started it, or an admin of its crew, can open i
 2. Tap **Correct scores** at the bottom.
 3. Fix what's wrong, then tap **Save scoring changes**. The app works out the winner again.
 
-Changed your mind? Tap **Cancel** instead, and the scores go back to how the game finished.
+Changed your mind? Cancel instead, and the scores go back to how the game finished.
 
 If the whole thing went wrong, Settings can reset the scores and keep the players, or delete the game.
 
 **Good to know**
 
 - While it's open, the other players can fix scores too.
-- **Cancel** undoes everyone's fixes, not only yours.
+- Canceling undoes everyone's fixes, not only yours.
 - Forgot to save? The app saves your fixes for you after a day.
-- You can rename a game in Settings, even after it's finished.
+- You can rename a game, even after it's finished.
 - A reset or a delete can't be undone. A deleted game is gone for everyone.
 
 ## Finish
