@@ -16,6 +16,9 @@ const NO_IDS: Record<string, string> = {
 const UNCHECKED: Record<string, string> = {
   "account_settings.notification_prefs": "switches by notification type",
   "competition_standings.detail": "not written yet (P5-04); computed again from results, never moved",
+  "correction_copies.holes": "HOLDS IDS: a finished game's rows, whole, while it is being corrected; a day at most outside a competition. Close them before a move",
+  "correction_copies.scores": "HOLDS IDS: as holes",
+  "correction_copies.skins": "HOLDS IDS: as holes",
   "courses.handicap_index": "numbers",
   "courses.par": "numbers",
   "courses.tee_sets": "tee names and yards",

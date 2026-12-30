@@ -278,7 +278,7 @@ describe("all or nothing", () => {
     [
       { name: "anyone who sees it finishes it", mutate: run("ALTER FUNCTION finish_game(uuid, integer, text, jsonb, jsonb) SECURITY DEFINER"), fails: "a player doesn't finish it" },
       { name: "scores aren't checked", mutate: breakFunction("public.finish_game(uuid,integer,text,jsonb,jsonb)", "public.game_scores_key(p_game_id) IS DISTINCT FROM p_scores_key", "false"), fails: "a score came in since" },
-      { name: "a changed value isn't a change", mutate: breakFunction("public.game_scores_key(uuid)", "s.value, ", ""), fails: "or changed" },
+      { name: "a changed value isn't a change", mutate: breakFunction("private.scores_key(uuid)", "s.value, ", ""), fails: "or changed" },
       { name: "the setup isn't checked", mutate: breakFunction("public.finish_game(uuid,integer,text,jsonb,jsonb)", "g.setup_version IS DISTINCT FROM p_version", "false"), fails: "or the setup did" },
     ],
   );

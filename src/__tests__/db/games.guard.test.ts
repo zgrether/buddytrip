@@ -49,6 +49,12 @@ async function finish(db: GuardDb, w: World, game: string, people: string[]) {
 }
 const credited = (db: GuardDb, player: string) => db.one("SELECT credited_team_id FROM game_results WHERE player_id = $1", [player]);
 
+/** Both places that close a finished game: the policy, and the second look after a wait (row 142), which would hide it. */
+const finishedStaysOpen = async (db: GuardDb) => {
+  await db.mutateFunction("private.score_access(uuid)", "(g.status = 'complete' AND NOT g.corrections_open)", "false");
+  await db.sql("DROP TRIGGER entry_still_open ON score_entries");
+};
+
 describe("where a game counts", () => {
   rule("14: whether a game counts is the competition's call", moveArms, [
     {
@@ -276,7 +282,7 @@ describe("scoring", () => {
       { name: "every game on its own", mutate: breakFunction("private.score_access(uuid)", "g.sheet IS NOT NULL AND ", ""), fails: "golf has its own rule" },
       { name: "a trip's too", mutate: breakFunction("private.score_access(uuid)", " AND g.trip_id IS NULL\n", "\n"), fails: "a trip's keeps its entry policy" },
       { name: "a competition's too", mutate: breakFunction("private.score_access(uuid)", " AND g.competition_id IS NULL AND", " AND"), fails: "and so does a competition's" },
-      { name: "finished stays open", mutate: breakFunction("private.score_access(uuid)", "(g.status = 'complete' AND NOT g.corrections_open)", "false"), fails: "closed to a player" },
+      { name: "finished stays open", mutate: finishedStaysOpen, fails: "closed to a player" },
     ],
   );
 
@@ -439,7 +445,7 @@ describe("scoring", () => {
     [
       {
         name: "complete doesn't close it",
-        mutate: breakFunction("private.score_access(uuid)", "(g.status = 'complete' AND NOT g.corrections_open)", "false"),
+        mutate: finishedStaysOpen,
         fails: "a player can't edit",
       },
     ],

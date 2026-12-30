@@ -191,6 +191,82 @@ describe("a game someone asked to finish", () => {
     expect((await ann.play.get({ gameId })).status).toBe("active");
   });
 
+  describe("and a correction nobody came back to", () => {
+    /** Finished with Bob ahead, two days ago, and opened again. */
+    async function correcting() {
+      const made = await quietGame();
+      const { gameId } = made;
+      await ann.play.finish({ gameId });
+      await must(admin.from("games").update({ finished_at: ago(2) }).eq("id", gameId));
+      await ann.play.reopen({ gameId });
+      return made;
+    }
+    const fix = (gameId: string, playerId: string, value: number) => ann.play.setScore({ gameId, playerId, label: "1", value, enteredAt: new Date().toISOString() });
+    /** Its event, as if it had been opened, and last changed, this many days ago. */
+    async function left(gameId: string, days: number) {
+      await must(admin.from("games").update({ correction_opened_at: ago(days) }).eq("id", gameId));
+      await must(admin.from("score_entries").update({ submitted_at: ago(days) }).eq("game_id", gameId));
+      await must(admin.from("cleared_cells").update({ arrived_at: ago(days) }).eq("game_id", gameId));
+      const [e] = (await must(admin.from("events").update({ run_after: ago(0) }).eq("kind", "game_finish").eq("dedupe_key", gameId).eq("status", "queued").select("id")))!;
+      return e.id as number;
+    }
+    const state = async (gameId: string) =>
+      (await must(admin.from("games").select("status, corrections_open, correction_id, finished_at").eq("id", gameId).single()))!;
+    const places = async (gameId: string) => (await ann.play.get({ gameId })).results.map((r) => [r.player_id, r.position, r.raw_score]).sort();
+    const CLOSED = { status: "complete", corrections_open: false, correction_id: null };
+
+    it("is saved a day after its last change, as a person would have", async () => {
+      const { gameId, a, b } = await correcting();
+      const { finished_at } = await state(gameId);
+      await fix(gameId, a, 45);
+      const early = await left(gameId, 0.9);
+      await runWorker(admin);
+      expect(await event(early)).toMatchObject({ status: "queued", attempts: 0 });
+      expect((await state(gameId)).corrections_open).toBe(true);
+      const due = await left(gameId, 1.1);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("done");
+      expect(await state(gameId)).toEqual({ ...CLOSED, finished_at });
+      expect(await places(gameId)).toEqual([[a, 1, 45], [b, 2, 30]].sort());
+    });
+    it("just closes when nothing was changed", async () => {
+      const { gameId } = await correcting();
+      const before = await must(admin.from("game_results").select("*").eq("game_id", gameId).order("id"));
+      const due = await left(gameId, 1.1);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("done");
+      expect(await state(gameId)).toMatchObject(CLOSED);
+      expect(await must(admin.from("game_results").select("*").eq("game_id", gameId).order("id")), "the very same rows").toEqual(before);
+    });
+    it("stays open when its scores make no result, until a day after the next change", async () => {
+      const { gameId, a, b } = await correcting();
+      for (const playerId of [a, b]) await ann.play.clearScore({ gameId, playerId, label: "1", enteredAt: new Date().toISOString() });
+      const due = await left(gameId, 1.1);
+      await runWorker(admin);
+      expect((await event(due)).status).toBe("done");
+      expect((await state(gameId)).corrections_open).toBe(true);
+      await fix(gameId, a, 7);
+      const next = await left(gameId, 1.1);
+      expect(next).not.toBe(due);
+      await runWorker(admin);
+      expect(await state(gameId)).toMatchObject(CLOSED);
+    });
+    it("counts a change that lands while the result is being worked out", async () => {
+      const { gameId, a } = await correcting();
+      await fix(gameId, a, 45);
+      await left(gameId, 1.1);
+      const rpc = admin.rpc.bind(admin);
+      let landed = false;
+      vi.spyOn(admin, "rpc").mockImplementation(((name: string, args: object) => {
+        if (name !== "finish_game_itself" || landed) return rpc(name, args);
+        landed = true;
+        return fix(gameId, a, 12).then(() => rpc(name, args));
+      }) as unknown as typeof admin.rpc);
+      await runWorker(admin);
+      expect([landed, (await state(gameId)).corrections_open]).toEqual([true, true]);
+    });
+  });
+
   describe("and golf, which nobody has to ask about", () => {
     /** Ann and Bob over two holes, the last score this many days old, and its event due. */
     async function round(days: number, scores: [who: "a" | "b", hole: string, value: number][], setup: object = {}) {

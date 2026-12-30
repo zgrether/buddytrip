@@ -1,6 +1,7 @@
 import { describe, expect } from "vitest";
 import { breakFunction, noop, refusal, rule, run, type GuardDb, type Login } from "./guardDb";
-import { goLive, id, newGame, seat, world } from "./world";
+import { cells, type Cell } from "./cells";
+import { newGame } from "./world";
 
 /**
  * Section 16, rows 103 to 107: an older entry never replaces a newer one, however late it arrives (migration 010).
@@ -11,57 +12,11 @@ import { goLive, id, newGame, seat, world } from "./world";
 const start = Date.now() - 600_000;
 const at = (seconds: number) => new Date(start + seconds * 1000).toISOString();
 
-/** One cell of each of the three tables, saved and cleared the way the app does. */
-interface Cell {
-  what: string;
-  table: string;
-  game: string;
-  /** Two values the cell can hold. */
-  values: [string, string];
-  save: (value: string, when: string) => string;
-  clear: (when: string) => string;
-}
 const stored = (db: GuardDb, c: Cell) => db.sql(`SELECT ${c.table === "score_entries" ? "value::text" : "result"} AS v FROM ${c.table} WHERE game_id = $1`, [c.game]).then((rows) => rows.map((r) => r.v).join() || "empty");
 const send = (db: GuardDb, by: Login, text: string) => refusal(db.as(by, text));
 const reset = (g: string, when: string) => `SELECT reset_game('${g}', '${when}')`;
 const facts = (db: GuardDb, g: string) =>
   db.sql("SELECT status, started_at IS NOT NULL AS started, (SELECT count(*) FROM events WHERE kind = 'standings_compute') AS jobs, (SELECT count(*) FROM realtime.messages) AS messages FROM games WHERE id = $1", [g]).then((r) => r[0]);
-
-/** Games in the crew's competition, so that a save would queue standings. Bob runs them. */
-async function cells(db: GuardDb) {
-  const w = await world(db);
-  const inCup = { crew_id: w.crew, competition_id: w.comp, stage_id: w.stage };
-  const stroke = w.compGame;
-  const cat = w.seat[stroke].cat;
-  const match = await newGame(db, w.bob, { ...inCup, game_type_id: "gtt_match_play", entry_mode: "outcome" });
-  const sides = [await seat(db, match, { person_id: w.p.cat }), await seat(db, match, { person_id: w.p.bob })];
-  const m = await db.one<string>("INSERT INTO game_matches (game_id, side_a_player_id, side_b_player_id) VALUES ($1, $2, $3) RETURNING id", [match, ...sides]);
-  const skins = await newGame(db, w.bob, { ...inCup, game_type_id: "gtt_skins" });
-  const group = await db.one<string>("INSERT INTO play_groups (id, game_id) VALUES ($1, $2) RETURNING id", [id(), skins]);
-  const winner = await seat(db, skins, { person_id: w.p.cat, play_group_id: group });
-  for (const g of [stroke, match, skins]) await goLive(db, g);
-  const all: Cell[] = [
-    {
-      what: "a score", table: "score_entries", game: stroke, values: ["4", "5"],
-      save: (v, t) => `INSERT INTO score_entries (game_id, player_id, unit_label, value, entered_at) VALUES ('${stroke}', '${cat}', '7', ${v}, '${t}')
-        ON CONFLICT (game_id, player_id, unit_label) DO UPDATE SET value = EXCLUDED.value, entered_at = EXCLUDED.entered_at`,
-      clear: (t) => `SELECT clear_entry('${stroke}', '7', '${t}', p_player_id => '${cat}')`,
-    },
-    {
-      what: "a hole winner", table: "match_hole_outcomes", game: match, values: ["side_a", "halved"],
-      save: (v, t) => `INSERT INTO match_hole_outcomes (game_id, match_id, hole_number, result, entered_at) VALUES ('${match}', '${m}', 7, '${v}', '${t}')
-        ON CONFLICT (match_id, hole_number) DO UPDATE SET result = EXCLUDED.result, entered_at = EXCLUDED.entered_at`,
-      clear: (t) => `SELECT clear_entry('${match}', '7', '${t}', p_match_id => '${m}')`,
-    },
-    {
-      what: "a skin", table: "skins_hole_outcomes", game: skins, values: ["won", "tied"],
-      save: (v, t) => `INSERT INTO skins_hole_outcomes (game_id, grouping_id, hole_number, result, winner_player_id, entered_at) VALUES ('${skins}', '${group}', 7, '${v}', ${v === "won" ? `'${winner}'` : "NULL"}, '${t}')
-        ON CONFLICT (grouping_id, hole_number) DO UPDATE SET result = EXCLUDED.result, winner_player_id = EXCLUDED.winner_player_id, entered_at = EXCLUDED.entered_at`,
-      clear: (t) => `SELECT clear_entry('${skins}', '7', '${t}', p_grouping_id => '${group}')`,
-    },
-  ];
-  return { w, all, seats: { stroke: cat, sides, winner } };
-}
 
 describe("an older entry", () => {
   rule(

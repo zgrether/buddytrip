@@ -143,6 +143,16 @@ the app.
   the lists this phone holds at once, and its address says it isn't here, never an old copy first (Zach, 29 Dec).
 - **Correct scores** has one empty round after the last, as a live game does, for a round that was missed. Left empty, it
   isn't saved. Next goes on into it from the last score, and no further while it's empty (P2-24). Golf has no such round.
+- **Cancel undoes a correction** (P3-16; Zach, 29 and 30 Dec). Outlined, beside Save scoring changes, on score sheets and golf,
+  for whoever runs the game. Each fix is saved as it's typed and shows on every phone, so Cancel puts the scores back to how the
+  game finished, whoever changed them, and closes. The result, who won and the day it finished stay. With nothing changed it
+  closes without asking; the database compares the scores, so one typed and put back is no change, and another phone's fix is
+  one. Otherwise it asks, in place of the keypad: "Undo the scoring changes?", "The scores go back to how the game finished.",
+  Keep correcting, Undo changes. If it can't reach the server: "Couldn't undo the changes. Try again." Another phone correcting
+  the same game goes to the finished game with no message. A game that was open before migration 017 has no copy, and no Cancel.
+- **A forgotten correction closes by itself** a day after its last change (section 6; Zach, 30 Dec).
+- **A finished game can be renamed** (Zach, 30 Dec): Settings has its name at the top, editable in place as during play, when
+  it's finished and while it's being corrected. The other settings stay hidden. A Cancel keeps the new name.
 
 **How it's stored**
 - `games.sheet`: which definition it started from, as `text`. Null for golf. No CHECK (section 2). `game_type_id`
@@ -385,6 +395,7 @@ One migration per part, each pushed before the code that reads it. Grants and RL
 | C | Migration 015: everything below, and `save_free_sheet`, `accounts.named_at`, `crew_for_game`, `games.crew_declined` and the sign-up allowlist (section 5b) |
 | C | `put_game_in_crew(game, crew, seats)`: a no-crew game joins a crew, with each typed name matched to a crew person or left a name (D32, p-AddToCrew). Only by the person whose game it is, who must be in the crew |
 | C | `create_crew_from_game(game, name, color, mark, people)`, as designed in `CREWS_FOUNDATION.md`, item 47 |
+| P3-16 | Migration 017: a finished game opened for corrections keeps a copy of its scores, holes and skins where no login reads it (`games.correction_id` names it), and `cancel_correction` puts it back. A score that was on its way when a game was finished, saved or canceled can't land afterwards. The `game_finish` event closes a forgotten correction |
 
 **Finishing on its own** (P0-106, P0-107, both by the worker, neither sends anything when it finishes):
 - **Three days after someone asks (Part B).** Someone playing who can't finish the game themselves can ask, once nobody
@@ -396,6 +407,11 @@ One migration per part, each pushed before the code that reads it. Grants and RL
   every hole in, or its match won. The worker works out whether it is (`roundIsIn`), and the database keeps the days. A
   round that stopped short waits for a person. A score sheet has no end to reach, so it waits for a person. Migration 012 left the place for it:
   `private.finish_due` is the one answer to when a game finishes, and `private.queue_finish` queues the look.
+- **A correction, a day after its last change (P3-16)**, or after it was opened if nothing was changed. It's saved as Save scoring
+  changes would save it, and with nothing different it just closes. Each change starts the day again. One that lands as it's
+  being saved puts it off, and one that comes just after is refused, as after a person's Save. With no result to make (every
+  score cleared), it stays open until a day after the next change. The day the game finished doesn't move. Not in a
+  competition, until Phase 4.
 
 Each is one event per game, never a scan of all games. A score doesn't move the event, which would cost a write per
 score: when it comes due, the worker looks at the game again, and puts the event back if it isn't time (Zach, 27 Dec).
