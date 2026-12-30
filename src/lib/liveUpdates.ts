@@ -118,18 +118,33 @@ export function gameListener(gameId: string, cache: GameCache): LiveListener {
   };
 }
 
+/** A finished game on Home, whose row says only whether it's open for corrections. */
+export interface FinishedCache {
+  /** It's one of the finished ones now: a game that finishes keeps its listener. */
+  has: () => boolean;
+  correcting: (open: boolean) => void;
+  fetching: () => boolean;
+}
+
 /**
  * One of the games on Home. What is entered goes straight in; for anything else, and after joining, Home reads itself again.
- * Waking is left to Home's own topic, so twenty games don't ask twenty times.
+ * Waking is left to Home's own topic, so twenty games don't ask twenty times. A finished one reads nothing: its message has
+ * all its row shows, and Home's own topic says the rest. Only a read on its way, which may put the old row back, is followed by another.
  */
-export function homeGameListener(update: (change: <G extends Entered>(game: G) => G) => void, lookSoon: () => void): LiveListener {
+export function homeGameListener(update: (change: <G extends Entered>(game: G) => G) => void, lookSoon: () => void, finished?: FinishedCache): LiveListener {
   return {
     onMessage(message) {
+      if (finished?.has()) {
+        if (message.kind !== "game" || message.status !== "complete") return;
+        finished.correcting(message.correctionsOpen === true);
+        if (finished.fetching()) lookSoon();
+        return;
+      }
       const change = entriesChange(message);
       if (change) update(change);
       else if (message.kind !== "matches") lookSoon();
     },
-    onCatchUp: (why) => void (why === "joined" && lookSoon()),
+    onCatchUp: (why) => void (why === "joined" && !finished?.has() && lookSoon()),
   };
 }
 

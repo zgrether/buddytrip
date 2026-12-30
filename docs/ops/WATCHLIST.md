@@ -49,7 +49,7 @@ million. Sending counts as a message, and so does each phone that receives it.
 |---|---|---|---|---|---|
 | Peak connections at once | Supabase → Reports → Realtime | not measured yet | 250 | 500 (billed past it, $10 per 1,000); 10,000 is where a phone can't join | Close channels for screens in the background, or accept the $10 |
 | Messages a month | Supabase → Usage | not measured yet | 2.5 million | 5 million (billed past it) | Fewer messages per save (batch them), or accept the $2.50 per million |
-| Channels one phone joins at once | `useLiveHome` and `useLiveCrew` in `src/hooks/useLive.ts` | 1 and one for each game that's on, on Home (P2-10) or a crew's page (P3-02) | 10 games on at once, for someone or in one crew | 21, the most either asks for | Send a game's scores to each player's own topic from the database |
+| Channels one phone joins at once | `useLiveHome` and `useLiveCrew` in `src/hooks/useLive.ts` | 1 and one for each game that's on, on Home (P2-10) or a crew's page (P3-02); Home has 3 more, for its last finished games (P3-16) | 10 games on at once, for someone or in one crew | 24, the most Home asks for | Send a game's scores to each player's own topic from the database |
 | Messages from one save, at its worst | the load test (P1-28); 005 fixed the 40,600 case | 200, when a 200-person competition ends; a score sends 1 (local and copy) | 1,000 | 2,500 (a save that alone hits the per-second limit) | Batch Home updates per save |
 
 ## The database (Micro compute) · P1-03

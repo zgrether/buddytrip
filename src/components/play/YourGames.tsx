@@ -62,7 +62,7 @@ export function YourGames() {
               {games.map((g) => (
                 <li key={g.id} className="border-b border-line last:border-b-0">
                   <FinishedRow
-                    href={gamePath(g.id)} art={artOf(g)} name={titleOf({ ...g, name: g.title })} line={YOUR_GAMES_WORD.line(g)} day={dayWords(new Date(g.at), new Date(g.at))}
+                    href={gamePath(g.id)} art={artOf(g)} name={titleOf({ ...g, name: g.title })} line={YOUR_GAMES_WORD.line(g)} day={dayWords(new Date(g.at), new Date(g.at))} inReview={g.correctionsOpen}
                     onPress={() => void utils.play.get.prefetch({ gameId: g.id }, { staleTime: PRESS_MS, gcTime: PRESS_MS })}
                     onOpen={() => open(g)}
                   />

@@ -77,8 +77,8 @@ interface FinishedRow {
 const PLAYABLE = `sheet.not.is.null,game_type_id.in.(${GOLF_FORMAT_IDS.join(",")})`;
 
 function finishedRow({ thing, title, sort_at, crew, game }: FinishedRow): FinishedGame {
-  const { gameTypeId, sheet, winners, tied, margin } = toFinished(game);
-  return { id: thing, title, at: sort_at, crew, gameTypeId, sheet, winners, tied, margin };
+  const { gameTypeId, sheet, winners, tied, margin, correctionsOpen } = toFinished(game);
+  return { id: thing, title, at: sort_at, crew, gameTypeId, sheet, winners, tied, margin, correctionsOpen };
 }
 
 /** Every finished game of mine, or those of one crew, or of none. */

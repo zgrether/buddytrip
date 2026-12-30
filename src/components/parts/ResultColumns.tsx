@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InReview } from "./InReview";
 
 export interface ResultCell {
   text: string;
@@ -12,6 +13,8 @@ export interface ResultRow {
   line: string;
   /** One for each person. Null: they didn't play. */
   cells: (ResultCell | null)[];
+  /** Open for corrections: the badge stands in for every cell. */
+  inReview: boolean;
   /** All of it, for a screen reader. */
   says: string;
   onPress?: () => void;
@@ -35,7 +38,7 @@ export function ResultColumns({ people, rows }: { people: { id: string; name: st
                 <span className="line-clamp-2 break-words type-row-title">{r.name}</span>
                 <span className="type-meta text-quiet">{r.line}</span>
               </span>
-              {r.cells.map((c, i) => (
+              {r.inReview ? <span className="col-[2/-1] flex justify-center"><InReview /></span> : r.cells.map((c, i) => (
                 <span key={people[i].id} className="flex justify-center tabular-nums">
                   {c && <span className={c.won ? "min-w-10 rounded-lg bg-won px-1.5 py-[3px] text-center type-body-strong text-on-won" : "type-body"}>{c.text}</span>}
                 </span>

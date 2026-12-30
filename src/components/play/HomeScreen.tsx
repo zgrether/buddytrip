@@ -30,8 +30,8 @@ export function HomeScreen() {
   // This phone's own scores show at once, saved yet or not.
   useSyncExternalStore(watchPhone, phoneChanges, () => 0);
   const current = (data?.current.filter(playable) ?? []).map((g) => (user ? withPhone(g, user.id) : g));
-  useLiveHome(user?.id, current.map((g) => g.id));
   const recent = data?.recent.filter(playable) ?? [];
+  useLiveHome(user?.id, current.map((g) => g.id), recent.map((g) => g.id));
   const opens = useOpenGame(openedFromHome);
   return (
     <TabScreen tab="home">
@@ -63,7 +63,7 @@ export function HomeScreen() {
           </div>
           <ul>
             {recent.map((g) => (
-              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} {...opens(g)} /></li>
+              <li key={g.id} className="group"><RecentRow href={gamePath(g.id)} art={artOf(g)} name={nameOf(g)} crew={g.crew?.name} day={dayWords(new Date(g.at))} inReview={!!g.game?.correctionsOpen} {...opens(g)} /></li>
             ))}
           </ul>
         </section>

@@ -615,11 +615,11 @@ play_parts = (
            _page('<div style="display: flex; flex-direction: column; gap: 6px">' + game_row('Rummy 500', 'Mom 138 \u00b7 Zach 112 \u00b7 Dad 97', 'live', 'any-game', '#C8D6FB', strip='#C2410C', home=True, crew='The Porters')
                  + game_row('Thursday night at the lake house', 'Christopher 1240 \u00b7 4 more', 'live', 'any-game', '#C8D6FB', strip='#167F2F', home=True) + '</div>'),
            'The badge ends the name\u2019s line and the standings get the full width. In a cup\u2019s own list the badge stays before the second line.'),
-      item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Darts', 'Dec 26', '', 'bar-game')),
-           'The last finished games, each its own row. No second line without a crew. All games stands at the end of the label\u2019s line when there are more.')) +
+      item('Recent on Home', RULED, 'p2-Home \u00b7 ds.recent_row', _page(recent_row('Rummy 500', 'Dec 27', 'Test Crew') + recent_row('Hearts', '', 'Test Crew', 'card-game', review=True) + recent_row('Darts', 'Dec 26', '', 'bar-game')),
+           'The last finished games, each its own row. No second line without a crew. Open for corrections, a game says In review in place of the day. All games stands at the end of the label\u2019s line when there are more.')) +
   row(item('A row in Your games', RULED, 'p2-YourGames \u00b7 ds.finished_row', _page('<div style="border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #CDD2DB">'
-                 + finished_row('Rummy', 'Mom and Dad tied \u00b7 Test Crew', 'Dec 13') + finished_row('Golf', 'Zach and Mom won 3&2 \u00b7 No crew', 'Dec 12', 'match-play', '#C2DEC9', last=True) + '</div>'),
-           'Under its month. An older year is said once, in the month\u2019s label.'),
+                 + finished_row('Rummy', 'Mom and Dad tied \u00b7 Test Crew', 'Dec 13') + finished_row('Hearts', 'Test Crew', '', 'card-game', review=True) + finished_row('Golf', 'Zach and Mom won 3&2 \u00b7 No crew', 'Dec 12', 'match-play', '#C2DEC9', last=True) + '</div>'),
+           'Under its month. An older year is said once, in the month\u2019s label. In review, nobody is named as the winner.'),
       item('What a game with no crew asks', RULED, 'p-NoCrewMatch, p-NoCrewNew, p3-AddToExisting \u00b7 ds.offer_card', _page(offer_card('Add it to Mom, Dad & me?', 'Zach, Mom and Dad are all in that crew.', 'Add it') + offer_card('Add it to Mom, Dad & me?', 'Steve stays a guest.', 'Add it', more='Make a new crew instead')),
            'Once it\u2019s finished, to the person whose game it is. Everyone but one in a crew: that crew first. With neither, it asks to make one. Not now is for good, and for a new crew it is for every game.'),
       item('Players', RULED, 'Zach, 29 Dec \u00b7 p-AddToCrew \u00b7 ds.whos_who', _page(pick_head('Players', 'Pick who they are in Test Crew, or leave them as a guest.') + whos_who([('Gina', 'Gina Ruiz'), ('Lu', '')])), 'Under Add this game to a crew, for the crew that\u2019s picked. The crew\u2019s own row says who isn\u2019t in it, and follows what is picked here.')) +
@@ -631,7 +631,7 @@ play_parts = (
       item('Nothing on in a crew', RULED, 'p3-CrewEmpty \u00b7 ds.quiet_card', _page(quiet_card())),
       item('A game\u2019s crew', RULED, 'p3-CrewDot \u00b7 ds.crew_sheet', _page(crew_sheet('Mom, Dad & me', '#C2410C', 'home')), 'In a sheet, from the crew\u2019s dot on a game.')) +
   row(item('A crew\u2019s stats', RULED, 'p3-CrewStats \u00b7 ds.people_table', _page(people_table(['Played', 'Wins'], [('Zach', [70, 31]), ('Mom', [70, 27])]) + '<div style="height: 12px"></div>' + people_table(['Rounds'], [('Zach', [12]), ('Dad', [9])]))),
-      item('A small crew\u2019s History', RULED, 'p3-CrewHistory \u00b7 ds.result_columns', _page(result_columns(['Zach', 'Mom', 'Dad'], [('Hearts', 'Oct 26', [61, 54, 23], [2]), ('Golf', 'Oct 20', [82, None, 91], []), ('Match play', 'Oct 12', ['3&2', '\u2013', None], [0]), ('Cribbage', 'Guest Antonio won \u00b7 Oct 5', [104, None, None], [])])), 'Up to four people. From five it\u2019s rows.'))
+      item('A small crew\u2019s History', RULED, 'p3-CrewHistory \u00b7 ds.result_columns', _page(result_columns(['Zach', 'Mom', 'Dad'], [('Hearts', 'Oct 26', [61, 54, 23], [2]), ('Rummy', 'Oct 24', None, []), ('Golf', 'Oct 20', [82, None, 91], []), ('Match play', 'Oct 12', ['3&2', '\u2013', None], [0]), ('Cribbage', 'Guest Antonio won \u00b7 Oct 5', [104, None, None], [])])), 'Up to four people. From five it\u2019s rows. In review, the badge stands in for every score.'))
 ) + row(
       item('Golf\u2019s steps', RULED, 'p2-GolfHow, p2-GolfWho, p2-GolfOptions \u00b7 Zach, 27 Dec \u00b7 ds.golf_step_header',
            _band(golf_step_header('How to score')) + _band(golf_step_header('Who\u2019s playing', sub='Stroke play \u00b7 Pine Ridge', pencil=True)),
