@@ -187,7 +187,9 @@ test.describe("ten players on a phone (P2-22)", () => {
       await page.keyboard.press("ArrowRight");
       await inView(name, 14);
     }
+    // Turned sideways and back. No phone turns faster than it can draw, so it is drawn sideways first (#1850).
     await page.setViewportSize({ width: 844, height: 390 });
+    await inView("Riggins", 14);
     await page.setViewportSize({ width: 390, height: 844 });
     await inView("Riggins", 14);
     for (let round = 13; round > 0; round--) await page.keyboard.press("ArrowUp");
