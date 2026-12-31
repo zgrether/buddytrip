@@ -51,14 +51,17 @@ afterEach(async () => {
   await socket?.removeAllChannels();
   __useClient(getRealtimeClient);
 });
-/** Listen as `u` does on a screen, once joined. */
+/**
+ * Listen as `u` does on a screen, once nothing can be missed. A join says it twice: joined, then listening. What changes
+ * between the two is never sent (#1801), so a test that changed something after the first could wait for good (#1859).
+ */
 async function hear(u: SharedUser, scope: LiveScope, id: string) {
   socket = client(u);
   __useClient(() => socket);
   const heard: LiveMessage[] = [];
   const onCatchUp = vi.fn();
   stops.push(listen(liveTopic(scope, id), { onMessage: (m) => heard.push(m), onCatchUp }));
-  await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledWith("joined"), 10_000);
+  await vi.waitFor(() => expect(onCatchUp, "joined, then listening").toHaveBeenCalledTimes(2), 10_000);
   const kind = (name: string) => vi.waitFor(() => expect(heard.map((m) => m.kind)).toContain(name), 10_000);
   return { heard, kind, onCatchUp };
 }
@@ -160,8 +163,6 @@ describe("a real connection", () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     const { gameId, a } = await newGame();
     const { heard, onCatchUp } = await hear(users.planner, "game", gameId);
-    // Each join says it twice: joined, then listening.
-    await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(2), 10_000);
     opened.at(-1)!.close();
     await ann.play.setScore({ gameId, enteredAt: tap(), playerId: a, label: "1", value: 2 });
     await vi.waitFor(() => expect(onCatchUp).toHaveBeenCalledTimes(4), 15_000);
