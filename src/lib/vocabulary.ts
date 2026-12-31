@@ -931,6 +931,25 @@ export const FIRST_OPEN_WORD = {
   privacy: "Privacy",
   terms: "Terms",
 } as const;
+/** What an invite's link opens. */
+export const INVITE_PAGE_WORD = {
+  joining: (crew: string) => `joining ${crew}`,
+  invited: (by: string | null) => (by ? `${by} invited you` : "You\u2019re invited"),
+  signIn: "Sign up or sign in to join.",
+  joinAs: (name: string) => `You\u2019ll join as ${name}.`,
+  join: "Join",
+  isThisYou: "Is this you?",
+  wentTo: (hidden: string, me: string) => `The invite went to ${hidden}. You\u2019re signed in as ${me}.`,
+  yes: (name: string) => `Yes, join as ${name}`,
+  switchTo: "Sign out and use the invited address",
+  alreadyIn: (crew: string) => `You\u2019re already in ${crew}`,
+  inAs: (name: string, me: string) => `This invite is for ${name}, and you\u2019re in the crew as ${me}.`,
+  goTo: (crew: string) => `Go to ${crew}`,
+  used: "This invite has already been used",
+  usedLine: (crew: string) => `Someone has already joined ${crew} with this link. If that wasn\u2019t you, ask whoever invited you for a new one.`,
+  dead: "This invite doesn\u2019t work any more",
+  deadLine: "Ask whoever invited you for a new one.",
+} as const;
 /** The page an invite's Unsubscribe link opens. */
 export const STOP_WORD = {
   ask: "Unsubscribe from crew invites?",
@@ -985,7 +1004,6 @@ export const SIGN_IN_WORD = {
   newPassword: "New password",
   newPasswordLine: `At least ${PASSWORD_LENGTH} characters.`,
   savePassword: "Save the password",
-  invited: (by: string | null, to: string) => (by ? `${by} invited you to ${to}.` : `You\u2019re invited to ${to}.`),
 } as const;
 /** What went wrong signing in, and what to do about it. */
 export const SIGN_IN_PROBLEM = {

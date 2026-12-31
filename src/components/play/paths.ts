@@ -9,6 +9,9 @@ export const CREW_TABS = ["current", "stats", "history"] as const;
 export type CrewTab = (typeof CREW_TABS)[number];
 export const crewPath = (crewId: string, tab: CrewTab = "current") => `${CREWS}/${crewId}${tab === "current" ? "" : `/${tab}`}`;
 export const crewSettingsPath = (crewId: string) => `${CREWS}/${crewId}/settings`;
+/** What an invite's link opens. */
+export const INVITE = "/invite";
+export const invitePath = (token: string) => `${INVITE}?token=${encodeURIComponent(token)}`;
 /** The archived and the deleted ones. */
 export const CREWS_ARCHIVED = `${CREWS}/archived`;
 /** The crew an address is a page of, or null. */

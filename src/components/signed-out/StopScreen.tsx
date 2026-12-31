@@ -3,11 +3,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/parts/Button";
 import { SHEET_WORD, STOP_WORD } from "@/lib/vocabulary";
 import type { StopLinkParts } from "@/server/lib/stopLink";
-import { LinkScreen } from "./LinkScreen";
+import { AtTheEnd, LinkScreen, Says } from "./LinkScreen";
 import { Problem } from "./SignedOutScreen";
 
 /** `/stop` (p3-Stop, p3-Stopped, p3-StopUndone). `link` is null when it isn't one of ours, or `failed` to be read. */
@@ -54,13 +54,3 @@ export function StopScreen({ link, stopped = false, failed = false }: { link: St
     </LinkScreen>
   );
 }
-
-const Says = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1">
-    <h1 className="type-headline">{title}</h1>
-    <p className="type-body text-quiet">{children}</p>
-  </div>
-);
-
-/** The bottom of a phone, and right under the words on a wide screen. */
-const AtTheEnd = ({ children }: { children: ReactNode }) => <div className="mt-auto flex flex-col gap-3 lg:mt-0">{children}</div>;

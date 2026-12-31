@@ -49,10 +49,10 @@ export function WelcomeScreen({ next }: { next: string | null }) {
     );
   }
   if (sheet === undefined || named === undefined || done || leaving) return <SignedOutScreen title={sheet ? sheet.title || FREE_SHEET.name : WELCOME_WORD.title} />;
-  return sheet ? <SaveSheet sheet={sheet} named={named} onDone={go} /> : <NewName onDone={() => go(next ?? HOME)} />;
+  return sheet ? <SaveSheet sheet={sheet} named={named} next={next} onDone={go} /> : <NewName onDone={() => go(next ?? HOME)} />;
 }
 
-function SaveSheet({ sheet, named, onDone }: { sheet: FreeSheet; named: boolean; onDone: (to: string) => void }) {
+function SaveSheet({ sheet, named, next, onDone }: { sheet: FreeSheet; named: boolean; /** Where they were going, such as a crew they just joined. The game is in Your games. */ next: string | null; onDone: (to: string) => void }) {
   const utils = trpc.useUtils();
   const [me, pick] = useState<string | null | undefined>(sheet.answer?.me);
   const [naming, setNaming] = useState(false);
@@ -63,7 +63,7 @@ function SaveSheet({ sheet, named, onDone }: { sheet: FreeSheet; named: boolean;
     onSuccess: ({ id }) => {
       showToast(WELCOME_WORD.saved, "info");
       markUnnamed(false);
-      onDone(gamePath(id));
+      onDone(next ?? gamePath(id));
       keepFreeSheet(null);
       void utils.users.getMe.invalidate();
     },

@@ -8,7 +8,7 @@ import { useLiveCrews } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { leaveArriving, useArriving } from "./arriving";
 import { GameFrame } from "./GameFrame";
-import { CREWS, HOME, YOU, YOUR_GAMES } from "./paths";
+import { CREWS, HOME, INVITE, YOU, YOUR_GAMES } from "./paths";
 import { StartLayer } from "./StartLayer";
 
 /** Around every screen of the rebuild: + Start over it, on a wide one the side bar beside it, and a game being opened in its place. */
@@ -24,7 +24,7 @@ export function PlayFrame({ children }: { children: ReactNode }) {
   }, [path]);
   return (
     <div className="flex bg-page">
-      <SideBar on={path === HOME ? "home" : path === YOU || path === YOUR_GAMES ? "you" : path === CREWS || path.startsWith(`${CREWS}/`) ? "crews" : undefined} />
+      <SideBar on={path === HOME ? "home" : path === YOU || path === YOUR_GAMES ? "you" : path === CREWS || path === INVITE || path.startsWith(`${CREWS}/`) ? "crews" : undefined} />
       <div className="min-w-0 flex-1">
         {arriving && <GameFrame key={arriving.id} gameId={arriving.id} known={arriving} onBack={() => leaveArriving()} />}
         <div className={arriving ? "hidden" : undefined}><Suspense>{children}</Suspense></div>

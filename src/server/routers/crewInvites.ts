@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { mayEmail, onProduction } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase-admin";
+import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { INVITES_NOT_HERE_WORD, type InviteSendResult } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { addressHashes, addressKeyPrint, hasAddressKey } from "../lib/addressHash";
@@ -109,6 +110,17 @@ export const crewInvitesRouter = router({
     return { crewId };
   }),
 
+  /**
+   * Right after someone typed the code sent to an address. If it's the invited one, that was the Join (Zach, 29 Dec).
+   * Null when it's another address, and the page asks "Is this you?".
+   */
+  acceptIfMine: authedProcedure.input(token).mutation(async ({ ctx, input }): Promise<{ crewId: string } | null> => {
+    const me = maybeRowOrThrow(await ctx.supabase.rpc("invite_and_me", { p_token: input.token }).maybeSingle<InviteAndMe>(), "invite");
+    if (!me?.is_mine || me.in_crew) return null;
+    const crewId: string = answerOrThrow(await ctx.supabase.rpc("accept_invite", { p_token: input.token }), "invite");
+    return { crewId };
+  }),
+
   /** From the crew link: an admin approves. */
   ask: authedProcedure.input(token).mutation(async ({ ctx, input }) => {
     const personId: string = answerOrThrow(await ctx.supabase.rpc("request_to_join", { p_token: input.token }), "crew link");
@@ -120,9 +132,22 @@ export interface InvitePreview {
   status: "ok" | "not_valid" | "used" | "removed";
   kind: "person" | "crew_link";
   crew_name: string;
-  crew_color: string;
-  crew_mark: string;
+  crew_color: CrewColor;
+  crew_mark: CrewMark;
+  /** Null for someone signed out. */
   person_name: string | null;
+  inviter_name: string | null;
+}
+
+/** What `invite_and_me` answers (migration 020). The address comes hidden, "d\u2022\u2022\u2022r@gmail.com". */
+export interface InviteAndMe {
+  invited_as: string | null;
+  is_mine: boolean;
+  in_crew: boolean;
+  asked: boolean;
+  /** Only for someone in the crew. */
+  crew_id: string | null;
+  my_name: string | null;
 }
 
 async function endCrewLink(supabase: Parameters<typeof requireAccess>[0]["supabase"], crewId: string) {
