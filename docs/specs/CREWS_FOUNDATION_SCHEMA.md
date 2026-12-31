@@ -71,6 +71,8 @@ live with `broadcast_outcomes`. Rows 16, 24d and 118 to 120.
 hash), `private.stopped_addresses` and `private.email_key`, the stop functions, `invite_send_address`, `my_waiting_invites`, `join_waiting_invite`, `decline_waiting_invite`,
 `invite_and_me` and the trigger `maker` on `invites`; it swaps the plain hash in `invite_sends` for the keyed one, and replaces `queue_invites`,
 `invite_to_send`, `end_send`, `end_invite_send`, `invite_link`, `person_invite`, `invite_preview`, `accept_invite`, `join_person`, `contact_corrected` and `look_up_account`. Rows 160 to 168.
+`20261231170000_020_invite_page.sql` (P3-07) adds `private.masked_email` and replaces `invite_and_me` (the address masked, and the crew and
+name of someone already in it), `invite_preview` (the person's name to a signed-in reader only) and `invites_stopped` (a lifted stop). Rows 162 and 166.
 
 Rules for every block:
 

@@ -3,7 +3,7 @@ import { breakFunction, refusal, rule, run, type GuardDb, type Login } from "./g
 import { add, address, claim, correct, deliver, end, finish, hashes, hashOf, later, mail, PRINT, printOf, queue, queueWithout, stop, words } from "./invites";
 import { goLive, id, member, world } from "./world";
 
-/** Section 16, rows 160 to 168: the invite rules (P3-07, migration 019). */
+/** Section 16, rows 160 to 168: the invite rules (P3-07, migrations 019 and 020). */
 
 const QUEUE = "public.queue_invites(uuid,uuid,uuid[],text,jsonb,text)";
 const SEND = "public.invite_to_send(bigint,integer,text,text)";
@@ -124,8 +124,14 @@ describe("the invite rules", () => {
       expect(await asked(), "an account nobody confirmed lifts nothing").toEqual(["sue@guard.test"]);
       await confirm(db, login);
       expect(await asked(), "a confirmed one does").toEqual([]);
+      const page = async () => Object.values((await db.service("SELECT invites_stopped($1, $2)", [hashOf("sue@guard.test"), PRINT])).rows[0])[0];
+      expect(await page(), "which the stop page can't know yet").toBe(true);
+      expect(await queue(db, w.ann, w.crew, [await add(db, w.ann, w.crew, "Sue")])).toEqual(["queued"]);
+      expect(await deliver(db)).toEqual(["sue@guard.test"]);
+      expect(await page(), "invited since: the stop page asks again").toBe(false);
       await stop(db, "sue@guard.test");
       expect(await asked(), "and stopping after that counts").toEqual(["sue@guard.test"]);
+      expect(await page(), "and the page says so").toBe(true);
     },
     [
       { name: "asking doesn't check", mutate: breakFunction(QUEUE, "IF private.is_stopped(v_hash, k.email) THEN", "IF false THEN"), fails: "asked for: stopped" },
@@ -133,6 +139,7 @@ describe("the invite rules", () => {
       { name: "they stay in the crew", mutate: breakFunction(SEND, "PERFORM private.person_leaves(s.person_id);", ""), fails: "with results: a past member" },
       { name: "any account lifts it", mutate: breakFunction("private.is_stopped(text,text)", "AND u.email_confirmed_at > s.stopped_at", ""), fails: "an account nobody confirmed" },
       { name: "once lifted, always lifted", mutate: breakFunction("private.is_stopped(text,text)", "u.email_confirmed_at > s.stopped_at", "u.email_confirmed_at IS NOT NULL"), fails: "stopping after that counts" },
+      { name: "the stop page doesn't know", mutate: breakFunction("public.invites_stopped(text,text)", "AND NOT private.is_stopped(p_address_hash, k.email)", "AND false"), fails: "the stop page asks again" },
       { name: "an account never lifts it", mutate: breakFunction("private.is_stopped(text,text)", "u.email_confirmed_at > s.stopped_at", "false"), fails: "a confirmed one does" },
     ],
   );
@@ -337,7 +344,7 @@ describe("the invite rules", () => {
       const { ivy } = w.p;
       const token = await link(db, w.ann, ivy);
       const from = async (t = token) => (await preview(db, t)).inviter_name;
-      expect(await preview(db, token)).toMatchObject({ status: "ok", person_name: "Ivy", inviter_name: "Ann" });
+      expect(await preview(db, token), "who it is for: not to someone signed out").toMatchObject({ status: "ok", person_name: null, inviter_name: "Ann" });
       expect(await link(db, w.fay, ivy), "one link").toBe(token);
       expect(await from(), "from the last who asked").toBe("Fay");
       await db.sql("UPDATE people SET state = 'former', role = 'member', left_at = now(), account_id = NULL WHERE id = $1", [w.p.fay]);
@@ -354,18 +361,29 @@ describe("the invite rules", () => {
       expect(await refusal(db.anon("SELECT * FROM invite_and_me($1)", [token])), "the invited address: not to someone signed out").toBe("42501");
       expect(await mine(me), "not confirmed: not known to be theirs").toMatchObject({ is_mine: false });
       await confirm(db, me);
-      expect(await mine(me)).toEqual({ invited_email: "ivy@guard.test", is_mine: true, in_crew: false, asked: false });
-      expect(await mine(w.eve), "another login is told which address").toEqual({ invited_email: "ivy@guard.test", is_mine: false, in_crew: false, asked: false });
-      expect(await mine(w.dan)).toMatchObject({ is_mine: false, in_crew: true });
+      expect(await mine(me), "never the whole address").toEqual({ invited_as: "i•••@guard.test", is_mine: true, in_crew: false, asked: false, crew_id: null, my_name: null });
+      const named = async (l: Login) => (await db.rowsAs(l, "SELECT * FROM invite_preview($1)", [token]))[0].person_name;
+      expect(await named(w.eve), "who it is for, once signed in").toBe("Ivy");
+      expect(await mine(w.eve), "another login is told which address, and not all of it").toEqual({ invited_as: "i•••@guard.test", is_mine: false, in_crew: false, asked: false, crew_id: null, my_name: null });
+      expect(await mine(w.dan), "in it already: which crew, and as whom").toMatchObject({ is_mine: false, in_crew: true, crew_id: w.crew, my_name: "Dan" });
+      const masked = (await db.sql("SELECT private.masked_email(e) AS m FROM unnest($1::text[]) WITH ORDINALITY t(e, n) ORDER BY n", [["dad.r@home.test", "mary@home.test", "dad@home.test", "d@home.test", '"a@b"@home.test']])).map((r) => r.m);
+      expect(masked, "a short one shows only its first letter").toEqual(["d•••r@home.test", "m•••y@home.test", "d•••@home.test", "d•••@home.test", '"•••"@home.test']);
       expect(await mine(w.eve, id()), "a link that isn't one says nothing").toBeUndefined();
       await db.sql("UPDATE invites SET revoked_at = now() WHERE token = $1", [token]);
-      expect(await mine(w.eve), "one that is over gives no address").toMatchObject({ invited_email: null });
+      expect(await mine(w.eve), "one that is over gives no address").toMatchObject({ invited_as: null });
+      expect(await mine(w.dan), "and still opens the crew for someone in it").toMatchObject({ in_crew: true, crew_id: w.crew });
+      await db.sql("UPDATE crews SET deleted_at = now() WHERE id = $1", [w.crew]);
+      expect(await mine(w.dan), "but not a deleted one").toMatchObject({ in_crew: true, crew_id: null });
     },
     [
       { name: "from whoever made the link", mutate: breakFunction("private.invite_link(uuid,uuid,uuid)", "SET created_by = p_by", "SET created_by = created_by"), fails: "from the last who asked" },
       { name: "from someone who left", mutate: breakFunction("public.invite_preview(uuid)", " AND m.state = 'member'", ""), fails: "not one who has left" },
       { name: "a login signs for anyone", mutate: run("DROP TRIGGER maker ON invites"), fails: "a login can't sign" },
       { name: "a dead link gives the address", mutate: breakFunction("public.invite_and_me(uuid)", "= 'ok'", "<> 'x'"), fails: "one that is over" },
+      { name: "a stranger reads the name", mutate: breakFunction("public.invite_preview(uuid)", "(SELECT auth.uid()) IS NOT NULL", "true"), fails: "not to someone signed out" },
+      { name: "the whole address", mutate: breakFunction("public.invite_and_me(uuid)", "private.masked_email(k.email)", "k.email"), fails: "never the whole address" },
+      { name: "a short address gives itself away", mutate: breakFunction("private.masked_email(text)", ">= 4", ">= 1"), fails: "never the whole address" },
+      { name: "a deleted crew opens", mutate: breakFunction("public.invite_and_me(uuid)", " AND c.deleted_at IS NULL", ""), fails: "not a deleted one" },
     ],
   );
 
