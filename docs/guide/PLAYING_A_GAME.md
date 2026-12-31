@@ -61,6 +61,8 @@ changed one of them in the meantime, the app shows you both and lets you choose.
 **Good to know**
 
 - With no crew, a game is yours alone. Nobody else can see it, even if you typed their name.
+- If you're asked to sign in again partway through, your scores are still on your phone. Sign in and you're back in the
+  game, scores included.
 - You do need a signal to open the app, and to start or finish a game.
 
 ## Fix a mistake

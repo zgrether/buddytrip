@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the browser Supabase client so we can drive refreshSession outcomes.
 const refreshSession = vi.fn();
+const getSession = vi.fn();
 vi.mock("@/lib/supabase", () => ({
-  createClient: () => ({ auth: { refreshSession } }),
+  createClient: () => ({ auth: { refreshSession, getSession } }),
 }));
+const OVER = { data: { session: null }, error: { name: "AuthSessionMissingError" } };
 
 // handleAuthExpiry is imported dynamically per-test (after vi.resetModules) so
 // each case gets a fresh module-level in-flight guard; only the stateless
@@ -37,6 +39,7 @@ describe("isUnauthorizedError", () => {
 describe("handleAuthExpiry", () => {
   beforeEach(() => {
     refreshSession.mockReset();
+    getSession.mockReset().mockResolvedValue({ data: { session: null } });
     vi.resetModules();
   });
   afterEach(() => {
@@ -56,9 +59,9 @@ describe("handleAuthExpiry", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it("redirects to /login when refresh yields no session", async () => {
+  it("redirects to /login when Auth says the session is over", async () => {
     const assign = setPath("/trips/t1/leaderboard");
-    refreshSession.mockResolvedValue({ data: { session: null } });
+    refreshSession.mockResolvedValue(OVER);
 
     const { handleAuthExpiry: fn } = await import("./authExpiry");
     await fn();
@@ -68,21 +71,36 @@ describe("handleAuthExpiry", () => {
     );
   });
 
-  it("redirects to /login when refresh throws", async () => {
-    const assign = setPath("/trips/t1/leaderboard");
-    refreshSession.mockRejectedValue(new Error("no refresh token"));
+  it("stays when nobody answered, and looks again at the next 401", async () => {
+    const assign = setPath("/game/g1");
+    const { handleAuthExpiry: fn } = await import("./authExpiry");
+    const noAnswer = (name: string, more = {}) => ({ data: { session: null }, error: { name, ...more } });
+    refreshSession.mockRejectedValueOnce(new Error("Failed to fetch"));
+    refreshSession.mockResolvedValueOnce(noAnswer("AuthRetryableFetchError", { status: 0 }));
+    refreshSession.mockResolvedValueOnce(noAnswer("AuthRetryableFetchError", { status: 503 }));
+    refreshSession.mockResolvedValueOnce(noAnswer("AuthApiError", { status: 429, code: "over_request_rate_limit" }));
+    refreshSession.mockResolvedValueOnce(noAnswer("AuthRefreshDiscardedError"));
+    for (let i = 0; i < 5; i++) await fn();
+    expect(assign).not.toHaveBeenCalled();
 
+    refreshSession.mockResolvedValue(OVER);
+    await fn();
+    expect(refreshSession).toHaveBeenCalledTimes(6);
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays when another tab renewed the session while this one was asking", async () => {
+    const assign = setPath("/game/g1");
+    refreshSession.mockResolvedValue({ data: { session: null }, error: { code: "refresh_token_already_used" } });
+    getSession.mockResolvedValue({ data: { session: { access_token: "theirs" } } });
     const { handleAuthExpiry: fn } = await import("./authExpiry");
     await fn();
-
-    expect(assign).toHaveBeenCalledWith(
-      "/login?next=%2Ftrips%2Ft1%2Fleaderboard"
-    );
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("carries the query string through ?next= (the game panel is ?game=)", async () => {
     const assign = setPath("/trips/t1/games/match/new", "?game=g9");
-    refreshSession.mockResolvedValue({ data: { session: null } });
+    refreshSession.mockResolvedValue(OVER);
 
     const { handleAuthExpiry: fn } = await import("./authExpiry");
     await fn();
@@ -103,7 +121,7 @@ describe("handleAuthExpiry", () => {
 
   it("collapses a burst of 401s into a single refresh/redirect", async () => {
     const assign = setPath("/trips/t1/leaderboard");
-    refreshSession.mockResolvedValue({ data: { session: null } });
+    refreshSession.mockResolvedValue(OVER);
 
     const { handleAuthExpiry: fn } = await import("./authExpiry");
     // Three simultaneous 401s from one batched poll.

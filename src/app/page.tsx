@@ -12,6 +12,7 @@ import {
   AUTH_SLOW_MS,
 } from "@/lib/middlewareAuthTimeout";
 import { isSessionCookie, rootRouteDecision } from "@/lib/rootRouteDecision";
+import { sessionIsOver } from "@/lib/sessionOver";
 
 /**
  * `/`: Home for someone signed in, and First open for everyone else. It is the installed app's `start_url`, so
@@ -39,9 +40,10 @@ export default async function RootPage() {
     );
   }
 
+  const { data, error } = resolved.timedOut ? { data: { user: null }, error: null } : resolved.value;
   const shown = rootRouteDecision({
-    timedOut: resolved.timedOut,
-    hasUser: resolved.timedOut ? false : !!resolved.value.data.user,
+    answered: !!data.user || sessionIsOver(error),
+    hasUser: !!data.user,
     hasSessionCookie: cookieStore.getAll().some((c) => isSessionCookie(c.name)),
   });
   if (shown === "first-open") return <FirstOpen />;

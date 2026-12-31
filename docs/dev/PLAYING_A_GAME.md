@@ -58,6 +58,18 @@ read.
 **Which score stays.** The one entered last, by the time it was typed, not the time it arrived. A golf score is sent when
 you leave the hole, or three seconds after the last tap.
 
+**Signing out, and a sign-in that ends**
+
+- Sign out ends the sign-in in that browser only. A new password ends every other one. Deleting the account ends them all.
+- A browser that was signed out from somewhere else can keep scoring until its access token runs out, up to an hour later.
+  The next score then opens the sign-in page. Signing in goes back to the same game and sends what was waiting.
+- Scores that were typed but not entered are kept with the ones waiting to be sent.
+- Only a clear answer that the sign-in is over does this. With no signal, or when the sign-in service is down, the game
+  stays open and keeps trying.
+- What's waiting belongs to the account that entered it. Someone else signing in on the same phone doesn't see it or send
+  it, and it's still there when the first person signs in again.
+- A deleted account's waiting scores can't be saved.
+
 ## The path a score takes
 
 The app is one Next.js project. The screens are React components that run in the browser. The server code is in the
@@ -76,6 +88,10 @@ data is in Postgres, hosted by Supabase.
    the game they already hold, without asking the server again.
 
 A phone that was asleep or offline reads the whole game again when it's back.
+
+When the server says the caller isn't signed in, `src/lib/authExpiry.ts` tries to renew the session, and opens the sign-in
+page only if it's over. `src/lib/sessionOver.ts` is the one place that decides what counts as over. The middleware reads
+the token without asking Supabase, except on the sign-in page.
 
 A crew's new name, color or icon comes the same way, on each member's own channel, and `src/lib/crewChange.ts` puts it on
 every screen that shows the crew. When the crew is deleted, that same message makes an open game read itself again, and the

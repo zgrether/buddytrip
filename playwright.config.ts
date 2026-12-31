@@ -59,9 +59,9 @@ export default defineConfig({
       // `live-game` the same game on two phones, `unsaved-scores` a bad connection, `golf-round` golf,
       // `signed-out` everything before there is an account, `game-crew` a game that gets a crew,
       // `crew-pages` the Crews tab and a crew's page, `crew-settings` its settings, archiving and deleting,
-      // and `addresses` every address, signed in and out.
+      // `addresses` every address, signed in and out, and `session-ended` a session that ends somewhere else.
       name: "critical-path",
-      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|addresses)\.spec\.ts/,
+      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|addresses|session-ended)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },

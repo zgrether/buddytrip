@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { IconInfoCircle, IconSettings, IconLogout } from "@tabler/icons-react";
 import { trpc } from "@/lib/trpc-client";
-import { createClient } from "@/lib/supabase";
+import { signOutHere } from "@/lib/signOutHere";
 import { Avatar } from "@/components/Avatar";
 import { AboutModal } from "@/components/AboutModal";
 import { ScrollLock } from "@/hooks/useScrollLock";
@@ -127,8 +127,7 @@ export function UserMenu({ onOpenFeedback, onOpen, teamColor }: UserMenuProps = 
   const email = me?.email ?? null;
 
   const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutHere();
     router.push("/");
     router.refresh();
   };

@@ -5,13 +5,13 @@ import { isSessionCookie, rootRouteDecision } from "./rootRouteDecision";
 
 describe("what the root route shows", () => {
   it("is Home for someone signed in, and First open for anyone else, whatever cookies they have", () => {
-    expect(rootRouteDecision({ timedOut: false, hasUser: true, hasSessionCookie: true })).toBe("home");
-    for (const hasSessionCookie of [true, false]) expect(rootRouteDecision({ timedOut: false, hasUser: false, hasSessionCookie })).toBe("first-open");
+    expect(rootRouteDecision({ answered: true, hasUser: true, hasSessionCookie: true })).toBe("home");
+    for (const hasSessionCookie of [true, false]) expect(rootRouteDecision({ answered: true, hasUser: false, hasSessionCookie })).toBe("first-open");
   });
   it("goes by the session cookie when auth doesn't answer, never by a user nobody confirmed", () => {
     for (const hasUser of [true, false]) {
-      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: true })).toBe("home");
-      expect(rootRouteDecision({ timedOut: true, hasUser, hasSessionCookie: false })).toBe("first-open");
+      expect(rootRouteDecision({ answered: false, hasUser, hasSessionCookie: true })).toBe("home");
+      expect(rootRouteDecision({ answered: false, hasUser, hasSessionCookie: false })).toBe("first-open");
     }
   });
   it("knows a session cookie, whole or in parts, from the code a sign-in leaves", () => {

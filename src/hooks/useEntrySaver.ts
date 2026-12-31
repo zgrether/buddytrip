@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { handleAuthExpiry, isUnauthorizedError } from "@/lib/authExpiry";
 import { createPhoneClock } from "@/lib/entryOrder";
 import { createEntrySaver, NOTHING_UNSAVED, sendEntry } from "@/lib/entrySaver";
 import type { PlayedGame } from "@/lib/playedGame";
@@ -18,7 +19,11 @@ export function phoneSaver(client: ReturnType<typeof trpc.useUtils>["client"], a
     clock,
     background,
     storage: typeof window === "undefined" ? null : window.localStorage,
-    send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt),
+    send: (entry, enteredAt) => sendEntry(client.play, gameId, entry, enteredAt).catch((error) => {
+      // The entry stays on the phone whatever comes of this.
+      if (isUnauthorizedError(error)) void handleAuthExpiry();
+      throw error;
+    }),
     whoEntered: ({ kind, unitId, label, owner }) => client.play.whoEntered.query({ gameId, kind, label, [kind === "hole" ? "matchId" : kind === "skin" || owner === "group" ? "groupId" : "playerId"]: unitId }),
     sendReset: (enteredAt) => client.play.reset.mutate({ gameId, enteredAt }),
   });

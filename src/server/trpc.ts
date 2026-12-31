@@ -6,6 +6,7 @@ import {
   errorKindOf,
   resolveWithTimeout,
 } from "@/lib/middlewareAuthTimeout";
+import { sessionIsOver } from "@/lib/sessionOver";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import superjson from "superjson";
 
@@ -136,7 +137,9 @@ export const createTRPCContext = async (): Promise<TRPCContext> => {
       AUTH_TIMEOUT_MS
     );
 
-    if (resolved.timedOut) {
+    // An outage answers with an error and no user, which isn't an answer about the session (`sessionOver.ts`).
+    const { data, error } = resolved.timedOut ? { data: { user: null }, error: resolved.error } : resolved.value;
+    if (!data.user && (resolved.timedOut || (error && !sessionIsOver(error)))) {
       const cookieNames = (await cookies()).getAll().map((c) => c.name);
       console.warn(
         authProbeLine({
@@ -145,8 +148,8 @@ export const createTRPCContext = async (): Promise<TRPCContext> => {
           pathname: "/api/trpc",
           method: "POST",
           elapsedMs: resolved.elapsedMs,
-          outcome: resolved.cause,
-          errorKind: errorKindOf(resolved.error),
+          outcome: resolved.timedOut ? resolved.cause : "rejected",
+          errorKind: errorKindOf(error),
         })
       );
 
@@ -183,9 +186,8 @@ export const createTRPCContext = async (): Promise<TRPCContext> => {
             "Could not confirm your session just now. Nothing is lost — this retries on its own.",
         });
       }
-    } else {
-      const networkUser = resolved.value.data.user;
-      user = networkUser ? { id: networkUser.id, email: networkUser.email ?? null } : null;
+    } else if (data.user) {
+      user = { id: data.user.id, email: data.user.email ?? null };
     }
   }
 

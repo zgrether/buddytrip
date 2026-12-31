@@ -23,17 +23,27 @@ const session = (exp: number, refresh_token: string) => ({
   access_token: token(exp), refresh_token, expires_at: exp, expires_in: exp - nowSec(), token_type: "bearer", user,
 });
 
-let refresh: "rotate" | "dead" | "stall";
+let refresh: "rotate" | "dead" | "stall" | "limited" | "down";
+/** What Auth says when it's asked who this is. */
+let who: () => Promise<Response>;
+let asked: number;
+const says = (status: number, error_code: string) => async () => Response.json({ code: status, error_code, msg: error_code }, { status });
 
 beforeEach(() => {
+  asked = 0;
+  refresh = "rotate";
+  who = async () => Response.json(user);
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://mwtest.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const { pathname } = new URL(input instanceof Request ? input.url : input);
     if (pathname === "/auth/v1/user") {
-      return refresh === "stall" ? new Promise<Response>(() => {}) : Response.json(user);
+      asked++;
+      return refresh === "stall" ? new Promise<Response>(() => {}) : who();
     }
     if (pathname !== "/auth/v1/token") return Response.json({}, { status: 404 });
+    if (refresh === "down") throw new TypeError("fetch failed");
+    if (refresh === "limited") return says(429, "over_request_rate_limit")();
     return refresh === "dead"
       ? Response.json({ code: 400, error_code: "refresh_token_already_used", msg: "Already Used" }, { status: 400 })
       : Response.json(session(nowSec() + 3600, "rt-rotated"));
@@ -120,6 +130,55 @@ describe("middleware replies carry the session it wrote", () => {
       expect(res.headers.get("x-middleware-next")).toBe("1");
       expect(res.cookies.getAll()).toEqual([]);
       expect(res.headers.get("cache-control")).toBeNull();
+    }
+  });
+});
+
+describe("a session that ended somewhere else, with its token still in date (#1863)", () => {
+  // These tokens are HS256, so the client asks once about any address. The second time is `/login`'s own.
+  it.each(["session_not_found", "user_not_found", "user_banned"])("%s: the sign-in page is shown, and the cookie goes", async (code) => {
+    let first = true;
+    who = async () => (first ? ((first = false), Response.json(user)) : says(403, code)());
+    const res = await visit("/login?next=%2Fgame%2F1", FRESH());
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.cookies.get(COOKIE)).toMatchObject({ value: "", maxAge: 0, path: "/" });
+    expect(res.headers.get("x-middleware-request-cookie") ?? "").not.toContain(COOKIE);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it.each([
+    ["an outage", says(503, "unexpected_failure")],
+    ["a limit", says(429, "over_request_rate_limit")],
+    ["no signal", () => Promise.reject(new TypeError("fetch failed"))],
+    ["a timeout", () => new Promise<Response>(() => {})],
+  ])("%s says nothing: they're still signed in", async (_, answer) => {
+    let first = true;
+    who = async () => (first ? ((first = false), Response.json(user)) : answer());
+    const res = await visit("/login?next=%2Fgame%2F1", FRESH());
+    expect(res.headers.get("location")).toBe("https://app.test/game/1");
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+
+  it("asks at /login only, and only of someone with a session", async () => {
+    refresh = "rotate";
+    const askedAt = async (path: string, exp: number | null) => {
+      asked = 0;
+      await visit(path, exp);
+      return asked;
+    };
+    expect([await askedAt("/login", FRESH()), await askedAt("/game/1", FRESH()), await askedAt("/", FRESH()), await askedAt("/api/trpc/play.get", FRESH()), await askedAt("/login", null)]).toEqual([2, 1, 1, 1, 0]);
+  });
+});
+
+describe("a session that couldn't be renewed because nobody answered", () => {
+  it.each(["limited", "down"] as const)("%s: the page and the score go through, and the cookie stays", async (how) => {
+    refresh = how;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const path of ["/game/1", "/api/trpc/play.setScore"]) {
+      const res = await visit(path, EXPIRED());
+      expect(res.headers.get("x-middleware-next"), path).toBe("1");
+      expect(sessionCookie(res), path).toBeUndefined();
     }
   });
 });

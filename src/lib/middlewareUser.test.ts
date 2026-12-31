@@ -8,10 +8,10 @@ import { resolveMiddlewareUser, type MiddlewareAuth } from "./middlewareUser";
  * each answer, and above all WHEN it pays for the network call.
  */
 
-function fakeAuth(claims: Awaited<ReturnType<MiddlewareAuth["getClaims"]>>, user: { id: string } | null = null) {
+function fakeAuth(claims: Awaited<ReturnType<MiddlewareAuth["getClaims"]>>, user: { id: string } | null = null, error: unknown = null) {
   return {
     getClaims: vi.fn(async () => claims),
-    getUser: vi.fn(async () => ({ data: { user }, error: null })),
+    getUser: vi.fn(async () => ({ data: { user }, error })),
   };
 }
 
@@ -35,9 +35,14 @@ describe("resolveMiddlewareUser", () => {
   });
 
   it("a claims error that getUser() cannot recover from is signed out", async () => {
-    const auth = fakeAuth({ data: null, error: new Error("refresh_token_already_used") }, null);
+    const auth = fakeAuth({ data: null, error: new Error("refresh_token_not_found") }, null, { name: "AuthSessionMissingError" });
     expect(await resolveMiddlewareUser(auth)).toBeNull();
     expect(auth.getUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("a claims error with no answer from getUser() either is nobody's sign-out: it's thrown, as a stall is", async () => {
+    const outage = { name: "AuthRetryableFetchError", status: 503 };
+    await expect(resolveMiddlewareUser(fakeAuth({ data: null, error: outage }, null, outage))).rejects.toBe(outage);
   });
 
   it("claims without a usable sub are not a user", async () => {
