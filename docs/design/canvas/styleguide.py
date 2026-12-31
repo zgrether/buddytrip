@@ -592,8 +592,8 @@ play_parts = (
       item('The + Start layer', RULED, 'p2-Start, d2-Start \u00b7 Zach, 27 Dec \u00b7 ds.start_layer',
            f'<div style="zoom: .6">{start_layer(who_header("Rummy 500"), player_rows(["Gina", "Lou"]), start="Start", wide=True)}</div>',
            'A phone: the whole screen. Wide: a dialog, 480 wide. A click outside does nothing, and the buttons stay put when the middle scrolls.')) +
-  row(item('Players behind the gear', RULED, 'p-GameGear \u00b7 Zach, 27 Dec \u00b7 ds.player_rows', _page(f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF">{player_rows(["Gina", "Lou", "Sam"])}</div>'),
-           'In the order they sit. The grip moves one; the name opens Remove.'),
+  row(item('Players behind the gear', RULED, 'p-GameGear \u00b7 Zach, 27 and 31 Dec \u00b7 ds.player_rows', _page(f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF">{player_rows(["Gina", "Lou", "Sam"], shut=["Sam"])}</div>'),
+           'In the order they sit. The grip moves one; the name opens Remove. The arrow is on a row that opens, and not on one that doesn\u2019t.'),
       item('A finished game', RULED, 'p-GameDone, p2-Tied \u00b7 Zach, 27 Dec \u00b7 ds.result_card', _page(result_card('Kate won', '10 rounds \u00b7 High score wins \u00b7 Dec 27')),
            'Who won, by name. A tie names everyone in it.'),
       item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card, ds.correct_buttons, ds.confirm_card',

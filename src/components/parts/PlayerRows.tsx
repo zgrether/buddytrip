@@ -3,12 +3,12 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { ChevronRight, GripVertical } from "lucide-react";
 import { moveItem } from "@/lib/reorderList";
 import { Avatar } from "./Avatar";
 import type { PickableFace } from "./PersonFace";
 
-/** `ds.player_rows`: a game's players in the order they sit. Drag the grip to move one, tap a name to open it, where there is anything to change. */
+/** `ds.player_rows`: a game's players in the order they sit. Drag the grip to move one, tap a name to open it, where there is anything to change: that one has the arrow. */
 export function PlayerRows({ players, onOrder, onOpen }: { players: PickableFace[]; onOrder: (ids: string[]) => void; onOpen: (id: string) => (() => void) | undefined }) {
   const ids = players.map((p) => p.id);
   const sensors = useSensors(
@@ -36,7 +36,7 @@ function PlayerRow({ player, onOpen }: { player: PickableFace; onOpen?: () => vo
       <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Move ${player.name}`} className="flex w-10 shrink-0 cursor-grab touch-none items-center justify-center text-quiet [-webkit-tap-highlight-color:transparent]">
         <GripVertical aria-hidden="true" size={18} />
       </button>
-      {onOpen ? <button type="button" onClick={onOpen} className={`cursor-pointer ${who}`}>{name}</button> : <span className={who}>{name}</span>}
+      {onOpen ? <button type="button" onClick={onOpen} className={`cursor-pointer ${who}`}>{name}<ChevronRight aria-hidden="true" size={18} className="ml-auto shrink-0 text-quiet" /></button> : <span className={who}>{name}</span>}
     </li>
   );
 }
