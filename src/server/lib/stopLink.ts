@@ -5,7 +5,7 @@ import { addressKeyPrint, isStopSignature, stopSignature } from "./addressHash";
 import { answerOrThrow, doneOrThrow } from "./dbRefusal";
 
 /**
- * "Take me out and don't email me again" (CREW_PAGES.md section 5d). The link holds the hash of the address and our
+ * An invite's Unsubscribe link (CREW_PAGES.md section 5d). The link holds the hash of the address and our
  * signature, never the address, and it doesn't run out: an old email still has to work. Nothing here looks at who is signed
  * in. The signature is checked before the database is asked anything.
  */

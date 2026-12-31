@@ -12,7 +12,7 @@ import { siteUrl } from "./siteUrl";
  * an image and the words are in the reader's own font. The image comes inside the email: until launch the site is
  * behind Vercel's sign-in, where no mail app could load it (#1782). Blocked, it reads "Put Me Down For".
  *
- * "Take me out and don't email me again" opens the stop page, which asks first. A mail app's own Unsubscribe button posts
+ * Unsubscribe opens the stop page, which asks first (Zach, 31 Dec: one word, where the drawing had a sentence). A mail app's own Unsubscribe button posts
  * to the other address, and that stops at once (RFC 8058: one HTTPS address, and the second header word for word).
  *
  * Everything a person typed goes through `nameInEmail` or `unlinked`, then `escapeHtml`.
@@ -60,8 +60,8 @@ export function inviteEmail(mail: InviteMail, stop: StopLinks): Required<Pick<Em
 
   const invited = `${inviter} invited you to ${crew}`;
   const kept = mail.played && "Your scores in this crew are kept for you.";
-  const sentTo = `Sent to ${mail.to}.`;
-  const takeMeOut = "Take me out and don\u2019t email me again";
+  const sentTo = `Sent to ${mail.to}`;
+  const unsubscribe = "Unsubscribe";
   const postal = postalAddress();
   const from = postal && `Put Me Down For · ${postal}`;
 
@@ -71,7 +71,7 @@ export function inviteEmail(mail: InviteMail, stop: StopLinks): Required<Pick<Em
     note && `${note}\n- ${signed}`,
     kept,
     `Join: ${link}`,
-    `${sentTo} ${takeMeOut}: ${stop.page}`,
+    `${sentTo}\n${unsubscribe}: ${stop.page}`,
     from,
   ].filter(Boolean).join("\n\n");
 
@@ -94,7 +94,7 @@ ${note ? `<tr><td style="padding:0 0 16px"><div style="border-left:3px solid ${c
 <div style="${line(13, 1.35, C.quiet, "padding-top:4px")}">${e(signed)}</div></div></td></tr>` : ""}
 ${kept ? `<tr><td style="${line(15, 1.45, C.ink, "padding:0 0 16px")}">${e(kept)}</td></tr>` : ""}
 <tr><td style="padding:0 0 16px"><a href="${e(link)}" style="display:block;background:${C.pen};border-radius:999px;padding:16px 24px;text-align:center;text-decoration:none;${line(16, 1.25, C.ink, "font-weight:700")}">Join ${e(crew)}</a></td></tr>
-<tr><td align="center" style="${line(12, 1.3, C.quiet, `border-top:1px solid ${C.line};padding-top:14px`)}">${e(sentTo)} <a href="${e(stop.page)}" style="color:${C.quiet};font-weight:700;text-decoration:underline">${e(takeMeOut)}</a></td></tr>
+<tr><td align="center" style="${line(12, 1.3, C.quiet, `border-top:1px solid ${C.line};padding-top:14px`)}">${e(sentTo)}<br><a href="${e(stop.page)}" style="display:inline-block;padding:8px 12px;color:${C.quiet};font-weight:700;text-decoration:underline">${e(unsubscribe)}</a></td></tr>
 ${from ? `<tr><td align="center" style="${line(12, 1.3, C.quiet, "padding-top:8px")}">${e(from)}</td></tr>` : ""}
 </table></td></tr></table></td></tr></table></body></html>`;
 

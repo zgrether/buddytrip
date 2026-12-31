@@ -5,7 +5,7 @@ import { addressHash } from "../src/server/lib/addressHash";
 import { stopLinks } from "../src/server/lib/stopLink";
 import { call, database, PHONE } from "./twoPhones";
 
-/** "Take me out and don't email me again", from the email's link, by someone who has no account (p3-Stop). */
+/** Unsubscribe, from the email's link, by someone who has no account (p3-Stop). */
 test("stops from the email's link, and allows invites again", async ({ page, browser }) => {
   process.env.EMAIL_HASH_KEY = TEST_EMAIL_KEY;
   const email = `stop-${crypto.randomUUID().slice(0, 8)}@example.com`;

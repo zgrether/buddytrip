@@ -931,7 +931,7 @@ export const FIRST_OPEN_WORD = {
   privacy: "Privacy",
   terms: "Terms",
 } as const;
-/** The page "Take me out and don't email me again" opens. */
+/** The page an invite's Unsubscribe link opens. */
 export const STOP_WORD = {
   ask: "Stop our emails?",
   askLine: "You\u2019ll be taken out of every crew that has invited you, and we won\u2019t email you again. You\u2019ll stay in crews you\u2019ve joined.",

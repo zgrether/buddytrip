@@ -207,7 +207,8 @@ hasn't joined. Nobody sees a member's email, an admin included:
 ### 5c. The email
 
 From the crew's admin, by name: "Zach invited you to Mom, Dad & me." Then the note, if a follow up has one, and **Join**.
-At the foot: the address it went to, the stop link, and a postal address.
+At the foot, a line each: the address it went to, **Unsubscribe** (the stop link; Zach, 31 Dec, in place of the drawing's "Take me
+out and don't email me again", which was too long and didn't explain itself), and a postal address.
 
 - **If they've played in the crew,** one more line: "Your scores in this crew are kept for you" (D46 (1)). No counts.
 - **No other names, and no number of games,** because a typo would send them to a stranger. `invite_to_send` doesn't read
@@ -221,7 +222,7 @@ At the foot: the address it went to, the stop link, and a postal address.
 **Limits:** three a day to one address, across every crew: "They've had a few invites today. Try again tomorrow." The two
 there now stay: one a day for each crew, and 50 a day for each admin.
 
-### 5d. "Take me out and don't email me again"
+### 5d. Unsubscribe
 
 The link opens a page with one button. Opening it does nothing, because mail scanners open links. Mail apps' own
 Unsubscribe button does the same by a POST.
