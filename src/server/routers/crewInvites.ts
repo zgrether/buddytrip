@@ -112,7 +112,7 @@ export const crewInvitesRouter = router({
 
   /**
    * Right after someone typed the code sent to an address. If it's the invited one, that was the Join (Zach, 29 Dec).
-   * Null when it's another address, and the page asks "Is this you?".
+   * Null when it's another address, and the page asks "Are you Dad?".
    */
   acceptIfMine: authedProcedure.input(token).mutation(async ({ ctx, input }): Promise<{ crewId: string } | null> => {
     const me = maybeRowOrThrow(await ctx.supabase.rpc("invite_and_me", { p_token: input.token }).maybeSingle<InviteAndMe>(), "invite");

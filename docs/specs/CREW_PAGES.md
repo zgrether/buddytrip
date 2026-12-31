@@ -266,11 +266,12 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 
 - **From the email:** `/invite?token=`, rebuilt at the same address. It shows the inviter and the crew. Signed out, there is
   one form, whether or not they have an account: their email, then a 6-digit code. **A code sent to the invited address is
-  the Join,** with no second tap. Someone signed in with a different email is asked "Is this you?" on one screen (1f).
+  the Join,** with no second tap. Someone signed in with a different email is asked "Are you Dad?" on one screen (1f), because one
+  person can have two addresses: invited at one, signed up with the other.
 - **A link can be forwarded,** so what it tells grows with who is asking (Zach, 31 Dec). Signed out: the crew, and who sent it.
-  Signed in: who it's for too, and "The invite went to d•••r@gmail.com." The whole address is never shown on `/invite`, and
-  the database never gives it. Of a name shorter than four letters only the first shows. The button says "Sign out and use the
-  invited address", and they type it.
+  Signed in: who it's for too, and "This invite was sent to Dad at d•••r@gmail.com." The whole address is never shown on `/invite`, and
+  the database never gives it. Of a name shorter than four letters only the first shows. The buttons say "Continue as
+  Dad" and "Sign in as d•••r@gmail.com", which signs out first, and they type the address (Zach, 31 Dec, at the look).
 - **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
   with. Someone who signs up with invites waiting lands on Crews.
   **Only for someone an admin has really asked:** an invite was sent for, or their link was copied. Someone who is only
