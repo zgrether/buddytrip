@@ -12,6 +12,10 @@ export type InviteView =
   | { shows: "signIn"; crew: LinkCrew; by: string | null }
   | { shows: "mine"; crew: LinkCrew; by: string | null; name: string }
   | { shows: "other"; crew: LinkCrew; name: string; sentTo: string; me: string }
+  /** The crew's own link: signed out, signed in, and waiting for an admin. */
+  | { shows: "askSignIn"; crew: LinkCrew }
+  | { shows: "ask"; crew: LinkCrew }
+  | { shows: "asked"; crew: LinkCrew }
   | { shows: "alreadyIn"; crew: LinkCrew; crewId: string; name: string; sentTo: string; myName: string };
 
 /** Changes nothing: mail scanners open every link in an email. Throws when it couldn't be read, which is never "dead". */
@@ -25,9 +29,15 @@ export async function inviteView({ supabase, user }: Pick<TRPCContext, "supabase
   ]);
   if (!invite) return { shows: "dead" };
   const crew = { name: invite.crew_name, color: invite.crew_color, mark: invite.crew_mark };
-  const live = invite.status === "ok" && invite.kind === "person";
+  const personal = invite.kind === "person";
+  const live = invite.status === "ok" && personal;
   // Their own used invite, or any other old link to a crew they're in, opens it.
   if (!live && me?.crew_id) return { shows: "crew", crewId: me.crew_id };
+  if (!personal) {
+    // The last one a link let ask has used it up, and is still waiting.
+    if (me?.asked && (invite.status === "ok" || invite.status === "used")) return { shows: "asked", crew };
+    return invite.status === "ok" ? { shows: user ? "ask" : "askSignIn", crew } : { shows: "dead" };
+  }
   if (invite.status === "used") return { shows: "used", crew, signedIn: !!user };
   if (!live) return { shows: "dead" };
   if (!user) return { shows: "signIn", crew, by: invite.inviter_name };

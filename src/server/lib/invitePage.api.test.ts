@@ -75,6 +75,66 @@ describe("what the page tells", () => {
   });
 });
 
+describe("the crew's link", () => {
+  const linked = async (maxUses?: number) => {
+    const { id: crewId } = await call(ann).crews.create({ name: "Mom, Dad & me" });
+    crews.push(crewId);
+    return { crewId, token: (await call(ann).crewInvites.newCrewLink({ crewId, maxUses })).token };
+  };
+  const crew = { name: "Mom, Dad & me", color: "default", mark: "pmdf" };
+
+  it("asks, waits for an admin, and then opens the crew", async () => {
+    const { token, crewId } = await linked();
+    expect(await inviteView(stranger, token)).toEqual({ shows: "askSignIn", crew });
+    expect(await inviteView(ann, token)).toEqual({ shows: "crew", crewId });
+    expect(await inviteView(bob, token)).toEqual({ shows: "ask", crew });
+    const { personId } = await call(bob).crewInvites.ask({ token });
+    expect(await inviteView(bob, token), "and lets nobody in by itself").toEqual({ shows: "asked", crew });
+    await expect(call(bob).crews.get({ crewId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await call(ann).people.review({ personId, approve: true });
+    expect(await inviteView(bob, token)).toEqual({ shows: "crew", crewId });
+  });
+
+  it("used up: whoever asked is still waiting, and it's dead for the rest, as an ended one is", async () => {
+    const { token, crewId } = await linked(1);
+    await call(bob).crewInvites.ask({ token });
+    expect(await inviteView(bob, token)).toEqual({ shows: "asked", crew });
+    expect(await inviteView(stranger, token)).toEqual({ shows: "dead" });
+    await call(ann).crewInvites.endCrewLink({ crewId });
+    expect(await inviteView(bob, token)).toEqual({ shows: "dead" });
+  });
+});
+
+describe("the cards on Crews", () => {
+  const waiting = async (who: typeof ann, crewId: string) => (await call(who).crewInvites.waiting()).filter((w) => w.crewId === crewId);
+
+  it("are for the invited address, and Join opens the crew", async () => {
+    const { crewId, personId } = await invited(users.planner.email);
+    expect(await waiting(bob, crewId)).toEqual([{ personId, crewId, name: "Mom, Dad & me", color: "default", mark: "pmdf", by: expect.any(String) }]);
+    expect(await waiting(ann, crewId)).toEqual([]);
+    for (const tap of ["joinWaiting", "dismiss"] as const) await expect(call(ann).crewInvites[tap]({ personId }), tap).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(await inCrew(crewId)).toBe(1);
+    expect(await call(bob).crewInvites.joinWaiting({ personId })).toEqual({ crewId });
+    expect(await waiting(bob, crewId)).toEqual([]);
+    expect(await call(bob).crewPage.numbers({ crewId })).toEqual({ played: 0, on: 0, week: 0 });
+    const stays = await invited();
+    await expect(call(bob).crewPage.numbers({ crewId: stays.crewId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("aren't there for someone only listed, and Dismiss ends one and its link", async () => {
+    const { id: crewId } = await call(ann).crews.create({ name: "Listed" });
+    crews.push(crewId);
+    const { id: personId } = await call(ann).people.add({ crewId, name: "Dad", email: users.planner.email });
+    expect(await waiting(bob, crewId)).toEqual([]);
+    const { token } = await call(ann).crewInvites.forPerson({ personId });
+    expect(await waiting(bob, crewId)).toHaveLength(1);
+    await call(bob).crewInvites.dismiss({ personId });
+    expect(await waiting(bob, crewId)).toEqual([]);
+    expect(await inviteView(bob, token)).toEqual({ shows: "dead" });
+    await expect(call(bob).crewInvites.joinWaiting({ personId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
 describe("a typed code", () => {
   it("joins at the invited address, once", async () => {
     const { token, crewId } = await invited(users.planner.email);

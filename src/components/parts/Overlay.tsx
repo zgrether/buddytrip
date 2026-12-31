@@ -79,6 +79,15 @@ export function DialogCard({ title, onClose, children }: { title: string; onClos
   );
 }
 
+/** In the middle of the page on any screen: said once, with one button (p-CrewWelcome). */
+export function WelcomeCard({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Overlay label={label} onClose={onClose} className="max-h-[calc(100%-32px)] w-[330px] max-w-[calc(100%-32px)] items-center gap-[18px] overflow-y-auto overscroll-contain rounded-[20px] px-5 pt-6 pb-5 text-center shadow-dialog">
+      {children}
+    </Overlay>
+  );
+}
+
 /**
  * `ds.start_layer`: a whole screen of its own over the page, on a phone, and a dialog in the middle of a wide one. The
  * middle scrolls; the band and the buttons stay. A click outside does nothing.

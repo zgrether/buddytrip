@@ -55,6 +55,9 @@ export function stepBack(name: string) {
   else put("replaceState", name, 0);
 }
 
+/** Closes one that came with the page's address. Nothing was opened to go back over, and `depth` may still be the last page's. */
+export const dropOverlay = () => put("replaceState", null, 0);
+
 /** Closes all of it, so back doesn't open it again, and then does `then` on the bare page. */
 export function closeOverlay(then?: () => void) {
   if (moving) return;

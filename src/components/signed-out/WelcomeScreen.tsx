@@ -6,7 +6,7 @@ import { Avatar } from "@/components/parts/Avatar";
 import { Button, TextButton } from "@/components/parts/Button";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { TextField } from "@/components/parts/TextField";
-import { gamePath, HOME } from "@/components/play/paths";
+import { CREWS, gamePath, HOME } from "@/components/play/paths";
 import { heldFreeSheet, keepFreeSheet, useFreeSheet } from "@/hooks/useFreeSheet";
 import { useAuthUser } from "@/lib/auth-context";
 import type { FreeAnswer, FreeSheet } from "@/lib/freeSheet";
@@ -32,6 +32,13 @@ export function WelcomeScreen({ next }: { next: string | null }) {
     router.replace(to);
   };
   const named = me.data?.named;
+  const utils = trpc.useUtils();
+  /** Someone new who has invites waiting goes to them, whatever else they came with. An answer that fails doesn't hold them up. */
+  const arrive = async (to: string) => {
+    setLeaving(true);
+    const invited = !next && !named && (await utils.crewInvites.waiting.fetch().catch(() => [])).length > 0;
+    router.replace(invited ? CREWS : to);
+  };
   useEffect(() => {
     if (named !== undefined) markUnnamed(!named);
   }, [named]);
@@ -49,10 +56,10 @@ export function WelcomeScreen({ next }: { next: string | null }) {
     );
   }
   if (sheet === undefined || named === undefined || done || leaving) return <SignedOutScreen title={sheet ? sheet.title || FREE_SHEET.name : WELCOME_WORD.title} />;
-  return sheet ? <SaveSheet sheet={sheet} named={named} next={next} onDone={go} /> : <NewName onDone={() => go(next ?? HOME)} />;
+  return sheet ? <SaveSheet sheet={sheet} named={named} next={next} onSaved={arrive} onLater={() => go(HOME)} /> : <NewName onDone={() => void arrive(next ?? HOME)} />;
 }
 
-function SaveSheet({ sheet, named, next, onDone }: { sheet: FreeSheet; named: boolean; /** Where they were going, such as a crew they just joined. The game is in Your games. */ next: string | null; onDone: (to: string) => void }) {
+function SaveSheet({ sheet, named, next, onSaved, onLater }: { sheet: FreeSheet; named: boolean; /** Where they were going, such as a crew they just joined. The game is in Your games. */ next: string | null; onSaved: (to: string) => Promise<void>; onLater: () => void }) {
   const utils = trpc.useUtils();
   const [me, pick] = useState<string | null | undefined>(sheet.answer?.me);
   const [naming, setNaming] = useState(false);
@@ -63,7 +70,7 @@ function SaveSheet({ sheet, named, next, onDone }: { sheet: FreeSheet; named: bo
     onSuccess: ({ id }) => {
       showToast(WELCOME_WORD.saved, "info");
       markUnnamed(false);
-      onDone(next ?? gamePath(id));
+      void onSaved(next ?? gamePath(id));
       keepFreeSheet(null);
       void utils.users.getMe.invalidate();
     },
@@ -89,7 +96,7 @@ function SaveSheet({ sheet, named, next, onDone }: { sheet: FreeSheet; named: bo
     <div className="flex justify-center">
       {refused
         ? <TextButton quiet onClick={() => keepFreeSheet(null)}>{WELCOME_WORD.remove}</TextButton>
-        : <TextButton quiet onClick={() => { saveLater(); onDone(HOME); }}>{WELCOME_WORD.notNow}</TextButton>}
+        : <TextButton quiet onClick={() => { saveLater(); onLater(); }}>{WELCOME_WORD.notNow}</TextButton>}
     </div>
   );
   const title = sheet.title || FREE_SHEET.name;

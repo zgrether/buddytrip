@@ -13,7 +13,7 @@ import { authedProcedure, publicProcedure, router } from "../trpc";
 
 /**
  * Getting into a crew (D28 (4), D38, D45 (4)). A person's invite puts a login on someone already in the crew's
- * list; the crew link asks an admin. v1's `invites` router goes with the invite page (P3-07).
+ * list; the crew link asks an admin.
  */
 
 const token = z.object({ token: z.uuid() });
@@ -121,12 +121,36 @@ export const crewInvitesRouter = router({
     return { crewId };
   }),
 
+  /** The cards on Crews: the crews that asked for whoever is signed in, by their confirmed email. */
+  waiting: authedProcedure.query(async ({ ctx }) =>
+    rowsOrThrow<WaitingInvite>(await ctx.supabase.rpc("my_waiting_invites"), "invites")
+      .map((w) => ({ personId: w.person_id, crewId: w.crew_id, name: w.crew_name, color: w.crew_color, mark: w.crew_mark, by: w.inviter_name })),
+  ),
+  joinWaiting: authedProcedure.input(z.object({ personId: z.uuid() })).mutation(async ({ ctx, input }) => {
+    const crewId: string = answerOrThrow(await ctx.supabase.rpc("join_waiting_invite", { p_person_id: input.personId }), "invite");
+    return { crewId };
+  }),
+  /** This crew only. It ends the link, and its admins see that it was turned down. */
+  dismiss: authedProcedure.input(z.object({ personId: z.uuid() })).mutation(async ({ ctx, input }) => {
+    doneOrThrow(await ctx.supabase.rpc("decline_waiting_invite", { p_person_id: input.personId }), "invite");
+  }),
+
   /** From the crew link: an admin approves. */
   ask: authedProcedure.input(token).mutation(async ({ ctx, input }) => {
     const personId: string = answerOrThrow(await ctx.supabase.rpc("request_to_join", { p_token: input.token }), "crew link");
     return { personId };
   }),
 });
+
+interface WaitingInvite {
+  person_id: string;
+  crew_id: string;
+  crew_name: string;
+  crew_color: CrewColor;
+  crew_mark: CrewMark;
+  /** Null once that admin has left. */
+  inviter_name: string | null;
+}
 
 export interface InvitePreview {
   status: "ok" | "not_valid" | "used" | "removed";

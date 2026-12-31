@@ -7,6 +7,7 @@ import { Button } from "@/components/parts/Button";
 import { CrewHeader } from "@/components/parts/CrewHeader";
 import { FolderTabs } from "@/components/parts/FolderTabs";
 import { QuietCard } from "@/components/parts/QuietCard";
+import { useOverlay } from "@/hooks/useOverlay";
 import { useLiveCrew } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
 import { phoneChanges, watchPhone } from "@/lib/entrySaver";
@@ -17,12 +18,13 @@ import { CREWS_WORD } from "@/lib/vocabulary";
 import { ArchivedCard } from "./ArchivedCard";
 import { CurrentGame, playable, useOpenGame } from "./CurrentGame";
 import { CrewHistory } from "./CrewHistory";
+import { CrewWelcome } from "./CrewWelcome";
 import { CrewStats } from "./CrewStats";
 import { Failed } from "./Failed";
 import { openStart } from "./lastCrew";
 import { isGone, NoCrew } from "./NoCrew";
 import { leaveCrewTab, openedFrom } from "./openedFrom";
-import { CREW_TABS, crewAt, crewPath, CREWS, CREWS_ARCHIVED, crewSettingsPath, type CrewTab } from "./paths";
+import { CREW_TABS, crewAt, crewPath, CREW_WELCOME, CREWS, CREWS_ARCHIVED, crewSettingsPath, type CrewTab } from "./paths";
 
 const PANEL = "crew-panel";
 
@@ -32,6 +34,7 @@ export function CrewScreen({ crewId }: { crewId: string }) {
   const asked = crewAt(usePathname())?.tab ?? "current";
   /** Deleted from here, and on the way to Archived crews. */
   const [leaving, leave] = useState(false);
+  const { open } = useOverlay();
   const page = useRef<HTMLElement>(null);
   const crew = trpc.crews.get.useQuery({ crewId }, { ...LIVE_QUERY, enabled: !!user, retry: (n, e) => e.data?.code !== "FORBIDDEN" && n < 2 });
   // Never an old copy: a game just finished has moved.
@@ -69,6 +72,7 @@ export function CrewScreen({ crewId }: { crewId: string }) {
         </div>
       </main>
       <BottomBar on="crews" starts={!archivedAt} />
+      {open === CREW_WELCOME && crew.data && !archivedAt && <CrewWelcome crew={crew.data} faces={crew.data.people.faces} />}
     </div>
   );
 }

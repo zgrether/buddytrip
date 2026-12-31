@@ -22,5 +22,5 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   }
   if (view.shows === "crew") redirect(crewPath(view.crewId));
   const screen = <InviteScreen key={view.shows} token={token as string} view={view} problem={problem === "google" || problem === "closed" ? problem : null} />;
-  return view.shows === "mine" || view.shows === "other" || view.shows === "alreadyIn" ? <PlayFrame>{screen}</PlayFrame> : screen;
+  return view.shows === "mine" || view.shows === "other" || view.shows === "alreadyIn" || view.shows === "ask" || view.shows === "asked" ? <PlayFrame>{screen}</PlayFrame> : screen;
 }

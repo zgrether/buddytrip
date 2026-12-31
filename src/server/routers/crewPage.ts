@@ -98,6 +98,20 @@ export const crewPageRouter = router({
     return { games: games.count ?? 0, on: on.count ?? 0 };
   }),
 
+  /** The Welcome card's three. The week is the last seven days. */
+  numbers: authedProcedure.input(crew).query(async ({ ctx, input: { crewId } }) => {
+    await requireAccess(ctx, "crew", crewId, "see");
+    const count = () => ctx.supabase.from("games").select("id", { count: "exact", head: true }).eq("crew_id", crewId).is("trip_id", null).is("competition_id", null).or(PLAYABLE);
+    const read = await Promise.all([
+      count().eq("status", "complete"),
+      count().eq("status", "active"),
+      count().eq("status", "complete").gte("finished_at", new Date(Date.now() - 7 * 86_400_000).toISOString()),
+    ]);
+    for (const r of read) rowsOrThrow({ ...r, data: [] }, "games");
+    const [played, on, week] = read.map((r) => r.count ?? 0);
+    return { played, on, week };
+  }),
+
   /** What is on, as Home has it: the live ones, and those nobody has scored in yet. */
   current: authedProcedure.input(crew).query(async ({ ctx, input: { crewId } }) => {
     await requireAccess(ctx, "crew", crewId, "see");

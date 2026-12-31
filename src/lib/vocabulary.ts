@@ -950,6 +950,29 @@ export const INVITE_PAGE_WORD = {
   usedLine: (crew: string) => `Someone has already joined ${crew} with this link. If that wasn\u2019t you, ask whoever invited you for a new one.`,
   dead: "This invite doesn\u2019t work any more",
   deadLine: "Ask whoever invited you for a new one.",
+  /** The crew's own link. */
+  ask: "Ask to join",
+  askLine: "An admin for the crew will approve each request.",
+  askSignIn: "Sign up or sign in first. An admin approves each request.",
+  asked: "Asked to join",
+  askedLine: "The crew will be in your Crews once an admin lets you in.",
+} as const;
+/** The invites waiting on Crews, and the card over a crew just joined. */
+export const INVITED_WORD = {
+  count: (count: number) => `Invited \u00b7 ${count}`,
+  join: "Join",
+  dismiss: "Dismiss",
+  dismissAsk: (crew: string) => `Dismiss the invite to ${crew}?`,
+  dismissLine: (by: string | null) => `To join later, ask ${by ?? "the crew"} for a new one.`,
+  /** It was corrected, removed or used before the tap. */
+  over: "That invite doesn\u2019t work any more.",
+  /** The dot on the Crews tab. */
+  dot: "You have an invite",
+  welcome: (crew: string) => `Welcome to ${crew}`,
+  played: (count: number) => (count === 1 ? "game played" : "games played"),
+  on: "on right now",
+  week: "this week",
+  go: "Let\u2019s go",
 } as const;
 /** The page an invite's Unsubscribe link opens. */
 export const STOP_WORD = {
