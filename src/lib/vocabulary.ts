@@ -952,8 +952,8 @@ export const INVITE_PAGE_WORD = {
   deadLine: "Ask whoever invited you for a new one.",
   /** The crew's own link. */
   ask: "Ask to join",
-  askLine: "An admin for the crew will approve each request.",
-  askSignIn: "Sign up or sign in first. An admin approves each request.",
+  askLine: "Anyone with this link can ask to join. An admin will let you in.",
+  askSignIn: "Sign up or sign in first.",
   asked: "Asked to join",
   askedLine: "The crew will be in your Crews once an admin lets you in.",
 } as const;

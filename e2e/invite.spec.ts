@@ -171,9 +171,9 @@ test("the crew's link: sign in, say a name, ask, and an admin lets them in", asy
   const link = `/invite?token=${(await call<{ token: string }>(page, "crewInvites.newCrewLink", { crewId })).token}`;
   const dad = await stranger(page);
   await dad.goto(link);
-  await expect(dad.getByText("An admin for the crew will approve each request.")).toBeVisible();
+  await expect(dad.getByText("Anyone with this link can ask to join. An admin will let you in.")).toBeVisible();
   await dad.getByRole("button", { name: "Ask to join" }).click();
-  await expect(dad.getByText("Sign up or sign in first. An admin approves each request.")).toBeVisible();
+  await expect(dad.getByText("Sign up or sign in first.")).toBeVisible();
   // Cancelling at Google comes back to it.
   await dad.goto(`/auth/callback?error=access_denied&next=${encodeURIComponent(`/welcome?next=${encodeURIComponent(link)}`)}`);
   await expect(dad.getByText("Google didn\u2019t sign you in. Try again, or use your email.")).toBeVisible();
