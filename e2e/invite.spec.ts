@@ -68,11 +68,12 @@ test("at another address it asks, and signing out goes back to the invite", asyn
   await typeCode(dad, newEmail());
   await expect(dad.getByRole("heading", { name: "Are you Dad?" })).toBeVisible();
   await expect(dad.getByText(/^This invite was sent to Dad at i\u2022\u2022\u2022.@example\.com\./)).toBeVisible();
+  await expect(dad.getByText("Not Dad? Ask for an invite of your own.", { exact: true })).toBeVisible();
   await dad.getByRole("button", { name: /^Sign in as i\u2022\u2022\u2022.@example\.com$/ }).click();
   await expect(dad.getByRole("heading", { name: /invited you$/ })).toBeVisible();
   await expect(dad).toHaveURL(link);
   await typeCode(dad, newEmail());
-  await dad.getByRole("button", { name: "Continue as Dad" }).click();
+  await dad.getByRole("button", { name: "Yes, I\u2019m Dad" }).click();
   await sayName(dad, "Rick");
   await expect(dad).toHaveURL(`/crews/${crewId}`);
 });

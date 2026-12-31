@@ -63,11 +63,12 @@ function SignedIn({ token, view }: { token: string; view: Extract<Shown, { shows
     <LinkScreen crew={crew} tabs>
       {view.shows === "mine" && <StepTitle line={INVITE_PAGE_WORD.joinAs(view.name)}>{INVITE_PAGE_WORD.invited(view.by)}</StepTitle>}
       {view.shows === "other" && <StepTitle line={INVITE_PAGE_WORD.sentTo(view.name, view.sentTo, view.me)}>{INVITE_PAGE_WORD.areYou(view.name)}</StepTitle>}
+      {view.shows === "other" && <p className="type-body break-words text-quiet">{INVITE_PAGE_WORD.notYou(view.name)}</p>}
       {view.shows === "alreadyIn" && <StepTitle line={INVITE_PAGE_WORD.inAs(view.name, view.myName)}>{INVITE_PAGE_WORD.alreadyIn(crew.name)}</StepTitle>}
       <AtTheEnd>
         <Problem>{join.error && (join.error.data?.code === "CONFLICT" ? join.error.message : SHEET_WORD.notSaved)}</Problem>
         {view.shows === "mine" && joinButton(INVITE_PAGE_WORD.join)}
-        {view.shows === "other" && joinButton(INVITE_PAGE_WORD.continueAs(view.name))}
+        {view.shows === "other" && joinButton(INVITE_PAGE_WORD.yes(view.name))}
         {view.shows === "alreadyIn" && <Link href={crewPath(view.crewId)} className={buttonLook("settle", "full")}>{INVITE_PAGE_WORD.goTo(crew.name)}</Link>}
         {view.shows !== "mine" && switchButton(view.sentTo)}
       </AtTheEnd>
