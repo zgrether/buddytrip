@@ -21,6 +21,10 @@ const NOT_ABOUT_A_CONTAINER = [
   "public.create_crew(text,text,text)",
   "public.my_crews()", // the caller's own crews (row 137)
   "public.my_deletion()", // the caller's own account (row 84)
+  "public.my_waiting_invites()", // the caller's confirmed email, as the next two (row 164)
+  "public.join_waiting_invite(uuid)",
+  "public.decline_waiting_invite(uuid)",
+  "public.invite_and_me(uuid)", // an invite's token (row 165)
   "public.invite_preview(uuid)", // an invite's token
   "public.register_push(text,text,text,text)",
   "public.request_to_join(uuid)", // a link's token
@@ -62,7 +66,7 @@ async function catalogue(db: GuardDb) {
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.proname <> 'invite_preview' AND has_function_privilege('anon', p.oid, 'EXECUTE')`), "signed out runs only invite_preview").toEqual([]);
   expect(await list(db, `SELECT p.oid::regprocedure FROM pg_proc p WHERE ${OURS} AND p.prosrc LIKE '%pmdf.%'`), "no function reads a setting").toEqual([]);
 
-  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'email_has_account_for_game', 'email_has_account_for_new_crew', 'may_sign_up', 'claim_events', 'finish_event', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call', 'queue_invites', 'invite_to_send', 'end_invite_send', 'postpone_event') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
+  expect(await list(db, "SELECT p.oid::regprocedure FROM pg_proc p WHERE p.proname IN ('email_has_account', 'email_has_account_for_game', 'email_has_account_for_new_crew', 'may_sign_up', 'claim_events', 'finish_event', 'write_standings', 'purge_crew', 'enqueue', 'record_api_call', 'queue_invites', 'invite_send_address', 'invite_to_send', 'end_invite_send', 'stopped_emails', 'stop_invites', 'allow_invites', 'invites_stopped', 'postpone_event') AND has_function_privilege('authenticated', p.oid, 'EXECUTE')"), "a login can't ask what only our server may").toEqual([]);
 
   expect(await list(db, "SELECT t.tgrelid::regclass, t.tgname FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid WHERE NOT t.tgisinternal AND t.tgtype & 8 = 8 AND p.prosrc LIKE '%realtime.send(%' AND pg_get_triggerdef(t.oid) NOT LIKE '%private.purging()%'"), "a purge sends nothing about what it deletes").toEqual([]);
 
@@ -219,6 +223,7 @@ describe("the catalogue", () => {
     { name: "a client inserts people", mutate: run("GRANT INSERT (name) ON people TO authenticated"), fails: "people come and go through functions" },
     { name: "a definer function with no search_path", mutate: run("ALTER FUNCTION delete_trip(uuid) RESET search_path"), fails: "pins its search_path" },
     { name: "a login asks about any address", mutate: run("GRANT EXECUTE ON FUNCTION email_has_account(uuid, uuid, text) TO authenticated"), fails: "a login can't ask" },
+    { name: "a login asks who has stopped invites", mutate: run("GRANT EXECUTE ON FUNCTION invites_stopped(text, text) TO authenticated"), fails: "a login can't ask" },
     { name: "a login spends the course count", mutate: run("GRANT EXECUTE ON FUNCTION record_api_call(text, integer) TO authenticated"), fails: "a login can't ask" },
     { name: "a function reads a setting", mutate: breakFunction("private.my_crew_ids()", "BEGIN RETURN QUERY", "BEGIN PERFORM current_setting('pmdf.x', true); RETURN QUERY"), fails: "no function reads a setting" },
     { name: "a delete a purge would tell of", mutate: run("DROP TRIGGER live_del ON game_players", "CREATE TRIGGER live_del AFTER DELETE ON game_players REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION private.broadcast_game_signal('config')"), fails: "a purge sends nothing" },

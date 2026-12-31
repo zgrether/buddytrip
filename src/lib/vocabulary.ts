@@ -543,6 +543,7 @@ export const CREW_REFUSAL_WORD = {
   person_not_invited: "Only someone who hasn't joined can be invited.",
   invite_not_valid: "This invite doesn't work any more. Ask for a new one.",
   invite_used: "This invite was already used.",
+  invite_declined: "They said no to this invite. To ask again, remove them and add them again.",
   invite_note_long: "That note is too long. Keep it to 500 characters.",
   already_in_crew: "You're already in this crew.",
   crew_ended: "This crew is archived or deleted. Bring it back first.",

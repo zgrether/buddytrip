@@ -424,7 +424,7 @@ describe("accounts", () => {
     },
     [
       { name: "anyone's game", mutate: breakFunction("public.email_has_account_for_game(uuid,uuid,text)", " AND g.owner_account_id = p_asker", ""), fails: "only for whoever's" },
-      { name: "it isn't counted", mutate: breakFunction("private.look_up_account(uuid,text)", "l.count < c_per_hour OR", "true OR"), fails: "one sixty an hour" },
+      { name: "it isn't counted", mutate: breakFunction("private.count_lookups(uuid,integer)", "l.count + p_many <= c_per_hour OR", "true OR"), fails: "one sixty an hour" },
       { name: "a login asks", mutate: run("GRANT EXECUTE ON FUNCTION email_has_account_for_game(uuid, uuid, text) TO authenticated"), fails: "never from a login" },
     ],
   );
