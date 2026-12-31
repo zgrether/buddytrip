@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addressHash, addressHashes, addressKeyPrint, hasAddressKey } from "./addressHash";
+import { addressHash, addressHashes, addressKeyPrint, hasAddressKey, isStopSignature, stopSignature } from "./addressHash";
 
 const KEY = "0123456789abcdef".repeat(4);
 beforeEach(() => vi.stubEnv("EMAIL_HASH_KEY", KEY));
@@ -10,6 +10,16 @@ describe("the hash of an address", () => {
   it("never changes", () => {
     expect(addressHash("dad@home.test")).toBe("07c28d4c1f0c72d5ea6abfb6dd8506c6968d7ef5622e619bcee196c36a917781");
     expect(addressKeyPrint()).toBe("40fc51fb272f4a681f2a42317c5df9a433eaac36841bcf5df4b5025d816e8218");
+  });
+
+  it("a stop link's signature is ours alone, for that hash, and never changes either: old emails hold it", () => {
+    const hash = addressHash("dad@home.test");
+    const signature = stopSignature(hash);
+    expect(signature).toBe("e41943ccd30474bab85e466212c32e08645449d02086072211f588d5191f4556");
+    expect(isStopSignature(hash, signature)).toBe(true);
+    for (const bad of [hash, "", signature.slice(1), `0${signature.slice(1)}`, stopSignature(addressHash("mom@home.test"))]) expect(isStopSignature(hash, bad), bad).toBe(false);
+    vi.stubEnv("EMAIL_HASH_KEY", "f".repeat(64));
+    expect(isStopSignature(hash, signature)).toBe(false);
   });
 
   it("is one for an address however it was typed, and different for another address or key", () => {

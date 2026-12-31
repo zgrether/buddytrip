@@ -75,6 +75,12 @@ const expectRotated = (res: NextResponse) =>
   expect(Buffer.from(sessionCookie(res)!.slice("base64-".length), "base64url").toString()).toContain("rt-rotated");
 
 describe("signed out", () => {
+  it("the stop page is open, and so is the address a mail app posts to, with no cookies and never a redirect", async () => {
+    expect((await visit("/stop?a=1&s=2", null)).headers.get("x-middleware-next")).toBe("1");
+    const posted = await middleware(new NextRequest("https://app.test/stop/mail?a=1&s=2", { method: "POST", body: "List-Unsubscribe=One-Click" }));
+    expect(posted.headers.get("x-middleware-next")).toBe("1");
+    expect((await visit("/stop/other", null)).headers.get("location"), "and nothing else under it").toContain("/login");
+  });
   it("First open, the free sheet and the sign-in page are open, and /welcome isn't", async () => {
     for (const path of ["/", "/sheet", "/login"]) expect((await visit(path, null)).headers.get("location"), path).toBeNull();
     expect((await visit("/welcome", null)).headers.get("location")).toBe("https://app.test/login?next=%2Fwelcome");

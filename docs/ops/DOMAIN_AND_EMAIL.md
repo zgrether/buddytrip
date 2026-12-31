@@ -1,8 +1,9 @@
 # Domain & Email Configuration
 
-> **22 Dec 2026:** this describes v1 (bbmi.app). The rebuild has no domain yet: it runs at
-> `pmdf-omega.vercel.app`, with Supabase auth URLs set for that address (P1-04). The steps under "moving to a
-> new domain" are the ones to follow when PMDF gets its own.
+> **22 Dec 2026:** this describes v1 (bbmi.app). The rebuild runs at `pmdf-omega.vercel.app`, with Supabase auth URLs set
+> for that address (P1-04).
+>
+> **30 Dec 2026 (P3-15):** PMDF's emails, the app's and Supabase's, are sent from `putmedownfor.com`, verified in Resend.
 >
 > **26 Dec 2026 (P1-37):** the table of email settings in section 2 is the rebuild's. v1's are on its own branch.
 
@@ -57,8 +58,8 @@ All six are for **Production only**. Outside Production the app never calls Rese
 | Var | Value | Notes |
 |-----|-------|-------|
 | `RESEND_API_KEY` | (secret) | Resend key `pmdf`. "Sending access" is sufficient. |
-| `RESEND_FROM` | `Put Me Down For <onboarding@resend.dev>` | Resend's test sender, until we own a domain. Resend delivers it only to the address on the Resend account. Missing: the send fails and is retried. |
-| `EMAIL_ONLY_TO` | the address on the Resend account | Who may be emailed: addresses with commas between them, or `everyone` at launch, which counts only once `EMAIL_POSTAL_ADDRESS` is set. **Missing: nobody.** It covers every email the app sends. |
+| `RESEND_FROM` | `Put Me Down For <invites@putmedownfor.com>` | On our own domain, so Resend delivers to any address, and `EMAIL_ONLY_TO` alone decides who is emailed. Missing: the send fails and is retried. |
+| `EMAIL_ONLY_TO` | Zach's test address | Who may be emailed: addresses with commas between them, or `everyone` at launch, which counts only once `EMAIL_POSTAL_ADDRESS` is set. **Missing: nobody.** It covers every email the app sends. |
 | `FEEDBACK_TO_EMAIL` | founder inbox | Destination for in-app beta feedback. It has to be in `EMAIL_ONLY_TO` too. |
 | `EMAIL_HASH_KEY` | (secret) 64 characters, made once | Turns an address into the hash that "don't email me again" is kept by (P3-07). **Never change it, and keep a copy in a password manager:** with another key, or none, every invite email fails and is retried. |
 | `EMAIL_POSTAL_ADDRESS` | not set yet | At the foot of every invite, in one line: "PO Box 12, Town, ST 00000". A PO box or a rented mailbox, never a home. Without it an invite has no such line, and `everyone` reaches nobody. |
@@ -72,8 +73,20 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 Save the line it prints in the password manager. Then in Vercel, project `pmdf`, Settings, Environment Variables: add
 `EMAIL_HASH_KEY` with that value, for Production only, marked Sensitive.
 
-**At launch,** once the new invite page works (P3-07) and #1782 is done: verify the domain in Resend, change `RESEND_FROM`
-to an address on it, set `EMAIL_POSTAL_ADDRESS`, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.
+**At launch,** once the new invite page works (P3-07) and #1782 is done: set `EMAIL_POSTAL_ADDRESS`, set `EMAIL_ONLY_TO` to
+`everyone`, and redeploy. Then, with Vercel's sign-in off, send yourself an invite and press the mail app's own Unsubscribe
+button. Before that, Vercel's sign-in turns the mail app away, so nothing is stopped. Afterwards open the link at the foot
+of the email: it should say "You're unsubscribed".
+
+**Unsubscribe headers** (P3-07). To check one email, in Gmail on a computer: open it, the three dots, **Show original**.
+1. At the top, DKIM says `PASS` with `putmedownfor.com`.
+2. Below, there is one `List-Unsubscribe:` with one `https://` address in angle brackets, and
+   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+3. Find the `DKIM-Signature:` that has `d=putmedownfor.com`. Its `h=` list, which can run over several lines, has to name both
+   `List-Unsubscribe` and `List-Unsubscribe-Post`. Capitals don't matter. If either is missing, mail apps may ignore the
+   button: ask Resend, since they sign it.
+
+Gmail decides for itself when to show its button, so an email without one isn't proof of a fault.
 
 **Names in an email.** Mail apps make a link of anything shaped like an address, so every name goes through `nameInEmail`
 (`src/lib/nameInEmail.ts`), which takes the shape apart ("evil. com") and shortens it to 40 characters. The inviter's note
@@ -93,11 +106,12 @@ local stack.
 | Sign In / Providers, **Google** | Off for now, so its button fails. Zach sets it up before the real sign-up test |
 | Hooks, **Before User Created** | `public.may_sign_up`, on before sign-ups are. It lets in only `private.sign_up_allowlist`. Addresses go in from the dashboard only, never in the repo. Off at launch |
 
-PMDF uses Supabase's built-in email for now: 2 an hour for the whole project, and only to addresses on the Supabase
-team. When they run out, the code page says so and offers Google or a password.
+Since 30 Dec, Supabase sends PMDF's emails through Resend, from our own domain, so a code reaches any address that has an
+account. The limit is Supabase's default for that: 30 an hour for the whole project. When they run out, the code page says
+so and offers Google or a password.
 
 **The real sign-up test,** on Production, in this order:
-1. Set up Google. A code can't reach a new address that isn't on the Supabase team.
+1. Set up Google.
 2. Add the test addresses to `private.sign_up_allowlist`, in the SQL Editor.
 3. Turn on the Before User Created hook, and only then sign-ups.
 4. Sign up with a listed address. Then try one that isn't listed: it has to be refused.
@@ -109,9 +123,10 @@ team. When they run out, the code page says so and offers Google or a password.
 2. In the Email settings, set the minimum password length to 8, and `PASSWORD_LENGTH` in `src/lib/vocabulary.ts` to 8 in the
    same release. "At least 6 characters" and the fields follow it.
 3. In the same settings, turn on "Prevent use of leaked passwords". A leaked one has its own message already.
-4. Set up custom SMTP (below) and CAPTCHA, then turn off the hook and turn on sign-ups.
+4. Raise the limit of 30 emails an hour (Auth, Rate Limits), set up CAPTCHA, then turn off the hook and turn on sign-ups.
 
 ### Supabase custom SMTP (auth path A)
+These values are v1's. PMDF's are the same but for its key and its sender, which is on `putmedownfor.com`.
 Supabase → Project Settings → Authentication → SMTP Settings:
 - Host `smtp.resend.com` · Port `465` (SSL) or `587`
 - Username `resend` · Password = a Resend API key (currently key `buddytrip-smtp`)
