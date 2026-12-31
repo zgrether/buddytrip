@@ -65,13 +65,18 @@ half deleted with nothing coming (018).
 
 | What happened | What the worker does |
 |---|---|
-| The mail service is down, or refuses our key or sender | Tries again, five tries over about 8 minutes, then the person reads as failed |
+| The mail service is down, or refuses our key, our sender or anything else of ours | Tries again, five tries over about 8 minutes, then the person reads as failed |
+| `EMAIL_HASH_KEY` is missing, or isn't the key the database first saw | The same. `last_error` says which |
 | Its daily or monthly limit is used up | Waits until just after midnight UTC, without using up a try |
 | It is busy | Waits a minute, without using up a try |
-| It refuses the address | Failed at once |
+| It refuses the address | Failed at once, and `failed_at` is set: the 30 days start (`CREW_PAGES.md` section 5b) |
 | The worker stopped after sending | Sends again with the same key, and the mail service sends nothing twice within 24 hours |
 | The person joined, was removed or had their email corrected, or the crew was archived or deleted | Sends nothing |
+| They said "don't email me again", or the address has had three invites today | Sends nothing. Someone who said stop is taken out of the crew |
 | The address isn't in `EMAIL_ONLY_TO` | Sends nothing |
+
+A send is two steps. `invite_send_address` says where it goes. Our server makes the hash of that address, which the database
+can't, and `invite_to_send` gives the words for it, or nothing. So nothing goes without the check on who said stop.
 
 A failed one can be asked for again at once. To see what is waiting and why:
 `select id, status, attempts, run_after, last_error from events where kind = 'email_send' and status <> 'done';`

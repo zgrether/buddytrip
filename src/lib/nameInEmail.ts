@@ -7,7 +7,7 @@
 
 const segments = new Intl.Segmenter("en", { granularity: "grapheme" });
 /** As a reader counts them: a family emoji is one. */
-export const lettersOf = (s: string) => Array.from(segments.segment(s), (x) => x.segment);
+const lettersOf = (s: string) => Array.from(segments.segment(s), (x) => x.segment);
 
 /** The same words with nothing a mail app can link: no web, email or file address, and no dotted number. */
 export function unlinked(text: string): string {

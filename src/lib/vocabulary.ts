@@ -1202,8 +1202,15 @@ export const INVITE_SEND_WORD = {
   daily_limit: "You've sent 50 invites in the last day. Try again tomorrow.",
   not_invited: CREW_REFUSAL_WORD.person_not_invited,
   held: "Invite emails aren't on yet. Send them their link instead.",
+  address_limit: "They've had a few invites today. Try again tomorrow.",
+  declined: CREW_REFUSAL_WORD.invite_declined,
+  /** They said "don't email me again", and are out of the crew now. */
+  stopped: "This email can't be invited.",
 } as const;
 export type InviteSendResult = keyof typeof INVITE_SEND_WORD;
+/** Saving an address that said "don't email me again". Named when there was more than one to save. */
+export const stoppedEmailWords = (emails: string[]) =>
+  emails.length === 0 ? INVITE_SEND_WORD.stopped : `${listOfNames.format(emails)} can't be invited. Take ${emails.length === 1 ? "it" : "them"} out, then try again.`;
 export const INVITES_NOT_HERE_WORD = "Invites can't be emailed from this preview. Use the live app.";
 
 const listOfNames = new Intl.ListFormat("en-US", { type: "conjunction" });

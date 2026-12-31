@@ -4,6 +4,7 @@ import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
+import { refuseStopped } from "../lib/stoppedEmails";
 import { nudgeWorker } from "../lib/worker";
 import { authedProcedure, router } from "../trpc";
 
@@ -85,6 +86,7 @@ export const crewsRouter = router({
       people: z.array(z.object({ name, email: z.string().trim().max(320), role: z.enum(CREW_ROLES) })).max(200).default([]),
     }))
     .mutation(async ({ ctx, input }) => {
+      await refuseStopped(ctx.user.id, input.people.map((p) => p.email));
       const id: string = answerOrThrow(
         await ctx.supabase.rpc("make_crew", { p_crew_id: input.id, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
         "crew",

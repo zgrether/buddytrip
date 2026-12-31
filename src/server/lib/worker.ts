@@ -6,6 +6,7 @@ import { roundIsIn } from "@/lib/golf";
 import { inviteEmail, type InviteMail } from "@/lib/inviteEmail";
 import type { EVENT_KINDS } from "@/lib/storedNames";
 import { afterResponse } from "./afterResponse";
+import { addressHash, addressKeyPrint } from "./addressHash";
 import { answerOrThrow, doneOrThrow } from "./dbRefusal";
 import { readGame, resultMoved, resultOf, toGame } from "./playedGames";
 
@@ -82,13 +83,24 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
       return;
     }
   },
-  /** One invite. What goes in it is read now, not when it was asked for, and it goes once however often this runs. */
+  /**
+   * One invite. What goes in it is read now, not when it was asked for, and it goes once however often this runs. In two
+   * steps, because only we can make the hash the stop list is kept by: the database says where it goes, and gives the
+   * words for that address's hash. With no key it throws, and is tried again.
+   */
   email_send: async (admin, { id, attempts, payload }) => {
     const claim = { p_event_id: id, p_attempt: attempts };
-    const read = await admin.rpc("invite_to_send", claim);
+    const where = await admin.rpc("invite_send_address", claim);
+    doneOrThrow(where, "invite's address");
+    const address = where.data as string | null;
+    if (address === null) return; // they joined, were removed or had their email corrected: the database has dropped it
+    const read = await admin.rpc("invite_to_send", { ...claim, p_address_hash: addressHash(address), p_key_print: addressKeyPrint() });
+    // The key is missing or isn't the one it has seen: in its own words, for whoever reads `last_error`.
+    if (read.error?.code === "22023") throw new Error(read.error.message);
     doneOrThrow(read, "invite to send");
     const mail = read.data as InviteMail | null;
-    if (!mail) return; // they joined, were removed or had their email corrected: the database has dropped it
+    if (!mail) return; // they said stop, or have had three today: dropped too
+    if (mail.to !== address) throw new Error("the address changed as it was sent");
     const result = await sendEmail({ to: mail.to, ...inviteEmail(mail) }, `invite/${payload.inviteSendId}`);
     if (result.outcome === "wait") {
       doneOrThrow(await admin.rpc("postpone_event", { ...claim, p_until: result.until.toISOString(), p_reason: result.why }), "invite");
@@ -98,7 +110,7 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
     doneOrThrow(await admin.rpc("end_invite_send", { ...claim, p_outcome: ENDED[result.outcome] }), "invite");
   },
 };
-const ENDED = { sent: "sent", held: "dropped", refused: "failed" } as const;
+const ENDED = { sent: "sent", held: "dropped", refused: "refused" } as const;
 
 const BATCH = 10;
 /** Stop claiming here, so that the last batch ends inside the route's 60 seconds. */

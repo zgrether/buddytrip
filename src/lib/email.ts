@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/siteUrl";
  *
  *   1. Outside Production it never calls the mail service. A preview has real people's addresses in front of it.
  *   2. Production sends only to the addresses in `EMAIL_ONLY_TO`, and to nobody when that isn't set. At launch it
- *      becomes `everyone`.
+ *      becomes `everyone`, which counts only once `EMAIL_POSTAL_ADDRESS` is set: an invite has to carry one.
  */
 /** An image inside the email. The HTML shows it as `cid:` and its `contentId`. `content` is base64. */
 export interface EmailAttachment {
@@ -29,18 +29,21 @@ export type EmailOutcome =
   | { outcome: "sent" }
   /** Not to be sent from here: one of the two locks. */
   | { outcome: "held" }
-  /** The mail service won't take it, now or later. */
+  /** The mail service won't take this address, now or later. Any other refusal is about us, and is thrown. */
   | { outcome: "refused"; why: string }
   /** It will take it then. */
   | { outcome: "wait"; until: Date; why: string };
 
 export const onProduction = () => process.env.VERCEL_ENV === "production";
 
+/** At the foot of an invite: a PO box or a rented mailbox, never a home. Null until there is one. */
+export const postalAddress = () => process.env.EMAIL_POSTAL_ADDRESS?.trim() || null;
+
 /** Whether an email to this address would go out. */
 export function mayEmail(address: string): boolean {
   if (!onProduction()) return false;
   const only = (process.env.EMAIL_ONLY_TO ?? "").toLowerCase().split(",").map((a) => a.trim()).filter(Boolean);
-  return only.includes("everyone") || only.includes(address.trim().toLowerCase());
+  return (only.includes("everyone") && !!postalAddress()) || only.includes(address.trim().toLowerCase());
 }
 
 const TIMEOUT_MS = 10_000;
@@ -72,9 +75,17 @@ export async function sendEmail(email: Email, idempotencyKey?: string): Promise<
     case "concurrent_idempotent_requests":
       return { outcome: "wait", until: new Date(Date.now() + 60_000), why };
   }
-  if (error.statusCode === 422) return { outcome: "refused", why };
+  if (error.name === "validation_error" && (error.statusCode === 400 || error.statusCode === 422) && ABOUT_THE_ADDRESS.test(error.message)) {
+    return { outcome: "refused", why };
+  }
   throw new Error(why);
 }
+
+/**
+ * The same error name covers a bad sender or a missing subject, which are our mistakes, so its words decide. A refused
+ * address is deleted after 30 days (CREW_PAGES.md section 5b); if the words ever change, one reads as failed and isn't.
+ */
+const ABOUT_THE_ADDRESS = /\binvalid [`'"]?to[`'"]? field\b/i;
 
 /** The daily limit starts over at midnight UTC. */
 function nextQuotaDay(): Date {

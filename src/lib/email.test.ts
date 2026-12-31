@@ -22,6 +22,7 @@ const launched = () => {
   mockSend.mockClear();
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("EMAIL_ONLY_TO", "everyone");
+  vi.stubEnv("EMAIL_POSTAL_ADDRESS", "PO Box 12, Town, ST 00000");
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("RESEND_FROM", "Put Me Down For <onboarding@resend.dev>");
 };
@@ -52,6 +53,13 @@ describe("the locks", () => {
     vi.stubEnv("EMAIL_ONLY_TO", list);
     expect(mayEmail(mail.to)).toBe(false);
     expect(mayEmail("")).toBe(false);
+  });
+
+  it("doesn't take `everyone` until there is a postal address, and still sends to a listed one", () => {
+    vi.stubEnv("EMAIL_POSTAL_ADDRESS", " ");
+    expect(mayEmail(mail.to)).toBe(false);
+    vi.stubEnv("EMAIL_ONLY_TO", "everyone, dad@home.test");
+    expect([mayEmail(mail.to), mayEmail("mom@home.test")]).toEqual([true, false]);
   });
 
   it("is the only door: nothing else imports the mail service or calls its address", () => {
@@ -88,9 +96,22 @@ describe("sending", () => {
     expect(await sendEmail(mail)).toMatchObject({ outcome: "wait", until: new Date("2026-12-31T19:01:00Z") });
   });
 
-  it("is refused for good when the address is no good, and quotes no address", async () => {
-    answers("validation_error", 422, "Invalid `to`: Dad@Home.test is not allowed");
-    expect(await sendEmail(mail)).toEqual({ outcome: "refused", why: "validation_error: Invalid `to`: [address] is not allowed" });
+  it.each([400, 422])("is refused for good when the address is no good (%i), and quotes no address", async (status) => {
+    answers("validation_error", status, "Invalid `to` field: Dad@Home.test is not allowed");
+    expect(await sendEmail(mail)).toEqual({ outcome: "refused", why: "validation_error: Invalid `to` field: [address] is not allowed" });
+    answers("validation_error", status, "Invalid to field.");
+    expect(await sendEmail(mail)).toMatchObject({ outcome: "refused" });
+  });
+
+  it.each([
+    ["validation_error", 422, "Invalid `from` field. The email address needs to follow the `email@example.com` format."],
+    ["validation_error", 400, "Missing `subject` field."],
+    ["validation_error", 403, "You can only send to your own address. Invalid `to` field."],
+    ["missing_required_field", 422, "Missing `to` field."],
+    ["invalid_attachment", 422, "Invalid `to` field."],
+  ])("is our mistake, and goes again, on %s %i: %s", async (name, status, message) => {
+    answers(name, status, message);
+    await expect(sendEmail(mail)).rejects.toThrow(name);
   });
 
   it("counts a key it has seen with other words as sent, and throws on the rest to go again", async () => {

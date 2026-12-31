@@ -4,6 +4,7 @@ import { mayEmail, onProduction } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { INVITES_NOT_HERE_WORD, type InviteSendResult } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
+import { addressHashes, addressKeyPrint, hasAddressKey } from "../lib/addressHash";
 import { answerOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { maybeRowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
 import { nudgeWorker } from "../lib/worker";
@@ -28,7 +29,8 @@ export const crewInvitesRouter = router({
 
   /**
    * Asks for invites to be emailed, and answers for each person. The worker sends them, and only then does someone
-   * read as invited. Production alone can: a preview shares its database, and has no service role key.
+   * read as invited. Production alone can: a preview shares its database, and has no service role key. With no
+   * `EMAIL_HASH_KEY` they are queued all the same, and the worker tries until there is one or gives up.
    */
   send: authedProcedure
     .input(crew.extend({ personIds: z.array(z.uuid()).min(1).max(100), note: z.string().max(5000).nullish() }))
@@ -42,12 +44,14 @@ export const crewInvitesRouter = router({
         "people",
       );
       const held = contacts.filter((c) => !mayEmail(c.email)).map((c) => c.person_id as string);
+      const known = hasAddressKey() && { p_hashes: addressHashes(contacts.map((c) => c.email as string)), p_key_print: addressKeyPrint() };
       const asked: { person_id: string; result: InviteSendResult }[] = answerOrThrow(
         await createAdminClient().rpc("queue_invites", {
           p_asker: ctx.user.id,
           p_crew_id: input.crewId,
           p_person_ids: input.personIds.filter((id) => !held.includes(id)),
           p_note: input.note ?? null,
+          ...known,
         }),
         "invites",
       );

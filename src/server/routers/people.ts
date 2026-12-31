@@ -5,7 +5,8 @@ import { requireAccess, type AccessContext } from "../access";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { emailCheck } from "../lib/emailCheck";
 import { contains, pageOf, rowsAfter } from "../lib/keyset";
-import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
+import { maybeRowOrThrow, rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
+import { refuseStopped } from "../lib/stoppedEmails";
 import { authedProcedure, router } from "../trpc";
 
 /** The people of a crew (P1-10, D46): members, and invited people with a name and an email. */
@@ -42,6 +43,10 @@ async function sharedNames(ctx: AccessContext, crewId: string, names: string[]):
   if (names.length === 0) return new Set();
   return new Set(rowsOrThrow<string>(await ctx.supabase.rpc("shared_names", { p_crew_id: crewId, p_names: names }), "names"));
 }
+
+/** The address an admin has for someone who hasn't joined. Null for anyone else who asks. */
+const emailOf = async (ctx: AccessContext, personId: string) =>
+  maybeRowOrThrow(await ctx.supabase.from("person_contacts").select("email").eq("person_id", personId).maybeSingle<{ email: string }>(), "person")?.email ?? null;
 
 export const peopleRouter = router({
   /**
@@ -92,6 +97,8 @@ export const peopleRouter = router({
    * `sameNameAddedWords`. They are already added by then, so when that can't be checked it is null and no error.
    */
   add: authedProcedure.input(z.object({ crewId: z.uuid(), name, email })).mutation(async ({ ctx, input }) => {
+    await requireAccess(ctx, "crew", input.crewId, "manage");
+    await refuseStopped(ctx.user.id, [input.email]);
     const id: string = answerOrThrow(
       await ctx.supabase.rpc("add_person", { p_crew_id: input.crewId, p_name: input.name, p_email: input.email }),
       "person",
@@ -110,6 +117,9 @@ export const peopleRouter = router({
   }),
 
   review: authedProcedure.input(person.extend({ approve: z.boolean() })).mutation(async ({ ctx, input }) => {
+    // Someone who asked from the crew link has no address here, and may be let in whatever they said about emails.
+    const suggested = input.approve ? await emailOf(ctx, input.personId) : null;
+    if (suggested !== null) await refuseStopped(ctx.user.id, [suggested]);
     doneOrThrow(await ctx.supabase.rpc("review_suggested", { p_person_id: input.personId, p_approve: input.approve }), "person");
   }),
 
@@ -125,6 +135,7 @@ export const peopleRouter = router({
 
   /** Ends the invite that went to the old address. */
   correctEmail: authedProcedure.input(person.extend({ email })).mutation(async ({ ctx, input }) => {
+    if ((await emailOf(ctx, input.personId)) !== null) await refuseStopped(ctx.user.id, [input.email]);
     changedOrThrow(
       await ctx.supabase.from("person_contacts").update({ email: input.email }, { count: "exact" }).eq("person_id", input.personId),
       "email",
