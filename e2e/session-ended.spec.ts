@@ -164,37 +164,47 @@ test.describe("while scoring", () => {
     await expect.poll(() => inDatabase(gameId)).toEqual(["1: 5", "2: 4"]);
   });
 
-  for (const [how, answer] of Object.entries<(route: Route) => Promise<void>>({
-    "no signal": (route) => route.abort("internetdisconnected"),
-    "a timeout": (route) => route.abort("timedout"),
-    "an outage": (route) => route.fulfill({ status: 503, json: { code: 503, msg: "unavailable" } }),
-    "a rate limit": (route) => route.fulfill({ status: 429, json: { code: 429, error_code: "over_request_rate_limit", msg: "too many" } }),
-    "a hotel's Wi-Fi page": (route) => route.fulfill({ status: 403, contentType: "text/html", body: "<html>Sign in</html>" }),
-  })) {
-    test(`${how} while renewing sends nobody to sign-in, and the score is saved once it's back`, async ({ browser }) => {
-      const who = await account();
-      const phone = await signedIn(browser, who);
-      const gameId = await sheet(phone);
-      await hourIsUp(phone);
-      let asked = 0;
-      await phone.route(/auth\/v1\/token/, (route) => {
-        asked++;
-        return answer(route);
-      });
-      await phone.route(/play\.setScore/, (route) => route.fulfill(REFUSED));
-      await score(phone, "Ann", 1, "12");
-      await expect.poll(() => asked).toBeGreaterThan(1);
-      await phone.waitForTimeout(3_000);
-      await expect(phone).toHaveURL(`/game/${gameId}`);
-      await expect(cell(phone, "Ann", 1)).toHaveAccessibleName(/Ann, Round 1: 12/);
-      expect(await kept(phone)).toEqual(["1: 12"]);
-      expect(await sessionCookies(phone)).toBeGreaterThan(0);
-      await phone.unroute(/auth\/v1\/token/);
-      await phone.unroute(/play\.setScore/);
-      await expect.poll(() => inDatabase(gameId), { timeout: 20_000 }).toEqual(["1: 12"]);
-      expect(await kept(phone)).toEqual([]);
+  test("nobody answering sends no one to sign-in, and the score is saved once somebody does", async ({ browser }) => {
+    const who = await account();
+    const phone = await signedIn(browser, who);
+    // The auth client tries for most of a minute before it says it couldn't, and only then is there anything to decide.
+    await phone.clock.install();
+    const gameId = await sheet(phone);
+    await hourIsUp(phone);
+    const NO_ANSWER: ((route: Route) => Promise<void>)[] = [
+      (route) => route.abort("internetdisconnected"),
+      (route) => route.abort("timedout"),
+      (route) => route.fulfill({ status: 503, json: { code: 503, msg: "unavailable" } }),
+      (route) => route.fulfill({ status: 429, json: { code: 429, error_code: "over_request_rate_limit", msg: "too many" } }),
+      (route) => route.fulfill({ status: 403, contentType: "text/html", body: "<html>Sign in to the hotel's Wi-Fi</html>" }),
+    ];
+    let asked = 0;
+    // The server here can reach Auth, and would renew the session for them on any other request.
+    const left: string[] = [];
+    await phone.route((url) => url.port !== "" && !url.pathname.startsWith("/realtime"), (route) => {
+      const request = route.request();
+      if (request.isNavigationRequest()) left.push(request.url());
+      if (request.url().includes("/auth/v1/token")) return NO_ANSWER[asked++ % NO_ANSWER.length](route);
+      return request.url().includes("/api/trpc/") ? route.fulfill(REFUSED) : route.abort();
     });
-  }
+    await score(phone, "Ann", 1, "12");
+    await expect.poll(async () => {
+      await phone.clock.runFor(5_000);
+      return asked;
+    }, { intervals: [100], timeout: 20_000 }).toBeGreaterThanOrEqual(16);
+    for (let i = 0; i < 5; i++) {
+      await phone.clock.runFor(1_000);
+      await phone.waitForTimeout(100);
+    }
+    expect(left).toEqual([]);
+    await expect(cell(phone, "Ann", 1)).toHaveAccessibleName("Ann, Round 1: 12, not saved");
+    expect(await kept(phone)).toEqual(["1: 12"]);
+    expect(await sessionCookies(phone)).toBeGreaterThan(0);
+    await phone.unrouteAll();
+    await phone.getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => inDatabase(gameId)).toEqual(["1: 12"]);
+    await expect.poll(() => kept(phone)).toEqual([]);
+  });
 
   test("two tabs renewing at once both stay, and both scores are saved", async ({ browser }) => {
     const who = await account();
@@ -208,6 +218,8 @@ test.describe("while scoring", () => {
     await press(two, "2");
     await hourIsUp(one);
     // Each one's first try is refused, so the tabs themselves renew, and not only the server on their way through it.
+    const left: string[] = [];
+    for (const page of [one, two]) page.on("framenavigated", (f) => void left.push(f.url()));
     let renewals = 0;
     one.context().on("request", (r) => void (/auth\/v1\/token/.test(r.url()) && renewals++));
     for (const page of [one, two]) await page.route(/play\.setScore/, (route) => route.fulfill(REFUSED), { times: 1 });
@@ -215,7 +227,7 @@ test.describe("while scoring", () => {
     await expect.poll(() => inDatabase(gameId)).toEqual(["1: 1", "1: 2"]);
     await one.waitForTimeout(2_000);
     expect(renewals).toBeGreaterThanOrEqual(2);
-    for (const page of [one, two]) await expect(page).toHaveURL(`/game/${gameId}`);
+    expect(left).toEqual([]);
     await one.reload();
     await expect(cell(one, "Mom", 1)).toHaveAccessibleName("Mom, Round 1: 2");
   });
