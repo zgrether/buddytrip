@@ -1,8 +1,17 @@
 # The worker
 
-It does what the database queues in `events`: today, deleting a crew for good 30 days after it was deleted, and sending
-invite emails (P1-37). Standings (P5-04) and pushes (P4-08) are queued to it when they are built. The code is
-`src/server/lib/worker.ts`; the design is section 8 of `docs/specs/CREWS_FOUNDATION.md`.
+It does what the database queues in `events`. Today that is:
+
+- **Sending invite emails** (P1-37).
+- **Deleting a crew for good**, 30 days after it was deleted, or right after someone taps Delete now.
+- **Finishing a game by itself**: three days after someone asked for it to be finished and nobody answered, and a round of
+  golf seven days after its last score, once every score is in.
+- **Closing a correction nobody came back to**, a day after it was opened or last changed. The changes are saved, as Save
+  scoring changes would.
+
+Two more kinds have a place in the queue. A change to a competition's scores already queues its standings, but nothing is
+worked out until P5-04. Pushes come with P4-08. The code is `src/server/lib/worker.ts`; the design is section 8 of
+`docs/specs/CREWS_FOUNDATION.md`.
 
 Once a minute `pg_cron` looks in the database for something due. Only when there is does `pg_net` call
 `POST /api/worker`, so an idle app gets no calls. It runs on Production only: previews have no service role key.
