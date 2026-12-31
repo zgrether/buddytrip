@@ -210,10 +210,12 @@ From the crew's admin, by name: "Zach invited you to Mom, Dad & me." Then the no
 At the foot: the address it went to, the stop link, and a postal address.
 
 - **If they've played in the crew,** one more line: "Your scores in this crew are kept for you" (D46 (1)). No counts.
-- **No other names, and no number of games,** because a typo would send them to a stranger. Today's email has both.
-  `invite_to_send` stops reading them, so they can't come back by accident.
-- **The postal address** is a PO box or a rented mailbox, never a home. It's a setting. Zach gets it before launch, and
-  `EMAIL_ONLY_TO` can't become `everyone` without it.
+- **No other names, and no number of games,** because a typo would send them to a stranger. `invite_to_send` doesn't read
+  them, so they can't come back by accident.
+- **The stop link comes with its page, in part 5,** and so does the signature in it. Until then the foot says "Not expecting
+  this? You can ignore it." Nobody but Zach can be emailed before that.
+- **The postal address** is a PO box or a rented mailbox, never a home. It's a setting,
+  `EMAIL_POSTAL_ADDRESS`. Zach gets it before launch, and `everyone` in `EMAIL_ONLY_TO` reaches nobody without it.
 
 **Limits:** three a day to one address, across every crew: "They've had a few invites today. Try again tomorrow." The two
 there now stay: one a day for each crew, and 50 a day for each admin.
@@ -231,7 +233,7 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 
 - The database can't make the hash, so **our server** makes it and passes it in. The check is made when an admin saves an
   email, and again just before each send. The second one is the guarantee, since a login can call `add_person` directly.
-- The two-day record of sends (`invite_sends`) holds a plain hash today. It moves to the keyed one.
+- The two-day record of sends (`invite_sends`) holds the keyed hash too.
 - The link carries the hash, so it works after the person's row is gone, **and a signature** made with the same key. Our
   server checks the signature before it asks the database anything. Without one, anybody who had read the table could undo
   people's stops, and a stranger could fill the list with hashes they made up (Zach, 30 Dec).
@@ -242,7 +244,8 @@ Vercel for Production, and never in the database. So a copy of the table can't b
   person has (this shares them). The save goes through, and the check before the send holds. Someone found then is
   treated as if they had pressed the button after they were added: a past member with results, gone without.
 - Someone who stopped, or dismissed a card, can still ask to join from a crew link, and an admin can let them in.
-- An admin who tries the address sees "This email can't be invited." Nothing is saved.
+- An admin who tries the address sees "This email can't be invited." Nothing is saved. A new crew with several people names
+  the one: "jo@example.com can't be invited. Take it out, then try again."
 - Making an account with that address, and confirming it, lifts the stop. Anyone can also undo it from the same link:
   **Allow invites again**. That doesn't put them back in a crew.
 

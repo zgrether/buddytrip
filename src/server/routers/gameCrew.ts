@@ -5,6 +5,7 @@ import { CREW_COLORS, CREW_MARKS, CREW_ROLES, type CrewColor, type CrewMark } fr
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { emailCheck } from "../lib/emailCheck";
 import { rowsOrThrow } from "../lib/rowOrThrow";
+import { refuseStopped } from "../lib/stoppedEmails";
 import { authedProcedure, router } from "../trpc";
 
 /**
@@ -105,6 +106,7 @@ export const gameCrewRouter = router({
       people: z.array(z.object({ id: z.uuid().optional(), name, email, role: z.enum(CREW_ROLES) })).max(200),
     }))
     .mutation(async ({ ctx, input }) => {
+      await refuseStopped(ctx.user.id, input.people.map((p) => p.email));
       const crewId: string = answerOrThrow(
         await ctx.supabase.rpc("create_crew_from_game", { p_game_id: input.gameId, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
         "crew",

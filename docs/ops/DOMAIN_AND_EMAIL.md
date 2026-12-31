@@ -52,15 +52,16 @@ Two **separate** email paths share one Resend account + one verified domain:
 | **B. App** | `src/lib/email.ts` (Resend API) | crew invites (through the worker, `WORKER.md`), beta feedback | `RESEND_FROM` env var |
 
 ### Env vars (app path B)
-All five are for **Production only**. Outside Production the app never calls Resend, whatever is set.
+All six are for **Production only**. Outside Production the app never calls Resend, whatever is set.
 
 | Var | Value | Notes |
 |-----|-------|-------|
 | `RESEND_API_KEY` | (secret) | Resend key `pmdf`. "Sending access" is sufficient. |
 | `RESEND_FROM` | `Put Me Down For <onboarding@resend.dev>` | Resend's test sender, until we own a domain. Resend delivers it only to the address on the Resend account. Missing: the send fails and is retried. |
-| `EMAIL_ONLY_TO` | the address on the Resend account | Who may be emailed: addresses with commas between them, or `everyone` at launch. **Missing: nobody.** It covers every email the app sends. |
+| `EMAIL_ONLY_TO` | the address on the Resend account | Who may be emailed: addresses with commas between them, or `everyone` at launch, which counts only once `EMAIL_POSTAL_ADDRESS` is set. **Missing: nobody.** It covers every email the app sends. |
 | `FEEDBACK_TO_EMAIL` | founder inbox | Destination for in-app beta feedback. It has to be in `EMAIL_ONLY_TO` too. |
-| `EMAIL_HASH_KEY` | (secret) 64 characters, made once | Turns an address into the hash that "don't email me again" is kept by (P3-07). **Never change it, and keep a copy in a password manager:** with another key, or none, every invite email fails and is retried. Nothing reads it until the second half of Part 4 is out. |
+| `EMAIL_HASH_KEY` | (secret) 64 characters, made once | Turns an address into the hash that "don't email me again" is kept by (P3-07). **Never change it, and keep a copy in a password manager:** with another key, or none, every invite email fails and is retried. |
+| `EMAIL_POSTAL_ADDRESS` | not set yet | At the foot of every invite, in one line: "PO Box 12, Town, ST 00000". A PO box or a rented mailbox, never a home. Without it an invite has no such line, and `everyone` reaches nobody. |
 
 **Making `EMAIL_HASH_KEY`,** once, after migration 019 is on PMDF. In PowerShell:
 
@@ -72,7 +73,7 @@ Save the line it prints in the password manager. Then in Vercel, project `pmdf`,
 `EMAIL_HASH_KEY` with that value, for Production only, marked Sensitive.
 
 **At launch,** once the new invite page works (P3-07) and #1782 is done: verify the domain in Resend, change `RESEND_FROM`
-to an address on it, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.
+to an address on it, set `EMAIL_POSTAL_ADDRESS`, set `EMAIL_ONLY_TO` to `everyone`, and redeploy.
 
 **Names in an email.** Mail apps make a link of anything shaped like an address, so every name goes through `nameInEmail`
 (`src/lib/nameInEmail.ts`), which takes the shape apart ("evil. com") and shortens it to 40 characters. The inviter's note

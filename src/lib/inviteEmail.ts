@@ -1,21 +1,24 @@
-import type { EmailAttachment } from "./email";
+import { postalAddress, type EmailAttachment } from "./email";
 import { EMAIL_LOGO_PNG } from "./emailLogo";
 import { escapeHtml } from "./escapeHtml";
 import type { CrewColor } from "./storedNames";
-import { firstNameInEmail, lettersOf, nameInEmail, unlinked } from "./nameInEmail";
+import { firstNameInEmail, nameInEmail, unlinked } from "./nameInEmail";
 import { siteUrl } from "./siteUrl";
 
 /**
- * The invite email (P1-37, D38), as drawn on p-InviteEmail. Faces are initials on the crew's color: mail apps handle
- * drawn ones badly. An email has no stylesheet to share, so the colors here are BRAND_TOKENS.md's own values, held
+ * The invite email (P1-37, D38), as drawn on p3-InviteEmail and p3-InviteFollowUp. It names the inviter, the crew and
+ * the person, and nobody else: a typo would send any other name to a stranger. An email has no stylesheet to share, so the colors here are BRAND_TOKENS.md's own values, held
  * equal to it by the test. Tables, because Outlook lays out nothing else. Mail apps don't load web fonts, so the logo is
  * an image and the words are in the reader's own font. The image comes inside the email: until launch the site is
  * behind Vercel's sign-in, where no mail app could load it (#1782). Blocked, it reads "Put Me Down For".
  *
+ * The drawing's "Take me out and don't email me again" comes with the page it opens (P3-07, part 5). Until then the
+ * foot says they can ignore it.
+ *
  * Everything a person typed goes through `nameInEmail` or `unlinked`, then `escapeHtml`.
  */
 
-/** What `invite_to_send` answers (migration 007). */
+/** What `invite_to_send` answers (migration 019). */
 export interface InviteMail {
   to: string;
   token: string;
@@ -24,11 +27,8 @@ export interface InviteMail {
   inviterName: string;
   crewName: string;
   crewColor: CrewColor;
-  /** Members by name, five at most, the inviter first. */
-  memberNames: string[];
-  /** Finished games: the crew's, and those this person is in. */
-  games: number;
-  personGames: number;
+  /** They are in a finished game of the crew. */
+  played: boolean;
 }
 
 export const EMAIL_COLORS = { ink: "#10121F", paper: "#F4F3EE", pen: "#2DD4BF", page: "#E8EAEF", card: "#FFFFFF", line: "#CDD2DB", quiet: "#4B4D5C" } as const;
@@ -48,37 +48,27 @@ export function inviteEmail(mail: InviteMail): { subject: string; html: string; 
   const inviter = nameInEmail(mail.inviterName);
   const person = nameInEmail(mail.personName);
   const signed = firstNameInEmail(mail.inviterName);
-  const others = mail.memberNames.slice(1).map(firstNameInEmail);
   const note = mail.note && unlinked(mail.note);
   const color = EMAIL_CREW_COLORS[mail.crewColor];
   const link = `${siteUrl()}/invite?token=${encodeURIComponent(mail.token)}`;
 
   const invited = `${inviter} invited you to ${crew}`;
-  const played = [
-    mail.games > 0 && `${mail.games === 1 ? "1 game" : `${mail.games} games`} played together.`,
-    mail.personGames > 0 && `Your ${mail.personGames} as ${person} ${mail.personGames === 1 ? "comes" : "come"} with you.`,
-  ].filter(Boolean).join(" ");
+  const kept = mail.played && "Your scores in this crew are kept for you.";
   const why = `Sent to ${mail.to}. Not expecting this? You can ignore it.`;
+  const postal = postalAddress();
+  const from = postal && `Put Me Down For · ${postal}`;
 
   const text = [
     `Hey ${person},`,
     `${invited}.`,
     note && `${note}\n- ${signed}`,
-    others.length > 0 && `In it with ${inviter}: ${others.join(", ")}`,
-    played,
+    kept,
     `Join: ${link}`,
     why,
+    from,
   ].filter(Boolean).join("\n\n");
 
   const e = escapeHtml;
-  const faces = others.map((name) => `<td align="center" valign="top" width="66" style="padding:0 3px">
-<div aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:${color};${line(16, 1, "#FFFFFF", "font-weight:700;line-height:40px;text-align:center")}">${e(lettersOf(name)[0].toUpperCase())}</div>
-<div style="${line(12, 1.3, C.quiet, "padding-top:4px")}">${e(name)}</div></td>`).join("");
-  const together = others.length === 0 && !played ? "" : `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};border-bottom:1px solid ${C.line}"><tr><td align="center" style="padding:14px 0">
-${faces && `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${faces}</tr></table>`}
-${played && `<div style="${line(13, 1.35, C.quiet, `text-align:center${faces ? ";padding-top:10px" : ""}`)}">${e(played)}</div>`}
-</td></tr></table></td></tr>`;
-
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>${e(invited)}</title></head>
@@ -95,9 +85,10 @@ ${played && `<div style="${line(13, 1.35, C.quiet, `text-align:center${faces ? "
 ${note ? `<tr><td style="padding:0 0 16px"><div style="border-left:3px solid ${color};padding:2px 0 2px 12px">
 <div style="${line(15, 1.45, C.ink, "font-style:italic")}">${e(note).replace(/\r?\n/g, "<br>")}</div>
 <div style="${line(13, 1.35, C.quiet, "padding-top:4px")}">${e(signed)}</div></div></td></tr>` : ""}
-${together}
+${kept ? `<tr><td style="${line(15, 1.45, C.ink, "padding:0 0 16px")}">${e(kept)}</td></tr>` : ""}
 <tr><td style="padding:0 0 16px"><a href="${e(link)}" style="display:block;background:${C.pen};border-radius:999px;padding:16px 24px;text-align:center;text-decoration:none;${line(16, 1.25, C.ink, "font-weight:700")}">Join ${e(crew)}</a></td></tr>
-<tr><td align="center" style="${line(12, 1.3, C.quiet)}">${e(why)}</td></tr>
+<tr><td align="center" style="${line(12, 1.3, C.quiet, `border-top:1px solid ${C.line};padding-top:14px`)}">${e(why)}</td></tr>
+${from ? `<tr><td align="center" style="${line(12, 1.3, C.quiet, "padding-top:8px")}">${e(from)}</td></tr>` : ""}
 </table></td></tr></table></td></tr></table></body></html>`;
 
   return { subject: invited, html, text, attachments: [LOGO] };
