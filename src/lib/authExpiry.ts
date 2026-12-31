@@ -40,6 +40,7 @@ function isPublicPath(path: string): boolean {
     path === "/sheet" ||
     path === "/privacy" ||
     path === "/terms" ||
+    path === "/stop" ||
     path.startsWith("/auth/") ||
     path.startsWith("/invite")
   );

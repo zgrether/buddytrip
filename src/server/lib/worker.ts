@@ -7,6 +7,7 @@ import { inviteEmail, type InviteMail } from "@/lib/inviteEmail";
 import type { EVENT_KINDS } from "@/lib/storedNames";
 import { afterResponse } from "./afterResponse";
 import { addressHash, addressKeyPrint } from "./addressHash";
+import { stopLinks } from "./stopLink";
 import { answerOrThrow, doneOrThrow } from "./dbRefusal";
 import { readGame, resultMoved, resultOf, toGame } from "./playedGames";
 
@@ -94,14 +95,15 @@ const HANDLERS: Partial<Record<WorkerEvent["kind"], Handler>> = {
     doneOrThrow(where, "invite's address");
     const address = where.data as string | null;
     if (address === null) return; // they joined, were removed or had their email corrected: the database has dropped it
-    const read = await admin.rpc("invite_to_send", { ...claim, p_address_hash: addressHash(address), p_key_print: addressKeyPrint() });
+    const hash = addressHash(address);
+    const read = await admin.rpc("invite_to_send", { ...claim, p_address_hash: hash, p_key_print: addressKeyPrint() });
     // The key is missing or isn't the one it has seen: in its own words, for whoever reads `last_error`.
     if (read.error?.code === "22023") throw new Error(read.error.message);
     doneOrThrow(read, "invite to send");
     const mail = read.data as InviteMail | null;
     if (!mail) return; // they said stop, or have had three today: dropped too
     if (mail.to !== address) throw new Error("the address changed as it was sent");
-    const result = await sendEmail({ to: mail.to, ...inviteEmail(mail) }, `invite/${payload.inviteSendId}`);
+    const result = await sendEmail({ to: mail.to, ...inviteEmail(mail, stopLinks(hash)) }, `invite/${payload.inviteSendId}`);
     if (result.outcome === "wait") {
       doneOrThrow(await admin.rpc("postpone_event", { ...claim, p_until: result.until.toISOString(), p_reason: result.why }), "invite");
       return "postponed";

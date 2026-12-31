@@ -212,8 +212,9 @@ At the foot: the address it went to, the stop link, and a postal address.
 - **If they've played in the crew,** one more line: "Your scores in this crew are kept for you" (D46 (1)). No counts.
 - **No other names, and no number of games,** because a typo would send them to a stranger. `invite_to_send` doesn't read
   them, so they can't come back by accident.
-- **The stop link comes with its page, in part 5,** and so does the signature in it. Until then the foot says "Not expecting
-  this? You can ignore it." Nobody but Zach can be emailed before that.
+- **Two headers** make a mail app show its own Unsubscribe button (RFC 8058): one `List-Unsubscribe` with one HTTPS address,
+  and `List-Unsubscribe-Post` with exactly `List-Unsubscribe=One-Click`. The email's DKIM signature has to cover both
+  (`DOMAIN_AND_EMAIL.md` says how to check). (Zach, 31 Dec)
 - **The postal address** is a PO box or a rented mailbox, never a home. It's a setting,
   `EMAIL_POSTAL_ADDRESS`. Zach gets it before launch, and `everyone` in `EMAIL_ONLY_TO` reaches nobody without it.
 
@@ -224,6 +225,16 @@ there now stay: one a day for each crew, and 50 a day for each admin.
 
 The link opens a page with one button. Opening it does nothing, because mail scanners open links. Mail apps' own
 Unsubscribe button does the same by a POST.
+
+| Address | What it does |
+|---|---|
+| `/stop?a=…&s=…` | The page. It only reads whether the address is stopped, to show the right button |
+| POST `/stop/mail?a=…&s=…` | Stops. **Take me out** and mail apps both use it. A mail app sends no cookies, so it needs none, and it never redirects |
+| DELETE, the same address | **Allow invites again** |
+| GET, the same address | Goes to the page |
+
+`a` is the hash and `s` the signature. The link never runs out, and works signed in or out, whoever is signed in. One that
+isn't ours says "This link isn't complete. Open it again from the email we sent you."
 
 **What the button does, in every crew they were invited or suggested to:** with results they become a past member; without,
 the row goes. Both lose the email. Crews they've already joined aren't touched.

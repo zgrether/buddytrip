@@ -85,7 +85,7 @@ A failed one can be asked for again at once. To see what is waiting and why:
 
 1. **Supabase, project PMDF, Authentication, Users, Add user, Create new user:** `tester@example.com`, any password, and
    tick Auto Confirm User. No email is sent to it.
-2. **SQL Editor:** put the address of the Resend account in this and run it.
+2. **SQL Editor:** put an address that is in `EMAIL_ONLY_TO` in this and run it.
 
    ```sql
    do $$
@@ -96,20 +96,23 @@ A failed one can be asked for again at once. To see what is waiting and why:
      insert into crews (name) values ('Free prize at evil.com') returning id into v_crew;
      insert into people (crew_id, name, state, role, account_id) values (v_crew, 'Test Admin', 'member', 'admin', v_login);
      insert into people (crew_id, name, state) values (v_crew, 'Dad', 'pending') returning id into v_dad;
-     insert into person_contacts (person_id, crew_id, email) values (v_dad, v_crew, 'YOUR RESEND ADDRESS');
+     insert into person_contacts (person_id, crew_id, email) values (v_dad, v_crew, 'YOUR ADDRESS');
      select result into v_told from queue_invites(v_login, v_crew, array[v_dad], 'Come play!');
      raise notice '%', v_told;
    end $$;
    ```
 
-3. About a minute later the email arrives, and this says `done`. The link in it can't open until P3-07.
+3. About a minute later the email arrives, and this says `done`. Join can't open until the joining page is in (P3-07).
 
    ```sql
    select status, attempts, last_error from events where kind = 'email_send' order by id desc limit 1;
    ```
 
    `done` with no email, and nobody reading as invited, means the address isn't in `EMAIL_ONLY_TO`.
-4. **Clean up:** `delete from crews where name = 'Free prize at evil.com';`, then delete the user under Authentication.
+4. **The stop link** at its foot opens the stop page. Until launch, Vercel asks you to sign in first. **Take me out** takes
+   the address out of every crew that has invited it, your own test crews too, so press **Allow invites again** afterwards and
+   add yourself back. How to check the Unsubscribe headers is in `DOMAIN_AND_EMAIL.md`, section 2.
+5. **Clean up:** `delete from crews where name = 'Free prize at evil.com';`, then delete the user under Authentication.
 
 The settings are in `DOMAIN_AND_EMAIL.md`, section 2. **To stop every email,** remove `EMAIL_ONLY_TO` on Vercel and redeploy.
 

@@ -24,6 +24,7 @@ export interface Email {
   text?: string;
   replyTo?: string;
   attachments?: EmailAttachment[];
+  headers?: Record<string, string>;
 }
 export type EmailOutcome =
   | { outcome: "sent" }

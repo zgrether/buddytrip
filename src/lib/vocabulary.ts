@@ -931,6 +931,19 @@ export const FIRST_OPEN_WORD = {
   privacy: "Privacy",
   terms: "Terms",
 } as const;
+/** The page "Take me out and don't email me again" opens. */
+export const STOP_WORD = {
+  ask: "Stop our emails?",
+  askLine: "You\u2019ll be taken out of every crew that has invited you, and we won\u2019t email you again. You\u2019ll stay in crews you\u2019ve joined.",
+  stop: "Take me out",
+  stopped: "You\u2019re out",
+  stoppedLine: "We won\u2019t email you again.",
+  allow: "Allow invites again",
+  allowed: "You can be invited again",
+  allowedLine: "To get back in a crew, ask whoever invited you to send a new invite.",
+  bad: "This link isn\u2019t complete",
+  badLine: "Open it again from the email we sent you.",
+} as const;
 export const FREE_SHEET_WORD = {
   upTo: "Up to 4.",
   start: "Start",
