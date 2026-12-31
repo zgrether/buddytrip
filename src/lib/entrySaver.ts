@@ -126,6 +126,12 @@ export const unsavedOnPhone = (accountId: string, storage: Kept): number =>
 export const gamesWaiting = (accountId: string, storage: Kept): string[] =>
   keptOnPhone(accountId, storage).filter((g) => g.entries.length).map((g) => g.gameId);
 
+/** A game that can't be seen any more: what was kept for it is never sent, not even if it comes back. */
+export function dropUnsent(accountId: string, gameId: string, storage: Pick<Storage, "removeItem">): void {
+  storage.removeItem(storeKey(accountId, gameId));
+  phoneChanged();
+}
+
 // ── what Home puts on top of the server's scores (#1832) ──
 /** How long a saved entry is still put on top: long enough for a read that left before it was saved. */
 const JUST_SAVED_MS = 10_000;

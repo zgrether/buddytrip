@@ -65,18 +65,53 @@ async function finished(at: string, over: object, seats: { who: string; position
   return { id, players };
 }
 
+describe("Archived crews", () => {
+  it("has the archived ones for everyone in them, and the deleted ones for an admin", async () => {
+    const [put, gone, on] = [await crew("Put away with games"), await crew("Deleted with a game"), await crew("Still going")];
+    const counted = [{ status: "complete" }, { status: "active" }, { status: "pending", scoring_enabled: true, pairings_published_at: "2026-12-30T12:00:00Z" }];
+    // The last is still being set up, and isn't a game yet.
+    await add("games", [...counted, { status: "pending", scoring_enabled: false }].map((g) => ({ crew_id: put.id, ...SHEET, ...g })));
+    await add("games", [{ crew_id: gone.id, ...SHEET, status: "complete" }]);
+    expect(await ann.crewPage.ending({ crewId: put.id })).toEqual({ games: 3, on: 2 });
+    await expect(bob.crewPage.ending({ crewId: put.id })).rejects.toMatchObject(FORBIDDEN);
+    const before = { ann: (await ann.crewPage.list()).archived, bob: (await bob.crewPage.list()).archived };
+    await ann.crews.archive({ crewId: put.id });
+    await ann.crews.delete({ crewId: gone.id });
+
+    const [hers, his] = [await ann.crewPage.archived(), await bob.crewPage.archived()];
+    expect(hers.archived.find((c) => c.id === put.id)).toMatchObject({ name: "Put away with games", games: 3, at: expect.any(String) });
+    expect(his.archived.find((c) => c.id === put.id)).toMatchObject({ games: 3 });
+    expect(hers.deleted.find((c) => c.id === gone.id)).toMatchObject({ name: "Deleted with a game", at: expect.any(String) });
+    expect(hers.archived.some((c) => c.id === gone.id)).toBe(false);
+    expect(his.deleted, "a member isn't shown it").toEqual([]);
+    for (const list of [hers, his]) expect([...list.archived, ...list.deleted].some((c) => c.id === on.id)).toBe(false);
+    expect((await eve.crewPage.archived()).archived.some((c) => crews.includes(c.id))).toBe(false);
+    // The number on the link to it.
+    expect((await ann.crewPage.list()).archived - before.ann).toBe(2);
+    expect((await bob.crewPage.list()).archived - before.bob).toBe(1);
+
+    // Archived and then deleted, it's only among the deleted.
+    await ann.crews.delete({ crewId: put.id });
+    const now = await ann.crewPage.archived();
+    expect(now.archived.some((c) => c.id === put.id)).toBe(false);
+    expect(now.deleted.some((c) => c.id === put.id)).toBe(true);
+    await ann.crews.deleteNow({ crewId: put.id });
+    expect((await ann.crewPage.archived()).deleted.some((c) => c.id === put.id)).toBe(false);
+  });
+});
+
 describe("the Crews tab", () => {
   it("lists mine, the last played first, and none that are archived or someone else's", async () => {
     const [played, archived] = [await crew("Played long ago"), await crew("Put away")];
     await add("games", [{ crew_id: played.id, ...SHEET, status: "complete", started_at: "2020-01-02T00:00:00Z", finished_at: "2020-01-02T01:00:00Z" }]);
     await must(admin.from("crews").update({ archived_at: "2026-01-01" }).eq("id", archived.id));
-    const mine = await ann.crewPage.list();
+    const { crews: mine } = await ann.crewPage.list();
     const ids = mine.map((m) => m.id);
     expect(ids).toContain(c.id);
     expect(ids).not.toContain(archived.id);
     expect(ids.indexOf(c.id), "made today, and played long ago").toBeLessThan(ids.indexOf(played.id));
     expect(mine.find((m) => m.id === played.id)).toMatchObject({ name: "Played long ago", people: 2, others: ["Bob"], playedAt: expect.stringContaining("2020-01-02") });
-    expect((await eve.crewPage.list()).some((m) => crews.includes(m.id))).toBe(false);
+    expect((await eve.crewPage.list()).crews.some((m) => crews.includes(m.id))).toBe(false);
   });
 });
 

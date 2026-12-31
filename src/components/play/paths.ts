@@ -8,11 +8,16 @@ export const CREWS = "/crews";
 export const CREW_TABS = ["current", "stats", "history"] as const;
 export type CrewTab = (typeof CREW_TABS)[number];
 export const crewPath = (crewId: string, tab: CrewTab = "current") => `${CREWS}/${crewId}${tab === "current" ? "" : `/${tab}`}`;
+export const crewSettingsPath = (crewId: string) => `${CREWS}/${crewId}/settings`;
+/** The archived and the deleted ones. */
+export const CREWS_ARCHIVED = `${CREWS}/archived`;
+/** The crew an address is a page of, or null. */
+export const crewOf = (path: string) => (path.startsWith(`${CREWS}/`) && path !== CREWS_ARCHIVED ? path.slice(CREWS.length + 1).split("/")[0] || null : null);
 /** The crew's page an address is, and which tab of it, or null. */
 export function crewAt(path: string): { crewId: string; tab: CrewTab } | null {
-  const [crewId, tab = "current", ...more] = path.startsWith(`${CREWS}/`) ? path.slice(CREWS.length + 1).split("/") : [];
-  const on = CREW_TABS.find((t) => t === tab);
-  return crewId && on && !more.length ? { crewId, tab: on } : null;
+  const crewId = crewOf(path);
+  const tab = crewId && CREW_TABS.find((t) => crewPath(crewId, t) === path);
+  return tab ? { crewId, tab } : null;
 }
 export const gamePath = (gameId: string) => `/game/${gameId}`;
 export const settingsPath = (gameId: string) => `${gamePath(gameId)}/settings`;

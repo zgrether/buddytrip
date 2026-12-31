@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { getQueryKey } from "@trpc/react-query";
 import { listen, liveTopic, type LiveMessage } from "@/lib/liveChannel";
+import { crewChanged, crewNow, crewSaves, readAgain as refetch } from "@/lib/crewChange";
 import { withCorrection, withScores, type HomeItem } from "@/lib/home";
 import { coalesceInvalidation } from "@/lib/invalidationCoalescer";
-import { gameListener, homeGameListener, lookAgain, signalListener, type FinishedCache } from "@/lib/liveUpdates";
+import { gameListener, HOME_KEY, homeGameListener, lookAgain, signalListener, type FinishedCache } from "@/lib/liveUpdates";
 import { trpc } from "@/lib/trpc-client";
 
 /**
@@ -16,10 +17,6 @@ import { trpc } from "@/lib/trpc-client";
  */
 
 type Id = string | null | undefined;
-
-/** Every cached page under this key. */
-const refetch = (queries: QueryClient, queryKey: QueryKey) =>
-  lookAgain(`live:${JSON.stringify(queryKey)}`, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey }));
 
 /** Saves of a game's setup. One on its way shows what it changes already, so a read waits for it. */
 export const setupSaves = (gameId: string) => ["play.setup", gameId];
@@ -71,11 +68,32 @@ export function useLiveCrew(crewId: Id, gameIds: readonly string[]): void {
   useLiveCards(crewId ? gameIds : [], queryKey, lookSoon);
 }
 
-const HOME_KEY = "live:home";
+/**
+ * My crews, on every screen that shows one: a new name, color or icon, and one that is archived, deleted or back. It's the
+ * account's own topic, which Home listens to as well.
+ */
+export function useLiveCrews(accountId: Id): void {
+  const queries = useQueryClient();
+  useEffect(() => {
+    if (!accountId) return;
+    return listen(liveTopic("account", accountId), {
+      onMessage(message) {
+        const now = crewNow(message);
+        // Being changed here: what's on the screen is newer than what this says.
+        if (now && !(queries.isMutating({ mutationKey: crewSaves(now.crewId) }) && !now.archivedAt && !now.deletedAt)) crewChanged(queries, now);
+      },
+      // The rest have topics of their own that say so.
+      onCatchUp: () => {
+        for (const key of [trpc.crewPage.list, trpc.crewPage.archived, trpc.crews.mine]) refetch(queries, getQueryKey(key));
+      },
+    });
+  }, [accountId, queries]);
+}
+
 /**
  * Home: its own topic, and that of each game that's on, whose scores are on the cards. A score reads nothing; any
  * number of other changes together read Home once. And that of each finished one, for whether it's open for corrections,
- * which nothing tells the account's own topic.
+ * which nothing tells the account's own topic. A crew's own changes are `useLiveCrews`'.
  */
 export function useLiveHome(accountId: Id, gameIds: readonly string[], finishedIds: readonly string[]): void {
   const queries = useQueryClient();
@@ -84,7 +102,7 @@ export function useLiveHome(accountId: Id, gameIds: readonly string[], finishedI
   const lookSoon = useCallback(() => coalesceInvalidation(HOME_KEY, look), [look]);
   useEffect(() => {
     if (!accountId) return;
-    return listen(liveTopic("account", accountId), { onMessage: lookSoon, onCatchUp: (why) => (why === "woke" ? look() : lookSoon()) });
+    return listen(liveTopic("account", accountId), { onMessage: ({ kind }) => void (kind !== "crew" && lookSoon()), onCatchUp: (why) => (why === "woke" ? look() : lookSoon()) });
   }, [accountId, look, lookSoon]);
 
   const finished = useCallback((id: string): FinishedCache => ({

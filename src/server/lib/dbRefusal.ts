@@ -24,11 +24,11 @@ export function dbRefusal(error: DbError): TRPCError | null {
   return words ? new TRPCError({ code: "CONFLICT", message: words }) : null;
 }
 
-/** What a function returned; its refusal in words; or, when it failed, the retryable error every read uses. */
-export function answerOrThrow<T>(result: { data: T; error: DbError | null }, what: string): NonNullable<T> {
+/** What a function or a one-row write returned; its refusal in words; or, when it failed, the retryable error every read uses. `none`: when nothing came back. */
+export function answerOrThrow<T>(result: { data: T; error: DbError | null }, what: string, none: { code: TRPCError["code"]; message: string } = { code: "INTERNAL_SERVER_ERROR", message: `Nothing came back for the ${what}. Try again.` }): NonNullable<T> {
   const refused = result.error && dbRefusal(result.error);
   if (refused) throw refused;
-  return rowOrThrow(result, { code: "INTERNAL_SERVER_ERROR", message: `Nothing came back for the ${what}. Try again.` }, what);
+  return rowOrThrow(result, none, what);
 }
 
 /** The same for a call that returns nothing. */

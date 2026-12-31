@@ -707,6 +707,8 @@ export const HOME_WORD = {
 export const CREWS_WORD = {
   yours: (count: number) => `Your crews \u00b7 ${count}`,
   none: "No crews yet",
+  /** The only ones they have are archived. */
+  noneNow: "No crews right now",
   noneLine: "A crew keeps your games together. You add people by email, and they don\u2019t have to sign up.",
   newCrew: "New crew",
   failed: "Your crews couldn\u2019t be loaded.",
@@ -722,6 +724,10 @@ export const CREWS_WORD = {
   /** They left, were taken out, or it was never theirs. */
   gone: "You can\u2019t see this crew.",
   goneLine: "Only the people in it can.",
+  /** A crew that was deleted while they were in it. */
+  deleted: (crew: string) => `${crew} was deleted.`,
+  deletedLine: "Want it back? Ask an admin. They can restore it for 30 days.",
+  deletedAdminLine: "You can restore it for 30 days.",
   toCrews: "Go to Crews",
   games: "Games",
   gamesCount: (count: number) => `Games \u00b7 ${count}`,
@@ -745,6 +751,49 @@ export const CREWS_WORD = {
   tied: "Tied",
   /** Who won, when they were only a name on that game. */
   guest: (name: string) => `Guest ${name}`,
+} as const;
+const games = (count: number) => (count ? `${count} ${count === 1 ? "game" : "games"}` : "No games yet");
+const stillOn = (on: number) => (on === 1 ? "1 game is still on." : `${on} games are still on.`);
+/** Behind a crew's gear, and ending one (CREW_PAGES.md, part 3). */
+export const CREW_SETTINGS_WORD = {
+  gear: "Crew settings",
+  title: "Settings",
+  crew: "Crew",
+  icon: "Crew icon",
+  done: "Done",
+  notSaved: "That wasn\u2019t saved. Try again.",
+  end: "End this crew",
+  endHint: "Keep its history, or delete it",
+  keep: "Keep its history",
+  keepLine: (on: number) => ["It moves to Archived for everyone. Any admin can bring it back.", on > 0 && `${stillOn(on)} ${on === 1 ? "It" : "They"} can be scored to the end.`].filter(Boolean).join(" "),
+  delete: "Delete it",
+  deleteLine: (count: number, on: number) => [count > 0 && `Deletes its ${games(count)} for everyone.`, "An admin can restore it for 30 days.", on > 0 && `${stillOn(on)} Scoring stops.`].filter(Boolean).join(" "),
+  cancel: "Cancel",
+  keepDo: "End the crew",
+  deleteDo: "Delete the crew",
+} as const;
+/** Archived crews, and an archived crew's page. */
+export const ARCHIVED_CREWS_WORD = {
+  title: "Archived crews",
+  /** The link to it, under Your crews. */
+  link: (count: number) => `Archived crews \u00b7 ${count}`,
+  archived: (count: number) => `Archived \u00b7 ${count}`,
+  deleted: (count: number) => `Deleted \u00b7 ${count}`,
+  none: "No archived crews.",
+  failed: "Your archived crews couldn\u2019t be loaded.",
+  on: (day: string) => `Archived ${day}`,
+  line: (day: string, count: number) => `Archived ${day} \u00b7 ${games(count)}`,
+  deletedLine: (day: string, until: string) => `Deleted ${day} \u00b7 restore until ${until}`,
+  readOnly: "Read only",
+  bringBack: "Bring it back",
+  delete: "Delete crew",
+  deleteAsk: (crew: string) => `Delete ${crew}?`,
+  restore: "Restore",
+  restored: (crew: string) => `${crew} is restored`,
+  deleteNow: "Delete everything now",
+  deleteNowAsk: (crew: string) => `Delete ${crew} for good?`,
+  deleteNowLine: "Its games go for everyone. This can\u2019t be undone.",
+  deleteNowDo: "Delete for good",
 } as const;
 /** As the crew screens are drawn: "Mom, Dad and Kate". */
 const people = new Intl.ListFormat("en-GB", { type: "conjunction" });

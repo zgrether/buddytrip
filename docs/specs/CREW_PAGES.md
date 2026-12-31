@@ -144,6 +144,19 @@ more, Show more (30 at a time), and New crew's words when there's no game behind
    they leave both, and come back with it.
 9. **A crew that was archived when it was deleted** is archived again when it's restored.
 
+**As built (part 3),** where nothing was drawn or said:
+
+- Restore and Delete everything now are on a line of their own under the crew, since a phone has no room for both beside it.
+- The admin who archives a crew stays on its page, now gray. The one who deletes it goes to Archived crews, where Restore is.
+- An archived crew's page has no + in the bottom bar. The side bar's + New starts in the crew last played in.
+- Delete crew, on an archived crew's page, asks what End this crew says about deleting, in the red card.
+- The icon sheet stays open until Done, so an icon can be tried on. New crew's closes on a tap.
+- A crew deleted while its page or its settings is open says so, by name (Zach, 30 Dec): a member is told to ask an admin,
+  an admin has Restore, and once everything is deleted there's only Go to Crews. A member who still has the page open then
+  isn't told, since that message goes to admins alone. "You can't see this crew." is for everything else.
+- On a phone, a crew's page and its settings have the same 54px row, so the arrow and the dot don't move (Zach, 30 Dec).
+- Your games shows a crew's new name when it's next opened. Every other screen changes while it's open.
+
 ## 5. Members and invites
 
 ### 5a. Saving sends
