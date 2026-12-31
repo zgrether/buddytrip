@@ -85,7 +85,7 @@ describe("the clients are actually wired to it (source guard)", () => {
     const { join } = await import("path");
     const server = readFileSync(join(__dirname, "supabase-server.ts"), "utf8");
     const admin = readFileSync(join(__dirname, "supabase-admin.ts"), "utf8");
-    expect(server).toMatch(/global:\s*\{\s*fetch:\s*fetchWithTimeout\(CALLER_FETCH_TIMEOUT_MS\)/);
+    expect(server).toMatch(/global:\s*\{\s*fetch:\s*keepingSession\(fetchWithTimeout\(CALLER_FETCH_TIMEOUT_MS\)\)/);
     expect(admin).toMatch(/global:\s*\{\s*fetch:\s*fetchWithTimeout\(ADMIN_FETCH_TIMEOUT_MS\)/);
     // The browser client is deliberately NOT wired: it is also the Realtime
     // singleton, and its REST traffic is mostly auth refresh, where an 8s abort
