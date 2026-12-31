@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * The keyed hash of an email address (P3-07; CREW_PAGES.md section 5d). "Don't email me again" is kept by it, so the
@@ -24,6 +24,13 @@ export const addressHash = (email: string) => made(`address:${email.trim().toLow
 
 /** Which key it is, for the database to compare. It can't be turned back into the key. */
 export const addressKeyPrint = () => made("key");
+
+/** What shows that a stop link is one we made: anyone who had read the stop list could write the hash alone. */
+export const stopSignature = (hash: string) => made(`stop:${hash}`);
+export const isStopSignature = (hash: string, signature: string) => {
+  const [ours, theirs] = [Buffer.from(stopSignature(hash)), Buffer.from(signature)];
+  return ours.length === theirs.length && timingSafeEqual(ours, theirs);
+};
 
 /** `{address: hash}`, as `queue_invites` and `stopped_emails` take them. */
 export const addressHashes = (emails: string[]): Record<string, string> => Object.fromEntries(emails.map((e) => [e, addressHash(e)]));

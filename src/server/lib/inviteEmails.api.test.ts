@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthData, SharedUser } from "@/__tests__/helpers/global-setup";
+import { TEST_EMAIL_KEY } from "@/__tests__/helpers/emailKey";
 import { deleteTestCrew } from "@/__tests__/helpers/sweepLeakedCrews";
 import { CREW_REFUSAL_WORD, INVITE_SEND_WORD, INVITES_NOT_HERE_WORD, inviteNoteLinkWords, NO_ACCESS_WORD, stoppedEmailWords } from "@/lib/vocabulary";
 import { appRouter } from "../router";
 import { createCallerFactory } from "../trpc";
 import { addressHash, addressKeyPrint } from "./addressHash";
+import { stopLinks } from "./stopLink";
 import { runWorker } from "./worker";
 
 /**
@@ -37,8 +39,7 @@ const as = (u: Pick<SharedUser, "id" | "email" | "access_token">) =>
 const bob = as(users.planner);
 /** Its own each run: an address takes three invites a day, and the record of them outlives the crew. */
 const HOST = `${randomUUID().slice(0, 8)}.invite.test`;
-/** Made up. The local database remembers the first key it sees, so every test on it uses this one. */
-const KEY = "0123456789abcdef".repeat(4);
+const KEY = TEST_EMAIL_KEY;
 
 /** An admin of our own each run: a person has sixty email checks an hour. */
 let me: { id: string; email: string; access_token: string };
@@ -113,6 +114,9 @@ describe("an invite email", () => {
       expect(part).not.toContain("evil.com");
     }
     expect(mail.attachments).toMatchObject([{ contentId: "logo" }]);
+    const stop = stopLinks(addressHash(`dad@${HOST}`));
+    expect(mail.text, "the way to say stop").toContain(stop.page);
+    expect(mail.headers).toEqual({ "List-Unsubscribe": `<${stop.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
     expect(options.idempotencyKey).toMatch(/^invite\/[0-9a-f-]{36}$/);
     expect(await invited(crewId)).toMatchObject([{ invited_at: expect.any(String), invite_count: 1, sendState: null }]);
 

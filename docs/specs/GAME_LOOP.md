@@ -308,8 +308,8 @@ Zach's rulings for Part C (28 Dec), before and on its Phase 0 report.
   offer to rename that player. Names typed for other people stay as typed.
 - **On a computer** these screens have the same header as on a phone, with the way back and the title, over a column that
   stays narrow (Zach, 28 Dec). First open keeps its own look.
-- **Email limit:** Supabase's built-in email sends 2 an hour. When the limit is hit, the code screen says so and offers
-  Google or a password. Resend takes over once a domain is owned (`DOMAIN_AND_EMAIL.md`). CAPTCHA is a launch task.
+- **Email limit:** Supabase sends 30 an hour, through our own domain since 30 Dec. When the limit is hit, the code screen says so and offers
+  Google or a password. See `DOMAIN_AND_EMAIL.md`. CAPTCHA is a launch task.
 - **Who can sign up while it's tested:** only an address in `private.sign_up_allowlist`. Supabase's Before User Created
   hook asks `may_sign_up`, and it is turned on before sign-ups are. Addresses are added in the dashboard only, never in
   the repo, a migration, the seed or a PR. The hook comes off at launch.

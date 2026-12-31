@@ -18,6 +18,7 @@ const OLD = ["/quick-game", "/quick-game?format=stroke", "/dashboard", "/trips",
 const V1_LOOK = ["/invite", "/privacy", "/terms"];
 const EITHER: Row[] = [
   ["/invite", "/invite", (page) => page.getByText("This invite link isn't valid")],
+  ["/stop", "/stop", heading("This link isn\u2019t complete")],
   ["/auth/reset-password", "/auth/reset-password", (page) => page.getByRole("button", { name: "Save the password" })],
   ["/privacy", "/privacy", heading("Privacy Policy")],
   ["/terms", "/terms", heading("Terms of Service")],

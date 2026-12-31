@@ -1,4 +1,4 @@
-import { postalAddress, type EmailAttachment } from "./email";
+import { postalAddress, type Email, type EmailAttachment } from "./email";
 import { EMAIL_LOGO_PNG } from "./emailLogo";
 import { escapeHtml } from "./escapeHtml";
 import type { CrewColor } from "./storedNames";
@@ -12,8 +12,8 @@ import { siteUrl } from "./siteUrl";
  * an image and the words are in the reader's own font. The image comes inside the email: until launch the site is
  * behind Vercel's sign-in, where no mail app could load it (#1782). Blocked, it reads "Put Me Down For".
  *
- * The drawing's "Take me out and don't email me again" comes with the page it opens (P3-07, part 5). Until then the
- * foot says they can ignore it.
+ * The foot's link says what it's for, since it stops crew invites and nothing else (Zach, 31 Dec). It opens the stop
+ * page, which asks first. A mail app's own Unsubscribe button posts to the other address, and that stops at once (RFC 8058: one HTTPS address, and the second header word for word).
  *
  * Everything a person typed goes through `nameInEmail` or `unlinked`, then `escapeHtml`.
  */
@@ -31,6 +31,12 @@ export interface InviteMail {
   played: boolean;
 }
 
+/** The person's own two addresses for "don't email me again" (`stopLinks`). */
+export interface StopLinks {
+  page: string;
+  oneClick: string;
+}
+
 export const EMAIL_COLORS = { ink: "#10121F", paper: "#F4F3EE", pen: "#2DD4BF", page: "#E8EAEF", card: "#FFFFFF", line: "#CDD2DB", quiet: "#4B4D5C" } as const;
 export const EMAIL_CREW_COLORS: Record<CrewColor, string> = {
   red: "#C8102E", orange: "#C2410C", ochre: "#A16207", lime: "#4D7C0F", green: "#167F2F", blue: "#2A62F0", purple: "#8B3DFF",
@@ -43,7 +49,7 @@ const FACE = "font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif";
 const C = EMAIL_COLORS;
 const line = (size: number, height: number, color: string, more = "") => `${FACE};font-size:${size}px;line-height:${height};color:${color};${more}`;
 
-export function inviteEmail(mail: InviteMail): { subject: string; html: string; text: string; attachments: EmailAttachment[] } {
+export function inviteEmail(mail: InviteMail, stop: StopLinks): Required<Pick<Email, "subject" | "html" | "text" | "attachments" | "headers">> {
   const crew = nameInEmail(mail.crewName);
   const inviter = nameInEmail(mail.inviterName);
   const person = nameInEmail(mail.personName);
@@ -54,7 +60,8 @@ export function inviteEmail(mail: InviteMail): { subject: string; html: string; 
 
   const invited = `${inviter} invited you to ${crew}`;
   const kept = mail.played && "Your scores in this crew are kept for you.";
-  const why = `Sent to ${mail.to}. Not expecting this? You can ignore it.`;
+  const sentTo = `Sent to ${mail.to}`;
+  const unsubscribe = "Unsubscribe from crew invites";
   const postal = postalAddress();
   const from = postal && `Put Me Down For · ${postal}`;
 
@@ -64,7 +71,7 @@ export function inviteEmail(mail: InviteMail): { subject: string; html: string; 
     note && `${note}\n- ${signed}`,
     kept,
     `Join: ${link}`,
-    why,
+    `${sentTo}\n${unsubscribe}: ${stop.page}`,
     from,
   ].filter(Boolean).join("\n\n");
 
@@ -87,9 +94,12 @@ ${note ? `<tr><td style="padding:0 0 16px"><div style="border-left:3px solid ${c
 <div style="${line(13, 1.35, C.quiet, "padding-top:4px")}">${e(signed)}</div></div></td></tr>` : ""}
 ${kept ? `<tr><td style="${line(15, 1.45, C.ink, "padding:0 0 16px")}">${e(kept)}</td></tr>` : ""}
 <tr><td style="padding:0 0 16px"><a href="${e(link)}" style="display:block;background:${C.pen};border-radius:999px;padding:16px 24px;text-align:center;text-decoration:none;${line(16, 1.25, C.ink, "font-weight:700")}">Join ${e(crew)}</a></td></tr>
-<tr><td align="center" style="${line(12, 1.3, C.quiet, `border-top:1px solid ${C.line};padding-top:14px`)}">${e(why)}</td></tr>
+<tr><td align="center" style="${line(12, 1.3, C.quiet, `border-top:1px solid ${C.line};padding-top:14px`)}">${e(sentTo)}<br><a href="${e(stop.page)}" style="display:inline-block;padding:8px 12px;color:${C.quiet};font-weight:700;text-decoration:underline">${e(unsubscribe)}</a></td></tr>
 ${from ? `<tr><td align="center" style="${line(12, 1.3, C.quiet, "padding-top:8px")}">${e(from)}</td></tr>` : ""}
 </table></td></tr></table></td></tr></table></body></html>`;
 
-  return { subject: invited, html, text, attachments: [LOGO] };
+  return { subject: invited, html, text, attachments: [LOGO], headers: {
+    "List-Unsubscribe": `<${stop.oneClick}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  } };
 }

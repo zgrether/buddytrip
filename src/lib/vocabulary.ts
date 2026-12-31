@@ -931,6 +931,19 @@ export const FIRST_OPEN_WORD = {
   privacy: "Privacy",
   terms: "Terms",
 } as const;
+/** The page an invite's Unsubscribe link opens. */
+export const STOP_WORD = {
+  ask: "Unsubscribe from crew invites?",
+  askLine: "You won\u2019t get invites from any crew, and you\u2019ll be taken out of the ones that invited you. Crews you\u2019ve joined don\u2019t change.",
+  stop: "Unsubscribe",
+  stopped: "You\u2019re unsubscribed",
+  stoppedLine: "You won\u2019t get any more crew invites.",
+  allow: "Allow invites again",
+  allowed: "You can be invited again",
+  allowedLine: "To get back in a crew, ask whoever invited you to send a new invite.",
+  bad: "This link isn\u2019t complete",
+  badLine: "Open it again from the email we sent you.",
+} as const;
 export const FREE_SHEET_WORD = {
   upTo: "Up to 4.",
   start: "Start",

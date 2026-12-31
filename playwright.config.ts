@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadEnv } from "dotenv";
+import { TEST_EMAIL_KEY } from "./src/__tests__/helpers/emailKey";
 import { PARKED_E2E } from "./src/__tests__/parkedTests";
 
 // Load .env.local for local runs (NEXT_PUBLIC_SUPABASE_URL, service key, etc.).
@@ -59,9 +60,10 @@ export default defineConfig({
       // `live-game` the same game on two phones, `unsaved-scores` a bad connection, `golf-round` golf,
       // `signed-out` everything before there is an account, `game-crew` a game that gets a crew,
       // `crew-pages` the Crews tab and a crew's page, `crew-settings` its settings, archiving and deleting,
-      // `addresses` every address, signed in and out, and `session-ended` a session that ends somewhere else.
+      // `addresses` every address, signed in and out, `session-ended` a session that ends somewhere else, and
+      // `stop-emails` "don't email me again".
       name: "critical-path",
-      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|addresses|session-ended)\.spec\.ts/,
+      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|addresses|session-ended|stop-emails)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },
@@ -106,5 +108,6 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: { EMAIL_HASH_KEY: TEST_EMAIL_KEY },
   },
 });
