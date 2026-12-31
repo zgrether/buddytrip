@@ -13,6 +13,7 @@ import {
   IconBell,
 } from "@tabler/icons-react";
 import { trpc } from "@/lib/trpc-client";
+import { signOutHere } from "@/lib/signOutHere";
 import { createClient } from "@/lib/supabase";
 import {
   isDeleteConfirmed,
@@ -1095,7 +1096,7 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
     setGone(true);
     // The account is gone whatever happens here. Only this browser's session is left to clear.
     try {
-      await createClient().auth.signOut({ scope: "local" });
+      await signOutHere();
     } catch {}
     router.push("/");
   };

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase";
+import { signOutHere } from "@/lib/signOutHere";
 import { trpc } from "@/lib/trpc-client";
 import { resetTripGameState } from "@/lib/gameConfigHash";
 import InviteShell from "./InviteShell";
@@ -81,8 +81,7 @@ export default function IdentityChoice({
 
   async function useInvitedAddress() {
     setSwitching(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutHere();
     // Straight back into the same routing decision, now with no session — the
     // invite page re-resolves and picks sign-in or sign-up for the invited
     // address. Deliberately NOT a hardcoded /login: one place decides.

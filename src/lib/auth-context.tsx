@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
+import { handleAuthExpiry } from "@/lib/authExpiry";
+import { isSigningOut } from "@/lib/signOutHere";
 import { createClient } from "@/lib/supabase";
 
 const AuthContext = createContext<User | null>(null);
@@ -37,6 +39,9 @@ export function AuthProvider({
 
       if (event === "SIGNED_OUT") {
         queryClient.clear();
+        // Nobody tapped Sign out here: it ended by itself, or in another tab. The screens have nobody to ask for now, so
+        // nothing else would send them to sign in. Not from inside this callback, which the auth client waits for.
+        if (!isSigningOut()) setTimeout(() => void handleAuthExpiry());
       }
 
       // NOTE: this used to consume a `pendingInviteToken` from sessionStorage

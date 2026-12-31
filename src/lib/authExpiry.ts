@@ -1,25 +1,29 @@
 import { createClient } from "@/lib/supabase";
 import { currentPathAsNext } from "@/lib/nextPath";
+import { sessionIsOver } from "@/lib/sessionOver";
 
 /**
  * Involuntary session-expiry recovery.
  *
- * Called from the global QueryCache onError whenever a tRPC query comes back
- * UNAUTHORIZED (401). Before this existed, a poll that outlived its session just
- * kept firing forever against a dead session — the leaderboard silently froze on
- * stale scores while the app cheerfully polled (the mid-round-expiry bug the
- * Vercel CPU investigation surfaced). Now a 401 triggers exactly one of two
+ * Called when a tRPC query comes back UNAUTHORIZED (401), from the global
+ * QueryCache onError; when a score does, from its saver (P3-20); and when the
+ * browser's own client finds the session gone (`auth-context.tsx`). Before this
+ * existed, a poll that outlived its session just kept firing forever against a
+ * dead session — the leaderboard silently froze on stale scores while the app
+ * cheerfully polled (the mid-round-expiry bug the Vercel CPU investigation
+ * surfaced). Now a 401 triggers one of three
  * outcomes:
  *
  *   1. Self-heal — the browser Supabase client still holds a valid refresh
  *      token (the common "backgrounded tab, access token expired" case). One
  *      refreshSession() writes fresh cookies; the next poll tick succeeds and
  *      the surface recovers on its own, no user disruption.
- *   2. Truly expired — refresh fails (refresh token dead/revoked). We hard-nav
- *      to /login, which tears down every mounted poll/observer so the loop
- *      stops immediately, and forces re-auth. In-flight scores are safe: the
- *      localStorage outbox (CLAUDE.md #15) persists them and recovers after
- *      sign-in.
+ *   2. Over — Auth says so (`sessionOver.ts`). We hard-nav to /login, which
+ *      tears down every mounted poll/observer so the loop stops immediately, and
+ *      forces re-auth. Scores are safe: they stay on the phone, and are sent when
+ *      the same person signs in again.
+ *   3. No answer — no signal, a timeout, an outage. Nothing happens, and whatever
+ *      failed tries again.
  *
  * A module-level in-flight guard collapses the burst of simultaneous 401s from
  * one batched poll into a single refresh/redirect.
@@ -41,28 +45,37 @@ function isPublicPath(path: string): boolean {
   );
 }
 
+/** Whether this browser still has a session once it has tried to renew it. */
+async function renew(): Promise<"renewed" | "over" | "unknown"> {
+  try {
+    const { auth } = createClient();
+    const { data, error } = await auth.refreshSession();
+    if (data.session) return "renewed";
+    // Another tab may have renewed it while this one was asking.
+    const kept = await auth.getSession();
+    if (kept.data.session) return "renewed";
+    return sessionIsOver(error) ? "over" : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 export async function handleAuthExpiry(): Promise<void> {
   if (typeof window === "undefined") return;
   if (handling) return;
   if (isPublicPath(window.location.pathname)) return;
   handling = true;
 
-  try {
-    const supabase = createClient();
-    const { data } = await supabase.auth.refreshSession();
-    if (data.session) {
-      // Self-healed: fresh cookies are written, the next poll tick recovers.
-      // Release the guard so a later, unrelated expiry can be handled again.
-      handling = false;
-      return;
-    }
-  } catch {
-    // Network error or no refresh token — fall through to the redirect.
+  // Renewed, or no answer: they stay where they are, and what failed asks again by itself. The guard is released so a
+  // later 401 is looked at too.
+  if ((await renew()) !== "over") {
+    handling = false;
+    return;
   }
 
-  // Truly expired. Keep the guard latched (we're leaving the page anyway) and
-  // hard-nav so all polls unmount. Not router.push: a full load guarantees no
-  // observer survives to keep 401-polling.
+  // Truly over. Keep the guard latched (we're leaving the page anyway) and hard-nav so all polls unmount. Not
+  // router.push: a full load guarantees no observer survives to keep 401-polling. Leaving the page also puts a score
+  // that is only typed with the ones waiting on the phone, as putting the phone away does.
   //
   // Carry where they were as ?next= so re-auth returns them to their scorecard.
   // Without it someone bounced mid-round lands on /login, then the dashboard,

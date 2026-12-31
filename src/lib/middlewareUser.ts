@@ -19,7 +19,7 @@
  *
  * ── What this gives up, stated plainly ──────────────────────────────────────
  * A session signed out or revoked elsewhere keeps passing the middleware until its
- * access token expires. That is acceptable because the middleware is a REDIRECT
+ * access token expires, except to `/login`, which asks (`middleware.ts`). That is acceptable because the middleware is a REDIRECT
  * layer, not the security boundary: `authedProcedure` and RLS decide what a request
  * may read or write, and RLS trusts the JWT's signature and expiry regardless of
  * which call the middleware made — `getUser()` here never protected any data.
@@ -29,9 +29,11 @@
  * failed, a signature that did not verify). No session at all is not an error —
  * it returns `null` with no network call. `getClaims()` itself already falls back
  * to `getUser()` for symmetric (HS256) tokens or a runtime without WebCrypto.
- * A non-auth throw propagates, so `resolveWithTimeout` reports it as `rejected`
+ * An error that isn't an answer (`sessionOver.ts`) is thrown, and a non-auth throw propagates, so `resolveWithTimeout` reports it as `rejected`
  * exactly as it did for `getUser()`.
  */
+
+import { sessionIsOver } from "./sessionOver";
 
 export type MiddlewareAuth = {
   getClaims: () => Promise<{ data: { claims: { sub?: unknown } } | null; error: unknown }>;
@@ -45,5 +47,8 @@ export async function resolveMiddlewareUser(auth: MiddlewareAuth): Promise<{ id:
   if (!error) return null;
 
   const fallback = await auth.getUser();
-  return fallback.data.user ? { id: fallback.data.user.id } : null;
+  if (fallback.data.user) return { id: fallback.data.user.id };
+  // Auth couldn't be reached, which says nothing about the session. The middleware lets the request through.
+  if (fallback.error && !sessionIsOver(fallback.error)) throw fallback.error;
+  return null;
 }

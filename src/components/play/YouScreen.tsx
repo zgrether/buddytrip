@@ -9,7 +9,7 @@ import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { SettingsRow } from "@/components/parts/SettingsRow";
 import { useAuthUser } from "@/lib/auth-context";
 import { unsavedOnPhone } from "@/lib/entrySaver";
-import { createClient } from "@/lib/supabase";
+import { signOutHere } from "@/lib/signOutHere";
 import { trpc } from "@/lib/trpc-client";
 import { unsavedWords, YOU_WORD, YOUR_GAMES_WORD } from "@/lib/vocabulary";
 import { HOME, YOUR_GAMES } from "./paths";
@@ -22,10 +22,9 @@ export function YouScreen() {
   const { data: me } = trpc.users.getMe.useQuery(undefined, { enabled: !!user });
   const [unsaved, setUnsaved] = useState(0);
   const signOut = useMutation({
-    mutationFn: async () => {
-      const { error } = await createClient().auth.signOut();
-      if (error) throw error;
-    },
+    // It works without a signal, so it isn't held back until there is one.
+    networkMode: "always",
+    mutationFn: signOutHere,
     onSuccess: () => {
       router.replace(HOME);
       router.refresh();

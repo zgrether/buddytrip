@@ -10,6 +10,8 @@ import {
   AUTH_SLOW_MS,
 } from "@/lib/middlewareAuthTimeout";
 import { resolveMiddlewareUser } from "@/lib/middlewareUser";
+import { isSessionCookie } from "@/lib/rootRouteDecision";
+import { keepingSession, sessionIsOver } from "@/lib/sessionOver";
 
 type CookieToWrite = Parameters<SetAllCookies>[0][number];
 
@@ -49,6 +51,7 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: keepingSession((input, init) => fetch(input, init)) },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -209,6 +212,18 @@ export async function middleware(request: NextRequest) {
   // is validated by whatever serves it, and a bogus one just 404s in-app rather
   // than leaving the origin (see nextPath.ts).
   if (user && request.nextUrl.pathname === "/login") {
+    // The token can be in date after its session ended somewhere else (#1863), and `/` asks Auth. So this one address
+    // asks too, and only of someone with a session: sent back to `/` instead, they could never sign in.
+    const asked = await resolveWithTimeout(() => supabase.auth.getUser(), AUTH_TIMEOUT_MS);
+    if (!asked.timedOut && !asked.value.data.user && sessionIsOver(asked.value.error)) {
+      // The client takes the cookie away for some of these answers and not for a deleted account or a ban.
+      for (const { name } of request.cookies.getAll().filter((c) => isSessionCookie(c.name))) {
+        request.cookies.delete(name);
+        sessionCookies.set(name, { name, value: "", options: { path: "/", maxAge: 0 } });
+      }
+      sessionHeaders.set("cache-control", "private, no-store");
+      return withSession(NextResponse.next({ request }));
+    }
     const requested = safeNextPath(request.nextUrl.searchParams.get("next"));
     const url = request.nextUrl.clone();
     url.search = "";
