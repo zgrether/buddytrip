@@ -207,8 +207,9 @@ hasn't joined. Nobody sees a member's email, an admin included:
 ### 5c. The email
 
 From the crew's admin, by name: "Zach invited you to Mom, Dad & me." Then the note, if a follow up has one, and **Join**.
-At the foot, a line each: the address it went to, **Unsubscribe** (the stop link; Zach, 31 Dec, in place of the drawing's "Take me
-out and don't email me again", which was too long and didn't explain itself), and a postal address.
+At the foot, a line each: the address it went to, **Unsubscribe from crew invites** (the stop link), and a postal
+address. Zach, 31 Dec: everyone knows "Unsubscribe", and it says what from, because sign-in emails still come. The page it
+opens uses the same words. They replace the drawings' "Take me out and don't email me again", "Stop our emails?" and "You're out".
 
 - **If they've played in the crew,** one more line: "Your scores in this crew are kept for you" (D46 (1)). No counts.
 - **No other names, and no number of games,** because a typo would send them to a stranger. `invite_to_send` doesn't read
@@ -230,7 +231,7 @@ Unsubscribe button does the same by a POST.
 | Address | What it does |
 |---|---|
 | `/stop?a=…&s=…` | The page. It only reads whether the address is stopped, to show the right button |
-| POST `/stop/mail?a=…&s=…` | Stops. **Take me out** and mail apps both use it. A mail app sends no cookies, so it needs none, and it never redirects |
+| POST `/stop/mail?a=…&s=…` | Stops. The page's **Unsubscribe** button and mail apps both use it. A mail app sends no cookies, so it needs none, and it never redirects |
 | DELETE, the same address | **Allow invites again** |
 | GET, the same address | Goes to the page |
 

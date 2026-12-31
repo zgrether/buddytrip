@@ -933,11 +933,11 @@ export const FIRST_OPEN_WORD = {
 } as const;
 /** The page an invite's Unsubscribe link opens. */
 export const STOP_WORD = {
-  ask: "Stop our emails?",
-  askLine: "You\u2019ll be taken out of every crew that has invited you, and we won\u2019t email you again. You\u2019ll stay in crews you\u2019ve joined.",
-  stop: "Take me out",
-  stopped: "You\u2019re out",
-  stoppedLine: "We won\u2019t email you again.",
+  ask: "Unsubscribe from crew invites?",
+  askLine: "You won\u2019t get invites from any crew, and you\u2019ll be taken out of the ones that invited you. Crews you\u2019ve joined don\u2019t change.",
+  stop: "Unsubscribe",
+  stopped: "You\u2019re unsubscribed",
+  stoppedLine: "You won\u2019t get any more crew invites.",
   allow: "Allow invites again",
   allowed: "You can be invited again",
   allowedLine: "To get back in a crew, ask whoever invited you to send a new invite.",

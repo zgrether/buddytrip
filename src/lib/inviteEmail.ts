@@ -12,8 +12,8 @@ import { siteUrl } from "./siteUrl";
  * an image and the words are in the reader's own font. The image comes inside the email: until launch the site is
  * behind Vercel's sign-in, where no mail app could load it (#1782). Blocked, it reads "Put Me Down For".
  *
- * Unsubscribe opens the stop page, which asks first (Zach, 31 Dec: one word, where the drawing had a sentence). A mail app's own Unsubscribe button posts
- * to the other address, and that stops at once (RFC 8058: one HTTPS address, and the second header word for word).
+ * The foot's link says what it's for, since it stops crew invites and nothing else (Zach, 31 Dec). It opens the stop
+ * page, which asks first. A mail app's own Unsubscribe button posts to the other address, and that stops at once (RFC 8058: one HTTPS address, and the second header word for word).
  *
  * Everything a person typed goes through `nameInEmail` or `unlinked`, then `escapeHtml`.
  */
@@ -61,7 +61,7 @@ export function inviteEmail(mail: InviteMail, stop: StopLinks): Required<Pick<Em
   const invited = `${inviter} invited you to ${crew}`;
   const kept = mail.played && "Your scores in this crew are kept for you.";
   const sentTo = `Sent to ${mail.to}`;
-  const unsubscribe = "Unsubscribe";
+  const unsubscribe = "Unsubscribe from crew invites";
   const postal = postalAddress();
   const from = postal && `Put Me Down For · ${postal}`;
 

@@ -20,23 +20,23 @@ test("stops from the email's link, and allows invites again", async ({ page, bro
 
   const stranger = await (await browser.newContext({ viewport: PHONE, storageState: { cookies: [], origins: [] } })).newPage();
   await stranger.goto(at.pathname + at.search);
-  await expect(stranger).toHaveTitle("Stop our emails?");
-  await expect(stranger.getByRole("heading", { name: "Stop our emails?" })).toBeVisible();
+  await expect(stranger).toHaveTitle("Unsubscribe from crew invites?");
+  await expect(stranger.getByRole("heading", { name: "Unsubscribe from crew invites?" })).toBeVisible();
   expect(await waiting(), "opening it changed nothing").toBe(1);
 
-  await stranger.getByRole("button", { name: "Take me out" }).click();
-  await expect(stranger.getByRole("heading", { name: "You\u2019re out" })).toBeVisible();
+  await stranger.getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(stranger.getByRole("heading", { name: "You\u2019re unsubscribed" })).toBeVisible();
   expect(await waiting()).toBe(0);
   await stranger.reload();
   await stranger.getByRole("button", { name: "Allow invites again" }).click();
   await expect(stranger.getByRole("heading", { name: "You can be invited again" })).toBeVisible();
   await stranger.reload();
-  await expect(stranger.getByRole("button", { name: "Take me out" })).toBeVisible();
+  await expect(stranger.getByRole("button", { name: "Unsubscribe" })).toBeVisible();
 
   const posted = await stranger.request.post(`/stop/mail${at.search}`, { form: { "List-Unsubscribe": "One-Click" }, maxRedirects: 0 });
   expect([posted.status(), await posted.text()]).toEqual([200, ""]);
   await stranger.reload();
-  await expect(stranger.getByRole("heading", { name: "You\u2019re out" })).toBeVisible();
+  await expect(stranger.getByRole("heading", { name: "You\u2019re unsubscribed" })).toBeVisible();
   await stranger.context().close();
   await deleteTestCrew(database, crewId);
 });

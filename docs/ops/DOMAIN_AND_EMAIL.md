@@ -76,7 +76,7 @@ Save the line it prints in the password manager. Then in Vercel, project `pmdf`,
 **At launch,** once the new invite page works (P3-07) and #1782 is done: set `EMAIL_POSTAL_ADDRESS`, set `EMAIL_ONLY_TO` to
 `everyone`, and redeploy. Then, with Vercel's sign-in off, send yourself an invite and press the mail app's own Unsubscribe
 button. Before that, Vercel's sign-in turns the mail app away, so nothing is stopped. Afterwards open the link at the foot
-of the email: it should say "You're out".
+of the email: it should say "You're unsubscribed".
 
 **Unsubscribe headers** (P3-07). To check one email, in Gmail on a computer: open it, the three dots, **Show original**.
 1. At the top, DKIM says `PASS` with `putmedownfor.com`.

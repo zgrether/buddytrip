@@ -109,7 +109,7 @@ A failed one can be asked for again at once. To see what is waiting and why:
    ```
 
    `done` with no email, and nobody reading as invited, means the address isn't in `EMAIL_ONLY_TO`.
-4. **The stop link** at its foot opens the stop page. Until launch, Vercel asks you to sign in first. **Take me out** takes
+4. **The stop link** at its foot opens the stop page. Until launch, Vercel asks you to sign in first. **Unsubscribe** there takes
    the address out of every crew that has invited it, your own test crews too, so press **Allow invites again** afterwards and
    add yourself back. How to check the Unsubscribe headers is in `DOMAIN_AND_EMAIL.md`, section 2.
 5. **Clean up:** `delete from crews where name = 'Free prize at evil.com';`, then delete the user under Authentication.

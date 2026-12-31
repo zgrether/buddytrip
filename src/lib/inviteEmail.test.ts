@@ -29,11 +29,11 @@ describe("the invite email", () => {
       "Joining Mom, Dad & me", "Hey Dad,", "Linda Russo invited you to Mom, Dad & me.",
       "Come play! We keep score of everything now.", "Linda",
       "Your scores in this crew are kept for you.", "Join Mom, Dad & me",
-      "Sent to dad.r@home.test", "Unsubscribe",
+      "Sent to dad.r@home.test", "Unsubscribe from crew invites",
     ]);
     expect(html.match(/href="[^"]*"/g)).toEqual(HREFS);
     expect(html).toContain("border-bottom:5px solid #C2410C");
-    for (const said of ["Hey Dad,", "Come play!", "kept for you", LINK, `Unsubscribe: ${stop.page}`]) expect(text).toContain(said);
+    for (const said of ["Hey Dad,", "Come play!", "kept for you", LINK, `Unsubscribe from crew invites: ${stop.page}`]) expect(text).toContain(said);
   });
 
   // RFC 8058: one HTTPS address, and the second header word for word, or mail apps show no Unsubscribe button.
