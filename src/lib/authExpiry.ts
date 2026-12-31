@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase";
 import { currentPathAsNext } from "@/lib/nextPath";
 import { sessionIsOver } from "@/lib/sessionOver";
+import { holdsWork, setSignedOut } from "@/lib/signedOut";
 
 /**
  * Involuntary session-expiry recovery.
@@ -21,7 +22,10 @@ import { sessionIsOver } from "@/lib/sessionOver";
  *   2. Over — Auth says so (`sessionOver.ts`). We hard-nav to /login, which
  *      tears down every mounted poll/observer so the loop stops immediately, and
  *      forces re-auth. Scores are safe: they stay on the phone, and are sent when
- *      the same person signs in again.
+ *      the same person signs in again. Unless they are in the middle of
+ *      something: a button they pressed didn't save, or a sheet or a form is
+ *      open. Then they stay, and the page says so with a way to sign in
+ *      (`signedOut.ts`, #1868).
  *   3. No answer — no signal, a timeout, an outage. Nothing happens, and whatever
  *      failed tries again.
  *
@@ -29,7 +33,10 @@ import { sessionIsOver } from "@/lib/sessionOver";
  * one batched poll into a single refresh/redirect.
  */
 
-let handling = false;
+type Outcome = "renewed" | "over" | "unknown";
+let handling: Promise<Outcome> | null = null;
+/** Something they tapped was refused since it was last known to be alive. */
+let tapped = false;
 
 /** Public routes never gate on auth, so a 401 there must not bounce (and never
  *  loop /login → /login). Mirrors middleware's isPublicRoute set. */
@@ -46,8 +53,17 @@ function isPublicPath(path: string): boolean {
   );
 }
 
+/** Nobody is signed in on this page any more, or ever was: nothing of theirs is on it to stay for. */
+let nobody = false;
+export const setNobody = (is: boolean) => void (nobody = is);
+
+/** They are in the middle of something here, so the page isn't taken from under them. */
+export const mustStay = () => !nobody && (tapped || holdsWork()) && staysOpen(window.location.pathname);
+/** Home is for everyone, but what is done there needs an account all the same. */
+const staysOpen = (path: string) => path === "/" || !isPublicPath(path);
+
 /** Whether this browser still has a session once it has tried to renew it. */
-async function renew(): Promise<"renewed" | "over" | "unknown"> {
+async function renew(): Promise<Outcome> {
   try {
     const { auth } = createClient();
     const { data, error } = await auth.refreshSession();
@@ -61,20 +77,35 @@ async function renew(): Promise<"renewed" | "over" | "unknown"> {
   }
 }
 
-export async function handleAuthExpiry(): Promise<void> {
-  if (typeof window === "undefined") return;
-  if (handling) return;
-  if (isPublicPath(window.location.pathname)) return;
-  handling = true;
+/** `byTap`: what was refused is something they did, and not a read. "public": a page where being signed out is fine. */
+export async function handleAuthExpiry(byTap = false): Promise<Outcome | "public"> {
+  if (typeof window === "undefined") return "public";
+  const { pathname } = window.location;
+  if (byTap && staysOpen(pathname)) tapped = true;
+  if (handling) return handling;
+  if (isPublicPath(pathname) && !mustStay()) return "public";
+  handling = renew().then((session) => {
+    if (session !== "over") {
+      // They stay where they are, and what failed asks again by itself. The guard is released so a later 401 is looked at too.
+      handling = null;
+      tapped = false;
+    } else if (mustStay()) setSignedOut(true);
+    else if (window.location.pathname !== "/") leave();
+    else handling = null; // nobody is sent away from Home, and the next tap there still has to say so
+    return session;
+  });
+  return handling;
+}
 
-  // Renewed, or no answer: they stay where they are, and what failed asks again by itself. The guard is released so a
-  // later 401 is looked at too.
-  if ((await renew()) !== "over") {
-    handling = false;
-    return;
-  }
+/** They signed in again in another tab, so all is as it was. */
+export function signedInAgain() {
+  handling = null;
+  tapped = false;
+  setSignedOut(false);
+}
 
-  // Truly over. Keep the guard latched (we're leaving the page anyway) and hard-nav so all polls unmount. Not
+function leave() {
+  // Truly over. The guard stays latched (we're leaving the page anyway) and hard-nav so all polls unmount. Not
   // router.push: a full load guarantees no observer survives to keep 401-polling. Leaving the page also puts a score
   // that is only typed with the ones waiting on the phone, as putting the phone away does.
   //

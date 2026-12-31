@@ -10,6 +10,7 @@ import { GolfKeypad } from "@/components/parts/Keypad";
 import { MatchCard } from "@/components/parts/MatchCard";
 import type { PickableFace } from "@/components/parts/PersonFace";
 import { OutcomeRow, SideScoreRow } from "@/components/parts/SideRow";
+import { SignedOutSlot } from "@/components/parts/SignedOutCard";
 import { SkinsLine } from "@/components/parts/SkinsLine";
 import { useHoleEntry } from "@/hooks/useHoleEntry";
 import { cellKey, sameEntry, type EntryKind, type EntryValue } from "@/lib/entryOrder";
@@ -250,7 +251,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
   else if (isIn && onFinish) {
     // A match can be won before every hole has a score.
     const all = units.every((u) => nextEmpty(ids, values, u.label) === null);
-    foot = <RoundInCard title={all ? GOLF_WORD.thatIs(units.length) : GOLF_WORD.thatIsTheMatch} sub={keypad ? FINISHED_WORD.openHint : GOLF_WORD.changeWinner} action={finishWord(true)} onFinish={finish} inert={!!waiting} />;
+    foot = <><SignedOutSlot className="px-3 lg:px-0" /><RoundInCard title={all ? GOLF_WORD.thatIs(units.length) : GOLF_WORD.thatIsTheMatch} sub={keypad ? FINISHED_WORD.openHint : GOLF_WORD.changeWinner} action={finishWord(true)} onFinish={finish} inert={!!waiting} /></>;
   } else if (nextHole && (keypad || done)) foot = <Button size="full" className={wide} disabled={!!waiting} onClick={nextHole}>{GOLF_WORD.nextHole}</Button>;
 
   const below = asking || (correcting && onFinish && (

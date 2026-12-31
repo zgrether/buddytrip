@@ -4,14 +4,17 @@ import { useMutation } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { openOverlay, showOverlay } from "@/hooks/useOverlay";
 import { useEntrySaver } from "@/hooks/useEntrySaver";
 import { setupSaves, useLiveGame } from "@/hooks/useLive";
 import { useAuthUser } from "@/lib/auth-context";
+import { isUnauthorizedError } from "@/lib/authExpiry";
 import { titleOf } from "@/lib/gameArt";
 import type { EntryValue } from "@/lib/entryOrder";
 import { dropUnsent, type EntryCell } from "@/lib/entrySaver";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { LIVE_QUERY } from "@/lib/queryConfig";
+import { putBack } from "@/lib/signedOut";
 import { scoresFor } from "@/lib/playedGame";
 import type { SheetCell } from "@/lib/sheets/cells";
 import { labelOf } from "@/lib/sheets/result";
@@ -34,6 +37,8 @@ export interface SetupChange {
   shown: Partial<Loaded>;
   /** What can only be done once it's saved. */
   then?: () => void;
+  /** What was typed for it, by `useKept`'s names. When the session had ended it's put back where it was typed (#1868). */
+  kept?: Record<string, unknown>;
 }
 
 function useGame(accountId: string, data: Loaded) {
@@ -54,18 +59,30 @@ function useGame(accountId: string, data: Loaded) {
   const setup = useMutation({
     mutationKey: setupSaves(gameId),
     scope: { id: `setup ${gameId}` },
-    mutationFn: (change: SetupChange) => utils.client.play.saveSetup.mutate({ gameId, version: utils.play.get.getData({ gameId })!.version, setup: change.setup }),
+    mutationFn: (change: SetupChange & { from: string | null }) => utils.client.play.saveSetup.mutate({ gameId, version: utils.play.get.getData({ gameId })!.version, setup: change.setup }),
     onMutate: async ({ shown }) => {
       // A read already on its way would put back what this changes. The save's own message brings another.
       await utils.play.get.cancel({ gameId });
+      const before = utils.play.get.getData({ gameId });
       put((d) => ({ ...d, ...shown }));
+      return before && (Object.fromEntries(Object.keys(shown).map((k) => [k, before[k as keyof Loaded]])) as Partial<Loaded>);
     },
     onSuccess: ({ version }, { then }) => {
       put((d) => ({ ...d, version }));
       then?.();
     },
-    onError: reload,
+    onError: (error, { kept, from }, before) => {
+      if (isUnauthorizedError(error)) {
+        // The server can't be asked how it was.
+        put((d) => ({ ...d, ...before }));
+        if (kept) putBack(kept);
+        if (kept && from && !openOverlay()) showOverlay(from);
+      }
+      return reload();
+    },
   });
+  /** The sheet it was typed in may be on its way out. */
+  const saveSetup = (change: SetupChange) => setup.mutate({ ...change, from: openOverlay() });
   const remove = useMutation({
     mutationKey: setupSaves(gameId),
     scope: { id: `setup ${gameId}` },
@@ -137,7 +154,7 @@ function useGame(accountId: string, data: Loaded) {
     anyUnsaved: saver.anyUnsaved,
     forgetUnsaved: saver.forgetAll,
     reload,
-    saveSetup: setup.mutate,
+    saveSetup,
     savingSetup,
     /** It's on its way to being finished, and takes nothing more. */
     closing,

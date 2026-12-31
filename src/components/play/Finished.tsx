@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { ChangesCard } from "@/components/parts/ChangesCard";
 import { ResultCard } from "@/components/parts/ResultCard";
+import { SignedOutSlot } from "@/components/parts/SignedOutCard";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
 import { isGolf, type GolfFormat } from "@/lib/golf";
 import { golfRematch } from "@/lib/golfDraft";
@@ -63,6 +64,7 @@ export function AfterFinish({ onCard }: { onCard?: () => void }) {
 export function AfterButtons({ card, onCard, again = true, onAgain, correct, onCorrect }: { card?: boolean; onCard?: () => void; again?: boolean; onAgain?: () => void; correct: boolean; onCorrect?: () => void }) {
   return (
     <div className="mt-auto flex shrink-0 flex-col lg:mt-1">
+      <SignedOutSlot className="pb-2" />
       <div className="flex gap-2 *:flex-1">
         {card && <Button kind="outline" size="full" disabled={!onCard} onClick={onCard}>{GOLF_WORD.scorecard}</Button>}
         {again && <Button size="full" disabled={!onAgain} onClick={onAgain}>{FINISHED_WORD.again}</Button>}
@@ -87,7 +89,7 @@ export function SaveChanges({ cancel }: { cancel?: Canceling }) {
 /** Without what they do, they're off. Without `cancel`, there is nothing to go back to and no Cancel. */
 export const SaveButtons = ({ onSave, cancel }: { onSave?: () => void; cancel?: Canceling }) => (
   <div className="mt-auto flex shrink-0 flex-col gap-2 lg:mt-1">
-    {cancel?.problem && <p role="alert" className="text-center type-sub text-danger-text">{cancel.problem}</p>}
+    {typeof cancel?.problem === "string" ? <p role="alert" className="text-center type-sub text-danger-text">{cancel.problem}</p> : <SignedOutSlot />}
     <div className="flex gap-2">
       {cancel && <Button kind="outline" size="full" disabled={!cancel.onCancel} onClick={cancel.onCancel}>{FINISHED_WORD.cancel}</Button>}
       <Button size="full" disabled={!onSave || cancel?.busy} onClick={onSave} className="flex-1 whitespace-nowrap">{FINISHED_WORD.save}</Button>

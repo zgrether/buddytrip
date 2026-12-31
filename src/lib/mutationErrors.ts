@@ -1,3 +1,6 @@
+import { isUnauthorizedError } from "@/lib/authExpiry";
+import { SIGNED_OUT_WORD } from "@/lib/vocabulary";
+
 /**
  * How a failed mutation is described to the person who tapped the button.
  *
@@ -21,6 +24,11 @@
  * Extracted into its own module so the predicate that was wrong is directly
  * testable, rather than sealed inside a provider component.
  */
+
+/** What the server answers someone it doesn't know has only a code for a message. This goes in its place, wherever it's shown (#1868). */
+export function sayInWords(error: unknown): void {
+  if (isUnauthorizedError(error) && error instanceof Error) error.message = SIGNED_OUT_WORD.says;
+}
 
 /** The `data.httpStatus` tRPC attaches to a rejection that reached a server. */
 function httpStatusOf(error: unknown): number | undefined {

@@ -23,7 +23,11 @@ async function account(name = "Ann") {
   return { id: data.user.id, email, password };
 }
 async function signIn(page: Page, { email, password }: { email: string; password: string }) {
-  await page.getByRole("button", { name: "Use a password" }).click();
+  // The page may have only just loaded, and a tap before it's ready does nothing.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Use a password" }).click({ timeout: 1_000 });
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -280,5 +284,191 @@ test.describe("while scoring", () => {
     await signIn(phone, ann);
     await expect.poll(() => inDatabase(gameId)).toEqual(["1: 12"]);
     await expect.poll(() => kept(phone)).toEqual([]);
+  });
+});
+
+/** In the middle of something (P3-17, #1868): they stay, the card says so by the button, and what was typed comes back. */
+test.describe("not while scoring", () => {
+  const CARD = "You\u2019re signed out. Sign in again to save this.";
+  const card = (page: Page) => page.getByRole("alert").filter({ hasText: CARD });
+  const typedKept = (page: Page) => page.evaluate(() => sessionStorage.getItem("pmdf.kept.v1"));
+  /** The card is above this button, close by, and neither covers the other. */
+  async function sitsAbove(page: Page, button: ReturnType<Page["getByRole"]>) {
+    await expect(card(page)).toHaveCount(1);
+    await expect(card(page)).toBeInViewport({ ratio: 1 });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const [above, below] = [(await card(page).boundingBox())!, (await button.boundingBox())!];
+    const gap = below.y - (above.y + above.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(40);
+  }
+  async function ended(browser: Browser, open: (page: Page) => Promise<unknown>) {
+    const who = await account();
+    const phone = await signedIn(browser, who);
+    const at = await open(phone);
+    await newPassword(who);
+    await hourIsUp(phone);
+    return { who, phone, at };
+  }
+  const signBackIn = async (page: Page, who: Account) => {
+    await card(page).getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await signIn(page, who);
+  };
+  /** The server's own word for it is nowhere, whatever happened on the way. */
+  const neverSays = (page: Page) => expect(page.getByText("UNAUTHORIZED")).toHaveCount(0);
+
+  test("a button: Play again on a finished game", async ({ browser }) => {
+    const { who, phone, at } = await ended(browser, async (page) => {
+      const gameId = await sheet(page);
+      await score(page, "Ann", 1, "12");
+      await expect.poll(() => inDatabase(gameId)).toEqual(["1: 12"]);
+      await call(page, "play.finish", { gameId });
+      await page.goto(`/game/${gameId}`);
+      await expect(page.getByRole("button", { name: "Play again" })).toBeEnabled();
+      return gameId;
+    });
+    const again = phone.getByRole("button", { name: "Play again" });
+    await again.click();
+    await sitsAbove(phone, again);
+    await neverSays(phone);
+    await signBackIn(phone, who);
+    await expect(phone).toHaveURL(`/game/${at}`);
+    await expect(card(phone)).toHaveCount(0);
+    await again.click();
+    await expect(phone).not.toHaveURL(`/game/${at}`);
+  });
+
+  test("a game's Settings: the card is at the bottom, and a name typed there comes back", async ({ browser }) => {
+    const { who, phone, at } = await ended(browser, async (page) => {
+      const gameId = await sheet(page);
+      await page.goto(`/game/${gameId}/settings`);
+      await expect(page.getByRole("button", { name: "Game name: Cards" })).toBeVisible();
+      return gameId;
+    });
+    await phone.getByRole("button", { name: "Game name: Cards" }).click();
+    await phone.getByRole("textbox", { name: "Game name" }).fill("Rummy night");
+    await phone.keyboard.press("Enter");
+    await expect(card(phone)).toBeInViewport({ ratio: 1 });
+    const { y, height } = (await card(phone).boundingBox())!;
+    expect(PHONE.height - y - height).toBeLessThan(40);
+    await neverSays(phone);
+    await signBackIn(phone, who);
+    await expect(phone).toHaveURL(`/game/${at}/settings`);
+    const name = phone.getByRole("textbox", { name: "Game name" });
+    await expect(name).toHaveValue("Rummy night");
+    await name.press("Enter");
+    await expect.poll(async () => (await admin.from("games").select("name").eq("id", at as string).single()).data?.name).toBe("Rummy night");
+  });
+
+  test("a sheet: Special rules opens again with what was typed, and the card is above Done", async ({ browser }) => {
+    const { who, phone, at } = await ended(browser, async (page) => {
+      const gameId = await sheet(page);
+      await page.goto(`/game/${gameId}/settings`);
+      await page.getByRole("button", { name: /^Special rules/ }).click();
+      return gameId;
+    });
+    const rules = phone.getByRole("textbox", { name: "Special rules" });
+    const done = phone.getByRole("dialog", { name: "Special rules" }).getByRole("button", { name: "Done" });
+    await rules.fill("Aces are high");
+    await done.click();
+    await sitsAbove(phone, done);
+    await expect(rules).toHaveValue("Aces are high");
+    // It can be closed all the same, and then the page has the card and the sheet still has the rules.
+    await done.click();
+    await expect(phone.getByRole("dialog")).toHaveCount(0);
+    await expect(card(phone)).toHaveCount(1);
+    await phone.getByRole("button", { name: /^Special rules/ }).click();
+    await expect(rules).toHaveValue("Aces are high");
+    await sitsAbove(phone, done);
+    await neverSays(phone);
+    await signBackIn(phone, who);
+    await expect(phone).toHaveURL(new RegExp(`/game/${at}/settings#rules$`));
+    await expect(rules).toHaveValue("Aces are high");
+    expect(await typedKept(phone)).toBeNull();
+    await done.click();
+    await expect.poll(async () => (await admin.from("games").select("rules_for_today").eq("id", at as string).single()).data?.rules_for_today).toBe("Aces are high");
+  });
+
+  test.describe("a form: New crew", () => {
+    const form = (page: Page) => page.getByRole("dialog", { name: "New crew" });
+    const make = (page: Page) => form(page).getByRole("button", { name: "Make the crew" });
+    async function filled(page: Page) {
+      await page.goto("/crews");
+      await page.getByRole("button", { name: "+ New crew" }).click();
+      await form(page).getByLabel("Name", { exact: true }).fill("Sunday cards");
+      await page.getByRole("button", { name: "+ Add someone" }).click();
+      const person = page.getByRole("dialog", { name: "Add someone" });
+      await person.getByLabel("Name in this crew").fill("Dad");
+      await person.getByLabel("Email").fill("dad@example.com");
+      await person.getByRole("button", { name: "Save" }).click();
+      await expect(person).toHaveCount(0);
+    }
+
+    test("all of it comes back, and then it's kept nowhere", async ({ browser }) => {
+      const { who, phone } = await ended(browser, filled);
+      await make(phone).click();
+      await sitsAbove(phone, make(phone));
+      await neverSays(phone);
+      expect(await typedKept(phone), "not before they go").toBeNull();
+      await signBackIn(phone, who);
+      await expect(form(phone).getByLabel("Name", { exact: true })).toHaveValue("Sunday cards");
+      await expect(form(phone).getByRole("button", { name: "Dad" })).toBeVisible();
+      expect(await typedKept(phone)).toBeNull();
+      expect(await phone.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("dad@example.com");
+      await make(phone).click();
+      await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}$/);
+      crews.push(phone.url().split("/").at(-1)!);
+    });
+
+    test("typing in it when the session ends sends nobody away, and nobody else gets it", async ({ browser }) => {
+      const { phone } = await ended(browser, async (page) => {
+        await filled(page);
+        await page.getByRole("button", { name: "+ Add someone" }).click();
+      });
+      const person = phone.getByRole("dialog", { name: "Add someone" });
+      await person.getByLabel("Name in this crew").fill("Mom");
+      // The email is checked as it's typed, which is refused.
+      await person.getByLabel("Email").fill("mom@example.com");
+      await sitsAbove(phone, person.getByRole("button", { name: "Save" }));
+      await expect(person.getByLabel("Email")).toHaveValue("mom@example.com");
+      await card(phone).getByRole("button", { name: "Sign in" }).click();
+      await expect(phone).toHaveURL(/\/login\?next=%2Fcrews$/);
+      expect(await typedKept(phone)).toContain("mom@example.com");
+      await signIn(phone, await account("Bob"));
+      await expect(phone).toHaveURL("/crews");
+      await expect(phone.getByRole("button", { name: "+ New crew" })).toBeVisible();
+      await expect(phone.getByRole("dialog")).toHaveCount(0);
+      expect(await phone.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("mom@example.com");
+    });
+  });
+
+  test("leaving the page takes the card with it, and the next page asks them to sign in", async ({ browser }) => {
+    const { phone, at } = await ended(browser, async (page) => {
+      const gameId = await sheet(page);
+      await page.goto(`/game/${gameId}/settings`);
+      return gameId;
+    });
+    await phone.getByRole("radio", { name: "Low score wins" }).or(phone.getByRole("radiogroup").getByRole("radio", { checked: false })).first().click();
+    await expect(card(phone)).toHaveCount(1);
+    await phone.getByRole("link", { name: "Back" }).click();
+    await expect(phone).toHaveURL(signInPage(at as string));
+    await expect(card(phone)).toHaveCount(0);
+  });
+
+  test("signing in again in another tab takes the card away", async ({ browser }) => {
+    const { who, phone } = await ended(browser, async (page) => {
+      const gameId = await sheet(page);
+      await page.goto(`/game/${gameId}/settings`);
+      await page.getByRole("button", { name: /^Special rules/ }).click();
+    });
+    await phone.getByRole("textbox", { name: "Special rules" }).fill("Aces are high");
+    await phone.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+    await expect(card(phone)).toHaveCount(1);
+    const other = await phone.context().newPage();
+    await other.goto("/login");
+    await signIn(other, who);
+    await expect(card(phone)).toHaveCount(0);
+    await expect(phone.getByRole("textbox", { name: "Special rules" })).toHaveValue("Aces are high");
   });
 });

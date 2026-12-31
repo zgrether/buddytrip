@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
+import { problemOf } from "@/components/parts/SignedOutCard";
 import { StatusChip } from "@/components/parts/StatusChip";
 import { leaveForGood } from "@/hooks/goUp";
 import { crewChanged, type CrewLooks } from "@/lib/crewChange";
@@ -47,7 +48,7 @@ export function ArchivedCard({ crew, manage, onLeaving }: { crew: CrewLooks & { 
         )}
       </div>
       {manage && asking && (has.data || has.error) && (
-        <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteAsk(crew.name)} line={CREW_SETTINGS_WORD.deleteLine(has.data?.games ?? 0, has.data?.on ?? 0)} action={CREW_SETTINGS_WORD.deleteDo} problem={remove.error?.message} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)} />
+        <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteAsk(crew.name)} line={CREW_SETTINGS_WORD.deleteLine(has.data?.games ?? 0, has.data?.on ?? 0)} action={CREW_SETTINGS_WORD.deleteDo} problem={problemOf(remove.error)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)} />
       )}
     </div>
   );

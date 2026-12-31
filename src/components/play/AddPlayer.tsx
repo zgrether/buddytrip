@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { BottomSheet } from "@/components/parts/Overlay";
@@ -8,6 +7,7 @@ import type { PickableFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { StartsAtRows } from "@/components/parts/StartsAtRows";
 import { useCrewFaces } from "@/hooks/useCrewFaces";
+import { useKept } from "@/hooks/useKept";
 import { isGolf, MOST_GOLFERS } from "@/lib/golf";
 import { hasScores, seatsOf } from "@/lib/playSetup";
 import { START_ROUND } from "@/lib/sheets/result";
@@ -18,9 +18,9 @@ import { useThisGame } from "./GameProvider";
 export function AddPlayer({ onClose }: { onClose: () => void }) {
   const { game, saveSetup, enter } = useThisGame();
   const crew = useCrewFaces(game.crewId)?.filter((f) => !game.players.some((p) => p.personId === f.id));
-  const [names, setNames] = useState<PickableFace[]>([]);
-  const [picked, pick] = useState<string[]>([]);
-  const [starts, setStarts] = useState<Record<string, string>>({});
+  const [names, setNames] = useKept<PickableFace[]>("addNames", []);
+  const [picked, pick] = useKept<string[]>("addPicked", []);
+  const [starts, setStarts] = useKept<Record<string, string>>("addStarts", {});
   const golf = isGolf(game);
   const late = !golf && hasScores(game);
   const room = golf ? MOST_GOLFERS - game.players.length : Infinity;
@@ -41,6 +41,7 @@ export function AddPlayer({ onClose }: { onClose: () => void }) {
     saveSetup({
       setup: { players: seatsOf(players) },
       shown: { players },
+      kept: { addNames: names, addPicked: picked, addStarts: starts },
       then: () => {
         for (const { from, player } of late ? joining : []) {
           const start = Number(startOf(from)) || 0;

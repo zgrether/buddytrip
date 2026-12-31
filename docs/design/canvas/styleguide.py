@@ -600,6 +600,9 @@ play_parts = (
            _page('<div style="display: flex; flex-direction: column; gap: 12px">' + changes_card() + correct_buttons()
                  + confirm_card('Undo the scoring changes?', 'The scores go back to how the game finished.', 'Undo changes', keep='Keep correcting') + '</div>'),
            'The card is above a finished sheet while its scores are open to change, the buttons under it. Cancel asks in their place, and the keypad\u2019s, when something is different.')) +
+  row(item('Signed out', RULED, 'P3-17 \u00b7 Zach, 31 Dec \u00b7 ds.signed_out_card',
+           _page('<div style="display: flex; flex-direction: column; gap: 12px">' + signed_out_card() + btn('Done', 'settle', 'full', 'light') + '</div>'),
+           'The session ended before something was saved. Right above the button that was pressed, in a sheet above Done, and with no button at the bottom of the screen. It goes when they sign in or leave the page.')) +
   row(item('Asking to finish', RULED, 'p-AskFinish, p-AskedFinish, p-AskFinishOrg \u00b7 ds.person_card',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">'
                  + person_card('Gina', 'No scores since Dec 4', 'Gina is the organizer and can finish the game.', btn('Ask Gina to finish the game', 'outline', mode='light'))

@@ -16,10 +16,13 @@ import { SettingsRow, SettingsZone } from "@/components/parts/SettingsRow";
 import { TextField } from "@/components/parts/TextField";
 import { goUp, leaveForGood } from "@/hooks/goUp";
 import { useLiveCrew } from "@/hooks/useLive";
+import { useKept } from "@/hooks/useKept";
 import { useOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
+import { isUnauthorizedError } from "@/lib/authExpiry";
 import { crewChanged, crewSaves, showCrew, type CrewLooks } from "@/lib/crewChange";
 import { LIVE_QUERY } from "@/lib/queryConfig";
+import { isSignedOut, putBack } from "@/lib/signedOut";
 import { isTerminalRefusal } from "@/lib/terminalRefusal";
 import { trpc } from "@/lib/trpc-client";
 import { CREW_SETTINGS_WORD, CREWS_WORD, GEAR_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
@@ -67,7 +70,7 @@ function Look({ crew }: { crew: Crew }) {
   const utils = trpc.useUtils();
   const { open, show, close } = useOverlay();
   /** While it's being typed. */
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped, brought] = useKept<string | null>("crewName", null);
   /** As it is this moment: a name left for a color changes both at once, with no drawing between them. */
   const now = (): CrewLooks => {
     const { name, color, mark } = utils.crews.get.getData({ crewId: crew.id }) ?? crew;
@@ -91,8 +94,9 @@ function Look({ crew }: { crew: Crew }) {
       // The last of several taps is what counts: an earlier one's answer would show its own color for a moment.
       if (queries.isMutating({ mutationKey }) <= 1) showCrew(queries, crew.id, is);
     },
-    onError: () => {
+    onError: (error, { name }) => {
       if (queries.isMutating({ mutationKey }) <= 1) showCrew(queries, crew.id, saved.current);
+      if (name && isUnauthorizedError(error)) putBack({ crewName: name });
     },
   });
   const change = (to: Partial<CrewLooks>) => {
@@ -100,6 +104,7 @@ function Look({ crew }: { crew: Crew }) {
     if (Object.entries(to).some(([k, v]) => is[k as keyof CrewLooks] !== v)) save.mutate(to);
   };
   const named = () => {
+    if (isSignedOut()) return;
     const name = typed?.trim();
     setTyped(null);
     // An emptied one goes back to what it was.
@@ -108,12 +113,13 @@ function Look({ crew }: { crew: Crew }) {
   return (
     <>
       <SettingsZone label={CREW_SETTINGS_WORD.crew} />
-      {save.isError && <p role="alert" className="type-sub text-danger-text">{CREW_SETTINGS_WORD.notSaved}</p>}
+      {save.isError && !isUnauthorizedError(save.error) && <p role="alert" className="type-sub text-danger-text">{CREW_SETTINGS_WORD.notSaved}</p>}
       <section className="flex flex-col gap-2">
         <SectionLabel>{NEW_CREW_WORD.name}</SectionLabel>
         <TextField
           aria-label={NEW_CREW_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
-          value={typed ?? crew.name} onChange={(e) => setTyped(e.target.value)} onBlur={named} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          // Brought back after signing in again, it isn't saved until it's left.
+          autoFocus={brought} value={typed ?? crew.name} onChange={(e) => setTyped(e.target.value)} onBlur={named} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
       </section>
       <CrewLookFields color={crew.color} mark={crew.mark} onColor={(color) => change({ color })} onIcon={() => show(ICONS)} />

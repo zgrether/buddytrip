@@ -6,6 +6,7 @@ import { ScrollLock } from "@/hooks/useScrollLock";
 import type { CrewColor } from "@/lib/storedNames";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { Button } from "./Button";
+import { OverSheet, SignedOutSlot } from "./SignedOutCard";
 
 const FIELDS = "button:not(:disabled), input, textarea, [href], [tabindex='0']";
 
@@ -49,7 +50,7 @@ function Overlay({ label, onClose, stays = false, className, children }: {
       <div className="fixed inset-0 z-50 flex flex-col text-ink">
         <div className="absolute inset-0 bg-ink/45" onClick={stays ? undefined : onClose} />
         <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`relative m-auto flex flex-col bg-float outline-none ${className}`}>
-          {children}
+          <OverSheet>{children}</OverSheet>
         </div>
       </div>
     </ScrollLock>
@@ -64,6 +65,7 @@ export function BottomSheet({ title, head, onClose, action, wide = false, childr
       <span aria-hidden="true" className="mb-1.5 h-1 w-9 shrink-0 self-center rounded-sm bg-float-line" />
       {head ?? <h2 className="mb-1 type-sheet-title">{title}</h2>}
       {children}
+      <SignedOutSlot />
       {action !== null && <div className="mt-1.5 flex shrink-0 flex-col">{action ?? <Button size="full" onClick={onClose}>{SHEET_WORD.done}</Button>}</div>}
     </Overlay>
   );
@@ -88,6 +90,7 @@ export function LayerPanel({ label, onClose, band, crew, buttons, children }: { 
     <Overlay stays label={label} onClose={onClose} className="w-full overflow-hidden max-lg:h-full lg:max-h-[calc(100dvh-48px)] lg:min-h-[min(400px,calc(100dvh-48px))] lg:w-[480px] lg:rounded-[20px] lg:shadow-dialog">
       <header className={`shrink-0 pt-[env(safe-area-inset-top)] ${crew ? "" : "bg-band text-band-text"}`} style={crew && { backgroundColor: `color-mix(in srgb, var(--color-crew-${crew}) 32%, var(--color-card))` }}>{band}</header>
       <div className="flex min-h-0 flex-auto flex-col overflow-y-auto overscroll-contain px-4 pt-[18px] pb-2">{children}</div>
+      <SignedOutSlot className="shrink-0 px-4 pt-3" />
       <div className="flex shrink-0 gap-2.5 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">{buttons}</div>
     </Overlay>
   );

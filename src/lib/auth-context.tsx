@@ -3,8 +3,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
-import { handleAuthExpiry } from "@/lib/authExpiry";
+import { handleAuthExpiry, mustStay, setNobody, signedInAgain } from "@/lib/authExpiry";
 import { isSigningOut } from "@/lib/signOutHere";
+import { isSignedOut } from "@/lib/signedOut";
 import { createClient } from "@/lib/supabase";
 
 const AuthContext = createContext<User | null>(null);
@@ -24,9 +25,13 @@ export function AuthProvider({
 
   useEffect(() => {
     const supabase = createClient();
+    /** Whose page this is. */
+    let whose: string | null = null;
 
     // getSession reads from local storage — instant, no network call
     supabase.auth.getSession().then(({ data: { session } }) => {
+      whose ??= session?.user.id ?? null;
+      setNobody(!whose);
       setUser(session?.user ?? null);
       setLoaded(true);
     });
@@ -34,6 +39,19 @@ export function AuthProvider({
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      // It ended while they were in the middle of something: what's on the screen stays, with a card that says so (#1868).
+      if (event === "SIGNED_OUT" && whose && !isSigningOut() && mustStay()) {
+        setTimeout(() => void handleAuthExpiry());
+        return;
+      }
+      if (session && isSignedOut()) {
+        // Signed in again, in another tab. This page is still the first one's.
+        if (session.user.id !== whose) return window.location.reload();
+        signedInAgain();
+        void queryClient.invalidateQueries();
+      }
+      whose = session?.user.id ?? null;
+      setNobody(!whose);
       setUser(session?.user ?? null);
       setLoaded(true);
 

@@ -63,6 +63,8 @@ changed one of them in the meantime, the app shows you both and lets you choose.
 - With no crew, a game is yours alone. Nobody else can see it, even if you typed their name.
 - If you're asked to sign in again partway through, your scores are still on your phone. Sign in and you're back in the
   game, scores included.
+- If you're signed out while you're setting something up, the page stays as it is and says so above the button. Tap **Sign
+  in**, and you come back to the same page with what you typed still there. Then save it again.
 - You do need a signal to open the app, and to start or finish a game.
 
 ## Fix a mistake

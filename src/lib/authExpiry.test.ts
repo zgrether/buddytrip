@@ -129,4 +129,56 @@ describe("handleAuthExpiry", () => {
 
     expect(assign).toHaveBeenCalledTimes(1);
   });
+
+  it("stays, and says so, when something they did was refused, and once is enough", async () => {
+    const assign = setPath("/game/g1/settings");
+    refreshSession.mockResolvedValue(OVER);
+    const { handleAuthExpiry: fn } = await import("./authExpiry");
+    const { isSignedOut } = await import("./signedOut");
+    // The read that saw it first is on its way when they tap.
+    await Promise.all([fn(), fn(true)]);
+    expect([isSignedOut(), refreshSession.mock.calls.length]).toEqual([true, 1]);
+    await fn();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("stays over an open sheet, and leaves once nothing is open", async () => {
+    const assign = setPath("/crews");
+    let open = true;
+    vi.stubGlobal("document", { querySelector: () => (open ? {} : null), querySelectorAll: () => [] });
+    refreshSession.mockResolvedValue(OVER);
+    const { handleAuthExpiry: fn } = await import("./authExpiry");
+    await fn();
+    expect(assign).not.toHaveBeenCalled();
+    vi.resetModules();
+    open = false;
+    const { handleAuthExpiry: again } = await import("./authExpiry");
+    await again();
+    expect(assign).toHaveBeenCalledWith("/login?next=%2Fcrews");
+  });
+
+  it("never asks someone to sign in again who wasn't signed in", async () => {
+    setPath("/");
+    refreshSession.mockResolvedValue(OVER);
+    const { handleAuthExpiry: fn, setNobody } = await import("./authExpiry");
+    const { isSignedOut } = await import("./signedOut");
+    setNobody(true);
+    expect(await fn(true)).toBe("public");
+    expect(isSignedOut()).toBe(false);
+  });
+
+  it("says so on Home for a tap, and never on a page for signed-out people", async () => {
+    refreshSession.mockResolvedValue(OVER);
+    const { handleAuthExpiry: fn } = await import("./authExpiry");
+    const { isSignedOut } = await import("./signedOut");
+    setPath("/invite/abc");
+    expect(await fn(true)).toBe("public");
+    setPath("/");
+    expect(await fn(), "a read on Home").toBe("public");
+    expect(isSignedOut()).toBe(false);
+    const assign = setPath("/");
+    expect(await fn(true)).toBe("over");
+    expect(isSignedOut()).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+  });
 });

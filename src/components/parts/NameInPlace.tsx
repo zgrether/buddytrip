@@ -1,13 +1,14 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { useKept } from "@/hooks/useKept";
+import { isSignedOut } from "@/lib/signedOut";
 
 const LONGEST = 80;
 
 /** A name with its pencil: tap it and type. An emptied one goes back to `fallback`. Escape leaves it as it was. */
-export function NameInPlace({ value, fallback, label, look, onChange }: { value: string; fallback: string; label: string; look: "type-step" | "type-headline"; onChange: (name: string) => void }) {
-  const [typed, setTyped] = useState<string | null>(null);
+export function NameInPlace({ value, fallback, label, look, kept, onChange }: { value: string; fallback: string; label: string; look: "type-step" | "type-headline"; /** What it's kept as, when it couldn't be saved because the session had ended. */ kept?: string; onChange: (name: string) => void }) {
+  const [typed, setTyped] = useKept<string | null>(kept ?? label, null);
   if (typed === null) {
     return (
       <button type="button" onClick={() => setTyped(value)} aria-label={`${label}: ${value || fallback}`} className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 text-left">
@@ -17,6 +18,8 @@ export function NameInPlace({ value, fallback, label, look, onChange }: { value:
     );
   }
   const done = () => {
+    // It can't be saved now, so it stays as it was typed.
+    if (isSignedOut()) return;
     setTyped(null);
     if (typed.trim() !== value) onChange(typed.trim());
   };

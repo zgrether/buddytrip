@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useKept } from "@/hooks/useKept";
 import { PLAYERS_WORD } from "@/lib/vocabulary";
 import { NameDialog } from "./NameDialog";
 import { AddTile, PersonFace, type PickableFace } from "./PersonFace";
@@ -22,7 +22,7 @@ export function GamePicker({ crew, names, picked, onToggle, onAddName, hints = P
   /** Nobody else fits, so there is no +. */
   full?: boolean;
 }) {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useKept("naming", false);
   const faces = (list: PickableFace[]) => list.map((f) => <PersonFace key={f.id} face={f} on={picked.includes(f.id)} onToggle={() => onToggle(f.id)} />);
   return (
     <div className="flex flex-col gap-4">

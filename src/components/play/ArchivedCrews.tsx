@@ -5,6 +5,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
 import { Button, TextButton } from "@/components/parts/Button";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
+import { problemOf } from "@/components/parts/SignedOutCard";
 import { CrewRow } from "@/components/parts/CrewRow";
 import { HeaderBand } from "@/components/parts/HeaderBand";
 import { SectionLabel } from "@/components/parts/SectionLabel";
@@ -78,7 +79,7 @@ function Deleted({ crew }: { crew: inferRouterOutputs<AppRouter>["crewPage"]["ar
           </>
         }
       />
-      {asking && <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteNowAsk(crew.name)} line={ARCHIVED_CREWS_WORD.deleteNowLine} action={ARCHIVED_CREWS_WORD.deleteNowDo} problem={deleteNow.error?.message} busy={busy || deleteNow.isSuccess} onConfirm={() => deleteNow.mutate()} onCancel={() => ask(false)} />}
+      {asking && <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteNowAsk(crew.name)} line={ARCHIVED_CREWS_WORD.deleteNowLine} action={ARCHIVED_CREWS_WORD.deleteNowDo} problem={problemOf(deleteNow.error)} busy={busy || deleteNow.isSuccess} onConfirm={() => deleteNow.mutate()} onCancel={() => ask(false)} />}
     </li>
   );
 }
