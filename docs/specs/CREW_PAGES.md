@@ -274,13 +274,15 @@ Vercel for Production, and never in the database. So a copy of the table can't b
   Dad" and "Sign in as d•••r@gmail.com", which signs out first, and they type the address. A line of its own says "Not Dad? Ask
   for an invite of your own." (Zach, 31 Dec, at the look).
 - **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
-  with. Someone who signs up with invites waiting lands on Crews.
+  with. Someone who signs up with invites waiting lands on Crews. Nothing tells a phone that an invite came, so the cards are
+  read when Crews is opened, and the dot when a page is opened and it was last read five minutes ago.
   **Only for someone an admin has really asked:** an invite was sent for, or their link was copied. Someone who is only
   listed ("pending invite", or from v1) has no card (Zach, 30 Dec). It's gone once they're in the crew another way.
 - **Whose name:** the last admin who asked, on the card, the page and the email. Nobody's, once that admin has left.
 - **Dismiss** turns down that crew only, and ends its link. That row can't be invited again, by email or by copying a link.
   An admin who wants to ask again removes them and adds them again, within the limits above.
-- **The crew link** opens at the same address and asks to join. An admin approves each one.
+- **The crew link** opens at the same address and asks to join. An admin approves each one. Whoever has asked sees "Asked to
+  join" there, even once the link is used up.
 - **Admin counts** only for someone who joins with the invited email (D47).
 
 #### Zach's answers for part 5 (31 Dec)
@@ -377,14 +379,14 @@ Each is one thread, starts with a Phase 0 report and stops.
 6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 021. Saving starts to send
    here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
 7. **Failed emails (#1782).** Migration 022, a webhook from Resend for bounces, and the 30 days.
-8. **Contact us, and v1's invite code out (P3-08).**
+8. **Contact us (P3-08).**
 9. **Close out (P3-09, P3-10, P3-12).** Agent testing, Zach's look on a phone, the gate.
 
 **P3-15 is Zach's:** buy putmedownfor.com, verify it in Resend, and point Supabase's sign-in emails at it.
 `EMAIL_ONLY_TO` stays limited until launch.
 
-**v1's code (part 8).** Deleted: the old invite page's files, the `invites` router, `inviteLink`, `inviteToken` and
-`accessRoute`, each once nothing calls it. The P3 list in `parkedTests.ts` has to be empty at the gate. `/trips/*` and
+**v1's code.** Deleted in part 5: the old invite page's files, the `invites` router, `inviteLink` and `accessRoute`.
+`inviteToken` goes in Phase 6, with v1's trip members. The P3 list in `parkedTests.ts` has to be empty at the gate. `/trips/*` and
 `/courses/new` stay as they are, for Phases 4 to 6. v1's sent links open bbmi.app, which this doesn't touch. No new
 redirects.
 

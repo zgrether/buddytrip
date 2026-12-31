@@ -699,8 +699,8 @@ behind the messages are refused at once.
   | `ghostCrew.*` (4), `guestMerge`, `orphanGuestSeatGuard` | Retired: no placeholders and no merge (D46) |
   | `invitesRoleSplit.rls`, `organizerParity.guards`, `organizerParity.rls` (its invites) | Retired: only admins invite, Organizer is not a crew role (D21, D45). The ideas, date poll and team cases are Phase 5's and 6's to write |
   | `organizerRole`, `rosterPermissions` | Rows 4, 5, 68 and 69 hold who runs a trip or competition. `organizerRole` is deleted. **Still needed, with the team screens (P5-02):** what a captain may add to and take off their own team (#1746) |
-  | `invites.claim`, `inviteLink` | Replaced: rows 41, 44, 63 to 65 and `crews.api.test.ts`. **Still needed, with the invite page:** which way on it offers (D38) |
-  | `inviteLink.readFails` | The same rule holds in `accessTo` and the routers. **Still needed, with the invite page** |
+  | `invites.claim`, `inviteLink` | Replaced: rows 41, 44, 63 to 65 and `crews.api.test.ts`. Which way on it offers is `invitePage.api.test.ts` |
+  | `inviteLink.readFails` | The same rule holds in `accessTo` and the routers. On the invite page: `invitePage.api.test.ts` |
   | `tripMembers.roleGuard`, `.selfInsert.rls`, `.removeScoping` | Replaced: rows 19, 56, 57, 65, 67 and the catalogue's "people come and go through functions" |
   | `tripMembers.removeKeepsHistory` | Replaced for scores: row 57. **Still needed, with expenses:** a payer who leaves stays on the expense |
   | `tripMembers`, `users` | Replaced for the crew's list, adding and the email check: `crews.api.test.ts`. Your own profile: `account.api.test.ts`. `users` is deleted (P1-12): `users.search` asks a function the new database doesn't have, and goes with the trip screens that call it |

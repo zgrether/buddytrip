@@ -135,11 +135,11 @@ function writesHashedState(body: string): boolean {
     new RegExp(`\\.from\\("${t}"\\)[\\s\\S]{0,400}?\\.(insert|delete|update|upsert)\\(`).test(body)
   );
   // The guest merge (`merge_guest_to_real_user`) repoints game_participants,
-  // game_matches sides and game_delegates. Two RPCs reach it: an owner linking a
-  // placeholder to an account, and a holder claiming an invite (#1507).
+  // game_matches sides and game_delegates, when an owner links a placeholder to
+  // an account (#1507).
   // `archive_trip_member` (PR 8d) vacates seats and participation in the trip's
   // unfinished games, inside SQL where a router scan cannot see it.
-  const writesViaRpc = /\.rpc\("(set_pickem|save_pickem|reset_|apply_|link_guest_to_account|claim_placeholder_by_invite|archive_trip_member)/.test(body);
+  const writesViaRpc = /\.rpc\("(set_pickem|save_pickem|reset_|apply_|link_guest_to_account|archive_trip_member)/.test(body);
   return writesGameRow || writesHashedTable || writesViaRpc;
 }
 
@@ -294,7 +294,6 @@ describe("every client writer of hashed state refreshes games.configHash", () =>
     expect(movers.has("tripMembers.leave")).toBe(true);
     expect(movers.has("ghostCrew.remove")).toBe(true);
     expect(movers.has("ghostCrew.update")).toBe(true);
-    expect(movers.has("invites.claim")).toBe(true);
     expect(movers.size).toBeGreaterThan(10);
     // And it must NOT sweep in the settings save itself, which owns the hash.
     expect(movers.has("games.saveConfig")).toBe(false);

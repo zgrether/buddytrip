@@ -9,7 +9,7 @@ import { addressHashes, addressKeyPrint, hasAddressKey } from "../lib/addressHas
 import { answerOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { maybeRowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
 import { nudgeWorker } from "../lib/worker";
-import { authedProcedure, publicProcedure, router } from "../trpc";
+import { authedProcedure, router } from "../trpc";
 
 /**
  * Getting into a crew (D28 (4), D38, D45 (4)). A person's invite puts a login on someone already in the crew's
@@ -99,11 +99,6 @@ export const crewInvitesRouter = router({
     await endCrewLink(ctx.supabase, input.crewId);
   }),
 
-  /** What the invite page shows before anyone signs in. Null: no such invite. */
-  preview: publicProcedure.input(token).query(async ({ ctx, input }) =>
-    maybeRowOrThrow(await ctx.supabase.rpc("invite_preview", { p_token: input.token }).maybeSingle<InvitePreview>(), "invite"),
-  ),
-
   /** The Join tap. */
   accept: authedProcedure.input(token).mutation(async ({ ctx, input }) => {
     const crewId: string = answerOrThrow(await ctx.supabase.rpc("accept_invite", { p_token: input.token }), "invite");
@@ -152,6 +147,7 @@ interface WaitingInvite {
   inviter_name: string | null;
 }
 
+/** What `invite_preview` answers (migration 020), read by `invitePage.ts`. */
 export interface InvitePreview {
   status: "ok" | "not_valid" | "used" | "removed";
   kind: "person" | "crew_link";

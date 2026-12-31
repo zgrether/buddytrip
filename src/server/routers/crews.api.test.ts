@@ -261,8 +261,6 @@ describe("invites", () => {
     const { token } = await ann.crewInvites.forPerson({ personId });
     // Copying a link is not inviting them: only an email that was sent is.
     expect((await ann.people.list({ crewId: id, state: "pending" })).people[0].invited_at).toBeNull();
-    expect(await as().crewInvites.preview({ token })).toMatchObject({ status: "ok", kind: "person", crew_name: "Invites", person_name: null });
-    expect(await eve.crewInvites.preview({ token }), "who it is for, once signed in").toMatchObject({ person_name: "Eve" });
 
     await ann.people.correctEmail({ personId, email: users.outsider.email });
     await expect(eve.crewInvites.accept({ token })).rejects.toMatchObject(conflict("invite_not_valid"));
@@ -273,7 +271,6 @@ describe("invites", () => {
     expect((await eve.crews.get({ crewId: id })).access).toBe("manage");
     await expect(eve.crewInvites.accept(next)).rejects.toMatchObject(conflict("invite_used"));
     await expect(ann.crewInvites.forPerson({ personId })).rejects.toMatchObject(conflict("person_not_invited"));
-    expect(await as().crewInvites.preview({ token: crypto.randomUUID() })).toBeNull();
     await expect(as().crewInvites.accept(next)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 

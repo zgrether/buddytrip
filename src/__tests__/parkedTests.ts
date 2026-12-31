@@ -13,14 +13,11 @@
  * New database tests use `src/__tests__/db/`.
  */
 export const PARKED: Record<string, { count: { vitest: number; e2e: number }; vitest: readonly string[]; e2e: readonly string[] }> = {
-  /** Invites, signing in and Contact us. */
+  /** Contact us. */
   P3: {
-    count: { vitest: 4, e2e: 0 },
+    count: { vitest: 1, e2e: 0 },
     vitest: [
-      "src/server/lib/inviteLink.readFails.test.ts",
-      "src/server/lib/inviteLink.test.ts",
       "src/server/routers/feedback.test.ts",
-      "src/server/routers/invites.claim.test.ts",
     ],
     e2e: [],
   },
