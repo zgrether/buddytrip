@@ -266,8 +266,11 @@ Vercel for Production, and never in the database. So a copy of the table can't b
 
 - **From the email:** `/invite?token=`, rebuilt at the same address. It shows the inviter and the crew. Signed out, there is
   one form, whether or not they have an account: their email, then a 6-digit code. **A code sent to the invited address is
-  the Join,** with no second tap. Someone signed in with a different email is asked "Is this you?" on one screen (1f) and
-  sees which address was invited; only a signed-in person sees it.
+  the Join,** with no second tap. Someone signed in with a different email is asked "Is this you?" on one screen (1f).
+- **A link can be forwarded,** so what it tells grows with who is asking (Zach, 31 Dec). Signed out: the crew, and who sent it.
+  Signed in: who it's for too, and "The invite went to d•••r@gmail.com." The whole address is never shown on `/invite`, and
+  the database never gives it. Of a name shorter than four letters only the first shows. The button says "Sign out and use the
+  invited address", and they type it.
 - **In the app:** an Invited card at the top of Crews, and a dot on the tab. It goes by the confirmed email they sign in
   with. Someone who signs up with invites waiting lands on Crews.
   **Only for someone an admin has really asked:** an invite was sent for, or their link was copied. Someone who is only
@@ -277,6 +280,24 @@ Vercel for Production, and never in the database. So a copy of the table can't b
   An admin who wants to ask again removes them and adds them again, within the limits above.
 - **The crew link** opens at the same address and asks to join. An admin approves each one.
 - **Admin counts** only for someone who joins with the invited email (D47).
+
+#### Zach's answers for part 5 (31 Dec)
+
+1. **Migration 020** is its own PR. Part 6's becomes 021 and part 7's 022.
+2. **Opening your own used invite:** signed in and in the crew, it opens the crew. Signed out, the "used" page has a Sign in button.
+3. **Someone new types the code:** they join first, then give their name, then see the crew.
+4. **With a free sheet on the phone,** joining saves the game and carries on to the crew.
+5. **Google or a password with the invited email** still needs one Join tap (1e). Only a typed code joins by itself.
+6. **The crew link with a new account** asks their name first, then shows Ask to join.
+7. **Every dead link has one page:** "This invite doesn't work any more. Ask whoever invited you for a new one." A used one has its own.
+8. **After Ask to join:** "The crew will be in your Crews once an admin lets you in."
+9. **Dismiss asks first,** in place, on the card.
+10. **The Welcome card** leaves out its three numbers until the crew has a game. It shows after joining by a link or the Invited
+    card, not after an admin approves.
+11. **v1's invite code** goes in part 5 where it loses its last caller. `inviteToken` goes in Phase 6, with v1's trip members.
+12. **What wasn't drawn** is built from the parts there are, and shown at the look.
+
+Three PRs: the stop page and its link, then 020, then joining, with a STOP when a personal invite first works on a preview.
 
 ### 5f. Past members
 
@@ -317,8 +338,9 @@ played, or a game of two would fit every crew you're in.
 | 017 | P3-16 | Not a crew page: the copy a correction keeps, and `cancel_correction` |
 | 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already; the worker then deletes it 200 games at a time. An index for every key to a person, a game or a crew |
 | 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview, and "Is this you?". The cap for each address. A send in two steps: the address, then, for its hash, the words, without other people's names. The old form of `invite_to_send` stays for the code that is out |
-| 020 | 6 | Invite a past member back; approve a request as a past member. Drops the old `invite_to_send` |
-| 021 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
+| 020 | 5 | For `/invite`: the invited address masked, the crew and their own name for someone already in it, and the invited person's name only to someone signed in. The stop page knows a stop that an account has lifted |
+| 021 | 6 | Invite a past member back; approve a request as a past member. Drops the old `invite_to_send` |
+| 022 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
 
@@ -350,9 +372,9 @@ Each is one thread, starts with a Phase 0 report and stops.
    **STOP: Zach looks.** Nothing can be queued on a preview, so an Invited card there comes from a link: once an admin's link
    for someone is made (`crewInvites.forPerson`), whoever signs in with that confirmed email has the card. No screen has a
    button for that before part 6; 019's PR has a query that does the same.
-6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 020. Saving starts to send
+6. **Members (P3-04, P3-06, P3-14).** Roles, suggestions, leaving, past members. Migration 021. Saving starts to send
    here, after the stop page, so nobody is emailed before they can say stop. **P3-15 has to be done first.**
-7. **Failed emails (#1782).** Migration 021, a webhook from Resend for bounces, and the 30 days.
+7. **Failed emails (#1782).** Migration 022, a webhook from Resend for bounces, and the 30 days.
 8. **Contact us, and v1's invite code out (P3-08).**
 9. **Close out (P3-09, P3-10, P3-12).** Agent testing, Zach's look on a phone, the gate.
 
