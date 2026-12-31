@@ -262,6 +262,10 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     the band, not a white one). RULED (Zach, 14 Dec, option A of d-PageHead): the page name is the `subtitle` role in
     Ink mixed 72% with the crew's color, tight under the title (no gap, title line height 1.1). No faces, gear or tabs. Crew settings is a page too (Zach, 11 Dec), so the crew's pages match; a
     game's settings stay a modal, since a game is reached from everywhere.
+    RULED (Zach, 30 Dec): on a phone every page of a crew has the same row, 54px tall with 6px above it, so the arrow and
+    the dot don't move from one to the next. The crew's page: the name on a 24px line, 2px, the faces (28px), and 8px
+    above the tabs. A page inside: the two names centered on the dot, 6px below the row, and the page's name 2px to the
+    right of the crew's, so the crew's stays the leftmost text. Desktop is P4-06's.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
@@ -277,14 +281,15 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
              f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span></a>')
     gear = (f'<a href="{settings_href}" aria-label="Crew settings" style="width: 36px; height: 40px; display: inline-flex; align-items: center; '
             f'justify-content: center; color: {INK}">{lu(GEAR, 20)}</a>')
-    title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">'
-             f'<span style="{t("title")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{faces}</span>')
+    title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">'
+             f'<span style="{t("title")}; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>{faces}</span>')
     box = f'border-top: 5px solid {color}; border-bottom: {"0" if tabs else "1px solid " + edge}; background: {tint}'
     if page:
         bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
-        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0px"><span style="{t("title")}; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
-                f'<span style="{t("subtitle", f"color-mix(in srgb, {INK} 72%, {color})")}">{page}</span></span>')
-        return (f'<div style="{box}; padding: {"14px 40px" if desktop else "6px 12px 12px"}; display: flex; align-items: center; gap: {16 if desktop else 10}px">'
+        inset = '' if desktop else '; margin-left: 2px'
+        head = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0px"><span style="{t("title")}; line-height: {1.1 if desktop else 1.2}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
+                f'<span style="{t("subtitle", f"color-mix(in srgb, {INK} 72%, {color})")}{inset}">{page}</span></span>')
+        return (f'<div style="{box}; padding: {"14px 40px" if desktop else "6px 12px"}; {"" if desktop else "box-sizing: content-box; min-height: 54px; "}display: flex; align-items: center; gap: {16 if desktop else 10}px">'
                 f'{bk}{dot(color, emoji, 48 if desktop else 40)}{head}{right}</div>')
     lst = ''
     if open_list:
@@ -310,8 +315,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
         return (f'<div style="position: relative; {box}; padding: 22px 40px {0 if tabs else 22}px; display: flex; flex-direction: column; gap: 18px">'
                 f'<div style="display: flex; align-items: center; gap: 16px">{dot(color, emoji, 48)}{dtitle}{gear}</div>{lst}{tb}</div>')
     bk = f'<span style="width: 32px; height: 44px; display: inline-flex; align-items: center; color: {INK}">{lu(I["back"], 22, 2.4)}</span>' if back else ''
-    return (f'<div style="{box}; padding: 6px 12px {0 if tabs else 12}px; display: flex; flex-direction: column; gap: 10px">'
-            f'<div style="display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}{gear}</div>{lst}{tb}</div>')
+    return (f'<div style="{box}; padding: 6px 12px {0 if tabs else 12}px; display: flex; flex-direction: column; gap: 8px">'
+            f'<div style="height: 54px; display: flex; align-items: center; gap: 10px">{bk}{dot(color, emoji, 40)}{title}{gear}</div>{lst}{tb}</div>')
 def header_band(mode='dark', title='BBMI 2027', strip=None, right='', back=True, tabs=None, extra=''):
     """RULED (BRAND "The app look", D32): the top band. White (light mode) or Ink (dark mode); the crew's color as a
     5px strip along its top edge when inside a crew; the screen title (title role, as typed)."""
@@ -445,9 +450,10 @@ def google_button():
     """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""
     return btn(f'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">{_GOOGLE}</svg>Continue with Google', 'outline', 'full', mode='light').replace('display: inline-flex', 'display: flex; width: 100%', 1).replace('gap: 6px', 'gap: 10px', 1)
 
-def text_button(label, quiet=False):
-    """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger."""
-    return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
+def text_button(label, quiet=False, danger=False):
+    """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger. danger (Zach, 30 Dec):
+    Delete everything now, beside Restore, so the two are told apart."""
+    return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", STATUS["danger"]["text"] if danger else MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
 
 def code_field(digits='', focus=True):
     """RULED (p2-SignUpCode): six boxes for the code in the email. One real field lies over them, so a paste and the phone's own

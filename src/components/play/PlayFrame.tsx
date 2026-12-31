@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { SideBar } from "@/components/parts/NavBars";
 import { landed } from "@/hooks/goUp";
+import { useLiveCrews } from "@/hooks/useLive";
+import { useAuthUser } from "@/lib/auth-context";
 import { leaveArriving, useArriving } from "./arriving";
 import { GameFrame } from "./GameFrame";
 import { CREWS, HOME, YOU, YOUR_GAMES } from "./paths";
@@ -13,6 +15,9 @@ import { StartLayer } from "./StartLayer";
 export function PlayFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const arriving = useArriving();
+  const user = useAuthUser();
+  // Not on You and Your games, which are right when they're opened.
+  useLiveCrews(path === YOU || path === YOUR_GAMES ? null : user?.id);
   useEffect(() => {
     leaveArriving(path);
     landed(path);

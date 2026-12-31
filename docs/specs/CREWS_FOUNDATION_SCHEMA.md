@@ -67,6 +67,10 @@ live with `broadcast_outcomes`. Rows 16, 24d and 118 to 120.
 `20261230170000_018_crew_changes.sql` (P3-03, P3-06) adds `broadcast_crew`, `crew_keeps_its_look` and `crew_archive_stamp`, all triggers on
 `crews`, `crew_is_gone`, `purge_again` (on `events`), `purging` and the signals `ending_crew` and `purging_crew`; it replaces `invite_preview`, `accept_invite`, `review_suggested`, `delete_crew_now`,
 `purge_crew`, `crew_delete_stamp` and the policies `invites_insert`, `crews_select` and `crews_update`, and adds 14 indexes, so that every key to a person, a game or a crew has one. Every `live_del` trigger, and `live` on `games`, is made again to say nothing during a purge. Rows 148 to 159.
+`20261230230000_019_invite_rules.sql` (P3-07) adds `address_hash`, `failed_at` and `declined_at` to `person_contacts` (logins read every column but the
+hash), `private.stopped_addresses` and `private.email_key`, the stop functions, `invite_send_address`, `my_waiting_invites`, `join_waiting_invite`, `decline_waiting_invite`,
+`invite_and_me` and the trigger `maker` on `invites`; it swaps the plain hash in `invite_sends` for the keyed one, and replaces `queue_invites`,
+`invite_to_send`, `end_send`, `end_invite_send`, `invite_link`, `person_invite`, `invite_preview`, `accept_invite`, `join_person`, `contact_corrected` and `look_up_account`. Rows 160 to 168.
 
 Rules for every block:
 

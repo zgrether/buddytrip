@@ -29,7 +29,9 @@ export function StartStep({ crewsOpen }: { crewsOpen: boolean }) {
 
   const crews = data?.filter((c) => !c.archived_at && !c.deleted_at) ?? [];
   // On a crew's page it's that crew, and anywhere else the crew of the last game started here.
-  const wanted = picked ?? (user && data ? (crewHere() ?? lastCrew(user.id)) : null);
+  // An archived crew starts nothing, so on its page it's the last one too.
+  const here = crews.find((c) => c.id === crewHere())?.id;
+  const wanted = picked ?? (user && data ? (here ?? lastCrew(user.id)) : null);
   const crew = wanted === NO_CREW ? undefined : (crews.find((c) => c.id === wanted) ?? crews[0]);
   const pick = (id: string) => {
     setPicked(id);

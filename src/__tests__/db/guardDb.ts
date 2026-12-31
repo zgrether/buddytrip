@@ -128,13 +128,13 @@ export class GuardDb {
     }
   }
 
-  async login(name: string): Promise<Login> {
+  async login(name: string, confirmed = true): Promise<Login> {
     const id = randomUUID();
     const email = `${name.toLowerCase().replace(/\W+/g, ".")}@guard.test`;
     await this.sql(
-      `INSERT INTO auth.users (id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
-       VALUES ($1, 'authenticated', 'authenticated', $2, jsonb_build_object('name', $3::text), '{}', now(), now())`,
-      [id, email, name],
+      `INSERT INTO auth.users (id, aud, role, email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at, created_at, updated_at)
+       VALUES ($1, 'authenticated', 'authenticated', $2, jsonb_build_object('name', $3::text), '{}', CASE WHEN $4 THEN now() END, now(), now())`,
+      [id, email, name, confirmed],
     );
     return { id, name, email };
   }

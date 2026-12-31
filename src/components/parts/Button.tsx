@@ -12,6 +12,8 @@ const KIND = {
   band: "border-[1.5px] border-band-line text-band-text",
   /** Opens the question before something is removed. */
   danger: "border-[1.5px] border-danger-line bg-card text-danger-text",
+  /** Deletes, once it's been asked. */
+  dangerDo: "border-[1.5px] border-danger-line bg-danger-line text-card",
   /** Adds a row. */
   add: "border-[1.5px] border-dashed border-faint text-ink",
 } as const;
@@ -37,6 +39,6 @@ export function Button({ kind, size, className = "", ...rest }: ComponentProps<"
 }
 
 /** `ds.text_button`: an action that is only its words. */
-export function TextButton({ quiet = false, className = "", ...rest }: ComponentProps<"button"> & { quiet?: boolean }) {
-  return <button type="button" className={`min-h-11 cursor-pointer px-4 type-chip disabled:cursor-default disabled:text-faint ${quiet ? "text-quiet" : "text-pen-text"} ${className}`} {...rest} />;
+export function TextButton({ quiet = false, danger = false, className = "", ...rest }: ComponentProps<"button"> & { quiet?: boolean; /** Opens the question before something is gone for good. */ danger?: boolean }) {
+  return <button type="button" className={`min-h-11 cursor-pointer px-4 type-chip disabled:cursor-default disabled:text-faint ${danger ? "text-danger-text" : quiet ? "text-quiet" : "text-pen-text"} ${className}`} {...rest} />;
 }

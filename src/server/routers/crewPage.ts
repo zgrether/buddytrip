@@ -49,6 +49,8 @@ interface HistoryRow extends FinishedParts {
   course: { name: string } | null;
   scored: { count: number }[];
 }
+/** A crew's games: finished, on, or ready to score. One still being set up isn't one yet. */
+const GAMES = "status.in.(active,complete),and(status.eq.pending,scoring_enabled.eq.true)";
 interface Stats {
   games: number;
   rounds: number;
@@ -57,13 +59,43 @@ interface Stats {
 }
 
 export const crewPageRouter = router({
-  /** My crews, the one last played in first. */
+  /** My crews, the one last played in first, and how many are in Archived crews. */
   list: authedProcedure.query(async ({ ctx }) => {
-    const rows = rowsOrThrow<{ id: string; name: string; color: CrewColor; mark: CrewMark; archived_at: string | null; people: number; others: string[]; played_at: string | null }>(
-      await ctx.supabase.rpc("my_crews"), "crews",
+    const [mine, deleted] = await Promise.all([
+      ctx.supabase.rpc("my_crews"),
+      ctx.supabase.from("crews").select("id").not("deleted_at", "is", null),
+    ]);
+    const rows = rowsOrThrow<{ id: string; name: string; color: CrewColor; mark: CrewMark; archived_at: string | null; people: number; others: string[]; played_at: string | null }>(mine, "crews");
+    const crews = rows.filter((c) => !c.archived_at).map(({ id, name, color, mark, people, others, played_at }) => ({ id, name, color, mark, people, others, playedAt: played_at }));
+    return { crews, archived: rows.length - crews.length + rowsOrThrow(deleted, "crews").length };
+  }),
+
+  /** Archived crews: mine that are archived, and the deleted ones I can still restore. Only an admin is shown a deleted one. */
+  archived: authedProcedure.query(async ({ ctx }) => {
+    const rows = rowsOrThrow(
+      await ctx.supabase.from("crews").select("id, name, color, mark, archived_at, deleted_at, games(count)")
+        .or("archived_at.not.is.null,deleted_at.not.is.null").or(GAMES, { referencedTable: "games" })
+        .order("name").order("id")
+        .overrideTypes<{ id: string; name: string; color: CrewColor; mark: CrewMark; archived_at: string | null; deleted_at: string | null; games: { count: number }[] }[], { merge: false }>(),
+      "crews",
     );
-    // An archived one has its own list (P3-06).
-    return rows.filter((c) => !c.archived_at).map(({ id, name, color, mark, people, others, played_at }) => ({ id, name, color, mark, people, others, playedAt: played_at }));
+    const newest = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at);
+    const one = ({ id, name, color, mark }: (typeof rows)[number], at: string) => ({ id, name, color, mark, at });
+    return {
+      archived: rows.flatMap((c) => (c.archived_at && !c.deleted_at ? [{ ...one(c, c.archived_at), games: c.games[0]?.count ?? 0 }] : [])).sort(newest),
+      // Its games can't be read, so nothing is said about them.
+      deleted: rows.flatMap((c) => (c.deleted_at ? [one(c, c.deleted_at)] : [])).sort(newest),
+    };
+  }),
+
+  /** What ending it would do: how many games it has, and how many of those are on. */
+  ending: authedProcedure.input(crew).query(async ({ ctx, input: { crewId } }) => {
+    await requireAccess(ctx, "crew", crewId, "manage");
+    const count = () => ctx.supabase.from("games").select("id", { count: "exact", head: true }).eq("crew_id", crewId);
+    const [games, on] = await Promise.all([count().or(GAMES), count().or(GAMES).neq("status", "complete")]);
+    rowsOrThrow({ ...games, data: [] }, "games");
+    rowsOrThrow({ ...on, data: [] }, "games");
+    return { games: games.count ?? 0, on: on.count ?? 0 };
   }),
 
   /** What is on, as Home has it: the live ones, and those nobody has scored in yet. */
