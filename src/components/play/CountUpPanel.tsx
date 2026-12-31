@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { EntryLine } from "@/components/parts/EntryLine";
 import { Keypad } from "@/components/parts/Keypad";
 import { scoreText } from "@/components/parts/scoreText";
+import { entersItself } from "@/lib/enterKey";
 import { SHEET_KEYS_WORD } from "@/lib/vocabulary";
 import { entryOf, press, sumText, valueOf, type KeypadKey, type Typed } from "@/lib/sheets/typing";
 import type { EntryPanelProps } from "./entryPanels";
@@ -69,6 +70,7 @@ export function CountUpPanel({ cell, unit, who, held, covered, onDraft, onEnter,
     const onKey = (e: KeyboardEvent) => {
       if (waiting || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
       if (e.key === "Escape") return latest.current.undo();
+      if (e.key === "Enter" && entersItself(e.target as Element)) return;
       const key = /^\d$/.test(e.key) ? (e.key as KeypadKey) : FROM_KEYBOARD[e.key];
       if (!key) return;
       e.preventDefault();

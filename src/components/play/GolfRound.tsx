@@ -13,6 +13,7 @@ import { OutcomeRow, SideScoreRow } from "@/components/parts/SideRow";
 import { SkinsLine } from "@/components/parts/SkinsLine";
 import { useHoleEntry } from "@/hooks/useHoleEntry";
 import { cellKey, sameEntry, type EntryKind, type EntryValue } from "@/lib/entryOrder";
+import { entersItself } from "@/lib/enterKey";
 import { gameLockState } from "@/lib/gameLifecycle";
 import { golfFinish, matchWords, roundIsIn, sidesOf, skinsHole, strokeTotals } from "@/lib/golf";
 import { goesRound, holeAfter, holeInPlay, nextEmpty, nextFixed, pressGolf, roundEntry, withTapped, type GolfKey } from "@/lib/golfEntry";
@@ -131,8 +132,7 @@ export function GolfRound({ game: held, courseName = null, mayScore, onEnter, co
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
       const on = e.target as HTMLElement;
-      // Enter on a button is that button's.
-      if (on.closest?.("input, textarea, select") || (e.key === "Enter" && on.closest?.("button, a"))) return;
+      if (on.closest?.("input, textarea, select") || (e.key === "Enter" && entersItself(on))) return;
       const now = latest.current;
       const key = /^[1-9]$/.test(e.key) ? (e.key as GolfKey) : FROM_KEYBOARD[e.key];
       const move = { ArrowLeft: now.back, ArrowRight: now.onward }[e.key];

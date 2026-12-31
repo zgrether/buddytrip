@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ENTER_IS_NEXT } from "@/lib/enterKey";
 import { START_ROUND } from "@/lib/sheets/result";
 import { SHEET_WORD } from "@/lib/vocabulary";
 import { scoreText } from "./scoreText";
@@ -98,7 +99,7 @@ export function ScoreTable({ columns, rounds, start, roundWord, cellAt, selected
                 );
                 const label = `${c.name}, ${r === START_ROUND ? SHEET_WORD.start : `${roundWord} ${r}`}: ${value ?? "empty"}${unsaved ? ", not saved" : ""}`;
                 return pick ? (
-                  <button key={c.id} ref={on ? chosenCell : undefined} type="button" role="gridcell" aria-label={label} aria-selected={on} className={`cursor-pointer touch-manipulation ${look}`} onClick={() => pick(r)}>{face}</button>
+                  <button key={c.id} ref={on ? chosenCell : undefined} type="button" {...ENTER_IS_NEXT} role="gridcell" aria-label={label} aria-selected={on} className={`cursor-pointer touch-manipulation ${look}`} onClick={() => pick(r)}>{face}</button>
                 ) : (
                   <span key={c.id} role="gridcell" aria-label={label} className={look}>{face}</span>
                 );

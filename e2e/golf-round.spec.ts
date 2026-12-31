@@ -353,6 +353,26 @@ for (const format of ["stroke play", "a match played by scores"]) {
   });
 }
 
+test("Enter presses the button it's on, and after a tap on a box or a key it still means Next (#1860)", async ({ page }) => {
+  await page.goto("/");
+  const gameId = crypto.randomUUID();
+  const labels = Array.from({ length: 9 }, (_, i) => String(i + 1));
+  const players = ["Ann", "Bob"].map((name, seat) => ({ id: crypto.randomUUID(), name, seat }));
+  await call(page, "play.start", { gameId, crewId: null, gameTypeId: "gtt_stroke_play", setup: { name: "Round", scorecardSchema: { units: { count: 9, labels } }, players } });
+  await page.goto(`/game/${gameId}`);
+  const box = (name: string, hole: number) => page.getByRole("button", { name: new RegExp(`^${name}, Hole ${hole}:`) });
+  await box("Ann", 1).click();
+  await page.keyboard.press("Enter");
+  await expect(box("Bob", 1), "after a box").toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Keypad").getByRole("button", { name: "5", exact: true }).click();
+  await page.keyboard.press("Enter");
+  await expect(box("Ann", 1), "after a key").toHaveAttribute("aria-pressed", "true");
+  await expect(box("Bob", 1)).toHaveAccessibleName("Bob, Hole 1: 5");
+  await page.getByRole("button", { name: GOLF_WORD.nextHole, exact: true }).first().focus();
+  await page.keyboard.press("Enter");
+  await expect(box("Ann", 2), "the strip's arrow").toBeVisible();
+});
+
 test("skins with scores: who can't join or leave is shown locked, and a player with nothing to change doesn't open (P2-24)", async ({ page }) => {
   await page.goto("/");
   const settings = async (names: string[], scored: boolean) => {

@@ -1,3 +1,4 @@
+import { ENTER_IS_NEXT } from "@/lib/enterKey";
 import { Avatar, type Face } from "./Avatar";
 import { ScoreMark } from "./ScoreMark";
 
@@ -31,7 +32,7 @@ export function GolfPlayerRow({ face, plain, about, total, score, par, on, unsav
         {about && <span className="type-meta text-quiet">{about}</span>}
       </span>
       <span data-testid="golf-total" className="min-w-10 text-right type-score">{total}</span>
-      {onPick ? <button type="button" aria-label={label} aria-pressed={on} onClick={onPick} className={`cursor-pointer touch-manipulation ${box}`}>{mark}</button> : <span role="img" aria-label={label} className={box}>{mark}</span>}
+      {onPick ? <button type="button" {...ENTER_IS_NEXT} aria-label={label} aria-pressed={on} onClick={onPick} className={`cursor-pointer touch-manipulation ${box}`}>{mark}</button> : <span role="img" aria-label={label} className={box}>{mark}</span>}
     </li>
   );
 }

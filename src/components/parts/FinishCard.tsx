@@ -12,8 +12,7 @@ export function FinishCard({ title, sub, action, onFinish, inert }: FinishCardPr
         <h2 className="type-row-title break-words">{title}</h2>
         <p className="type-sub text-quiet">{sub}</p>
       </div>
-      {/* Enter on it is its own, and not the keypad's. */}
-      <Button kind="pen" size="medium" className="shrink-0 whitespace-nowrap" onClick={onFinish} onKeyDown={(e) => e.key === "Enter" && e.stopPropagation()}>{action}</Button>
+      <Button kind="pen" size="medium" className="shrink-0 whitespace-nowrap" onClick={onFinish}>{action}</Button>
     </section>
   );
 }

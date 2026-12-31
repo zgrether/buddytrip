@@ -1,5 +1,6 @@
 import { Delete } from "lucide-react";
 import type { ReactNode } from "react";
+import { ENTER_IS_NEXT } from "@/lib/enterKey";
 import type { GolfKey } from "@/lib/golfEntry";
 import type { KeypadKey } from "@/lib/sheets/typing";
 import { GOLF_WORD, SHEET_WORD } from "@/lib/vocabulary";
@@ -21,7 +22,7 @@ export function Keypad({ onPress, inert }: { onPress: (key: KeypadKey) => void; 
   const shortcut = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-chip`);
   const sign = (k: KeypadKey, label: string, face: string) => key(k, label, face, `${SIDE} type-score`);
   return (
-    <div role="group" aria-label="Keypad" inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
+    <div role="group" aria-label="Keypad" {...ENTER_IS_NEXT} inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
       {shortcut("+1", "Add 1", "+1")}{digit("1")}{digit("2")}{digit("3")}{sign("+", "Plus", "+")}
       {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}{sign("-", "Minus", "\u2212")}
       <span />{digit("7")}{digit("8")}{digit("9")}{sign("=", "Equals", "=")}
@@ -44,7 +45,7 @@ export function GolfKeypad({ onPress, chosen, nextHole, inert }: { onPress: (key
   const digit = (d: GolfKey) => pick(d, chosen === Number(d), "type-score");
   const shortcut = (k: GolfKey, label: string, face: string) => key(k, label, face, `${SIDE} type-chip`);
   return (
-    <div role="group" aria-label="Keypad" inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
+    <div role="group" aria-label="Keypad" {...ENTER_IS_NEXT} inert={inert} className="mx-auto grid w-full max-w-[366px] grid-cols-[2fr_3fr_3fr_3fr_2fr] gap-1.5">
       {shortcut("+1", "Add 1", "+1")}{digit("1")}{digit("2")}{digit("3")}<span />
       {shortcut("-1", "Take away 1", "\u22121")}{digit("4")}{digit("5")}{digit("6")}<span />
       <span />{digit("7")}{digit("8")}{digit("9")}<span />
