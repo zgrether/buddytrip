@@ -402,6 +402,23 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - In an archived crew the rows don't open, and nobody waits.
 - The list is read at most once every 5 seconds however many people change, and a page where nothing changes asks for nothing.
 
+**As built (adding, links and past members),** the same way. Nothing in it sends an email or says it will:
+
+- **Add someone stays open after Add,** ready for the next person. The one just added has a card with Copy their link. Its name field
+  is "Name in this crew" (Zach, 1 Jan): "The crew calls them" is only for someone already on the list.
+- An email that's waiting for an admin's OK is refused while it's typed, and one that's in the crew when Add is tapped, both under
+  the field.
+- **The crew link is made the first time it's copied,** and is the same one for every admin until it's reset. Reset asks first, and
+  the old link stops working. If the phone won't copy, the link is shown.
+- **Inviting a past member back** has the line style of removing (Zach, 1 Jan): "Dave's history will include games from Mom, Dad & me
+  again."
+- **Only Dismiss is left** when a yes is refused because that email is in the crew already (Zach, 1 Jan).
+- **A yes asks who they are only when the crew has past members,** on a sheet with "No, someone new" picked.
+- Someone removed who never finished anything and never joined isn't a past member: nothing is left of them.
+- When a request can't reach the server, every card says "Couldn't save. Try again.", or what fits (#1879).
+- Waiting for sending (the last PR): correcting an invited person's email, Send again, Send invites, Follow up, and any line that
+  says we'll email.
+
 ## 6. Who can see a game
 
 "Everyone in Mom, Dad & me can see this game." or "Only you can see this game." It's one entry in `vocabulary.ts`, used

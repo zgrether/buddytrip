@@ -1209,29 +1209,30 @@ ADD_SOMEONE = {
 EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
                'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
+def email_field(email='', check=None):
+    """An email being typed. check: an EMAIL_CHECK state, which colors the border and is said under it."""
+    tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
+    out = input_field(email).replace(f'color: {FAINT}', f'color: {INK}') if email else input_field('Email')
+    if not check: return out
+    words, tn = EMAIL_CHECK[check]
+    return (out.replace(f'border: 1.5px solid {PAGE["line"]}', f'border: 1.5px solid {tone[tn][1]}')
+            + f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
+            + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+
 def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
     """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: the typed email; the
     field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Done goes."""
     w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
-    tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
-    def field(val, ph, border=None):
-        f = input_field(val).replace(f'color: {FAINT}', f'color: {INK}') if val else input_field(ph)
-        return f.replace(f'border: 1.5px solid {PAGE["line"]}', f'border: 1.5px solid {border}') if border else f
-    body = field(name, 'Name')
-    if w['email']:
-        border = tone[EMAIL_CHECK[check][1]][1] if check else None
-        body += field(email or '', 'Email', border)
-        if check:
-            words, tn = EMAIL_CHECK[check]
-            body += (f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
-                     + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
+    # In a crew the admin is typing in someone new: "Name in this crew" (Zach, 1 Jan).
+    body = input_field(name).replace(f'color: {FAINT}', f'color: {INK}') if name else input_field('Name in this crew' if where in ('members', 'new_crew') else 'Name')
+    if w['email']: body += email_field(email or '', check)
     wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
     body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
     if w['link']:
         body += (section_label('Or share a link to ask to join', 'dark')
-                 + f'<span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">Copy link</span>'
-                 + f'<span style="flex: 1; {t("sub", q)}">You approve each one.</span></span>')
+                 + '<span style="display: flex; align-items: center; gap: 8px">' + ''.join(f'<span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">{b}</span>' for b in ('Copy link', 'Reset link')) + '</span>'
+                 + f'<span style="{t("sub", q)}">Anyone with this link can ask to join. An admin will let them in.</span>')
     out = sheet('Add someone to the crew' if where in ('members', 'new_crew') else 'Add someone', body, 'Done')
     if done:
         k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
