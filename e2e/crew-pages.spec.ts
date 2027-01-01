@@ -22,17 +22,18 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await expect(page.getByRole("heading", { name: CREWS_WORD.none })).toBeVisible();
   await button(page, "+ New crew").click();
   const layer = page.getByRole("dialog", { name: NEW_CREW_WORD.title });
+  await expect(button(page, NEW_CREW_WORD.make), "no name").toBeDisabled();
   await layer.getByLabel("Name", { exact: true }).fill("Thursday cards");
-  await expect(button(page, NEW_CREW_WORD.make), "a crew of one").toBeDisabled();
+  await expect(button(page, NEW_CREW_WORD.make), "a name is enough: the rest can come by the link").toBeEnabled();
   await button(page, "+ Add someone").click();
   const person = page.getByRole("dialog", { name: "Add someone" });
-  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Sam");
+  await person.getByLabel(NEW_CREW_WORD.nameHere, { exact: true }).fill("Sam");
   await person.getByLabel("Email").fill(email("Sam"));
   await button(page, "Save").click();
   // Added by mistake, and taken out again. A new person's sheet has nothing to take out.
   await button(page, "+ Add someone").click();
   await expect(button(page, NEW_CREW_WORD.remove)).toHaveCount(0);
-  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Kim");
+  await person.getByLabel(NEW_CREW_WORD.nameHere, { exact: true }).fill("Kim");
   await person.getByLabel("Email").fill(email("Kim"));
   await button(page, "Save").click();
   await layer.getByRole("button", { name: /^Kim/ }).click();
@@ -63,7 +64,9 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await button(page, NEW_CREW_WORD.make).click();
   await expect(layer.getByRole("alert")).toBeVisible();
   await button(page, NEW_CREW_WORD.make).click();
-  await expect(page.getByRole("heading", { name: "Thursday cards" })).toBeVisible();
+  // It opens where the rest are brought in, and back is the crew's page.
+  await expect(page.getByRole("heading", { name: "Members \u00b7 2" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByText(CREWS_WORD.quiet)).toBeVisible();
   expect((await call<{ name: string }[]>(page, "crews.mine", null, true)).map((c) => c.name)).toEqual(["Thursday cards"]);
 

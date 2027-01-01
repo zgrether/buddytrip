@@ -42,10 +42,10 @@ export function MemberRow({ face, line, chip, mine = false, onOpen }: { face: Pi
 }
 
 /** `ds.member_list`. */
-export function MemberList({ label, children }: { label: string; children: ReactNode }) {
+export function MemberList({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <SectionLabel>{label}</SectionLabel>
+      {label && <SectionLabel>{label}</SectionLabel>}
       <ul className="overflow-hidden rounded-[14px] bg-card [&>li+li]:border-t [&>li+li]:border-page">{children}</ul>
     </section>
   );

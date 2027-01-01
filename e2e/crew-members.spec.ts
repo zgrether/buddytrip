@@ -74,7 +74,7 @@ test("a member suggests someone, and an admin sees the number, who it is, and sa
 
 test("someone who asked with the crew's link is let in, or dismissed, and their email is gone", async ({ browser }) => {
   const { ann, crewId } = phones;
-  const { token } = await call<{ token: string }>(ann, "crewInvites.newCrewLink", { crewId });
+  const { token } = await call<{ token: string }>(ann, "crewInvites.crewLink", { crewId });
   const asks = async (who: string, first?: (email: string) => Promise<unknown>) => {
     const page = await (await browser.newContext({ viewport: PHONE, storageState: undefined })).newPage();
     const email = await newPerson(page, who);

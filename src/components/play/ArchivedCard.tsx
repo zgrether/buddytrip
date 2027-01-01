@@ -48,7 +48,7 @@ export function ArchivedCard({ crew, manage, onLeaving }: { crew: CrewLooks & { 
         )}
       </div>
       {manage && asking && (has.data || has.error) && (
-        <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteAsk(crew.name)} line={CREW_SETTINGS_WORD.deleteLine(has.data?.games ?? 0, has.data?.on ?? 0)} action={CREW_SETTINGS_WORD.deleteDo} problem={problemOf(remove.error)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)} />
+        <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteAsk(crew.name)} line={CREW_SETTINGS_WORD.deleteLine(has.data?.games ?? 0, has.data?.on ?? 0)} action={CREW_SETTINGS_WORD.deleteDo} problem={problemOf(remove.error, CREW_SETTINGS_WORD.notDeleted)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)} />
       )}
     </div>
   );

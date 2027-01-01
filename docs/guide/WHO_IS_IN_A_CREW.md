@@ -5,7 +5,13 @@ end.
 
 ## Bring someone in
 
-Anyone can suggest a person for the crew. Give their name and email, and an admin decides. Until then, they show on your list
+If you're an admin, tap **+ Add someone** and give their name and email. Once they're added, tap **Copy their link** under the
+email and send it to them yourself. Each person's link is theirs alone. You can copy it again later: tap their name.
+
+To ask a whole group at once, tap **Share link** and send the crew's link to your chat. Whoever opens it can ask to
+join, and you say yes to each one. If the link gets somewhere it shouldn't, reset it, and the old one stops working.
+
+Everyone else can suggest a person. Give their name and email, and an admin decides. Until then, they show on your list
 as waiting.
 
 If you're an admin, a number beside the crew on **Crews**, and beside the faces on its page, tells you how many people are
@@ -16,8 +22,14 @@ link. You see their email, so you can tell it's really them. Say yes, or dismiss
 
 - Someone who asked with the link is in as soon as you add them. Someone who was suggested is only invited, and still has
   to join.
-- The app doesn't email invitations yet, so someone you invite from a suggestion won't hear about it from us.
+- The app doesn't email invitations yet, so send people their link.
 - Only admins ever see an email, and only until that person has joined.
+
+## Bring someone back
+
+People who left, or were removed, are under **Past members** at the end of the list, for admins. Tap one, type their email, and
+send them their link. They come back as the same person, and their games with the crew are in their history again. If you add
+somebody with a past member's name, we'll ask if it's them.
 
 ## Your name in the crew
 

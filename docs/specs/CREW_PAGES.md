@@ -395,12 +395,41 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - **Cancel and Save sit side by side** on a person's sheet, your own, and New crew's (Zach, 1 Jan): a small Cancel and a big Save,
   which is the rule wherever the two sit along the bottom. Save is off until the name or the role (or New crew's email) differs
   from what's saved. Then a tap outside does nothing; Cancel, Escape and back drop the changes. While Remove is asked, both are
-  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone keeps its one button,
+  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone has the same pair (Zach, later on 1 Jan),
   and a tap outside does nothing once something is typed.
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
 - In an archived crew the rows don't open, and nobody waits.
 - The list is read at most once every 5 seconds however many people change, and a page where nothing changes asks for nothing.
+
+**As built (adding, links and past members),** the same way. Nothing in it sends an email or says it will:
+
+- **Add to crew** (Zach, 1 Jan) is a name, an email, and a small Cancel beside Add. It stays open after Add, ready for the next
+  person. Under the email, in the space its own message uses, is who was just added: a check, "Georgina Craig is added", and
+  "Copy their link" as words at the right. If someone else has that name: "Georgina Craig is added. Someone else has that name too."
+  It goes as soon as anything is typed, and the fields and buttons never move. Once somebody has been added and both fields are empty, Cancel says Done. The name
+  field is "Name", here and on New crew's person sheet: "The crew calls them" is only for someone already on the list.
+- **A sheet that ignores a tap outside always shows a Cancel,** or Done as above (Zach, 1 Jan). So Invite back, Suggest someone and
+  the question whether someone waiting was in the crew have the pair too.
+- **The card for "this is done"** (Zach, 1 Jan) is for when it's the only thing on the sheet or page, and there's something to do or
+  read next: "Dave is invited", "Send this link only to Dave.", Copy their link. It's never above fields somebody is still using:
+  that's one line, as in Add to crew. With nothing next, use the toast. A page that is only a confirmation keeps its centered check. It shares its code with the winner's card, and gold stays the winner's. Part 8 uses it too.
+- An email that's waiting for an admin's OK is refused while it's typed, and one that's in the crew when Add is tapped, both under
+  the field.
+- **Share link is beside + Add someone,** for an admin (Zach, 1 Jan), and opens a sheet of its own. Share link there opens the phone's own
+  menu, and closing that isn't a mistake. A browser without one has Copy link as the main button. Nothing is typed in it, so a tap
+  outside closes it.
+- **The crew link is made the first time that sheet opens,** because Safari needs it ready before the tap. It's the same one for every
+  admin until it's reset. Reset asks first, and the old link stops working. If the phone won't copy, the link is shown.
+- **Inviting a past member back** has the line style of removing (Zach, 1 Jan): "Dave's history will include games from Mom, Dad & me
+  again."
+- **Only Dismiss is left** when a yes is refused because that email is in the crew already (Zach, 1 Jan).
+- **A yes asks who they are only when the crew has past members,** on a sheet with "No, someone new" picked.
+- Someone removed who never finished anything and never joined isn't a past member: nothing is left of them.
+- When a request can't reach the server, every card says "Couldn't save. Try again.", or what fits (#1879).
+- **"Add" stays "Add" once sending is on** (Zach, 1 Jan). The line under the email says what gets sent.
+- Waiting for sending (the last PR): correcting an invited person's email, Send again, Send invites, Follow up, and any line that
+  says we'll email.
 
 ## 6. Who can see a game
 

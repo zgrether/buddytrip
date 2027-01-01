@@ -18,8 +18,6 @@ import { authedProcedure, router } from "../trpc";
 
 const token = z.object({ token: z.uuid() });
 const crew = z.object({ crewId: z.uuid() });
-const LINK = "token, expires_at, max_uses, uses" as const;
-const live = (now = new Date().toISOString()) => `expires_at.is.null,expires_at.gt.${now}`;
 
 export const crewInvitesRouter = router({
   /** The link for one invited person: the one they have, or a new one. */
@@ -60,43 +58,13 @@ export const crewInvitesRouter = router({
       return [...asked.map((a) => ({ personId: a.person_id, result: a.result })), ...held.map((personId) => ({ personId, result: "held" as const }))];
     }),
 
-  /** The crew's link, or null when it has none that works. */
-  crewLink: authedProcedure.input(crew).query(async ({ ctx, input }) => {
-    await requireAccess(ctx, "crew", input.crewId, "manage");
-    const link = maybeRowOrThrow(
-      await ctx.supabase
-        .from("invites").select(LINK)
-        .eq("crew_id", input.crewId).eq("kind", "crew_link").is("revoked_at", null).or(live())
-        .maybeSingle(),
-      "crew link",
-    );
-    return link && (link.max_uses === null || link.uses < link.max_uses) ? link : null;
-  }),
-
-  /** A new link. A crew has one at a time, so this ends the one before it. */
-  newCrewLink: authedProcedure
-    .input(crew.extend({ expiresInDays: z.number().int().min(1).max(365).nullish(), maxUses: z.number().int().min(1).max(1000).nullish() }))
-    .mutation(async ({ ctx, input }) => {
-      await requireAccess(ctx, "crew", input.crewId, "manage");
-      await endCrewLink(ctx.supabase, input.crewId);
-      return answerOrThrow(
-        await ctx.supabase
-          .from("invites")
-          .insert({
-            crew_id: input.crewId,
-            kind: "crew_link",
-            max_uses: input.maxUses ?? null,
-            expires_at: input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86_400_000).toISOString() : null,
-          })
-          .select(LINK)
-          .single(),
-        "crew link",
-      );
-    }),
-
-  endCrewLink: authedProcedure.input(crew).mutation(async ({ ctx, input }) => {
-    await requireAccess(ctx, "crew", input.crewId, "manage");
-    await endCrewLink(ctx.supabase, input.crewId);
+  /**
+   * The crew's link: the one it has, or a new one. `replaces`: the one to end. It's named, so a reset sent twice, or by
+   * two admins at once, makes one new link. The database does it in one step, and a crew is never left without.
+   */
+  crewLink: authedProcedure.input(crew.extend({ replaces: z.uuid().optional() })).mutation(async ({ ctx, input }) => {
+    const made: string = answerOrThrow(await ctx.supabase.rpc("crew_invite", { p_crew_id: input.crewId, p_replaces: input.replaces ?? null }), "crew link");
+    return { token: made };
   }),
 
   /** The Join tap. */
@@ -168,13 +136,4 @@ export interface InviteAndMe {
   /** Only for someone in the crew. */
   crew_id: string | null;
   my_name: string | null;
-}
-
-async function endCrewLink(supabase: Parameters<typeof requireAccess>[0]["supabase"], crewId: string) {
-  // Zero rows is fine: there was no link to end.
-  doneOrThrow(
-    await supabase.from("invites").update({ revoked_at: new Date().toISOString() })
-      .eq("crew_id", crewId).eq("kind", "crew_link").is("revoked_at", null),
-    "crew link",
-  );
 }

@@ -168,7 +168,7 @@ test("the crew's link: sign in, say a name, ask, and an admin lets them in", asy
   await page.goto("/");
   const { id: crewId } = await call<{ id: string }>(page, "crews.create", { name: "Mom, Dad & me" });
   crews.push(crewId);
-  const link = `/invite?token=${(await call<{ token: string }>(page, "crewInvites.newCrewLink", { crewId })).token}`;
+  const link = `/invite?token=${(await call<{ token: string }>(page, "crewInvites.crewLink", { crewId })).token}`;
   const dad = await stranger(page);
   await dad.goto(link);
   await expect(dad.getByText("Anyone with this link can ask to join. An admin will see your name and email before letting you in.")).toBeVisible();

@@ -399,7 +399,7 @@ test.describe("not while scoring", () => {
       await form(page).getByLabel("Name", { exact: true }).fill("Sunday cards");
       await page.getByRole("button", { name: "+ Add someone" }).click();
       const person = page.getByRole("dialog", { name: "Add someone" });
-      await person.getByLabel("Name in this crew").fill("Dad");
+      await person.getByLabel("Name", { exact: true }).fill("Dad");
       await person.getByLabel("Email").fill("dad@example.com");
       await person.getByRole("button", { name: "Save" }).click();
       await expect(person).toHaveCount(0);
@@ -417,8 +417,8 @@ test.describe("not while scoring", () => {
       expect(await typedKept(phone)).toBeNull();
       expect(await phone.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("dad@example.com");
       await make(phone).click();
-      await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}$/);
-      crews.push(phone.url().split("/").at(-1)!);
+      await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}\/members$/);
+      crews.push(phone.url().split("/").at(-2)!);
     });
 
     test("typing in it when the session ends sends nobody away, and nobody else gets it", async ({ browser }) => {
@@ -427,7 +427,7 @@ test.describe("not while scoring", () => {
         await page.getByRole("button", { name: "+ Add someone" }).click();
       });
       const person = phone.getByRole("dialog", { name: "Add someone" });
-      await person.getByLabel("Name in this crew").fill("Mom");
+      await person.getByLabel("Name", { exact: true }).fill("Mom");
       // The email is checked as it's typed, which is refused.
       await person.getByLabel("Email").fill("mom@example.com");
       await sitsAbove(phone, person.getByRole("button", { name: "Save" }));
@@ -481,7 +481,7 @@ test.describe("on an invite, which has ways to sign in of its own", () => {
     const { id: crewId } = await call<{ id: string }>(mom, "crews.create", { name: "Mom & me" });
     crews.push(crewId);
     let token: string;
-    if (link) ({ token } = await call<{ token: string }>(mom, "crewInvites.newCrewLink", { crewId }));
+    if (link) ({ token } = await call<{ token: string }>(mom, "crewInvites.crewLink", { crewId }));
     else {
       const email = mine ? who.email : `dad-${crypto.randomUUID().slice(0, 8)}@example.com`;
       const { id: personId } = await call<{ id: string }>(mom, "people.add", { crewId, name: "Dad", email });

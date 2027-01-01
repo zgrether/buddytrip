@@ -2,7 +2,7 @@
 
 import { useKept } from "@/hooks/useKept";
 import { PLAYERS_WORD } from "@/lib/vocabulary";
-import { Button } from "./Button";
+import { ActionPair } from "./ActionPair";
 import { DialogCard } from "./Overlay";
 import { SignedOutSlot } from "./SignedOutCard";
 import { TextField } from "./TextField";
@@ -25,10 +25,7 @@ export function NameDialog({ onAdd, onClose }: { onAdd: (name: string) => void; 
       >
         <TextField autoFocus aria-label={PLAYERS_WORD.name} placeholder={PLAYERS_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => setName(e.target.value)} />
         <SignedOutSlot />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Button kind="outline" size="full" onClick={onClose}>{PLAYERS_WORD.cancel}</Button>
-          <Button type="submit" size="full" disabled={!typed}>{PLAYERS_WORD.add}</Button>
-        </div>
+        <ActionPair action={PLAYERS_WORD.add} off={!typed} onAction={() => onAdd(typed)} onCancel={onClose} />
       </form>
     </DialogCard>
   );

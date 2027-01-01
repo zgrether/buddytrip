@@ -79,7 +79,9 @@ describe("the crew's link", () => {
   const linked = async (maxUses?: number) => {
     const { id: crewId } = await call(ann).crews.create({ name: "Mom, Dad & me" });
     crews.push(crewId);
-    return { crewId, token: (await call(ann).crewInvites.newCrewLink({ crewId, maxUses })).token };
+    const { token } = await call(ann).crewInvites.crewLink({ crewId });
+    if (maxUses) await admin.from("invites").update({ max_uses: maxUses }).eq("token", token).throwOnError();
+    return { crewId, token };
   };
   const crew = { name: "Mom, Dad & me", color: "default", mark: "pmdf" };
 
@@ -100,7 +102,7 @@ describe("the crew's link", () => {
     await call(bob).crewInvites.ask({ token });
     expect(await inviteView(bob, token)).toEqual({ shows: "asked", crew });
     expect(await inviteView(stranger, token)).toEqual({ shows: "dead" });
-    await call(ann).crewInvites.endCrewLink({ crewId });
+    await call(ann).crewInvites.crewLink({ crewId, replaces: token });
     expect(await inviteView(bob, token)).toEqual({ shows: "dead" });
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Button } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
 import { CourseRow } from "@/components/parts/CourseRow";
@@ -137,10 +138,7 @@ function Steps({ on, crewId, crew, faces, me, onStarted }: Table & { on: GolfSte
         onClose={() => !busy && close()}
         band={<StepHeader step={STEP_NAME[on === "crew" ? step : on]} crew={crew} art={CATEGORY_ART.golf} name={at.name} sub={at.sub} sees={step === "who"} onBack={busy ? undefined : () => stepBack(at.back)} />}
         buttons={
-          <>
-            <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => cancelStart(me.id)}>{START_WORD.cancel}</Button>
-            <Button size="full" className="flex-1 whitespace-nowrap" disabled={!at.ready || busy} onClick={at.onNext}>{at.onward}</Button>
-          </>
+          <ActionPair action={at.onward} off={!at.ready} busy={busy} onAction={at.onNext} onCancel={() => cancelStart(me.id)} />
         }
       >
         {at.body}

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button, TextButton } from "@/components/parts/Button";
+import { CopyLink } from "./CopyLink";
 import { Choice } from "@/components/parts/Choice";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
@@ -15,17 +16,16 @@ import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
 import { leaveForGood } from "@/hooks/goUp";
 import { useKept } from "@/hooks/useKept";
-import { isUnauthorizedError } from "@/lib/authExpiry";
 import { crewPeopleAgain } from "@/lib/crewChange";
 import { CREW_ROLES, type CrewRole } from "@/lib/storedNames";
 import { trpc } from "@/lib/trpc-client";
 import { looksLikeEmail } from "@/lib/typedEmail";
-import { MEMBERS_WORD } from "@/lib/vocabulary";
-import { problemOf } from "@/components/parts/SignedOutCard";
+import { CREW_REFUSAL_WORD, MEMBERS_WORD } from "@/lib/vocabulary";
+import { Problem, problemOf } from "@/components/parts/SignedOutCard";
 import { faceOf, inviteState, type Crew, type Member } from "./Members";
 import { crewPath, CREWS } from "./paths";
 
-const LONGEST = 80;
+export const LONGEST = 80;
 
 /** The person at the top of their own sheet. */
 const Head = ({ person, line }: { person: Member; line?: string | null }) => (
@@ -38,14 +38,27 @@ const Head = ({ person, line }: { person: Member; line?: string | null }) => (
   </div>
 );
 
-/** Why it wasn't saved. Signed out, the sheet's own card says so above the button. */
-const Problem = ({ error }: { error: { message: string } | null }) => error && !isUnauthorizedError(error) && <p role="alert" className="type-sub text-danger-text">{error.message}</p>;
-
 function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { label?: string; name: string; onName: (name: string) => void; onEnter: () => void }) {
   return (
     <div className="flex flex-col gap-1.5">
       <SectionLabel>{label}</SectionLabel>
       <TextField aria-label={label} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => onName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter()} />
+    </div>
+  );
+}
+
+/** Copies the link that lets one invited person in. */
+export function CopyTheirs({ personId, words }: { personId: string; words?: boolean }) {
+  const { client } = trpc.useUtils();
+  return <CopyLink words={words} label={MEMBERS_WORD.copyTheirs} token={async () => (await client.crewInvites.forPerson.mutate({ personId })).token} />;
+}
+/** The same, on their own sheet. */
+function TheirLink({ person }: { person: Member }) {
+  if (person.declinedAt) return <p className="type-sub text-quiet">{CREW_REFUSAL_WORD.invite_declined}</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+      <CopyTheirs personId={person.id} />
+      <span className="type-sub break-words text-quiet">{MEMBERS_WORD.onlyFor(person.name)}</span>
     </div>
   );
 }
@@ -94,6 +107,7 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
     >
       <div className="flex flex-col gap-3">
         <NameHere name={name} onName={(n) => type(n === was ? null : n)} onEnter={() => ready && !busy && !asking && save.mutate()} />
+        {invited && <TheirLink person={person} />}
         <div className="flex flex-col gap-1.5">
           <SectionLabel>{MEMBERS_WORD.role}</SectionLabel>
           <div role="radiogroup" aria-label={MEMBERS_WORD.role} className="flex gap-2">
@@ -104,7 +118,7 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
         {asking && (
           <ConfirmCard
             question={MEMBERS_WORD.removeAsk(person.name, crew.name)} line={invited ? MEMBERS_WORD.removeInvitedLine : MEMBERS_WORD.removeLine(person.name, crew.name)} action={MEMBERS_WORD.remove}
-            problem={problemOf(remove.error)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)}
+            problem={problemOf(remove.error, MEMBERS_WORD.notRemoved)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)}
           />
         )}
         {!asking && (onlyName ? <p role="alert" className="type-sub text-danger-text">{MEMBERS_WORD.onlyName}</p> : <Problem error={save.error} />)}
@@ -149,7 +163,7 @@ export function Leave({ crew, onlyAdmin, onChoose, onLeaving, onCancel }: { crew
   if (onlyAdmin) return <ConfirmCard settle question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.onlyAdmin} action={MEMBERS_WORD.choose} onConfirm={onChoose} onCancel={onCancel} />;
   return (
     <ConfirmCard
-      tone="neutral" question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine(crew.name)} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error)}
+      tone="neutral" question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine(crew.name)} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error, MEMBERS_WORD.notLeft)}
       busy={leave.isPending || leave.isSuccess} onConfirm={() => leave.mutate({ crewId: crew.id })} onCancel={onCancel}
     />
   );
@@ -190,16 +204,18 @@ export function SuggestSheet({ crew, admin, onClose }: { crew: Crew; admin: stri
     onClose();
   } });
   const ready = !!name.trim() && looksLikeEmail(email) && !send.isPending;
+  const put = () => ready && send.mutate({ crewId: crew.id, name: name.trim(), email: email.trim() });
   return (
-    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} stays={!!(name.trim() || email.trim())} onClose={onClose} action={<Button size="full" type="submit" form="suggest" disabled={!ready}>{MEMBERS_WORD.sendTo(admin)}</Button>}>
-      <form id="suggest" className="flex flex-col gap-2" onSubmit={(e) => {
+    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} stays={!!(name.trim() || email.trim())} onClose={onClose} action={<ActionPair action={MEMBERS_WORD.sendTo(admin)} off={!ready && !send.isPending} busy={send.isPending} onAction={put} onCancel={onClose} />}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => {
         e.preventDefault();
-        if (ready) send.mutate({ crewId: crew.id, name: name.trim(), email: email.trim() });
+        put();
       }}>
         <TextField autoFocus aria-label={MEMBERS_WORD.name} placeholder={MEMBERS_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField type="email" inputMode="email" aria-label={MEMBERS_WORD.email} placeholder={MEMBERS_WORD.email} maxLength={320} autoComplete="off" autoCapitalize="none" enterKeyHint="send" value={email} onChange={(e) => setEmail(e.target.value)} />
         <p className="type-sub text-quiet">{MEMBERS_WORD.decides(admin, name.trim())}</p>
         <Problem error={send.error} />
+        <button type="submit" hidden />
       </form>
     </BottomSheet>
   );

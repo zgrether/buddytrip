@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/parts/Button";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { NameInPlace } from "@/components/parts/NameInPlace";
 import { LayerPanel } from "@/components/parts/Overlay";
@@ -47,10 +47,7 @@ export function FreeNames({ onStarted }: { onStarted: () => void }) {
         />
       }
       buttons={
-        <>
-          <Button kind="outline" size="full" className="flex-1" onClick={() => cancelStart(NOBODY)}>{START_WORD.cancel}</Button>
-          <Button size="full" className="flex-1" disabled={!draft.picked.length} onClick={start}>{FREE_SHEET_WORD.start}</Button>
-        </>
+        <ActionPair action={FREE_SHEET_WORD.start} off={!draft.picked.length} onAction={start} onCancel={() => cancelStart(NOBODY)} />
       }
     >
       <GamePicker

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Button } from "@/components/parts/Button";
 import { ChangesCard } from "@/components/parts/ChangesCard";
 import { ResultCard } from "@/components/parts/ResultCard";
@@ -90,9 +91,8 @@ export function SaveChanges({ cancel }: { cancel?: Canceling }) {
 export const SaveButtons = ({ onSave, cancel }: { onSave?: () => void; cancel?: Canceling }) => (
   <div className="mt-auto flex shrink-0 flex-col gap-2 lg:mt-1">
     {typeof cancel?.problem === "string" ? <p role="alert" className="text-center type-sub text-danger-text">{cancel.problem}</p> : <SignedOutSlot />}
-    <div className="flex gap-2">
-      {cancel && <Button kind="outline" size="full" disabled={!cancel.onCancel} onClick={cancel.onCancel}>{FINISHED_WORD.cancel}</Button>}
-      <Button size="full" disabled={!onSave || cancel?.busy} onClick={onSave} className="flex-1 whitespace-nowrap">{FINISHED_WORD.save}</Button>
-    </div>
+    {cancel
+      ? <ActionPair action={FINISHED_WORD.save} off={!onSave || cancel.busy} onAction={onSave} onCancel={cancel.onCancel} />
+      : <Button size="full" disabled={!onSave} onClick={onSave}>{FINISHED_WORD.save}</Button>}
   </div>
 );
