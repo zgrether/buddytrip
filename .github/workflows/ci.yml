@@ -247,8 +247,9 @@ jobs:
 
   # Critical-path E2E gate (Issue #29 resolved). Runs the merge-blocking smoke
   # tests (auth-setup → stroke game → scores → scorecard, + match-play) against a
-  # fresh LOCAL Supabase — same model as the `test` job. Needs `test` first so unit
-  # tests gate before we spend time on the browser run.
+  # fresh LOCAL Supabase — same model as the `test` job. Runs beside `test`, not after
+  # it: the two share nothing (each has its own runner and database), and waiting added
+  # `test`'s whole time to every run. Both are still required to pass.
   #
   # `changes` is in `needs` for the OUTPUT, not for ordering. Gating this job too
   # is the point: `npm ci` + `playwright install` + `npm run build` is most of the
@@ -263,7 +264,7 @@ jobs:
     # three merge-blocking specs: 4m17s observed green. The extra headroom over
     # `test` is for the build, the most variable step here (1m26s observed).
     timeout-minutes: 25
-    needs: [changes, test]
+    needs: [changes]
     steps:
       - uses: actions/checkout@v7
         if: needs.changes.outputs.code == 'true'
