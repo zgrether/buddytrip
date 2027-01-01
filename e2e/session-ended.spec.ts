@@ -417,7 +417,7 @@ test.describe("not while scoring", () => {
       expect(await typedKept(phone)).toBeNull();
       expect(await phone.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("dad@example.com");
       await make(phone).click();
-      await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}$/);
+      await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}\/members$/);
       crews.push(phone.url().split("/").at(-1)!);
     });
 
@@ -481,7 +481,7 @@ test.describe("on an invite, which has ways to sign in of its own", () => {
     const { id: crewId } = await call<{ id: string }>(mom, "crews.create", { name: "Mom & me" });
     crews.push(crewId);
     let token: string;
-    if (link) ({ token } = await call<{ token: string }>(mom, "crewInvites.newCrewLink", { crewId }));
+    if (link) ({ token } = await call<{ token: string }>(mom, "crewInvites.crewLink", { crewId }));
     else {
       const email = mine ? who.email : `dad-${crypto.randomUUID().slice(0, 8)}@example.com`;
       const { id: personId } = await call<{ id: string }>(mom, "people.add", { crewId, name: "Dad", email });

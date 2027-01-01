@@ -17,8 +17,7 @@ import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
 import { GAME_CREW_WORD } from "@/lib/vocabulary";
 import { useKept } from "@/hooks/useKept";
-import { isUnauthorizedError } from "@/lib/authExpiry";
-import { problemOf } from "@/components/parts/SignedOutCard";
+import { Problem, problemOf } from "@/components/parts/SignedOutCard";
 import { useThisGame } from "./GameProvider";
 import { NewCrewFrom } from "./NewCrew";
 import { CREW_NEW, crewPath, crewWho, crewWhoAt, GAME_CREW } from "./paths";
@@ -135,7 +134,7 @@ function WhichCrew({ who }: { who: string | null }) {
           crew ? (
             <div className="flex flex-col gap-2">
               <p className="text-center type-sub text-quiet">{GAME_CREW_WORD.forGood}</p>
-              {put.error && !isUnauthorizedError(put.error) && <p role="alert" className="text-center type-sub text-danger-text">{put.error.message}</p>}
+              <Problem error={put.error} className="text-center" />
               <Button size="full" disabled={busy || !faces || !mine.data} onClick={() => add(crew)}>{GAME_CREW_WORD.addTo(crew.name)}</Button>
             </div>
           ) : null

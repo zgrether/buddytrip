@@ -260,7 +260,7 @@ describe("Members", () => {
     const all = await ann.people.members({ crewId: m.id });
     expect(all.people.map((p) => p.name)).toEqual(["Ann", "Bob", "Aaron", "Zoe", "Zoe"]);
     expect(all.people.map((p) => p.sameName)).toEqual([false, false, false, true, true]);
-    expect(all.about).toEqual({ total: 5, meId: m.annP, admins: [{ id: m.annP, name: "Ann" }], alone: false });
+    expect(all.about).toEqual({ total: 5, meId: m.annP, admins: [{ id: m.annP, name: "Ann" }], alone: false, past: 0 });
     const seen: string[] = [];
     let cursor: Awaited<ReturnType<typeof ann.people.members>>["nextCursor"] = null;
     do {
@@ -283,7 +283,7 @@ describe("Members", () => {
   it("says who waits: all of them with emails to an admin, and a member's own without", async () => {
     const w = await crew("Waiting test crew");
     const number = async (who: typeof ann) => (await who.crewPage.list()).crews.find((x) => x.id === w.id)!.waiting;
-    const { token } = await ann.crewInvites.newCrewLink({ crewId: w.id });
+    const { token } = await ann.crewInvites.crewLink({ crewId: w.id });
     await eve.crewInvites.ask({ token });
     await bob.people.suggest({ crewId: w.id, name: "Sam", email: "sam@example.com" });
     const { people } = await ann.people.waiting({ crewId: w.id });

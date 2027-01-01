@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button, TextButton } from "@/components/parts/Button";
@@ -10,27 +10,28 @@ import { Choice } from "@/components/parts/Choice";
 import { CrewDot, CrewStrip } from "@/components/parts/CrewDot";
 import { CrewLookFields } from "@/components/parts/CrewLookFields";
 import { CrewMarks } from "@/components/parts/CrewMarks";
+import { EmailField } from "@/components/parts/EmailField";
 import { BottomSheet, LayerPanel, UNDER_SAVE } from "@/components/parts/Overlay";
 import { PersonFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
+import { Problem } from "@/components/parts/SignedOutCard";
 import { TextField } from "@/components/parts/TextField";
 import { useKept } from "@/hooks/useKept";
+import { useSettled } from "@/hooks/useSettled";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { GOLF_FORMATS, isGolf, type GolfFormat } from "@/lib/golf";
 import { FREE_SHEET } from "@/lib/sheets/library";
 import { CREW_ROLES, type CrewColor, type CrewMark, type CrewRole } from "@/lib/storedNames";
 import { useAuthUser } from "@/lib/auth-context";
-import { isUnauthorizedError } from "@/lib/authExpiry";
 import { trpc } from "@/lib/trpc-client";
 import { showToast } from "@/lib/toast";
 import { looksLikeEmail } from "@/lib/typedEmail";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { rememberMade } from "./lastCrew";
-import { CREW_ADD, CREW_ICON, CREW_NEW, crewPath, crewPerson, crewPersonAt } from "./paths";
+import { CREW_ADD, CREW_ICON, CREW_NEW, crewMembersPath, crewPerson, crewPersonAt } from "./paths";
 
 const LONGEST = 80;
-const CHECK_AFTER_MS = 500;
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 interface Draft {
@@ -42,7 +43,7 @@ interface Draft {
   added: boolean;
 }
 
-/** A new crew, from the Crews tab: me, and whoever is added here. Making it opens its page. */
+/** A new crew, from the Crews tab: me, and whoever is added here. Making it opens its Members, where the rest come in. */
 export function NewCrew({ open }: { open: string }) {
   const router = useRouter();
   const utils = trpc.useUtils();
@@ -52,7 +53,7 @@ export function NewCrew({ open }: { open: string }) {
     onSuccess: () => {
       void utils.crews.mine.invalidate();
       void utils.crewPage.list.invalidate();
-      closeOverlay(() => router.push(crewPath(id)));
+      closeOverlay(() => router.push(crewMembersPath(id)));
     },
   });
   return (
@@ -135,10 +136,11 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
       }
       buttons={
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          {making.error && !isUnauthorizedError(making.error) && <p role="alert" className="text-center type-sub text-danger-text">{making.error.message}</p>}
+          <Problem error={making.error} className="text-center" />
           <Button
             size="full"
-            disabled={!name.trim() || !people.some((p) => p.email) || busy}
+            // A game's names become people only with an email, and a crew made from it is for them.
+            disabled={!name.trim() || (!!from && !people.some((p) => p.email)) || busy}
             onClick={() => onMake({ name: name.trim(), color, mark, people: people.filter((p) => p.email) })}
           >
             {NEW_CREW_WORD.make}
@@ -198,12 +200,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
   const address = email.trim();
   const good = looksLikeEmail(address);
   const twice = good && taken(address);
-  // Asked once the typing stops.
-  const [settled, settle] = useState(address);
-  useEffect(() => {
-    const timer = setTimeout(() => settle(address), CHECK_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [address]);
+  const settled = useSettled(address);
   const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: looksLikeEmail(settled) && !taken(settled), staleTime: Infinity, retry: false });
   const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
   const optional = !!person && !person.added;
@@ -246,13 +243,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
         </div>
         <div className="flex flex-col gap-1.5">
           <SectionLabel>{NEW_CREW_WORD.email}</SectionLabel>
-          <TextField
-            type="email" inputMode="email" aria-label={NEW_CREW_WORD.email} maxLength={320} autoComplete="off" autoCapitalize="none" enterKeyHint="done" value={email} onChange={(e) => setEmail(e.target.value)}
-            className={twice ? "border-danger-line!" : says === "account" ? "border-pen-text!" : says === "none" ? "border-waiting-line!" : ""}
-          />
-          <p role="status" className={`flex min-h-[18px] items-center gap-1.5 type-sub ${twice ? "text-danger-text" : says === "none" ? "text-waiting-text" : "text-pen-text"}`}>
-            {twice ? NEW_CREW_WORD.twice : says && <>{says === "account" && <Check aria-hidden="true" size={14} strokeWidth={3} className="shrink-0" />}{NEW_CREW_WORD.check[says]}</>}
-          </p>
+          <EmailField aria-label={NEW_CREW_WORD.email} value={email} onChange={(e) => setEmail(e.target.value)} bad={twice ? NEW_CREW_WORD.twice : null} says={says} />
         </div>
         {(good || !optional) && (
           <div className="flex flex-col gap-1.5">

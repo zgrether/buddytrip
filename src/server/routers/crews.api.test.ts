@@ -274,23 +274,64 @@ describe("invites", () => {
     await expect(as().crewInvites.accept(next)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
-  it("the crew's link: one at a time, asks an admin", async () => {
-    const id = await newCrew("Link");
-    expect(await ann.crewInvites.crewLink({ crewId: id })).toBeNull();
-    const first = await ann.crewInvites.newCrewLink({ crewId: id });
-    const second = await ann.crewInvites.newCrewLink({ crewId: id, expiresInDays: 7, maxUses: 1 });
-    expect((await ann.crewInvites.crewLink({ crewId: id }))?.token).toBe(second.token);
+  it("the crew's link: one at a time, reset once however often it's sent, and it asks an admin", async () => {
+    const crewId = await newCrew("Link");
+    const first = await ann.crewInvites.crewLink({ crewId });
+    expect(await ann.crewInvites.crewLink({ crewId }), "copied again").toEqual(first);
+    const second = await ann.crewInvites.crewLink({ crewId, replaces: first.token });
+    expect(second).not.toEqual(first);
+    expect(await ann.crewInvites.crewLink({ crewId, replaces: first.token }), "the same reset, sent again").toEqual(second);
     await expect(eve.crewInvites.ask({ token: first.token })).rejects.toMatchObject(conflict("invite_not_valid"));
     const { personId } = await eve.crewInvites.ask({ token: second.token });
-    await expect(eve.crews.get({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
-    expect(await ann.crewInvites.crewLink({ crewId: id }), "used up").toBeNull();
+    await expect(eve.crews.get({ crewId })).rejects.toMatchObject(FORBIDDEN);
     await ann.people.review({ personId, approve: true });
-    expect((await eve.crews.get({ crewId: id })).access).toBe("see");
-    await expect(eve.crewInvites.newCrewLink({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
-    await expect(eve.crewInvites.crewLink({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
-    const third = await ann.crewInvites.newCrewLink({ crewId: id });
-    await ann.crewInvites.endCrewLink({ crewId: id });
-    await expect(cat.crewInvites.ask({ token: third.token })).rejects.toMatchObject(conflict("invite_not_valid"));
+    expect((await eve.crews.get({ crewId })).access).toBe("see");
+    await expect(eve.crewInvites.crewLink({ crewId }), "a member").rejects.toMatchObject(FORBIDDEN);
+  });
+});
+
+describe("past members", () => {
+  /** Someone who was in the crew, as leaving it with results makes them. */
+  const was = async (crewId: string, name: string) =>
+    (await admin.from("people").insert({ crew_id: crewId, name, state: "former", left_at: new Date().toISOString() }).select("id").single().throwOnError()).data.id as string;
+  const emailed = (personId: string) => admin.from("person_contacts").select("email, send_state").eq("person_id", personId);
+
+  it("are for its admins, a page at a time or by exact name, and counted on Members", async () => {
+    const id = await newCrew("Past");
+    await join(id, users.planner, "Bob");
+    const [dad] = [await was(id, "Dad"), await was(id, "Mike"), await was(id, "Daddy")];
+    const first = await ann.people.past({ crewId: id, limit: 2 });
+    expect(first.people.map((p) => p.name)).toEqual(["Dad", "Daddy"]);
+    expect((await ann.people.past({ crewId: id, limit: 2, cursor: first.nextCursor })).people.map((p) => p.name)).toEqual(["Mike"]);
+    expect((await ann.people.past({ crewId: id, called: " dad " })).people).toEqual([{ id: dad, name: "Dad", games: 0, lastPlayed: null }]);
+    await expect(bob.people.past({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
+    expect((await ann.people.members({ crewId: id })).about?.past).toBe(3);
+    expect((await bob.people.members({ crewId: id })).about?.past, "a member isn't told").toBe(0);
+  });
+
+  it("one is invited back as the same person, with nothing sent", async () => {
+    const id = await newCrew("Back");
+    await join(id, users.planner, "Bob");
+    const dad = await was(id, "Dad");
+    await expect(bob.people.inviteBack({ personId: dad, email: "dad@router.test" })).rejects.toMatchObject(FORBIDDEN);
+    await expect(ann.people.inviteBack({ personId: dad, email: users.planner.email })).rejects.toMatchObject(conflict("email_in_crew"));
+    await ann.people.inviteBack({ personId: dad, email: "dad@router.test" });
+    expect((await ann.people.members({ crewId: id })).people.at(-1)).toMatchObject({ id: dad, state: "pending", email: "dad@router.test", role: "member" });
+    expect((await emailed(dad)).data).toEqual([{ email: "dad@router.test", send_state: null }]);
+    await expect(ann.people.inviteBack({ personId: dad, email: "dad2@router.test" })).rejects.toMatchObject(conflict("person_not_past"));
+  });
+
+  it("a yes to someone who waits can say they're one", async () => {
+    const id = await newCrew("Was in it");
+    await join(id, users.planner, "Bob");
+    const [dad, mike] = [await was(id, "Dad"), await was(id, "Mike")];
+    const { token } = await ann.crewInvites.crewLink({ crewId: id });
+    const { personId } = await eve.crewInvites.ask({ token });
+    await ann.people.review({ personId, approve: true, asPast: mike });
+    expect((await eve.crews.mine()).find((c) => c.id === id)?.myPersonId, "her login is on Mike").toBe(mike);
+    const { id: suggested } = await bob.people.suggest({ crewId: id, name: "Pop", email: "pop@router.test" });
+    await ann.people.review({ personId: suggested, approve: true, asPast: dad });
+    expect((await emailed(dad)).data, "the email is on Dad, who is invited").toEqual([{ email: "pop@router.test", send_state: null }]);
   });
 });
 

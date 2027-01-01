@@ -764,6 +764,8 @@ const games = (count: number) => (count ? `${count} ${count === 1 ? "game" : "ga
 const stillOn = (on: number) => (on === 1 ? "1 game is still on." : `${on} games are still on.`);
 /** Behind a crew's gear, and ending one (CREW_PAGES.md, part 3). */
 export const CREW_SETTINGS_WORD = {
+  /** The server wasn't reached. */
+  notDeleted: "Couldn't delete the crew. Try again.",
   gear: "Crew settings",
   title: "Settings",
   crew: "Crew",
@@ -838,6 +840,54 @@ export const MEMBERS_WORD = {
   onlyAdmin: "You\u2019re its only admin. Make someone else admin first.",
   choose: "Choose an admin",
   make: (name: string) => `Make ${name} admin`,
+  addSomeone: "Add someone",
+  addTitle: "Add someone to the crew",
+  /** Nothing is emailed yet. */
+  add: "Add",
+  /** Someone new. "The crew calls them" is for who is on the list already. */
+  newName: "Name in this crew",
+  /** An email typed for someone new, of someone who waits for a yes already. */
+  waitsAlready: (name: string) => `${name} has that email, and is waiting for your OK.`,
+  /** After someone is added or invited, over Copy their link. */
+  added: (name: string) => `${name} is added. Send them their link.`,
+  addedSameName: (name: string) => `${name} is added. Someone else in this crew has that name too. Send them their link.`,
+  copyTheirs: "Copy their link",
+  /** Whoever opens it joins as that person. */
+  onlyFor: (name: string) => `Send it only to ${name}.`,
+  copied: "Copied",
+  /** The server wasn't reached. */
+  noLink: "Couldn't get the link. Try again.",
+  notReset: "Couldn't reset the link. Try again.",
+  notRemoved: "Couldn't remove them. Try again.",
+  notLeft: "Couldn't leave. Try again.",
+  /** The phone wouldn't copy it, so the link itself is shown. */
+  notCopied: "Your phone didn\u2019t copy it. Here\u2019s the link:",
+  orLink: "Or share a link to ask to join",
+  copyLink: "Copy link",
+  resetLink: "Reset link",
+  linkLine: "Anyone with this link can ask to join. An admin will let them in.",
+  resetAsk: "Reset the link?",
+  resetLine: "The old one stops working.",
+  reset: "Reset",
+  resetDone: "The old link doesn\u2019t work any more.",
+  /** Someone new has a past member's name. */
+  isThis: (name: string) => `Is this the ${name} who was in the crew?`,
+  yes: "Yes",
+  someoneNew: "No, someone new",
+  gamesWith: (count: number) => (count ? `${games(count)} with the crew` : "No finished games"),
+  past: "Past members",
+  pastLink: (count: number) => `Past members \u00b7 ${count}`,
+  noPast: "No past members.",
+  pastGames: (count: number) => (count ? games(count) : "No finished games"),
+  pastLine: (count: number, year: number | null) => (count && year ? `${games(count)} \u00b7 last in ${year}` : "No finished games"),
+  backTitle: (name: string) => `Invite ${name} back`,
+  /** The other way round from `removeLine`. */
+  backLine: (name: string, crew: string) => `${name}\u2019s history will include games from ${crew} again.`,
+  backDone: (name: string) => `${name} is invited. Send them their link.`,
+  /** A yes to someone who waits, in a crew with past members. */
+  letTitle: (name: string, crew: string) => `Add ${name} to ${crew}`,
+  inviteTitle: (name: string, crew: string) => `Invite ${name} to ${crew}`,
+  wasIn: (name: string) => `Is ${name} someone who was in the crew?`,
 } as const;
 /** Archived crews, and an archived crew's page. */
 export const ARCHIVED_CREWS_WORD = {
@@ -1309,9 +1359,6 @@ export const lastOrganizerWords = (name: string) => `${name} needs an organizer.
 
 /** An inviter's note with a web link in it. `link` is the bit that reads as one: it may be a missing space. */
 export const inviteNoteLinkWords = (link: string) => `Your note can't have a web link. Take out "${link}", or add a space after its period.`;
-
-/** To an admin who just added someone whose name is already in the crew (#1559). */
-export const sameNameAddedWords = (name: string) => `${name} is added. Someone else in this crew has that name too.`;
 
 /** Before the date on the line that tells two people with one name apart: "added Dec 26". */
 export const PERSON_DATE_WORD = { added: "added", invited: "invited", suggested: "suggested" } as const;

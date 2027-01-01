@@ -12,7 +12,7 @@ import { SectionLabel } from "@/components/parts/SectionLabel";
 import { useAuthUser } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
-import { ARCHIVED_CREWS_WORD, dayWords, SHEET_WORD } from "@/lib/vocabulary";
+import { ARCHIVED_CREWS_WORD, CREW_SETTINGS_WORD, dayWords, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { crewPath, CREWS } from "./paths";
 import { TabScreen } from "./TabScreen";
@@ -79,7 +79,7 @@ function Deleted({ crew }: { crew: inferRouterOutputs<AppRouter>["crewPage"]["ar
           </>
         }
       />
-      {asking && <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteNowAsk(crew.name)} line={ARCHIVED_CREWS_WORD.deleteNowLine} action={ARCHIVED_CREWS_WORD.deleteNowDo} problem={problemOf(deleteNow.error)} busy={busy || deleteNow.isSuccess} onConfirm={() => deleteNow.mutate()} onCancel={() => ask(false)} />}
+      {asking && <ConfirmCard question={ARCHIVED_CREWS_WORD.deleteNowAsk(crew.name)} line={ARCHIVED_CREWS_WORD.deleteNowLine} action={ARCHIVED_CREWS_WORD.deleteNowDo} problem={problemOf(deleteNow.error, CREW_SETTINGS_WORD.notDeleted)} busy={busy || deleteNow.isSuccess} onConfirm={() => deleteNow.mutate()} onCancel={() => ask(false)} />}
     </li>
   );
 }

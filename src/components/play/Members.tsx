@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
+import Link from "next/link";
 import { Button, TextButton } from "@/components/parts/Button";
 import { MemberList, MemberRow } from "@/components/parts/MemberRow";
 import { RequestCard } from "@/components/parts/RequestCard";
@@ -10,22 +10,26 @@ import { SectionLabel } from "@/components/parts/SectionLabel";
 import { problemOf } from "@/components/parts/SignedOutCard";
 import { useOverlay } from "@/hooks/useOverlay";
 import { accountLine } from "@/lib/accountLine";
-import { crewPeopleAgain } from "@/lib/crewChange";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { sameNameLine } from "@/lib/sameNameLine";
 import { trpc } from "@/lib/trpc-client";
 import { CREWS_WORD, dayWords, MEMBERS_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { Failed } from "./Failed";
+import { AddSheet, AnswerSheet, isTaken, useAnswer } from "./AddSheets";
 import { ChooseAdmin, Leave, MySheet, PersonSheet, SuggestSheet } from "./MemberSheets";
+import { crewPastPath } from "./paths";
 
 type Out = inferRouterOutputs<AppRouter>;
 export type Crew = Out["crews"]["get"];
 export type Member = Out["people"]["members"]["people"][number];
-type Waiting = Out["people"]["waiting"]["people"][number];
+export type Waiting = Out["people"]["waiting"]["people"][number];
 
 const PERSON = "person.";
 const SUGGEST = "suggest";
+const ADD = "add";
+/** A yes to someone who waits, when they may have been in the crew before. */
+const ANSWER = "answer.";
 const CHOOSE = "admin";
 
 export const faceOf = (p: Member) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark, photo: p.account?.avatar_url, pending: p.state === "pending" });
@@ -49,10 +53,12 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
   /** Who decides, by name when there's one. */
   const admin = admins.length === 1 ? admins[0].name : null;
   const opened = open?.startsWith(PERSON) ? people.find((p) => p.id === open.slice(PERSON.length)) : undefined;
+  const waits = waiting.data?.pages.flatMap((p) => p.people) ?? [];
+  const answering = manage && !archived && open?.startsWith(ANSWER) ? waits.find((p) => p.id === open.slice(ANSWER.length)) : undefined;
   const more = <More list={list} />;
   return (
     <Column>
-      {!archived && <WaitingList crewId={crewId} manage={manage} admin={admin} waiting={waiting} />}
+      {!archived && <WaitingList crewId={crewId} manage={manage} admin={admin} people={waits} waiting={waiting} onAsk={about.past ? (p) => show(ANSWER + p.id) : undefined} />}
       <div className="flex flex-col gap-2">
         <MemberList label={MEMBERS_WORD.count(about.total)}>
           {people.map((p) => (
@@ -64,12 +70,16 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
         {more}
       </div>
       {!archived && !manage && <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => show(SUGGEST)}>+ {MEMBERS_WORD.suggest}</Button>}
+      {!archived && manage && <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => show(ADD)}>+ {MEMBERS_WORD.addSomeone}</Button>}
+      {!archived && about.past > 0 && <Link href={crewPastPath(crewId)} className="-mb-3.5 flex min-h-11 items-center self-center px-4 type-chip text-pen-text">{MEMBERS_WORD.pastLink(about.past)}</Link>}
       {!about.alone && (asking ? <Leave crew={crew} onlyAdmin={onlyAdmin} onChoose={() => show(CHOOSE)} onLeaving={onLeaving} onCancel={() => ask(false)} /> : <TextButton className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</TextButton>)}
 
       {opened && (opened.id === meId
         ? <MySheet key={opened.id} person={opened} line={accountLine(opened, people)} crewId={crewId} onClose={close} />
         : manage && <PersonSheet key={opened.id} person={opened} line={accountLine(opened, people)} crew={crew} onClose={close} />)}
       {open === SUGGEST && !manage && !archived && <SuggestSheet crew={crew} admin={admin} onClose={close} />}
+      {open === ADD && manage && !archived && <AddSheet crewId={crewId} waiting={waits} hasPast={about.past > 0} onClose={close} />}
+      {answering && <AnswerSheet key={answering.id} crew={crew} person={answering} onClose={close} />}
       {open === CHOOSE && manage && (
         <ChooseAdmin
           crewId={crewId} people={people.filter((p) => p.state === "member" && p.id !== meId)} more={people.at(-1)?.state === "member" && more}
@@ -85,10 +95,10 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
   );
 }
 
-const Column = ({ children }: { children: React.ReactNode }) => <div className="flex w-full max-w-[576px] flex-col gap-3.5 max-xl:mx-auto">{children}</div>;
+export const Column = ({ children }: { children: React.ReactNode }) => <div className="flex w-full max-w-[576px] flex-col gap-3.5 max-xl:mx-auto">{children}</div>;
 
 interface Paged { hasNextPage: boolean; isFetchingNextPage: boolean; isFetchNextPageError: boolean; fetchNextPage: () => unknown }
-const More = ({ list }: { list: Paged }) => list.hasNextPage && (
+export const More = ({ list }: { list: Paged }) => list.hasNextPage && (
   <Button kind="outline" size="full" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
     {list.isFetchingNextPage ? CREWS_WORD.loading : list.isFetchNextPageError ? SHEET_WORD.tryAgain : CREWS_WORD.more}
   </Button>
@@ -113,8 +123,7 @@ function Line({ person, people, manage }: { person: Member; people: Member[]; ma
 }
 
 /** For an admin, everyone who waits for a yes. For a member, whoever they suggested. */
-function WaitingList({ crewId, manage, admin, waiting }: { crewId: string; manage: boolean; admin: string | null; waiting: Paged & { data?: { pages: { people: Waiting[] }[] }; error: unknown; refetch: () => unknown } }) {
-  const people = waiting.data?.pages.flatMap((p) => p.people) ?? [];
+function WaitingList({ crewId, manage, admin, people, waiting, onAsk }: { crewId: string; manage: boolean; admin: string | null; people: Waiting[]; waiting: Paged & { data?: unknown; error: unknown; refetch: () => unknown }; /** Before a yes: the crew has past members. */ onAsk?: (person: Waiting) => void }) {
   if (waiting.error && !waiting.data) return <Failed onRetry={() => void waiting.refetch()} />;
   if (!people.length) return null;
   if (!manage) {
@@ -123,27 +132,21 @@ function WaitingList({ crewId, manage, admin, waiting }: { crewId: string; manag
   return (
     <section className="flex flex-col gap-1.5">
       <SectionLabel>{MEMBERS_WORD.waiting}</SectionLabel>
-      <ul className="flex flex-col gap-1.5">{people.map((p) => <li key={p.id}><Request crewId={crewId} person={p} /></li>)}</ul>
+      <ul className="flex flex-col gap-1.5">{people.map((p) => <li key={p.id}><Request crewId={crewId} person={p} onAsk={onAsk} /></li>)}</ul>
       <More list={waiting} />
     </section>
   );
 }
 
-function Request({ crewId, person }: { crewId: string; person: Waiting }) {
-  const queries = useQueryClient();
-  const { client, crewPage } = trpc.useUtils();
-  const review = useMutation({
-    mutationFn: (approve: boolean) => client.people.review.mutate({ personId: person.id, approve }),
-    meta: { suppressErrorToast: true },
-    // Refused, another admin may have answered first: then they aren't here any more.
-    onSettled: () => crewPeopleAgain(queries, crewId),
-    onSuccess: () => void crewPage.list.invalidate(),
-  });
+function Request({ crewId, person, onAsk }: { crewId: string; person: Waiting; onAsk?: (person: Waiting) => void }) {
+  const review = useAnswer(crewId, person.id);
+  // Someone who is invited already is that person, and nobody else.
+  const asks = person.invitedAs ? undefined : onAsk;
   return (
     <RequestCard
       id={person.id} name={person.name} line={[person.byLink ? MEMBERS_WORD.asked : MEMBERS_WORD.suggestedBy(person.suggestedBy), person.email].filter(Boolean).join(" \u00b7 ")}
       note={person.invitedAs ? MEMBERS_WORD.invitedAs(person.invitedAs) : undefined}
-      yes={person.byLink ? MEMBERS_WORD.let : MEMBERS_WORD.invite} problem={problemOf(review.error)} busy={review.isPending || review.isSuccess} onDismiss={() => review.mutate(false)} onLet={() => review.mutate(true)}
+      yes={isTaken(review.error) ? undefined : person.byLink ? MEMBERS_WORD.let : MEMBERS_WORD.invite} problem={problemOf(review.error)} busy={review.isPending || review.isSuccess} onDismiss={() => review.mutate({ approve: false })} onLet={() => (asks ? asks(person) : review.mutate({ approve: true }))}
     />
   );
 }

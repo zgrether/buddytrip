@@ -57,6 +57,15 @@ interface WaitingRow {
   asked_at: string;
 }
 
+/** What `past_members` answers (migration 021). `games`: the finished ones they played in, wherever they were. */
+interface PastRow {
+  id: string;
+  name: string;
+  games: number;
+  last_played: string | null;
+}
+const pastMember = (p: PastRow) => ({ id: p.id, name: p.name, games: p.games, lastPlayed: p.last_played });
+
 /** Which of these names more than one person in the crew has now (#1559). */
 async function sharedNames(ctx: AccessContext, crewId: string, names: string[]): Promise<Set<string>> {
   if (names.length === 0) return new Set();
@@ -113,7 +122,8 @@ export const peopleRouter = router({
 
   /**
    * Members, a page at a time: who has joined, by name, then who is invited, by name (CREW_PAGES.md 5h, 3). The first
-   * page says who I am in it and up to two admins: with one, a question to an admin names them. What is about an invite
+   * page says who I am in it, up to two admins (with one, a question to an admin names them), and for an admin how many
+   * past members there are. What is about an invite
    * is null for anyone but an admin, by the policy on `person_contacts`.
    */
   members: authedProcedure
@@ -123,18 +133,20 @@ export const peopleRouter = router({
       limit: z.number().int().min(1).max(100).default(50),
     }))
     .query(async ({ ctx, input: { crewId, cursor, limit } }) => {
-      await requireAccess(ctx, "crew", crewId, "see");
+      const access = await requireAccess(ctx, "crew", crewId, "see");
       const people = ctx.supabase.from("people");
       let query = people.select(MEMBER, cursor ? {} : { count: "exact" }).eq("crew_id", crewId).in("state", ["member", "pending"]);
       if (cursor) {
         const later = rowsAfter("name", "up", { value: cursor.name, id: cursor.id });
         query = cursor.state === "member" ? query.or(`state.eq.pending,and(state.eq.member,or(${later}))`) : query.eq("state", "pending").or(later);
       }
-      const [list, mine, admins] = await Promise.all([
+      const [list, mine, admins, past] = await Promise.all([
         query.order("state").order("name").order("id").limit(limit + 1).overrideTypes<MemberRow[], { merge: false }>(),
         cursor ? null : ctx.supabase.from("people").select("id").eq("crew_id", crewId).eq("account_id", ctx.user.id).eq("state", "member").maybeSingle<{ id: string }>(),
         cursor ? null : ctx.supabase.from("people").select("id, name").eq("crew_id", crewId).eq("state", "member").eq("role", "admin").order("name").order("id").limit(2),
+        cursor || access !== "manage" ? null : ctx.supabase.from("people").select("id", { count: "exact", head: true }).eq("crew_id", crewId).eq("state", "former"),
       ]);
+      if (past) rowsOrThrow({ ...past, data: [] }, "people");
       const rows = rowsOrThrow(list, "people");
       const { page, next } = pageOf(rows, limit, (p) => ({ state: p.state, name: p.name }));
       const shared = await sharedNames(ctx, crewId, page.map((p) => p.name));
@@ -145,6 +157,7 @@ export const peopleRouter = router({
           admins: rowsOrThrow<{ id: string; name: string }>(admins, "admins"),
           /** Nobody else has joined, so there is no Leave. */
           alone: rows[1]?.state !== "member",
+          past: past?.count ?? 0,
         },
         people: page.map(({ contacts, ...p }) => ({
           ...p,
@@ -180,9 +193,34 @@ export const peopleRouter = router({
       };
     }),
 
+  /** Who was in the crew, by name, for its admins (CREW_PAGES.md 5f). `called`: only whoever had this name. */
+  past: authedProcedure
+    .input(z.object({ crewId: z.uuid(), called: name.optional(), cursor: z.object({ value: z.string(), id: z.uuid() }).nullish(), limit: z.number().int().min(1).max(100).default(50) }))
+    .query(async ({ ctx, input: { crewId, called, cursor, limit } }) => {
+      const rows: PastRow[] = answerOrThrow(
+        await ctx.supabase.rpc("past_members", { p_crew_id: crewId, p_name: called ?? null, p_after_name: cursor?.value ?? null, p_after_id: cursor?.id ?? null, p_limit: limit + 1 }),
+        "past members",
+      );
+      const { page, next } = pageOf(rows, limit, (p) => p.name);
+      return { people: page.map(pastMember), nextCursor: next };
+    }),
+
+  /** Back to invited, as the same person with their games, at the email just typed. Nothing is sent. */
+  inviteBack: authedProcedure.input(person.extend({ email })).mutation(async ({ ctx, input }) => {
+    const { crew_id } = rowOrThrow(
+      await ctx.supabase.from("people").select("crew_id").eq("id", input.personId).maybeSingle<{ crew_id: string }>(),
+      { code: "FORBIDDEN", message: NO_ACCESS_WORD },
+      "person",
+    );
+    await requireAccess(ctx, "crew", crew_id, "manage");
+    await refuseStopped(ctx.user.id, [input.email]);
+    doneOrThrow(await ctx.supabase.rpc("invite_past_member", { p_person_id: input.personId, p_email: input.email }), "person");
+  }),
+
   /**
-   * An admin adds someone: invited, and nothing is sent. A second Bill is allowed; `sameName` says there is one, for
-   * `sameNameAddedWords`. They are already added by then, so when that can't be checked it is null and no error.
+   * An admin adds someone: invited, and nothing is sent. Always a new person: one who was in the crew is `inviteBack`.
+   * A second Bill is allowed; `sameName` says there is one, for `MEMBERS_WORD.addedSameName`. They are already added by
+   * then, so when that can't be checked it is null and no error.
    */
   add: authedProcedure.input(z.object({ crewId: z.uuid(), name, email })).mutation(async ({ ctx, input }) => {
     await requireAccess(ctx, "crew", input.crewId, "manage");
@@ -204,11 +242,12 @@ export const peopleRouter = router({
     return { id };
   }),
 
-  review: authedProcedure.input(person.extend({ approve: z.boolean() })).mutation(async ({ ctx, input }) => {
+  /** `asPast`: a yes makes them that past member again. */
+  review: authedProcedure.input(person.extend({ approve: z.boolean(), asPast: z.uuid().optional() })).mutation(async ({ ctx, input }) => {
     // Someone who asked from the crew link has no address here, and may be let in whatever they said about emails.
     const suggested = input.approve ? await emailOf(ctx, input.personId) : null;
     if (suggested !== null) await refuseStopped(ctx.user.id, [suggested]);
-    doneOrThrow(await ctx.supabase.rpc("review_suggested", { p_person_id: input.personId, p_approve: input.approve }), "person");
+    doneOrThrow(await ctx.supabase.rpc("review_suggested", { p_person_id: input.personId, p_approve: input.approve, p_as_past: input.asPast ?? null }), "person");
   }),
 
   /** Your own name in a crew, or anyone's if you are its admin. */
