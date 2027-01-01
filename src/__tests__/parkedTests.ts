@@ -9,6 +9,10 @@
  * Nothing is ever added. A file can move to another phase, with the reason in the PR. `parkedTests.guard.test.ts`
  * holds the counts below, so adding a file fails, and so does removing one without lowering its count.
  *
+ * **A PR that ports a v1 screen reads that screen's tests from the `v1` branch**, not from here: the tests of v1's
+ * screens that did run were removed from `main` on 1 Jan 2027. A few had changed on `main` after v1 was frozen; those
+ * versions are in this repo's history, at commit b604b2e.
+ *
  * `src/__tests__/helpers/test-setup.ts` and the helpers around it are v1's and go when the last of these does.
  * New database tests use `src/__tests__/db/`.
  */
