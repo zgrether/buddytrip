@@ -90,7 +90,12 @@ data is in Postgres, hosted by Supabase.
 A phone that was asleep or offline reads the whole game again when it's back.
 
 When the server says the caller isn't signed in, `src/lib/authExpiry.ts` tries to renew the session, and opens the sign-in
-page only if it's over. `src/lib/sessionOver.ts` is the one place that decides what counts as over. The middleware reads
+page only if it's over. It doesn't when someone is in the middle of something: a button they pressed was refused, a sheet is
+open, or a field has text in it. Then the page stays, and `SignedOutSlot` (`src/components/parts/SignedOutCard.tsx`) shows the
+card right above the button. A new screen or sheet that isn't built on `Screen`, `TabScreen` or `Overlay.tsx` needs a slot of
+its own. What was typed is in fields made with `useKept` instead of `useState`: `src/lib/signedOut.ts` writes them to
+sessionStorage only when Sign in is tapped, for that account and page, and removes them once they're back. Nothing is saved
+by itself afterwards. `src/lib/sessionOver.ts` is the one place that decides what counts as over. The middleware reads
 the token without asking Supabase, except on the sign-in page.
 
 A crew's new name, color or icon comes the same way, on each member's own channel, and `src/lib/crewChange.ts` puts it on

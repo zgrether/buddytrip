@@ -45,6 +45,11 @@ export function showOverlay(name: string) {
   else put("pushState", name, 1);
 }
 
+/** Opens it as it was, on a page just come back to: nothing to go back to under it. */
+export const openAgain = (name: string) => put("replaceState", name, 0);
+/** The one that is open now. */
+export const openOverlay = openNow;
+
 /** Opens the next step of what's open: back returns to this one. */
 export const stepOverlay = (name: string) => put("pushState", name, depth + 1);
 

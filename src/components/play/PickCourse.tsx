@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CoursePicker } from "@/components/games/course/CoursePicker";
+import { OverSheet, SignedOutSlot } from "@/components/parts/SignedOutCard";
 import { withCourse, withoutCourse, type GolfDraft } from "@/lib/golfDraft";
 import { trpc } from "@/lib/trpc-client";
 import { COURSE_WORD } from "@/lib/vocabulary";
@@ -40,6 +41,7 @@ export function PickCourse({ draft, onChange, onDone }: { draft: GolfDraft; onCh
           onDone();
         } : undefined}
       />
+      <OverSheet><SignedOutSlot className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-[480px]" /></OverSheet>
       {wrong && (
         <p role="alert" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-[480px] rounded-xl border-[1.5px] border-danger-line bg-danger-wash px-3.5 py-3 type-body-strong text-danger-text">{wrong}</p>
       )}

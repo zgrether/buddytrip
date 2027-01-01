@@ -67,7 +67,7 @@ function GameName() {
   const { game, saveSetup } = useThisGame();
   return (
     <div className="px-1 pt-1">
-      <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null } })} />
+      <NameInPlace value={game.name ?? ""} fallback={titleOf({ ...game, name: null })} label={START_WORD.gameName} look="type-headline" kept="gameName" onChange={(name) => saveSetup({ setup: { name: name || null }, shown: { name: name || null }, kept: { gameName: name } })} />
     </div>
   );
 }

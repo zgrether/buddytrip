@@ -592,14 +592,17 @@ play_parts = (
       item('The + Start layer', RULED, 'p2-Start, d2-Start \u00b7 Zach, 27 Dec \u00b7 ds.start_layer',
            f'<div style="zoom: .6">{start_layer(who_header("Rummy 500"), player_rows(["Gina", "Lou"]), start="Start", wide=True)}</div>',
            'A phone: the whole screen. Wide: a dialog, 480 wide. A click outside does nothing, and the buttons stay put when the middle scrolls.')) +
-  row(item('Players behind the gear', RULED, 'p-GameGear \u00b7 Zach, 27 Dec \u00b7 ds.player_rows', _page(f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF">{player_rows(["Gina", "Lou", "Sam"])}</div>'),
-           'In the order they sit. The grip moves one; the name opens Remove.'),
+  row(item('Players behind the gear', RULED, 'p-GameGear \u00b7 Zach, 27 and 31 Dec \u00b7 ds.player_rows', _page(f'<div style="border-radius: 12px; overflow: hidden; background: #FFFFFF">{player_rows(["Gina", "Lou", "Sam"], shut=["Sam"])}</div>'),
+           'In the order they sit. The grip moves one; the name opens Remove. The arrow is on a row that opens, and not on one that doesn\u2019t.'),
       item('A finished game', RULED, 'p-GameDone, p2-Tied \u00b7 Zach, 27 Dec \u00b7 ds.result_card', _page(result_card('Kate won', '10 rounds \u00b7 High score wins \u00b7 Dec 27')),
            'Who won, by name. A tie names everyone in it.'),
       item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card, ds.correct_buttons, ds.confirm_card',
            _page('<div style="display: flex; flex-direction: column; gap: 12px">' + changes_card() + correct_buttons()
                  + confirm_card('Undo the scoring changes?', 'The scores go back to how the game finished.', 'Undo changes', keep='Keep correcting') + '</div>'),
            'The card is above a finished sheet while its scores are open to change, the buttons under it. Cancel asks in their place, and the keypad\u2019s, when something is different.')) +
+  row(item('Signed out', RULED, 'P3-17 \u00b7 Zach, 31 Dec \u00b7 ds.signed_out_card',
+           _page('<div style="display: flex; flex-direction: column; gap: 12px">' + signed_out_card() + btn('Done', 'settle', 'full', 'light') + '</div>'),
+           'The session ended before something was saved. Right above the button that was pressed, in a sheet above Done, and with no button at the bottom of the screen. It goes when they sign in or leave the page.')) +
   row(item('Asking to finish', RULED, 'p-AskFinish, p-AskedFinish, p-AskFinishOrg \u00b7 ds.person_card',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">'
                  + person_card('Gina', 'No scores since Dec 4', 'Gina is the organizer and can finish the game.', btn('Ask Gina to finish the game', 'outline', mode='light'))

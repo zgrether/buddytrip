@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button, TextButton } from "@/components/parts/Button";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { CrewDot } from "@/components/parts/CrewDot";
@@ -17,6 +16,9 @@ import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
 import { GAME_CREW_WORD } from "@/lib/vocabulary";
+import { useKept } from "@/hooks/useKept";
+import { isUnauthorizedError } from "@/lib/authExpiry";
+import { problemOf } from "@/components/parts/SignedOutCard";
 import { useThisGame } from "./GameProvider";
 import { NewCrewFrom } from "./NewCrew";
 import { CREW_NEW, crewPath, crewWho, crewWhoAt, GAME_CREW } from "./paths";
@@ -34,7 +36,7 @@ export function CrewOffer() {
   const decline = trpc.gameCrew.decline.useMutation({ onSuccess: reload });
   if (!game.mine || !locked || game.crewDeclined || !offer || decline.isSuccess) return null;
   const busy = put.isPending || put.isSuccess || decline.isPending;
-  const problem = put.error?.message ?? decline.error?.message;
+  const problem = problemOf(put.error ?? decline.error);
   const added = (crew: string) => {
     showToast(GAME_CREW_WORD.added(crew), "info");
     void reload();
@@ -105,9 +107,9 @@ function WhichCrew({ who }: { who: string | null }) {
   const { game, reload } = useThisGame();
   const { data: crews } = trpc.gameCrew.crews.useQuery({ gameId: game.id }, { staleTime: 0 });
   const names = typed(game);
-  const [picked, pick] = useState<string | null>(null);
+  const [picked, pick] = useKept<string | null>("whichCrew", null);
   /** Who each name is, where it was changed here. */
-  const [changed, change] = useState<Record<string, string | null>>({});
+  const [changed, change] = useKept<Record<string, string | null>>("whosWho", {});
   // The first crew that has everyone, to begin with. Nothing is saved before the button, which names the crew.
   const crew = crews?.find((c) => c.id === picked) ?? (names.length > 0 ? crews?.find((c) => c.seats.every((s) => s.personId)) : undefined);
   const mine = trpc.crews.mine.useQuery(undefined, { enabled: !!crew });
@@ -133,7 +135,7 @@ function WhichCrew({ who }: { who: string | null }) {
           crew ? (
             <div className="flex flex-col gap-2">
               <p className="text-center type-sub text-quiet">{GAME_CREW_WORD.forGood}</p>
-              {put.error && <p role="alert" className="text-center type-sub text-danger-text">{put.error.message}</p>}
+              {put.error && !isUnauthorizedError(put.error) && <p role="alert" className="text-center type-sub text-danger-text">{put.error.message}</p>}
               <Button size="full" disabled={busy || !faces || !mine.data} onClick={() => add(crew)}>{GAME_CREW_WORD.addTo(crew.name)}</Button>
             </div>
           ) : null

@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { ENTER_IS_NEXT } from "@/lib/enterKey";
 import type { TeamColorName } from "@/lib/storedNames";
 import { Avatar } from "./Avatar";
 import type { PickableFace } from "./PersonFace";
@@ -81,7 +82,7 @@ export function SideScoreRow({ faces, about, score, par, on, unsaved, label, onP
     <li className="flex min-h-[60px] items-center gap-2.5 border-b border-page px-3 py-2 last:border-b-0">
       <Faces faces={faces} />
       {about && <span className="shrink-0 type-meta text-quiet">{about}</span>}
-      {onPick ? <button type="button" aria-label={label} aria-pressed={on} onClick={onPick} className={`cursor-pointer touch-manipulation ${box}`}>{mark}</button> : <span role="img" aria-label={label} className={box}>{mark}</span>}
+      {onPick ? <button type="button" {...ENTER_IS_NEXT} aria-label={label} aria-pressed={on} onClick={onPick} className={`cursor-pointer touch-manipulation ${box}`}>{mark}</button> : <span role="img" aria-label={label} className={box}>{mark}</span>}
     </li>
   );
 }

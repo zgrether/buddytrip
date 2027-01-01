@@ -3,6 +3,7 @@ import {
   isConnectivityError,
   mutationErrorMessage,
   GENERIC_MUTATION_ERROR,
+  sayInWords,
 } from "./mutationErrors";
 
 /**
@@ -142,5 +143,16 @@ describe("mutationErrorMessage — payloads", () => {
     // a bracket or a brace, so the shape check keeps them out of scope.
     expect(mutationErrorMessage(new Error("42"))).toBe("42");
     expect(mutationErrorMessage(new Error("null"))).toBe("null");
+  });
+});
+
+describe("someone the server doesn't know (#1868)", () => {
+  it("is told in words, and every other refusal keeps its own", () => {
+    const refused = serverError("UNAUTHORIZED", 401);
+    sayInWords(refused);
+    expect(mutationErrorMessage(refused)).toBe("You\u2019re signed out. Sign in again to save this.");
+    const other = serverError("This game is finished.", 409);
+    sayInWords(other);
+    expect(other.message).toBe("This game is finished.");
   });
 });

@@ -501,6 +501,14 @@ def finished_row(name, line, day, glyph_name='any-game', tint='#C8D6FB', last=Fa
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="{t("rowTitle")}">{name}</span><span style="{t("sub", q)}">{line}</span></span>'
             f'{day}</div>')
 
+def signed_out_card():
+    """RULED (Zach, 31 Dec; #1868): the session ended while they were in the middle of something. It is in the page, never over it:
+    right above the button they pressed; in a sheet, inside it above Done; on a page with no button at the bottom, such as a
+    game's Settings, at the bottom of the screen. No way to put it away: it goes when they sign in or leave the page."""
+    s = STATUS['waiting']
+    return (f'<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {s["wash"]}; box-shadow: inset 0 0 0 1.5px {s["line"]}">'
+            f'<span style="flex: 1; {t("bodyStrong", s["text"])}">You\u2019re signed out. Sign in again to save this.</span>{btn("Sign in", "settle", "full", "light").replace("height: 52px; padding: 0 24px", "height: 44px; flex-shrink: 0; padding: 0 18px")}</div>')
+
 def offer_card(title, line, yes, no='Not now', more=''):
     """RULED (p-NoCrewMatch, p-NoCrewNew): under a finished game with no crew, what the app offers to do. A white card with a
     line around it, the Pen button twice as wide as Not now. more (p3-AddToExisting, 29 Dec): another way, in words under them."""
@@ -1413,11 +1421,12 @@ def grip(size=20):
     """DRAWN (today's six-dot handle): drag to set an order. The roster in its captain's order; games in Reorder."""
     return f'<span style="color: {MODES["light"]["quiet"]}; display: inline-flex; flex-shrink: 0">{lu(GRIP, size)}</span>'
 
-def player_rows(names):
+def player_rows(names, shut=()):
     """RULED (p-GameGear, Zach 27 Dec): behind the gear, a game's players in the order they sit. The grip moves one; tapping
-    the name opens Remove, and renames a typed name. One with neither isn't tappable (Zach, 29 Dec)."""
+    the name opens Remove, and renames a typed name. A row that opens has the quiet arrow on the right (Zach, 31 Dec). One
+    with neither, in shut, isn't tappable (Zach, 29 Dec) and has none."""
     mono = lambda n: f'<span style="width: 28px; height: 28px; border-radius: 50%; background: {INK}; {t("chip", PAPER)}; display: inline-flex; align-items: center; justify-content: center">{n[0]}</span>'
-    return ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 11px; border-bottom: 1px solid {_SG}">{grip(18)}{mono(n)}<span style="{t("rowTitle")}">{n}</span></div>' for n in names)
+    return ''.join(f'<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 11px; border-bottom: 1px solid {_SG}">{grip(18)}{mono(n)}<span style="flex: 1; {t("rowTitle")}">{n}</span>{"" if n in shut else chevron()}</div>' for n in names)
 
 def score_mark(score, par, size=22):
     """RULED (Zach, 4 Dec: shapes without color): how far from par, the printed-card way, in Ink. Eagle or better a

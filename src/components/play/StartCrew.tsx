@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/parts/Button";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { CrewDot, NoCrewDot } from "@/components/parts/CrewDot";
 import { BottomSheet } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
+import { useKept } from "@/hooks/useKept";
 import { anyIn, type CrewFit } from "@/lib/gameCrew";
 import type { StartDraft } from "@/lib/startDraft";
 import { trpc } from "@/lib/trpc-client";
@@ -43,7 +43,7 @@ export function StartCrew({ draft, playing, start, busy, onStart, onClose }: {
 }) {
   const names = typedIn(draft).map(({ id, name }) => ({ id, name }));
   const { data: crews, isError } = trpc.gameCrew.crewsWith.useQuery({ names, playing }, { staleTime: 0 });
-  const [picked, pick] = useState<string | null>(null);
+  const [picked, pick] = useKept<string | null>("startCrew", null);
   const crew = crews?.find((c) => c.id === picked) ?? null;
   return (
     <BottomSheet

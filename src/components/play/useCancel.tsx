@@ -3,6 +3,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
+import { problemOf } from "@/components/parts/SignedOutCard";
+import { isUnauthorizedError } from "@/lib/authExpiry";
 import { trpc } from "@/lib/trpc-client";
 import { FINISHED_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
@@ -13,14 +15,15 @@ export interface Canceling {
   onCancel?: () => void;
   busy?: boolean;
   /** Why it didn't happen. */
-  problem?: string | null;
+  problem?: ReactNode;
   /** The question, in place of the keypad and the buttons. */
   asking?: ReactNode;
 }
 
 /** The server's own words when it said no, and otherwise that it couldn't be done. */
-export function undoProblem(error: unknown): string | null {
+export function undoProblem(error: unknown): ReactNode {
   if (!error) return null;
+  if (isUnauthorizedError(error)) return problemOf(error as Error);
   const { data, message } = error as { data?: { code?: string } | null; message: string };
   return data?.code === "CONFLICT" || data?.code === "FORBIDDEN" ? message : FINISHED_WORD.undoFailed;
 }

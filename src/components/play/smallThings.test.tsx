@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { GameRow } from "@/components/parts/GameRow";
+import { PlayerRows } from "@/components/parts/PlayerRows";
 import { PLAYERS_WORD } from "@/lib/vocabulary";
 import { SheetIcons } from "./GameScreen";
 
@@ -28,5 +29,15 @@ describe("Crew members (#1836)", () => {
 describe("a game's card on Home (#1838)", () => {
   it("names its crew", () => {
     expect(renderToStaticMarkup(<GameRow href="/g" art={{ glyph: "any-game", tint: "any" } as never} name="Scrabble" crewName="The Porters" />)).toContain("The Porters");
+  });
+});
+
+describe("a player in a game's Settings (P3-17)", () => {
+  it("has the arrow only when the row opens", () => {
+    const html = renderToStaticMarkup(<PlayerRows players={[{ id: "a", name: "Ann" }, { id: "b", name: "Bob" }]} onOrder={() => {}} onOpen={(id) => (id === "a" ? () => {} : undefined)} />);
+    const [ann, bob] = html.split("<li").slice(1);
+    expect(ann).toContain("lucide-chevron-right");
+    expect(bob).toContain("Bob");
+    expect(bob).not.toContain("lucide-chevron-right");
   });
 });

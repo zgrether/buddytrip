@@ -13,11 +13,13 @@ import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
 import { PersonFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
+import { useKept } from "@/hooks/useKept";
 import { closeOverlay, stepBack, stepOverlay } from "@/hooks/useOverlay";
 import { GOLF_FORMATS, isGolf, type GolfFormat } from "@/lib/golf";
 import { FREE_SHEET } from "@/lib/sheets/library";
 import { CREW_ROLES, type CrewColor, type CrewMark, type CrewRole } from "@/lib/storedNames";
 import { useAuthUser } from "@/lib/auth-context";
+import { isUnauthorizedError } from "@/lib/authExpiry";
 import { trpc } from "@/lib/trpc-client";
 import { showToast } from "@/lib/toast";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
@@ -100,10 +102,10 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
   onMake: (crew: { name: string; color: CrewColor; mark: CrewMark; people: Draft[] }) => void;
 }) {
   const { data: me } = trpc.users.getMe.useQuery();
-  const [name, setName] = useState(first);
-  const [color, setColor] = useState<CrewColor>("default");
-  const [mark, setMark] = useState<CrewMark>("pmdf");
-  const [people, setPeople] = useState(begin);
+  const [name, setName] = useKept("crewName", first);
+  const [color, setColor] = useKept<CrewColor>("crewColor", "default");
+  const [mark, setMark] = useKept<CrewMark>("crewMark", "pmdf");
+  const [people, setPeople] = useKept("crewPeople", begin);
   const busy = making.isPending || making.isSuccess;
   const back = () => stepBack(CREW_NEW);
   const asked = people.find((p) => p.id === crewPersonAt(open));
@@ -133,7 +135,7 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
       }
       buttons={
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          {making.error && <p role="alert" className="text-center type-sub text-danger-text">{making.error.message}</p>}
+          {making.error && !isUnauthorizedError(making.error) && <p role="alert" className="text-center type-sub text-danger-text">{making.error.message}</p>}
           <Button
             size="full"
             disabled={!name.trim() || !people.some((p) => p.email) || busy}
@@ -190,9 +192,9 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
 
 /** One person in the new crew. A name from the game may be left without an email; anyone else needs one. */
 function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: { gameId?: string; person: Draft | null; sub?: string; taken: (email: string) => boolean; onSave: (next: Draft) => void; onRemove?: () => void; onClose: () => void }) {
-  const [name, setName] = useState(person?.name ?? "");
-  const [email, setEmail] = useState(person?.email ?? "");
-  const [role, setRole] = useState<CrewRole>(person?.role ?? "member");
+  const [name, setName] = useKept("personName", person?.name ?? "");
+  const [email, setEmail] = useKept("personEmail", person?.email ?? "");
+  const [role, setRole] = useKept<CrewRole>("personRole", person?.role ?? "member");
   const address = email.trim();
   const good = EMAIL.test(address);
   const twice = good && taken(address);

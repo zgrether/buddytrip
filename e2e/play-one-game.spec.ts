@@ -187,7 +187,9 @@ test.describe("ten players on a phone (P2-22)", () => {
       await page.keyboard.press("ArrowRight");
       await inView(name, 14);
     }
+    // Turned sideways and back. No phone turns faster than it can draw, so it is drawn sideways first (#1850).
     await page.setViewportSize({ width: 844, height: 390 });
+    await inView("Riggins", 14);
     await page.setViewportSize({ width: 390, height: 844 });
     await inView("Riggins", 14);
     for (let round = 13; round > 0; round--) await page.keyboard.press("ArrowUp");
@@ -241,6 +243,25 @@ test("a finished game's correction can add the round it missed (P2-22)", async (
   await expect(page.getByRole("heading", { name: "Mom won" })).toBeVisible();
   await expect(page.getByText(/^2 rounds/)).toBeVisible();
   await expect(cell(page, "Mom", 3)).toHaveCount(0);
+});
+
+test("Enter presses the button it's on, and after a tap on a box or a key it still means Next (#1860)", async ({ page }) => {
+  const gameId = await sheetWith(page, ["Mom", "Dad"], 1, "Enter");
+  await call(page, "play.finish", { gameId });
+  await page.goto(`/game/${gameId}`);
+  await page.getByRole("button", { name: "Correct scores" }).click();
+  await expect(page.getByRole("button", { name: "Save scoring changes" })).toBeVisible();
+  await cell(page, "Mom", 1).click();
+  await page.keyboard.press("Enter");
+  await expect(cell(page, "Dad", 1), "after a box").toHaveAttribute("aria-selected", "true");
+  await cell(page, "Mom", 1).click();
+  await page.getByLabel("Keypad").getByRole("button", { name: "9", exact: true }).click();
+  await page.keyboard.press("Enter");
+  await expect(cell(page, "Mom", 1), "after a key").toHaveAccessibleName("Mom, Round 1: 9");
+  await expect(cell(page, "Dad", 1)).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Save scoring changes" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Mom won" })).toBeVisible();
 });
 
 test("the address changes while the page being left is on the screen, from Home and from Start (P2-22)", async ({ page }) => {

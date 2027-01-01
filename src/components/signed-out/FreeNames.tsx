@@ -7,7 +7,7 @@ import { NameInPlace } from "@/components/parts/NameInPlace";
 import { LayerPanel } from "@/components/parts/Overlay";
 import { StepHeader } from "@/components/parts/StepHeader";
 import { NO_CREW } from "@/components/play/paths";
-import { cancelStart, draftKey, dropDraft, keepDraft, readDraft } from "@/components/play/startDrafts";
+import { cancelStart, draftKey, dropDraft, keepDraft, NOBODY, readDraft } from "@/components/play/startDrafts";
 import { keepFreeSheet } from "@/hooks/useFreeSheet";
 import { closeOverlay } from "@/hooks/useOverlay";
 import { freeSheet, MOST_FREE } from "@/lib/freeSheet";
@@ -16,7 +16,6 @@ import { addName, newDraft, togglePick, type StartDraft } from "@/lib/startDraft
 import { FREE_SHEET_WORD, PLAYERS_WORD, START_WORD } from "@/lib/vocabulary";
 
 /** In place of an account's id. */
-const NOBODY = "signed-out";
 const KEY = draftKey(NOBODY, FREE_SHEET.id, NO_CREW);
 const close = () => closeOverlay();
 

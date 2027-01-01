@@ -14,12 +14,16 @@ import { trpc } from "@/lib/trpc-client";
 import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "@/components/Toaster";
 import { SendWaiting } from "@/components/play/SendWaiting";
+import { SignedOutWatch } from "@/components/play/SignedOutWatch";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { PwaEngagementTracker } from "@/components/pwa/PwaEngagementTracker";
 import { showToast } from "@/lib/toast";
 import { handleAuthExpiry, isUnauthorizedError } from "@/lib/authExpiry";
-import { isConnectivityError, mutationErrorMessage } from "@/lib/mutationErrors";
+import { isConnectivityError, mutationErrorMessage, sayInWords } from "@/lib/mutationErrors";
 import { pinHeaders } from "@/lib/apiFetch";
+import { SHEET_WORD } from "@/lib/vocabulary";
+
+const COULD_NOT_SAVE = "Couldn't save. Try again.";
 
 /** In the browser a call goes to the page's own address. */
 const apiBase = () => (typeof window !== "undefined" ? "" : siteUrl());
@@ -49,10 +53,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
             const suppressed = (
               mutation.meta as { suppressErrorToast?: boolean } | undefined
             )?.suppressErrorToast;
+            if (isUnauthorizedError(error)) {
+              // Even where a screen says it itself: with the session over, the card by its button does (#1868).
+              sayInWords(error);
+              void handleAuthExpiry(true).then((session) => {
+                if (session === "renewed") showToast(SHEET_WORD.notSaved);
+                else if (session === "unknown") showToast(COULD_NOT_SAVE);
+                else if (session === "public" && !suppressed) showToast(error.message);
+              });
+              return;
+            }
             if (suppressed) return;
             showToast(
               isConnectivityError(error)
-                ? "Couldn't save. Try again."
+                ? COULD_NOT_SAVE
                 : mutationErrorMessage(error)
             );
           },
@@ -65,6 +79,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         queryCache: new QueryCache({
           onError: (error) => {
             if (isUnauthorizedError(error)) {
+              sayInWords(error);
               void handleAuthExpiry();
             }
           },
@@ -133,6 +148,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <QueryClientProvider client={queryClient}>
           {children}
           <SendWaiting />
+          <SignedOutWatch />
           <Toaster />
           <ServiceWorkerRegistration />
           <PwaEngagementTracker />

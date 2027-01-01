@@ -575,6 +575,8 @@ export const SCORE_REFUSAL_WORD = {
   gone: "That player or match isn't in this game any more.",
   notInGroup: "That player isn't in this group.",
 } as const;
+/** On the card above a button that couldn't save, because the session had ended (#1868). */
+export const SIGNED_OUT_WORD = { says: "You\u2019re signed out. Sign in again to save this.", signIn: "Sign in" } as const;
 /** On a score sheet. */
 export const SHEET_WORD = {
   total: "Total",
