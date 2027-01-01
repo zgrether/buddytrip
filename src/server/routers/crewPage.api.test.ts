@@ -288,6 +288,8 @@ describe("Members", () => {
     expect(await ann.people.waiting({ crewId: w.id })).toEqual({ people: [], nextCursor: null });
     expect(await number(ann)).toBe(0);
     expect((await ann.people.members({ crewId: w.id })).people.find((p) => p.id === people[0]!.id)).toMatchObject({ state: "member", email: null });
+    // Eve is in none of these crews, for the tests that run after this one.
+    await ann.people.remove({ personId: people[0]!.id });
   });
 
   it("says nobody else has joined, whoever is invited", async () => {
