@@ -40,10 +40,10 @@ afterAll(async () => {
 
 /** Someone who has been emailed an invite, which is what puts the hash by their address (`invite_to_send`), and the two halves of their link. */
 const invited = async () => {
-  const email = `dad@${randomUUID().slice(0, 8)}.stop.test`;
+  const email = `mom@${randomUUID().slice(0, 8)}.stop.test`;
   const { id: crewId } = await ann.crews.create({ name: "Stop" });
   crews.push(crewId);
-  const { id } = await ann.people.add({ crewId, name: "Dad", email });
+  const { id } = await ann.people.add({ crewId, name: "Mom", email });
   const hash = addressHash(email);
   const { error } = await admin.from("person_contacts").update({ address_hash: hash }).eq("person_id", id);
   if (error) throw new Error(error.message);
@@ -69,62 +69,62 @@ const other = (hex: string) => (hex[0] === "0" ? "1" : "0") + hex.slice(1);
 
 describe("the link", () => {
   it("holds no address, and opening it changes nothing, as a page or from a mail app's button", async () => {
-    const dad = await invited();
-    expect(JSON.stringify(dad.links)).not.toMatch(/dad|@|stop\.test/);
-    expect(await open(dad)).toEqual({ link: { a: dad.a, s: dad.s }, stopped: false });
-    const answer = mailApp.GET(new NextRequest(dad.links.oneClick));
-    expect([answer.status, answer.headers.get("location")]).toEqual([307, `/stop${new URL(dad.links.page).search}`]);
-    expect([await dad.stopped(), await dad.inCrew()]).toEqual([false, 1]);
+    const mom = await invited();
+    expect(JSON.stringify(mom.links)).not.toMatch(/mom|@|stop\.test/);
+    expect(await open(mom)).toEqual({ link: { a: mom.a, s: mom.s }, stopped: false });
+    const answer = mailApp.GET(new NextRequest(mom.links.oneClick));
+    expect([answer.status, answer.headers.get("location")]).toEqual([307, `/stop${new URL(mom.links.page).search}`]);
+    expect([await mom.stopped(), await mom.inCrew()]).toEqual([false, 1]);
   });
 
   it("stops and allows again, signed out, and the page says which it is", async () => {
-    const dad = await invited();
-    expect([await press(dad.links.oneClick, "POST"), await press(dad.links.oneClick, "POST")]).toEqual([200, 200]);
-    expect([await dad.stopped(), await dad.inCrew()]).toEqual([true, 0]);
-    expect(await open(dad)).toMatchObject({ stopped: true });
-    expect(await press(dad.links.oneClick, "DELETE")).toBe(200);
-    expect([await dad.stopped(), await dad.inCrew()], "back in no crew").toEqual([false, 0]);
-    expect(await open(dad)).toMatchObject({ stopped: false });
+    const mom = await invited();
+    expect([await press(mom.links.oneClick, "POST"), await press(mom.links.oneClick, "POST")]).toEqual([200, 200]);
+    expect([await mom.stopped(), await mom.inCrew()]).toEqual([true, 0]);
+    expect(await open(mom)).toMatchObject({ stopped: true });
+    expect(await press(mom.links.oneClick, "DELETE")).toBe(200);
+    expect([await mom.stopped(), await mom.inCrew()], "back in no crew").toEqual([false, 0]);
+    expect(await open(mom)).toMatchObject({ stopped: false });
   });
 
   it("without our signature is refused before the database is asked", async () => {
-    const dad = await invited();
+    const mom = await invited();
     const asked = vi.spyOn(globalThis, "fetch");
-    for (const [a, s] of [[dad.a, other(dad.s)], [other(dad.a), dad.s], [dad.a, dad.a], [dad.a, ""], ["", dad.s], [dad.a.toUpperCase(), dad.s]]) {
+    for (const [a, s] of [[mom.a, other(mom.s)], [other(mom.a), mom.s], [mom.a, mom.a], [mom.a, ""], ["", mom.s], [mom.a.toUpperCase(), mom.s]]) {
       expect(await open({ a, s })).toEqual({ link: null });
       for (const method of ["POST", "DELETE"] as const) expect(await press(`https://app.test/stop/mail?a=${a}&s=${s}`, method), method).toBe(400);
     }
-    expect(await open({ a: [dad.a, dad.a], s: dad.s })).toEqual({ link: null });
+    expect(await open({ a: [mom.a, mom.a], s: mom.s })).toEqual({ link: null });
     expect(await open({})).toEqual({ link: null });
     expect(asked).not.toHaveBeenCalled();
     vi.restoreAllMocks();
-    expect(await dad.stopped()).toBe(false);
+    expect(await mom.stopped()).toBe(false);
   });
 });
 
 describe("a mail app's Unsubscribe button", () => {
   it("stops at once, with no cookies, and gets a blank answer and no redirect", async () => {
-    const dad = await invited();
-    const answer = await unsubscribe(dad.links.oneClick);
+    const mom = await invited();
+    const answer = await unsubscribe(mom.links.oneClick);
     expect([answer.status, await answer.text(), answer.headers.get("location")]).toEqual([200, "", null]);
-    expect([await dad.stopped(), await dad.inCrew()]).toEqual([true, 0]);
+    expect([await mom.stopped(), await mom.inCrew()]).toEqual([true, 0]);
   });
 });
 
 describe("an outage", () => {
   it.each([["EMAIL_HASH_KEY", ""], ["EMAIL_HASH_KEY", "f".repeat(64)]])("with %s as %o nothing is said to have stopped", async (name, value) => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
-    const dad = await invited();
-    expect(await dad.stopped()).toBe(false); // the database has seen the right key by now
+    const mom = await invited();
+    expect(await mom.stopped()).toBe(false); // the database has seen the right key by now
     // Signed with the wrong key too, so it gets as far as the database.
     vi.stubEnv(name, value);
-    const link = value ? stopLinks(dad.a).oneClick : dad.links.oneClick;
+    const link = value ? stopLinks(mom.a).oneClick : mom.links.oneClick;
     const { a, s } = Object.fromEntries(new URL(link).searchParams) as { a: string; s: string };
     expect(await open({ a, s })).toEqual({ link: null, failed: true });
     expect((await unsubscribe(link)).status).toBe(500);
     expect(await press(link, "DELETE")).toBe(500);
-    expect(said.mock.calls.flat().join(" "), "with no hash in the log").not.toContain(dad.a);
+    expect(said.mock.calls.flat().join(" "), "with no hash in the log").not.toContain(mom.a);
     vi.stubEnv("EMAIL_HASH_KEY", TEST_EMAIL_KEY);
-    expect([await dad.stopped(), await dad.inCrew()]).toEqual([false, 1]);
+    expect([await mom.stopped(), await mom.inCrew()]).toEqual([false, 1]);
   });
 });
