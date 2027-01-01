@@ -59,7 +59,10 @@ const crewWith = async (name: string, ...emails: string[]) => {
   const { id: crewId } = await ann.crews.create({ name });
   crews.push(crewId);
   const ids: string[] = [];
+  // Saved where nothing can be sent, as everyone was before saves did. They are pending, and nobody has emailed them.
+  vi.stubEnv("VERCEL_ENV", "preview");
   for (const email of emails) ids.push((await ann.people.add({ crewId, name: email.split("@")[0], email })).id);
+  vi.stubEnv("VERCEL_ENV", "production");
   return { crewId, ids };
 };
 const invited = async (crewId: string) => (await ann.people.list({ crewId, state: "pending" })).people;
@@ -160,6 +163,139 @@ describe("an invite email", () => {
     expect(await contact(ids[0])).toMatchObject({ failed_at: expect.any(String) });
     expect(await ann.crewInvites.send({ crewId, personIds: ids })).toMatchObject([{ result: "queued" }]);
     expect(await invited(crewId)).toMatchObject([{ invited_at: expect.any(String), sendState: null }]);
+  });
+});
+
+/** Who the mail service was asked to email, in order. */
+const sentTo = () => send.mock.calls.map(([mail]) => mail.to);
+
+describe("a save sends", () => {
+  it("to someone added, once, and not for a member's suggestion until an admin's yes", async () => {
+    const { crewId } = await crewWith("Saves");
+    const [jo, sue] = [`jo@${HOST}`, `sue@${HOST}`];
+    expect(await ann.people.checkEmail({ crewId, email: jo })).toEqual({ has: "none", sends: true });
+    expect(send, "a check sends nothing").not.toHaveBeenCalled();
+    expect(await ann.people.add({ crewId, name: "Jo", email: ` Jo@${HOST} ` })).toMatchObject({ invite: "queued" });
+    expect(sentTo()).toEqual([jo]);
+    expect(await invited(crewId)).toMatchObject([{ name: "Jo", invited_at: expect.any(String), invite_count: 1 }]);
+    await expect(ann.people.add({ crewId, name: "Jo", email: jo }), "tapped twice").rejects.toMatchObject({ code: "CONFLICT" });
+
+    const { id } = await ann.people.suggest({ crewId, name: "Sue", email: sue });
+    expect(sentTo()).toEqual([jo]);
+    expect(await ann.people.review({ personId: id, approve: true })).toEqual({ invite: "queued" });
+    expect(sentTo()).toEqual([jo, sue]);
+  });
+
+  it("nothing when a suggestion is dismissed, or for someone who asked by the crew link", async () => {
+    const { crewId } = await crewWith("No send");
+    const { id } = await ann.people.suggest({ crewId, name: "Sam", email: `sam@${HOST}` });
+    expect(await ann.people.review({ personId: id, approve: false })).toEqual({ invite: null });
+    const { token } = await ann.crewInvites.crewLink({ crewId });
+    const { personId } = await bob.crewInvites.ask({ token });
+    expect(await ann.people.review({ personId, approve: true })).toEqual({ invite: null });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("to a past member, whichever way they come back", async () => {
+    const { crewId, ids: [dave, mike] } = await crewWith("Back", `olddave@${HOST}`, `oldmike@${HOST}`);
+    for (const personId of [dave, mike]) {
+      await admin.from("people").update({ state: "former", left_at: new Date().toISOString() }).eq("id", personId).throwOnError();
+      await admin.from("person_contacts").delete().eq("person_id", personId).throwOnError();
+    }
+    expect(await ann.people.inviteBack({ personId: dave, email: `dave@${HOST}` })).toEqual({ invite: "queued" });
+    const { id } = await ann.people.suggest({ crewId, name: "Michael", email: `mike@${HOST}` });
+    expect(await ann.people.review({ personId: id, approve: true, asPast: mike })).toEqual({ invite: "queued" });
+    expect(sentTo()).toEqual([`dave@${HOST}`, `mike@${HOST}`]);
+  });
+
+  it("to a corrected email, and not for the same one again or one that had it today", async () => {
+    const { crewId, ids: [personId] } = await crewWith("Typo", `typo2@${HOST}`);
+    const right = `right@${HOST}`;
+    expect(await ann.people.correctEmail({ personId, email: ` TYPO2@${HOST}` }), "the same one").toEqual({ invite: null });
+    expect(send).not.toHaveBeenCalled();
+    expect(await ann.people.correctEmail({ personId, email: right })).toEqual({ invite: "queued" });
+    expect(await ann.people.correctEmail({ personId, email: `typo2@${HOST}` })).toEqual({ invite: "queued" });
+    expect(await ann.people.correctEmail({ personId, email: right }), "changed back").toEqual({ invite: "sent_today" });
+    expect(sentTo()).toEqual([right, `typo2@${HOST}`]);
+    expect(await invited(crewId)).toMatchObject([{ email: right, invited_at: null, sendState: null }]);
+  });
+
+  it("to everyone in a new crew, once however often it's sent", async () => {
+    const people = ["mom", "lou"].map((n) => ({ name: n, email: `new-${n}@${HOST}`, role: "member" as const }));
+    const made = { id: randomUUID(), name: "New", people };
+    crews.push(made.id);
+    await ann.crews.create(made);
+    await ann.crews.create(made);
+    expect(sentTo().sort()).toEqual(people.map((p) => p.email).sort());
+  });
+
+  it("to everyone in a crew made from a game, and to nobody when the game had a crew already", async () => {
+    const gameId = randomUUID();
+    await ann.play.start({ gameId, crewId: null, gameTypeId: "gtt_generic_card", sheet: "blank_sheet", setup: { players: [{ id: randomUUID(), name: "Me", seat: 0, isMe: true }, { id: randomUUID(), name: "Kate", seat: 1, isMe: false }] } });
+    const people = [{ name: "Kate", email: `game-kate@${HOST}`, role: "member" as const }];
+    const make = { gameId, name: "From a game", color: "blue" as const, mark: "pmdf" as const, people };
+    const crewId = randomUUID();
+    await ann.gameCrew.make({ ...make, crewId });
+    crews.push(crewId);
+    await ann.gameCrew.make({ ...make, crewId });
+    expect(sentTo()).toEqual([`game-kate@${HOST}`]);
+    // Somebody pending in it, and another New crew from a phone that hadn't heard.
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await ann.people.add({ crewId, name: "Al", email: `game-al@${HOST}` });
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(await ann.gameCrew.make({ ...make, crewId: randomUUID(), people: [{ name: "Al", email: `game-al@${HOST}`, role: "member" }] })).toEqual({ crewId });
+    expect(sentTo()).toEqual([`game-kate@${HOST}`]);
+  });
+
+  it("and is a save whatever comes of the email", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { crewId } = await crewWith("Kept");
+    vi.stubEnv("EMAIL_ONLY_TO", `only@${HOST}`);
+    expect(await ann.people.checkEmail({ crewId, email: `held@${HOST}` })).toMatchObject({ sends: false });
+    expect(await ann.people.add({ crewId, name: "Held", email: `held@${HOST}` })).toMatchObject({ invite: "held" });
+    // The database refuses another key, so nothing can be asked.
+    vi.stubEnv("EMAIL_ONLY_TO", "everyone");
+    await stopList("allow_invites", `nobody@${HOST}`);
+    vi.stubEnv("EMAIL_HASH_KEY", "f".repeat(64));
+    expect(await ann.people.add({ crewId, name: "Key", email: `key2@${HOST}` })).toMatchObject({ id: expect.any(String), invite: null });
+    expect(send).not.toHaveBeenCalled();
+    expect(await invited(crewId)).toMatchObject([{ name: "Held", sendState: null }, { name: "Key", sendState: null }]);
+  });
+});
+
+describe("whoever is pending already", () => {
+  it("is emailed by nothing but a tap meant for them", async () => {
+    const before = [`kate1@${HOST}`, `lou1@${HOST}`];
+    const { crewId, ids } = await crewWith("Before", ...before);
+    const waiting = { invited_at: null, invite_count: 0, sendState: null };
+
+    // Everything an admin and the worker do around them, on Production.
+    await runWorker(admin);
+    expect((await ann.people.members({ crewId })).about).toMatchObject({ ready: 2, notYet: 0 });
+    expect((await ann.people.toEmail({ crewId, follow: false })).map((p) => p.id)).toEqual(ids);
+    await ann.people.checkEmail({ crewId, email: before[0] });
+    await ann.people.rename({ personId: ids[0], name: "Kate" });
+    await ann.people.setRole({ personId: ids[0], role: "admin" });
+    await ann.crewInvites.forPerson({ personId: ids[0] });
+    await ann.crews.update({ crewId, name: "After" });
+    await ann.people.add({ crewId, name: "New", email: `new1@${HOST}` });
+    await runWorker(admin);
+    expect(sentTo(), "only the one just added").toEqual([`new1@${HOST}`]);
+    expect((await invited(crewId)).filter((p) => ids.includes(p.id))).toMatchObject([waiting, waiting]);
+
+    // Send invites, with one of them ticked.
+    expect(await ann.crewInvites.send({ crewId, personIds: [ids[1]] })).toEqual([{ personId: ids[1], result: "queued" }]);
+    expect(sentTo()).toEqual([`new1@${HOST}`, before[1]]);
+  });
+
+  it("can be followed up a day after their email, and not before", async () => {
+    const { crewId, ids: [personId] } = await crewWith("Follow", `follow@${HOST}`);
+    await ann.crewInvites.send({ crewId, personIds: [personId] });
+    const due = async () => [(await ann.people.members({ crewId })).about, await ann.people.toEmail({ crewId, follow: true })];
+    expect(await due()).toMatchObject([{ ready: 0, notYet: 0 }, []]);
+    await admin.from("people").update({ invited_at: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString() }).eq("id", personId).throwOnError();
+    expect(await due()).toMatchObject([{ ready: 0, notYet: 1 }, [{ id: personId, email: `follow@${HOST}` }]]);
+    await expect(bob.people.toEmail({ crewId, follow: true }), "for its admins").rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
 

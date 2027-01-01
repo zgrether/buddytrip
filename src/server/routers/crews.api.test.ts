@@ -240,14 +240,14 @@ describe("people", () => {
 describe("the email check", () => {
   const ask = (who: typeof ann, email: string) => who.people.checkEmail({ crewId, email });
   it("says yes or no to an admin, and nothing to a member", async () => {
-    expect(await ask(ann, users.outsider.email)).toBe("account");
-    expect(await ask(ann, "nobody@router.test")).toBe("none");
+    expect(await ask(ann, users.outsider.email)).toEqual({ has: "account", sends: false });
+    expect(await ask(ann, "nobody@router.test")).toEqual({ has: "none", sends: false });
     await expect(ask(bob, users.outsider.email)).rejects.toMatchObject(FORBIDDEN);
   });
   it("without the service key, doesn't know", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     try {
-      expect(await ask(ann, users.outsider.email)).toBe("unknown");
+      expect(await ask(ann, users.outsider.email)).toEqual({ has: "unknown", sends: false });
     } finally {
       vi.unstubAllEnvs();
     }

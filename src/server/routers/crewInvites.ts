@@ -1,14 +1,11 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { mayEmail, onProduction } from "@/lib/email";
-import { createAdminClient } from "@/lib/supabase-admin";
 import type { CrewColor, CrewMark } from "@/lib/storedNames";
 import { INVITES_NOT_HERE_WORD, type InviteSendResult } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
-import { addressHashes, addressKeyPrint, hasAddressKey } from "../lib/addressHash";
 import { answerOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { maybeRowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
-import { nudgeWorker } from "../lib/worker";
+import { canSendHere, queueInvites } from "../lib/sendInvites";
 import { authedProcedure, router } from "../trpc";
 
 /**
@@ -35,27 +32,17 @@ export const crewInvitesRouter = router({
     .input(crew.extend({ personIds: z.array(z.uuid()).min(1).max(100), note: z.string().max(5000).nullish() }))
     .mutation(async ({ ctx, input }): Promise<{ personId: string; result: InviteSendResult }[]> => {
       await requireAccess(ctx, "crew", input.crewId, "manage");
-      if (!onProduction() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      if (!canSendHere()) {
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: INVITES_NOT_HERE_WORD });
       }
-      const contacts = rowsOrThrow(
+      const contacts = rowsOrThrow<{ person_id: string; email: string }>(
         await ctx.supabase.from("person_contacts").select("person_id, email").eq("crew_id", input.crewId).in("person_id", input.personIds),
         "people",
       );
-      const held = contacts.filter((c) => !mayEmail(c.email)).map((c) => c.person_id as string);
-      const known = hasAddressKey() && { p_hashes: addressHashes(contacts.map((c) => c.email as string)), p_key_print: addressKeyPrint() };
-      const asked: { person_id: string; result: InviteSendResult }[] = answerOrThrow(
-        await createAdminClient().rpc("queue_invites", {
-          p_asker: ctx.user.id,
-          p_crew_id: input.crewId,
-          p_person_ids: input.personIds.filter((id) => !held.includes(id)),
-          p_note: input.note ?? null,
-          ...known,
-        }),
-        "invites",
-      );
-      if (asked.some((a) => a.result === "queued")) await nudgeWorker();
-      return [...asked.map((a) => ({ personId: a.person_id, result: a.result })), ...held.map((personId) => ({ personId, result: "held" as const }))];
+      // In the order they were asked for, so the day's fifty go to the first ones.
+      contacts.sort((a, b) => input.personIds.indexOf(a.person_id) - input.personIds.indexOf(b.person_id));
+      const withEmail = new Set(contacts.map((c) => c.person_id));
+      return queueInvites(input.crewId, ctx.user.id, contacts, input.personIds.filter((id) => !withEmail.has(id)), input.note ?? null);
     }),
 
   /**

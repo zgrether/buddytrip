@@ -122,4 +122,4 @@ one person.
 - Only the person who started the game can put it in a crew.
 - An archived crew keeps its games, and one that's still on can be played to the end. You can't start a new game in it.
 - When a crew is deleted, its games close for everyone, even one that's being played.
-- The app doesn't email invitations yet. For now, the people you add are only listed as invited.
+- Everyone you give an email gets an invite when you make the crew. They're in it once they join.

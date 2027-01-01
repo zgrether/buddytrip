@@ -64,7 +64,7 @@ export default defineConfig({
       // `addresses` every address, signed in and out, `session-ended` a session that ends somewhere else, and
       // `stop-emails` "don't email me again", and `invite` an invite's link to the crew.
       name: "critical-path",
-      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|crew-members|crew-adding|addresses|session-ended|stop-emails|invite)\.spec\.ts/,
+      testMatch: /(critical-path|match-play|side-game|play-one-game|live-game|unsaved-scores|golf-round|signed-out|game-crew|crew-pages|crew-settings|crew-members|crew-adding|crew-sending|addresses|session-ended|stop-emails|invite)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },

@@ -783,6 +783,8 @@ export const CREW_SETTINGS_WORD = {
   deleteDo: "Delete the crew",
 } as const;
 /** Who is in a crew (CREW_PAGES.md 5b and 5h). `admin` is its only admin's name, or null when it has more than one. */
+/** What can be changed on someone's sheet. */
+type Changed = "name" | "role" | "email";
 export const MEMBERS_WORD = {
   title: "Members",
   count: (count: number) => `Members \u00b7 ${count}`,
@@ -811,7 +813,7 @@ export const MEMBERS_WORD = {
   suggestFor: (crew: string) => `Suggest someone for ${crew}`,
   name: "Name",
   email: "Email",
-  decides: (admin: string | null, name: string) => `${admin ?? "An admin"} decides whether to add ${name || "them"}.`,
+  decides: (admin: string | null, name: string) => `${admin ?? "An admin"} decides before ${name ? `${name} is` : "they\u2019re"} emailed.`,
   sendTo: (admin: string | null) => `Send to ${admin ?? "an admin"}`,
   nameHere: "The crew calls them",
   myNameHere: "The crew calls you",
@@ -826,8 +828,26 @@ export const MEMBERS_WORD = {
     adminLater: "They\u2019ll be an admin once they join with this email.",
   },
   save: "Save",
-  /** A new name and a new role, and only the first went through. */
-  onlyName: "Their name was saved. Their role wasn\u2019t.",
+  /** A new email, which is then emailed. */
+  saveSend: "Save and send invite",
+  /** More than one thing was changed, and not all of them went through. */
+  partSaved: (saved: readonly Changed[], left: readonly Changed[]) => `Their ${people.format(saved)} ${saved.length > 1 ? "were" : "was"} saved. Their ${people.format(left)} ${left.length > 1 ? "weren\u2019t" : "wasn\u2019t"}.`,
+  sendInvite: "Send invite",
+  sendAgain: "Send again",
+  sendInvites: "Send invites",
+  followUp: "Follow up",
+  ready: (count: number) => (count === 1 ? "1 person is ready to invite" : `${count} people are ready to invite`),
+  notYet: (count: number) => (count === 1 ? "1 person hasn\u2019t joined yet" : `${count} people haven\u2019t joined yet`),
+  note: "Add a note (optional)",
+  to: (picked: number, count: number) => `To \u00b7 ${picked} of ${count}`,
+  sendToMany: (count: number) => `Send to ${count}`,
+  onTheirWay: (count: number) => (count === 1 ? "1 invite is on its way." : `${count} invites are on their way.`),
+  notEmailed: (count: number) => (count === 1 ? "1 person wasn\u2019t emailed:" : `${count} people weren\u2019t emailed:`),
+  nobodyToEmail: "There\u2019s nobody to email now.",
+  /** After a name is saved: their invite is being emailed, or it can't be now (Zach, 1 Jan). */
+  next: (sent: boolean) => (sent ? "Their invite is on its way." : "Send them their link."),
+  /** The new email was saved, and nothing came back about the invite. */
+  savedNotSent: "The email was saved, but not sent. Send them their link.",
   removeFrom: "Remove from crew",
   removeAsk: (name: string, crew: string) => `Remove ${name} from ${crew}?`,
   removeLine: (name: string, crew: string) => `${name}\u2019s history will no longer include games from ${crew}.`,
@@ -842,12 +862,11 @@ export const MEMBERS_WORD = {
   make: (name: string) => `Make ${name} admin`,
   addSomeone: "Add someone",
   addTitle: "Add to crew",
-  /** Nothing is emailed yet. */
   add: "Add",
   /** An email typed for someone new, of someone who waits for a yes already. */
   waitsAlready: (name: string) => `${name} has that email, and is waiting for your OK.`,
-  added: (name: string) => `${name} is added`,
-  addedSameName: (name: string) => `${name} is added. Someone else has that name too.`,
+  added: ({ name, sameName, sent }: { name: string; sameName?: boolean; sent: boolean }): string =>
+    [`${name} is added.`, sameName && "Someone else has that name too.", MEMBERS_WORD.next(sent)].filter(Boolean).join(" "),
   copyTheirs: "Copy their link",
   /** Whoever opens it joins as that person. */
   onlyFor: (name: string) => `Send this link only to ${name}.`,
@@ -884,6 +903,8 @@ export const MEMBERS_WORD = {
   /** The other way round from `removeLine`. */
   backLine: (name: string, crew: string) => `${name}\u2019s history will include games from ${crew} again.`,
   backDone: (name: string) => `${name} is invited`,
+  /** Said once, after a yes to someone a member suggested. */
+  yesDone: (name: string, sent: boolean): string => `${name} is invited. ${MEMBERS_WORD.next(sent)}`,
   /** A yes to someone who waits, in a crew with past members. */
   letTitle: (name: string, crew: string) => `Add ${name} to ${crew}`,
   inviteTitle: (name: string, crew: string) => `Invite ${name} to ${crew}`,
@@ -958,6 +979,18 @@ export const GAME_CREW_WORD = {
 const few = (names: readonly string[]) => people.format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 
 /** A new crew, made from a game. */
+export interface EmailSays {
+  has: "account" | "none" | "unknown";
+  /** An invite to it would be emailed from here. */
+  sends: boolean;
+}
+/** Under an email being typed: whether it has an account, and what happens when it's saved (CREW_PAGES.md 5a and 5h, 13). */
+export const emailCheckWords = ({ has, sends }: EmailSays) =>
+  [
+    { account: "Already on Put Me Down For.", none: "No account yet.", unknown: null }[has],
+    !sends ? "You can send them their link." : has === "account" ? "We\u2019ll ask them to join." : "We\u2019ll email them an invite.",
+  ].filter(Boolean).join(" ");
+
 export const NEW_CREW_WORD = {
   title: "New crew",
   name: "Name",
@@ -978,8 +1011,9 @@ export const NEW_CREW_WORD = {
   roles: { member: "Member", admin: "Admin" },
   save: "Save",
   remove: "Remove from crew",
-  /** What the check beside an email says. Nothing about an invite: none goes out yet (P3-07). */
-  check: { account: "Already on Put Me Down For.", none: "No account yet." },
+  /** Over Make the crew: who gets an email when it's tapped, and who can't. */
+  willEmail: (names: readonly string[]) => `${few(names)} will be emailed an invite.`,
+  wontEmail: (names: readonly string[]) => `You can send ${few(names)} their link.`,
   twice: "Someone in this crew already has that email.",
   /** What a new crew is called until it's named: "Scrabble night", "Saturday golf". */
   nightOf: (game: string) => `${game} night`,
@@ -1376,6 +1410,8 @@ export const INVITE_SEND_WORD = {
   stopped: "This email can't be invited.",
 } as const;
 export type InviteSendResult = keyof typeof INVITE_SEND_WORD;
+/** `sent_today` for someone whose row says "Not sent": that we sent one would contradict it (Zach, 1 Jan). */
+export const TRIED_TODAY_WORD = "We tried this address today. Fix the email, or try again tomorrow.";
 /** Saving an address that said "don't email me again". Named when there was more than one to save. */
 export const stoppedEmailWords = (emails: string[]) =>
   emails.length === 0 ? INVITE_SEND_WORD.stopped : `${listOfNames.format(emails)} can't be invited. Take ${emails.length === 1 ? "it" : "them"} out, then try again.`;

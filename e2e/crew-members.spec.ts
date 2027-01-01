@@ -427,7 +427,7 @@ test("a name that was saved and a role that wasn't: it says so, and Save does th
   const asked = traffic(ann);
   await ann.route(/people\.setRole/, (route) => route.abort());
   await button(ann, MEMBERS_WORD.save).click();
-  await expect(sheet(ann).getByRole("alert")).toHaveText(MEMBERS_WORD.onlyName);
+  await expect(sheet(ann).getByRole("alert")).toHaveText(MEMBERS_WORD.partSaved(["name"], ["role"]));
   await expect(sheet(ann).getByLabel(MEMBERS_WORD.nameHere)).toHaveValue("Bobby");
   await shot(ann, "only-name");
   await ann.unroute(/people\.setRole/);

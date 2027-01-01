@@ -4,6 +4,7 @@ import { fits, type CrewFit } from "@/lib/gameCrew";
 import { CREW_COLORS, CREW_MARKS, CREW_ROLES, type CrewColor, type CrewMark } from "@/lib/storedNames";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { emailCheck } from "../lib/emailCheck";
+import { inviteSaved, wouldSend } from "../lib/sendInvites";
 import { rowsOrThrow } from "../lib/rowOrThrow";
 import { refuseStopped } from "../lib/stoppedEmails";
 import { authedProcedure, router } from "../trpc";
@@ -98,9 +99,14 @@ export const gameCrewRouter = router({
       doneOrThrow(await ctx.supabase.rpc("put_game_in_crew", { p_game_id: input.gameId, p_crew_id: input.crewId, p_seats: input.seats }), "game");
     }),
 
-  /** A new crew, which the game goes in. Everyone given an email is invited, and joins by tapping Join. Sent twice, it answers the crew it made. */
+  /**
+   * A new crew, which the game goes in. Everyone given an email is invited and emailed, and joins by tapping Join. Sent
+   * twice, it answers the crew it made. A game that was in another crew already answers that one, and nobody is emailed.
+   */
   make: authedProcedure
     .input(game.extend({
+      /** Made on the phone, and how a crew made now is told from one the game already had. */
+      crewId: z.uuid().default(() => crypto.randomUUID()),
       name, color: z.enum(CREW_COLORS), mark: z.enum(CREW_MARKS),
       /** `id` is the seat they take over: none for someone who wasn't in the game. */
       people: z.array(z.object({ id: z.uuid().optional(), name, email, role: z.enum(CREW_ROLES) })).max(200),
@@ -108,9 +114,10 @@ export const gameCrewRouter = router({
     .mutation(async ({ ctx, input }) => {
       await refuseStopped(ctx.user.id, input.people.map((p) => p.email));
       const crewId: string = answerOrThrow(
-        await ctx.supabase.rpc("create_crew_from_game", { p_game_id: input.gameId, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
+        await ctx.supabase.rpc("create_crew_from_game", { p_game_id: input.gameId, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people, p_crew_id: input.crewId }),
         "crew",
       );
+      if (crewId === input.crewId) await inviteSaved(ctx, crewId, input.people.map((p) => p.email));
       return { crewId };
     }),
 
@@ -120,9 +127,10 @@ export const gameCrewRouter = router({
   }),
 
   /** As `people.checkEmail`, for a crew that isn't made yet: from a game, or from the Crews tab. */
-  checkEmail: authedProcedure.input(z.object({ gameId: z.uuid().optional(), email })).query(({ ctx, input: { gameId, email } }) =>
-    gameId
+  checkEmail: authedProcedure.input(z.object({ gameId: z.uuid().optional(), email })).query(async ({ ctx, input: { gameId, email } }) => ({
+    has: await (gameId
       ? emailCheck("email_has_account_for_game", { p_asker: ctx.user.id, p_game_id: gameId, p_email: email })
-      : emailCheck("email_has_account_for_new_crew", { p_asker: ctx.user.id, p_email: email }),
-  ),
+      : emailCheck("email_has_account_for_new_crew", { p_asker: ctx.user.id, p_email: email })),
+    sends: wouldSend(email),
+  })),
 });

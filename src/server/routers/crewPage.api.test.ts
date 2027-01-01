@@ -260,7 +260,7 @@ describe("Members", () => {
     const all = await ann.people.members({ crewId: m.id });
     expect(all.people.map((p) => p.name)).toEqual(["Ann", "Bob", "Aaron", "Zoe", "Zoe"]);
     expect(all.people.map((p) => p.sameName)).toEqual([false, false, false, true, true]);
-    expect(all.about).toEqual({ total: 5, meId: m.annP, admins: [{ id: m.annP, name: "Ann" }], alone: false, past: 0 });
+    expect(all.about).toEqual({ total: 5, meId: m.annP, admins: [{ id: m.annP, name: "Ann" }], alone: false, past: 0, ready: 3, notYet: 0 });
     const seen: string[] = [];
     let cursor: Awaited<ReturnType<typeof ann.people.members>>["nextCursor"] = null;
     do {

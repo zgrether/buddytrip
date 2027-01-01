@@ -12,6 +12,7 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
 | Add or dismiss someone who waits | Yes | No |
 | Suggest someone | No | Yes |
 | Add someone, and share, copy or reset a link | Yes | No |
+| Correct an invited person's email, and send invites | Yes | No |
 | Past members, and inviting one back | Yes | No |
 | Change a name | Anyone's | Their own |
 | Change a role, or remove someone | Anyone's but their own | No |
@@ -25,7 +26,7 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
   they've confirmed it.
 - **Add to the crew,** for someone who asked by the link, makes them a member. If their confirmed address was already invited,
   they become that person.
-- **Invite,** for someone who was suggested, makes them invited. Nothing is emailed.
+- **Invite,** for someone who was suggested, makes them invited, and emails them.
 - **A yes can be someone who was in the crew.** Their login, or the suggested address, goes onto the past member. It's asked only
   when the crew has any.
 - **Adding someone with a past member's name** asks whether it's them, and Add is off until it's answered. Names match whatever
@@ -43,8 +44,13 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
 - **Nobody leaves a crew that no one else has joined.** The page has no Leave, and the database refuses it.
 - **Your own row** is marked "(you)" and filled, and stays in its place by name. Its sheet has only your name in this crew.
 - **Save on a sheet** is off until something differs from what's saved. From then on a tap outside does nothing. Cancel, Escape and
-  back drop the changes. What someone else changes while it's open isn't counted as yours. A name and a role are two saves: when only
-  the name goes through, the sheet stays open and says so.
+  back drop the changes. What someone else changes while it's open isn't counted as yours. The name, the role and
+  the email are three saves, in that order: when one doesn't go through, the sheet stays open and says which.
+- **A save emails the person it saved,** once: Add, New crew, a yes to a suggestion, inviting back, and an email that really changed.
+  Dismissing, a yes to someone who asked by the link, a new name and a new role send nothing.
+- **Nothing emails people because they are pending.** It takes a save of that person, or a tap on Send invites, Follow up or Send again.
+- **The limits** are the database's: a crew emails an address once a day, an address gets three invites a day from everyone, and an admin
+  sends 50 a day. Whoever is over one stays pending. A send that failed doesn't count, so it can be tried again at once.
 - **An archived crew** has the list and Leave, and nothing else. No row opens.
 - **The number** on Crews, and beside the people icon on a crew's page, is how many wait, for an admin. A member has none, and
   neither has an archived crew.
@@ -73,6 +79,24 @@ just added is a line in the space under the email instead (`EmailField`'s `note`
 The number on a crew's page comes with the crew itself (`crews.get`), so it's no request of its own. For an admin that read makes
 one more count in the database, alongside the ones for the faces. It's read again when the faces are.
 
+### Emailing invites
+
+`sendInvites.ts` is the only code that asks for an invite (`queue_invites`). After a save, `inviteSaved` looks up the addresses that
+were just saved, in that crew, among the people who are pending, and asks for those. It never throws: the save is done by then. The
+worker sends them after the response ([The worker](../ops/WORKER.md)), and each row changes by the crew's live topic.
+
+It asks only on Production, and only for addresses `mayEmail` allows. `checkEmail` tells the screen that as `sends`, so the words under an email and on the button
+are what will happen. Each save answers with `invite`: what came of it, or null when nothing was asked.
+
+Sending twice is stopped in three places. A second Add is refused, because the address is in the crew. A New crew sent twice finds each address
+emailed that day. And the mail service sends one email for each request, however often the worker tries.
+
+The reminders' counts come with the list, as one more read for an admin. Send invites and Follow up read who it is when they open: up to 100
+people, which is what one send takes.
+
+The browser tests run where nothing can be sent, so `crew-sending.spec.ts` makes up the live app's answers. Who is really emailed is tested in
+`inviteEmails.api.test.ts`, with a fake mail service.
+
 ## Files to open first
 
 | File | What it does |
@@ -81,6 +105,8 @@ one more count in the database, alongside the ones for the faces. It's read agai
 | `src/components/play/Members.tsx` | The list, and who waits |
 | `src/components/play/MemberSheets.tsx` | One person, my name, leaving, choosing an admin, suggesting |
 | `src/components/play/AddSheets.tsx` | Adding someone, a yes as a past member, inviting one back |
+| `src/components/play/SendSheet.tsx` | Send invites, and Follow up |
+| `src/server/lib/sendInvites.ts` | Asking for invites, after a save or a tap |
 | `src/components/play/ShareSheet.tsx` | The crew link: share, copy, reset |
 | `src/components/play/PastMembers.tsx` | The page of past members |
 | `src/server/routers/crewInvites.ts` | One person's link, and the crew's |

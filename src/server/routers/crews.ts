@@ -4,6 +4,7 @@ import { NO_ACCESS_WORD } from "@/lib/vocabulary";
 import { requireAccess } from "../access";
 import { answerOrThrow, changedOrThrow, doneOrThrow } from "../lib/dbRefusal";
 import { rowOrThrow, rowsOrThrow } from "../lib/rowOrThrow";
+import { inviteSaved } from "../lib/sendInvites";
 import { refuseStopped } from "../lib/stoppedEmails";
 import { nudgeWorker } from "../lib/worker";
 import { authedProcedure, router } from "../trpc";
@@ -80,7 +81,7 @@ export const crewsRouter = router({
     return { ...crew, access, gone: false, people: { count: others.count ?? rest.length, waiting: asking?.count ?? 0, faces } };
   }),
 
-  /** Whoever makes a crew is its first admin. */
+  /** Whoever makes a crew is its first admin. Everyone added is emailed an invite. */
   create: authedProcedure
     .input(z.object({
       /** Made on the phone, so one sent twice makes one crew. */
@@ -94,6 +95,7 @@ export const crewsRouter = router({
         await ctx.supabase.rpc("make_crew", { p_crew_id: input.id, p_name: input.name, p_color: input.color, p_mark: input.mark, p_people: input.people }),
         "crew",
       );
+      await inviteSaved(ctx, id, input.people.map((p) => p.email));
       return { id };
     }),
 
