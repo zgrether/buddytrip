@@ -415,7 +415,7 @@ def done_card(ic, title, sub, action=''):
     """RULED (Zach, 1 Jan): something is done, and there is something to do or read next. It's the only thing on its sheet or page,
     never above fields somebody is still using (there it's email_field's added line). With nothing next it's the toast, and a page that is only a confirmation keeps its centered check. ic: a lucide name, in Pen on Paper on the pale Pen
     fill (gold is for winning only). action: one small outlined button's label. Read out when it appears.
-      done_card('user-check', 'Dave is invited', 'Send this link only to Dave.', 'Copy their link')"""
+      done_card('user-check', 'Dave is invited', 'Their invite is on its way.', 'Copy their link')"""
     return tile_card(tile(f'<span style="display: inline-flex; color: {PENP}">{lu(icon(ic), 26)}</span>', MINE_FILL, 48), title, sub, btn(action, 'outline', mode='light') if action else '')
 
 def changes_card():
@@ -1219,20 +1219,23 @@ ADD_SOMEONE = {
     'members':     dict(email=True, hint=''),
 }
 # today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
-EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
-               'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
+EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For. We’ll ask them to join.', 'accent'),
+               'invite': ('No account yet. We’ll email them an invite.', 'waiting'), 'link': ('No account yet. You’ll send them their link.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
-def added_line(name, same=False):
+def added_line(name, same=False, sent=True):
     """RULED (Zach, 1 Jan): who was just added, in the space under the email, two lines high so nothing moves. It goes as soon as
-    anything is typed. A long name wraps, and the link stays at the right, 44px to the finger. same: someone else has that name."""
-    says = f'{name} is added' + ('. Someone else has that name too.' if same else '')
+    anything is typed. A long name wraps, and the link stays at the right, 44px to the finger. same: someone else has that name.
+    sent: False when it can't be emailed now (Zach, 1 Jan)."""
+    says = f'{name} is added. ' + ('Someone else has that name too. ' if same else '') + ('Their invite is on its way.' if sent else 'Send them their link.')
     return (f'<div style="display: flex; align-items: center; gap: 12px; min-height: 36px"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; {t("sub", PENP)}">'
             f'{lu(I["check"], 14, 3)}<span>{says}</span></span><span style="flex: none; {t("chip", PENP)}">Copy their link</span></div>')
 
-def email_field(email='', check=None):
-    """An email being typed. check: an EMAIL_CHECK state, which colors the border and is said under it."""
+def email_field(email='', check=None, action=''):
+    """An email being typed. check: an EMAIL_CHECK state, which colors the border and is said under it. 'link' is for an address that
+    can't be emailed. action: a small outlined button inside, at the right (Send again, on an invited person's sheet)."""
     tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
     out = input_field(email).replace(f'color: {FAINT}', f'color: {INK}') if email else input_field('Email')
+    if action: out = f'<div style="position: relative">{out}<span style="position: absolute; right: 8px; top: 8px">{btn(action, "outline", mode="light")}</span></div>'
     if not check: return out
     words, tn = EMAIL_CHECK[check]
     return (out.replace(f'border: 1.5px solid {PAGE["line"]}', f'border: 1.5px solid {tone[tn][1]}')
@@ -1296,8 +1299,8 @@ def member_list(label, rows, right=''):
 def invite_nudge(n, follow=False):
     """Today's Crew tab nudges (CrewTab.tsx; 18 Dec, Zach): someone added with an email waits as "pending invite" until
     you send the invites, so a batch can be checked first; once sent, anyone who hasn't joined gets the second nudge.
-    On the crew's Members page and a trip's Crew tab (where today's CrewTab has them), never at game time (19 Dec). Each button opens today's Email the crew dialog with
-    those people ticked. follow=False: "N people are ready to invite" + Send invites; True: "hasn't joined yet" + Follow up."""
+    On the crew's Members page and a trip's Crew tab (where today's CrewTab has them), never at game time (19 Dec). Each button opens a sheet with
+    those people ticked, a Cancel, and Send to N (Zach, 1 Jan); Follow up has a note over them. Follow up counts who was emailed over a day ago. follow=False: "N people are ready to invite" + Send invites; True: "hasn't joined yet" + Follow up."""
     if follow:
         what, act = ('1 person hasn’t joined yet' if n == 1 else f'{n} people haven’t joined yet'), 'Follow up'
     else:

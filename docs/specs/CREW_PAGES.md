@@ -34,7 +34,7 @@ tab, no Events section, no Email button, no + Plan a trip.
 
 14. **Golf has its own section in Stats:** rounds played and no wins, for every format (section 4).
 15. **New crew sends its invites when Make the crew is tapped,** not as each person is added, and says who will be emailed
-    (section 5a). It doesn't say so until part 6 turns sending on.
+    (section 5a).
 16. **Joining is one form, with or without an account** (section 5e).
 17. **An admin sees the emails of people who haven't joined, and nobody else's** (section 5b).
 18. **Past members is its own page** (section 5f).
@@ -161,16 +161,16 @@ more, Show more (30 at a time), and New crew's words when there's no game behind
 
 ### 5a. Saving sends
 
-It applies wherever an admin saves an email: Add someone, New crew (from a game too), approving a suggestion, and
-correcting an email. A member's suggestion sends nothing until an admin approves it.
+It applies wherever an admin saves an email: Add someone, New crew (from a game too), approving a suggestion,
+inviting a past member back, and correcting an email. A member's suggestion sends nothing until an admin approves it.
 
-- With no account: "No account yet. We'll email them an invite." The button is **Add and invite**.
+- With no account: "No account yet. We'll email them an invite." The button is **Add** (Zach, 1 Jan).
 - With an account: "Already on Put Me Down For. We'll ask them to join." They get the email, and the card in section 5e.
 
 The person is saved first. An email that can't go never undoes that.
 
 **New crew sends when Make the crew is tapped,** to everyone added, and says who above the button: "Mom and Sam will be
-emailed an invite." Adding someone there sends nothing. **The line doesn't show until part 6 turns sending on.**
+emailed an invite." Adding someone there sends nothing.
 
 ### 5b. What Members shows
 
@@ -428,8 +428,29 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - Someone removed who never finished anything and never joined isn't a past member: nothing is left of them.
 - When a request can't reach the server, every card says "Couldn't save. Try again.", or what fits (#1879).
 - **"Add" stays "Add" once sending is on** (Zach, 1 Jan). The line under the email says what gets sent.
-- Waiting for sending (the last PR): correcting an invited person's email, Send again, Send invites, Follow up, and any line that
-  says we'll email.
+
+**As built (sending):**
+
+- **The line under an email** says whether it has an account, and what happens: "We'll email them an invite.", "We'll ask them to
+  join." for someone with an account, or "You'll send them their link." when that address can't be emailed. Previews can't send,
+  so there it's always the last.
+- **The line after Add says what happened** (Zach, 1 Jan): "Georgina Craig is added. Their invite is on its way.", or "Georgina
+  Craig is added. Send them their link." when it can't be emailed now (not in `EMAIL_ONLY_TO`, over a limit, emailed already that
+  day, or the asking failed). "Copy their link" is at the right in both. "Dave is invited" has the same in its second line, and a
+  yes to a suggestion says it in a toast.
+- **An invited person's sheet has their email,** with Send again in the field (Send invite, when they never had one). Once the email
+  differs, Send again goes and the button says "Save and send invite", or "Save" when that address can't be emailed. It's off until that
+  is known. The name, the role and the email save in that order, and when one doesn't the sheet stays and says which. Saved but not
+  emailed, it stays and says why, with their link there. The same address again saves nothing and sends nothing.
+- **The two reminders** are over the list, for an admin. "2 people are ready to invite" counts who was never emailed. "2 people
+  haven't joined yet" counts who was emailed more than a day ago, because a crew emails an address once a day. Not sent, Sending and
+  declined are in neither.
+- **Send invites and Follow up** are one sheet: everyone ticked, Cancel, and "Send to 2". Follow up has a note on top. When all of them go
+  it closes with a toast. Otherwise it stays: how many went, and each of the others with the reason.
+- **New crew's line** also says who can't be emailed: "You'll send Sam their link."
+- **A game that has a crew already** emails nobody when New crew is sent for it: the crew's id is made on the phone, and the server
+  sends only when that's the crew that was made.
+- **Asking for an invite is in one file,** `src/server/lib/sendInvites.ts`, with the people just saved or ticked. That's what holds item 18.
 
 ## 6. Who can see a game
 

@@ -31,5 +31,4 @@ says yes. The crew then shows up under **Crews**.
 **Good to know**
 
 - Nothing tells you when you've been let in, so look at **Crews** now and then.
-- The app doesn't email invitations yet, and there's no button to make a link. Both are on the way.
 - While the app is being tested, only approved email addresses can make a new account.
