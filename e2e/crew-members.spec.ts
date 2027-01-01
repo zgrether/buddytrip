@@ -53,7 +53,8 @@ test("a member suggests someone, and an admin sees the number, who it is, and sa
   const sam = ann.getByRole("group", { name: "Sam" });
   await expect(sam).toContainText("Bob suggested \u00b7 sam@example.com");
   await shot(ann, "admin");
-  await sam.getByRole("button", { name: MEMBERS_WORD.let }).click();
+  await expect(sam.getByRole("button", { name: MEMBERS_WORD.let }), "a yes only invites them").toHaveCount(0);
+  await sam.getByRole("button", { name: MEMBERS_WORD.invite, exact: true }).click();
   await expect(row(ann, "Sam")).toContainText(`sam@example.com \u00b7 ${MEMBERS_WORD.pending}`);
   await expect(ann.getByRole("heading", { name: MEMBERS_WORD.waiting })).toHaveCount(0);
   // Bob's phone is told, and not the email.
@@ -252,7 +253,7 @@ test("a yes that can't be done says why, and two people with one name are told a
   await call(bob, "people.suggest", { crewId, name: "Sam", email: "sam@example.com" });
   await open(ann, crewId);
   const card = ann.getByRole("group", { name: "Sam" });
-  await button(ann, MEMBERS_WORD.let).click();
+  await button(ann, MEMBERS_WORD.invite).click();
   await expect(card.getByRole("alert")).toContainText("already has that email");
   await shot(ann, "refused");
   await button(ann, MEMBERS_WORD.dismiss).click();
@@ -285,4 +286,44 @@ test("a big crew comes fifty at a time, and a list that can't be read says so", 
   await ann.unroute(/people\.members/);
   await button(ann, SHEET_WORD.tryAgain).click();
   await expect(ann.getByRole("heading", { name: "Members \u00b7 57" })).toBeVisible();
+});
+
+test("an admin has the number beside the people icon, which changes by itself and is no request of its own", async () => {
+  const { ann, bob, crewId } = phones;
+  const suggest = (who: string) => call<{ id: string }>(bob, "people.suggest", { crewId, name: who, email: `${who.toLowerCase()}@example.com` });
+  const link = (page: Page, waiting: number) => page.getByRole("link", { name: CREWS_WORD.openPeople(2, waiting), exact: true });
+  const asked = traffic(ann);
+  await ann.goto(`/crews/${crewId}`);
+  await expect(link(ann, 0)).toBeVisible();
+  await ann.waitForTimeout(1500);
+  expect(asked.filter((p) => p.startsWith("people.")), "the page opens with no read of who waits").toEqual([]);
+  await bob.goto(`/crews/${crewId}`);
+  await expect(link(bob, 0)).toBeVisible();
+
+  const { id: sam } = await suggest("Sam");
+  await expect(link(ann, 1)).toHaveText(/1$/, { timeout: 15_000 });
+  await suggest("Lee");
+  await expect(link(ann, 2)).toHaveText(/2$/, { timeout: 15_000 });
+  await shot(ann, "header");
+  await expect(link(bob, 0), "a member has no number").toBeVisible();
+  // Another phone of an admin's answers one.
+  await call(ann, "people.review", { personId: sam, approve: false });
+  await expect(link(ann, 1)).toBeVisible({ timeout: 15_000 });
+
+  await call(ann, "crews.archive", { crewId });
+  await expect(link(ann, 0), "an archived crew has none").toBeVisible({ timeout: 15_000 });
+});
+
+test("the number has room beside six faces on a narrow phone", async () => {
+  const { ann, bob, crewId } = phones;
+  for (const who of ["Cat", "Dan", "Eve", "Fay"]) await call(ann, "people.add", { crewId, name: who, email: `${who.toLowerCase()}@example.com` });
+  for (let i = 0; i < 10; i++) await call(bob, "people.suggest", { crewId, name: `Sam ${i}`, email: `sam${i}@example.com` });
+  await ann.goto(`/crews/${crewId}`);
+  const link = ann.getByRole("link", { name: CREWS_WORD.openPeople(6, 10) });
+  for (const width of [320, 360, 375]) {
+    await ann.setViewportSize({ width, height: 700 });
+    const [number, gear] = [(await link.getByText("10", { exact: true }).boundingBox())!, (await ann.getByRole("link", { name: "Crew settings" }).boundingBox())!];
+    expect(number.x + number.width, `${width} wide`).toBeLessThanOrEqual(gear.x);
+    await shot(ann, `header-${width}`);
+  }
 });

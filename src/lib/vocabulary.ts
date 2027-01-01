@@ -722,7 +722,7 @@ export const CREWS_WORD = {
     [people === 1 ? "Just you" : people - 1 <= others.length ? others.join(", ") : `${people} people`, played && `played ${played.toDateString() === now.toDateString() ? "today" : dayWords(played, now)}`].filter(Boolean).join(" \u00b7 "),
   tabs: { current: "Current", stats: "Stats", history: "History" },
   /** The faces at the top, which open Members. */
-  openPeople: (count: number) => `Members, ${count} ${count === 1 ? "person" : "people"}`,
+  openPeople: (count: number, waiting = 0) => `Members, ${count} ${count === 1 ? "person" : "people"}${waiting ? `, ${waiting} waiting for your OK` : ""}`,
   /** The number beside a crew. */
   waiting: (count: number) => `${count} waiting for your OK`,
   quiet: "All quiet",
@@ -793,13 +793,16 @@ export const MEMBERS_WORD = {
   sending: "Sending",
   pending: "pending invite",
   /** Over everyone who waits for an admin's yes, suggested or not. */
-  waiting: "Waiting to join",
+  waiting: "Waiting for your OK",
   suggestedBy: (name: string | null) => (name ? `${name} suggested` : "Suggested"),
   asked: "Asked to join with the link",
   /** They asked by the link, and are in the list already at the address they sign in with. */
   invitedAs: (name: string) => `Invited as ${name}, so that\u2019s who they\u2019ll be.`,
   dismiss: "Dismiss",
+  /** For someone who asked by the link: a yes lets them in. */
   let: "Add to the crew",
+  /** For someone a member suggested, who hasn't agreed to anything yet. */
+  invite: "Invite",
   waitingFor: (admin: string | null) => `Waiting for ${admin ?? "an admin"}`,
   youSuggested: "You suggested",
   suggest: "Suggest someone",

@@ -58,7 +58,7 @@ export function CrewScreen({ crewId }: { crewId: string }) {
     <div className="flex h-dvh flex-col bg-page text-ink">
       {crew.data ? (
         <CrewHeader
-          crew={archivedAt ? { ...crew.data, color: "ended" } : crew.data} people={crew.data.people} members={crewMembersPath(crewId)} back={archivedAt ? CREWS_ARCHIVED : CREWS}
+          crew={archivedAt ? { ...crew.data, color: "ended" } : crew.data} people={{ ...crew.data.people, waiting: archivedAt ? 0 : crew.data.people.waiting }} members={crewMembersPath(crewId)} back={archivedAt ? CREWS_ARCHIVED : CREWS}
           settings={crew.data.access === "manage" && !archivedAt ? crewSettingsPath(crewId) : undefined} onLeave={() => leaveCrewTab(crewId, tab)}
           tabs={<FolderTabs label={crew.data.name} idFor={PANEL} tabs={tabs.map((id) => ({ id, name: CREWS_WORD.tabs[id] }))} on={tab} onPick={pick} />}
         />

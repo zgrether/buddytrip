@@ -377,11 +377,15 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 
 **As built (the Members PR),** where it differs from the boards until sending is on, or wasn't said:
 
-- Both approve buttons say "Add to the crew", and the line on Suggest someone ends before "emailed". The nudges, Send again,
+- The line on Suggest someone ends before "emailed". The nudges, Send again,
   Add someone, the crew link and Past members aren't there yet.
 - Your own row says "(you)" after your name, on the fill for you among others, in its place by name. In an archived crew too.
-- The heading over everyone who waits is "Waiting to join", not "Suggested": someone who used the link wasn't suggested.
-- For someone who asked by the link, "Add to the crew" stays once sending is on.
+- The heading over everyone who waits is "Waiting for your OK", not "Suggested": someone who used the link wasn't suggested.
+- **The button says what a yes does** (Zach, 1 Jan). "Invite" for someone a member suggested, who hasn't agreed to anything yet;
+  "Add to the crew" for someone who asked by the link, who is then in. Both stay once sending is on. On that card, "Invite"
+  replaces the board's "Add and invite".
+- **The number is on the crew's page too,** beside the people icon and inside the link to Members: the same pill and count as on
+  Crews. It's counted in the read the page already makes, for an admin only, and changes when the faces do.
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
 - In an archived crew the rows don't open, and nobody waits.

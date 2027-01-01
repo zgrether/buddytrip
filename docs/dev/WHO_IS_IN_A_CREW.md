@@ -18,15 +18,17 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
 - **A name here is that crew's only.** The name on someone's login is a different one, and is shown under it when they differ.
 - **Nobody sees a member's email.** The address of someone who asked by the link is shown only while they wait, and only if
   they've confirmed it.
-- **Adding** someone who asked by the link makes them a member. If their confirmed address was already invited, they become
-  that person. Adding someone who was suggested makes them invited. Nothing is emailed.
+- **Add to the crew,** for someone who asked by the link, makes them a member. If their confirmed address was already invited,
+  they become that person.
+- **Invite,** for someone who was suggested, makes them invited. Nothing is emailed.
 - **A suggestion always goes through,** even for an address that's in the crew, or a member could find out whose addresses are.
   The admin is told when they add that person.
 - **An invited person can be an admin,** but it counts from when they join with the address that was invited.
 - **Nobody leaves a crew that no one else has joined.** The page has no Leave, and the database refuses it.
 - **Your own row** is marked "(you)" and filled, and stays in its place by name. Its sheet has only your name in this crew.
 - **An archived crew** has the list and Leave, and nothing else. No row opens.
-- **The number on Crews** is how many wait, for an admin. It's 0 for a member and for an archived crew.
+- **The number** on Crews, and beside the people icon on a crew's page, is how many wait, for an admin. A member has none, and
+  neither has an archived crew.
 
 ## How it works
 
@@ -41,6 +43,9 @@ on the login. A member's is the table itself, under its policies.
 
 Leaving goes to Crews before the crew's page can say it's gone. An only admin gets the list of members to choose from, and then Leave
 is asked again.
+
+The number on a crew's page comes with the crew itself (`crews.get`), so it's no request of its own. For an admin that read makes
+one more count in the database, alongside the ones for the faces. It's read again when the faces are.
 
 ## Files to open first
 

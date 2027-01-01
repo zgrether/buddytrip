@@ -8,14 +8,15 @@ end.
 Anyone can suggest a person for the crew. Give their name and email, and an admin decides. Until then, they show on your list
 as waiting.
 
-If you're an admin, a number beside the crew on **Crews** tells you how many people are waiting for your answer. They're at the
-top of the crew's list: people a member suggested, and people who asked with the crew's link. You see their email, so you can tell
-it's really them. Add them or dismiss them.
+If you're an admin, a number beside the crew on **Crews**, and beside the faces on its page, tells you how many people are
+waiting for your answer. They're at the top of the crew's list: people a member suggested, and people who asked with the crew's
+link. You see their email, so you can tell it's really them. Say yes, or dismiss them.
 
 **Good to know**
 
-- Someone who asked with the link is in as soon as you add them. Someone who was suggested still has to join.
-- The app doesn't email invitations yet, so someone you add from a suggestion won't hear about it from us.
+- Someone who asked with the link is in as soon as you add them. Someone who was suggested is only invited, and still has
+  to join.
+- The app doesn't email invitations yet, so someone you invite from a suggestion won't hear about it from us.
 - Only admins ever see an email, and only until that person has joined.
 
 ## Your name in the crew

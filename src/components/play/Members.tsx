@@ -139,7 +139,7 @@ function Request({ crewId, person }: { crewId: string; person: Waiting }) {
     <RequestCard
       id={person.id} name={person.name} line={[person.byLink ? MEMBERS_WORD.asked : MEMBERS_WORD.suggestedBy(person.suggestedBy), person.email].filter(Boolean).join(" \u00b7 ")}
       note={person.invitedAs ? MEMBERS_WORD.invitedAs(person.invitedAs) : undefined}
-      problem={problemOf(review.error)} busy={review.isPending || review.isSuccess} onDismiss={() => review.mutate(false)} onLet={() => review.mutate(true)}
+      yes={person.byLink ? MEMBERS_WORD.let : MEMBERS_WORD.invite} problem={problemOf(review.error)} busy={review.isPending || review.isSuccess} onDismiss={() => review.mutate(false)} onLet={() => review.mutate(true)}
     />
   );
 }

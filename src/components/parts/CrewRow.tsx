@@ -2,8 +2,8 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CrewMark } from "@/lib/storedNames";
-import { CREWS_WORD } from "@/lib/vocabulary";
 import { CrewDot, type CrewLook } from "./CrewDot";
+import { WaitingPill } from "./WaitingPill";
 
 const ROW = "flex items-center gap-[11px]";
 const CARD = "rounded-[14px] bg-card px-[11px] py-[9px]";
@@ -30,7 +30,7 @@ export function CrewRow({ href, name, color, mark, line, waiting = 0, actions }:
   return (
     <Link href={href} className={`${ROW} ${CARD}`}>
       {crew}
-      {waiting > 0 && <span role="img" aria-label={CREWS_WORD.waiting(waiting)} className="inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full bg-pen px-1.5 type-chip text-on-pen">{waiting}</span>}
+      <WaitingPill count={waiting} />
       <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-quiet" />
     </Link>
   );

@@ -281,12 +281,16 @@ describe("Members", () => {
     // Not who else asked, and no email.
     expect((await bob.people.waiting({ crewId: w.id })).people).toEqual([{ id: people[1]!.id, name: "Sam", email: null, byLink: false, suggestedBy: null, invitedAs: null }]);
     expect([await number(ann), await number(bob)]).toEqual([2, 0]);
+    const header = async (who: typeof ann) => (await who.crews.get({ crewId: w.id })).people;
+    expect([(await header(ann)).waiting, (await header(bob)).waiting], "the same on the crew's page").toEqual([2, 0]);
+    expect((await header(ann)).count, "nobody who waits is counted as in it").toBe(2);
 
     // Dismissed, or in: nobody has the email any more.
     await ann.people.review({ personId: people[1]!.id, approve: false });
     await ann.people.review({ personId: people[0]!.id, approve: true });
     expect(await ann.people.waiting({ crewId: w.id })).toEqual({ people: [], nextCursor: null });
     expect(await number(ann)).toBe(0);
+    expect((await header(ann)).waiting).toBe(0);
     expect((await ann.people.members({ crewId: w.id })).people.find((p) => p.id === people[0]!.id)).toMatchObject({ state: "member", email: null });
     // Eve is in none of these crews, for the tests that run after this one.
     await ann.people.remove({ personId: people[0]!.id });

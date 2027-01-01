@@ -247,7 +247,13 @@ def folder_tabs(labels, chosen=0, mode='dark'):
     edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
     return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px; box-shadow: {edge}">{out}</div>'
 
-def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark', page=None, right=''):
+def waiting_pill(n):
+    """RULED (Zach, 1 Jan): how many people wait for an admin's yes, on Pen: beside a crew on the Crews tab, and beside the
+    people icon on its page. Nothing for none, for a member, or in an archived crew."""
+    return (f'<span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; '
+            f'flex-shrink: 0; background: {PEN}; {t("chip", INK)}">{n}</span>' if n else '')
+
+def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark', page=None, right='', waiting=0):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
     dark bars, in the crew's own color. Every value is a ruled one: the crew's color at 32% over white with a 55% edge
     (result_cells' team fill, for a crew: D32, a crew is a solid color like a team) and the 5px strip on top; the crew
@@ -266,6 +272,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     the dot don't move from one to the next. The crew's page: the name on a 24px line, 2px, the faces (28px), and 8px
     above the tabs. A page inside: the two names centered on the dot, 6px below the row, and the page's name 2px to the
     right of the crew's, so the crew's stays the leftmost text. Desktop is P4-06's.
+    waiting (RULED, Zach 1 Jan): how many people wait for an admin's yes, in waiting_pill, 6px after the people icon and inside
+    the same link. On a phone under 360 wide, five faces overlap by 14 to make room for it.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
@@ -276,9 +284,9 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
         faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
                   f'align-items: center; justify-content: center; {t("chip", INK)}; font-size: 11px">+{len(people) - 5}</span>')
     # the faces open the crew's people, to see and manage them (Zach, 11 Dec), with the people icon beside them to say so
-    faces = (f'<a href="p-Members.dc.html" aria-label="{len(people)} people, manage" style="display: inline-flex; align-items: center; '
+    faces = (f'<a href="p-Members.dc.html" aria-label="{len(people)} people{f", {waiting} waiting for your OK" if waiting else ""}, manage" style="display: inline-flex; align-items: center; '
              f'align-self: flex-start; min-height: 44px; margin: -8px 0; text-decoration: none; color: {INK}">{faces}'
-             f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span></a>')
+             f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span>{f"""<span style="margin-left: 6px; display: inline-flex">{waiting_pill(waiting)}</span>""" if waiting else ""}</a>')
     gear = (f'<a href="{settings_href}" aria-label="Crew settings" style="width: 36px; height: 40px; display: inline-flex; align-items: center; '
             f'justify-content: center; color: {INK}">{lu(GEAR, 20)}</a>')
     title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">'
@@ -550,7 +558,7 @@ def crew_row(name, color, mark, line, waiting=0):
     """RULED (p3-Crews, Zach 29 Dec): one of your crews on the Crews tab: its dot at 44, its name over who's in it and when it last
     played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). waiting:
     how many people wait for an admin's yes (P3-04), on Pen before the chevron; nothing for a member, or for none."""
-    n = (f'<span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: {PEN}; {t("chip", INK)}">{waiting}</span>' if waiting else '')
+    n = waiting_pill(waiting)
     return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid #FFFFFF; background: #FFFFFF">{dot(color, mark, 44)}'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
             f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{n}{chevron()}</div>')

@@ -10,6 +10,7 @@ import { CREW_SETTINGS_WORD, CREWS_WORD } from "@/lib/vocabulary";
 import { Avatar } from "./Avatar";
 import { CrewDot, CrewStrip, crewVar, type CrewLook } from "./CrewDot";
 import type { PickableFace } from "./PersonFace";
+import { WaitingPill } from "./WaitingPill";
 
 /** The crew's color on white: its header's ground, and the ring around each face on it. */
 const tint = (color: CrewLook) => `color-mix(in srgb, ${crewVar(color)} 32%, var(--color-card))`;
@@ -39,18 +40,20 @@ function Band({ crew, back, phoneBack = false, look, style, children, foot }: { 
 
 /**
  * `ds.crew_header`: the top of a crew's page, in its own color, or in gray once it's archived. The faces, with
- * the people icon beside them, open Members. `settings`: where the gear goes, for whoever has one. On a phone the name's 24px line,
+ * the people icon and how many people wait for my yes beside them, open Members. `settings`: where the gear goes, for whoever has one. On a phone the name's 24px line,
  * 2px and the 28px faces fill the row, and the tabs are 8px below it.
  */
-export function CrewHeader({ crew, people, members, back, settings, onLeave, tabs }: { crew: Crew; people: { count: number; faces: PickableFace[] }; members: string; back: string; settings?: string; /** On to one of its other pages. */ onLeave: () => void; tabs: ReactNode }) {
+export function CrewHeader({ crew, people, members, back, settings, onLeave, tabs }: { crew: Crew; people: { count: number; waiting: number; faces: PickableFace[] }; members: string; back: string; settings?: string; /** On to one of its other pages. */ onLeave: () => void; tabs: ReactNode }) {
+  /** Five faces, the rest and the number only fit on the narrowest phones with the faces closer together. */
+  const lap = people.waiting && people.faces.length > 4 ? "-ml-1.5 max-[359px]:-ml-3.5" : "-ml-1.5";
   const ring = { boxShadow: `0 0 0 2px ${tint(crew.color)}` };
   return (
     <Band crew={crew} back={back} phoneBack={crew.color !== "ended"} look="pb-2 xl:py-[22px]" foot={tabs}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 xl:flex-row xl:items-center xl:gap-6">
         <h1 className="truncate type-title max-xl:h-6 max-xl:content-center xl:flex-1">{crew.name}</h1>
-        <Link href={members} onClick={onLeave} aria-label={CREWS_WORD.openPeople(people.count)} className="relative flex items-center self-start before:absolute before:-inset-x-1 before:-inset-y-2 xl:self-auto">
+        <Link href={members} onClick={onLeave} aria-label={CREWS_WORD.openPeople(people.count, people.waiting)} className="relative flex items-center self-start before:absolute before:-inset-x-1 before:-inset-y-2 xl:self-auto">
           {people.faces.map((f, i) => (
-            <span key={f.id} className={`relative flex rounded-full ${i ? "-ml-1.5" : ""}`} style={ring}>
+            <span key={f.id} className={`relative flex rounded-full ${i ? lap : ""}`} style={ring}>
               <Avatar name={f.name} mark={f.mark} photo={f.photo} />
               {f.pending && (
                 <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full border-2 border-card bg-waiting-line text-card"><Mail size={7} strokeWidth={3} /></span>
@@ -60,7 +63,8 @@ export function CrewHeader({ crew, people, members, back, settings, onLeave, tab
           {people.count > people.faces.length && (
             <span className="-ml-1.5 flex h-7 min-w-7 items-center justify-center rounded-full bg-card px-1 type-meta" style={ring}>+{people.count - people.faces.length}</span>
           )}
-          <Users aria-hidden="true" size={20} className="ml-2 shrink-0" />
+          <Users aria-hidden="true" size={20} className="mr-1.5 ml-2 shrink-0" />
+          <WaitingPill said count={people.waiting} />
         </Link>
       </div>
       {settings && (
