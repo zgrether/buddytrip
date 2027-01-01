@@ -38,6 +38,9 @@ screen only draws that. A read that fails is an error with **Try again**, never 
 Every sign-in goes through `/welcome` or comes back to the invite, so a free sheet is saved and a new account gets its name on
 the way. Where they were going is in the address the whole time, so closing the tab or signing in with Google doesn't lose it.
 
+When a session has ended, Join, "Yes, I'm Dad" and Ask to join are refused. The page then turns into the one for someone signed
+out, at the same address, so the invite is kept (`useAsSignedOut.ts`). The signed-out card isn't used here.
+
 Joining goes to `/crews/<id>#welcome`. The part after the `#` is what opens the Welcome card, and closing the card removes it.
 
 Nothing tells a phone that it was invited. Crews reads the invites each time it's opened, and the tabs read them when a page is
