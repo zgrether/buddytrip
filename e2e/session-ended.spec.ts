@@ -418,7 +418,7 @@ test.describe("not while scoring", () => {
       expect(await phone.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("dad@example.com");
       await make(phone).click();
       await expect(phone).toHaveURL(/\/crews\/[0-9a-f-]{36}\/members$/);
-      crews.push(phone.url().split("/").at(-1)!);
+      crews.push(phone.url().split("/").at(-2)!);
     });
 
     test("typing in it when the session ends sends nobody away, and nobody else gets it", async ({ browser }) => {
