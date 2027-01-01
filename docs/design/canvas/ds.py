@@ -1250,13 +1250,14 @@ def add_buttons():
     share = btn(lu(icon('share'), 18) + 'Share link', 'add', 'full')
     return f'<div style="display: flex; gap: 10px">{btn("+ Add someone", "add", "full").replace("display: inline-flex", "display: flex; flex: 1", 1)}{share}</div>'
 
-def share_link_sheet(menu=True):
+def share_link_sheet(menu=True, asking=False):
     """RULED (Zach, 1 Jan): the crew link, from Share link on Members. Share link opens the phone's own share menu. menu=False: the
-    browser has none, so Copy link is the main button. Reset link is words under them, and asks in a confirm_card. It holds no
+    browser has none, so Copy link is the main button. Reset link is words under them, and asks in a confirm_card that takes their place. It holds no
     typing, so a tap outside closes it."""
     wide = lambda label, kind: btn(label, kind, 'full', mode='light').replace('display: inline-flex', 'display: flex', 1)
     return sheet('Share a link', f'<span style="{t("sub", MODES["light"]["quiet"])}">Anyone with this link can ask to join. An admin will let them in.</span>'
-                 + (wide('Share link', 'settle') if menu else '') + wide('Copy link', 'outline' if menu else 'settle') + text_button('Reset link'), '')
+                 + (wide('Share link', 'settle') if menu else '') + wide('Copy link', 'outline' if menu else 'settle')
+                 + (confirm_card('Reset the link?', 'The old one stops working.', 'Reset', tone='neutral') if asking else text_button('Reset link')), '')
 
 # A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
 # too): a section label with a count, then one white card of rows. A trip's Crew tab is ONE list, ordered as today's

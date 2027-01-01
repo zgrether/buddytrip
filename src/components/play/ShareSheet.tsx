@@ -50,23 +50,19 @@ export function ShareSheet({ crewId, onClose }: { crewId: string; onClose: () =>
   return (
     <BottomSheet
       title={MEMBERS_WORD.shareTitle} onClose={onClose}
-      action={asking ? null : (
+      action={
         <div className="flex flex-col gap-2">
           {canShare && <Button size="full" disabled={link.isFetching} onClick={() => void share()}>{MEMBERS_WORD.shareLink}</Button>}
           <CopyLink key={reset.data} kind={canShare ? "outline" : "settle"} size="full" label={MEMBERS_WORD.copyLink} token={get} />
-          <TextButton className={UNDER_SAVE} onClick={() => ask(true)}>{MEMBERS_WORD.resetLink}</TextButton>
+          {asking ? (
+            <ConfirmCard tone="neutral" question={MEMBERS_WORD.resetAsk} line={MEMBERS_WORD.resetLine} action={MEMBERS_WORD.reset} problem={problemOf(reset.error, MEMBERS_WORD.notReset)} busy={reset.isPending} onConfirm={() => reset.mutate()} onCancel={() => ask(false)} />
+          ) : <TextButton className={UNDER_SAVE} onClick={() => ask(true)}>{MEMBERS_WORD.resetLink}</TextButton>}
         </div>
-      )}
+      }
     >
       <p className="type-sub text-quiet">{MEMBERS_WORD.linkLine}</p>
-      {asking ? (
-        <ConfirmCard tone="neutral" question={MEMBERS_WORD.resetAsk} line={MEMBERS_WORD.resetLine} action={MEMBERS_WORD.reset} problem={problemOf(reset.error, MEMBERS_WORD.notReset)} busy={reset.isPending} onConfirm={() => reset.mutate()} onCancel={() => ask(false)} />
-      ) : (
-        <>
-          {reset.isSuccess && <p role="status" className="type-sub text-quiet">{MEMBERS_WORD.resetDone}</p>}
-          {problem && (typeof problem === "string" ? <p role="alert" className="type-sub text-danger-text">{problem}</p> : problem)}
-        </>
-      )}
+      {reset.isSuccess && !asking && <p role="status" className="type-sub text-quiet">{MEMBERS_WORD.resetDone}</p>}
+      {problem && (typeof problem === "string" ? <p role="alert" className="type-sub text-danger-text">{problem}</p> : problem)}
     </BottomSheet>
   );
 }

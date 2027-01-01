@@ -139,6 +139,7 @@ test("the crew link is shared, copied and reset from Members", async () => {
   expect(url.split("token=")[1], "both are the one link").toBe(first);
 
   await button(ann, MEMBERS_WORD.resetLink).click();
+  await expect(share, "the question is under the buttons").toBeVisible();
   await shot(ann, "share-reset");
   await button(ann, MEMBERS_WORD.reset).click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.resetDone)).toBeVisible();

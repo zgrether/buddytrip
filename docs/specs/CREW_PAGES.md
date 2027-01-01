@@ -425,6 +425,7 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - **A yes asks who they are only when the crew has past members,** on a sheet with "No, someone new" picked.
 - Someone removed who never finished anything and never joined isn't a past member: nothing is left of them.
 - When a request can't reach the server, every card says "Couldn't save. Try again.", or what fits (#1879).
+- **"Add" stays "Add" once sending is on** (Zach, 1 Jan). The line under the email says what gets sent.
 - Waiting for sending (the last PR): correcting an invited person's email, Send again, Send invites, Follow up, and any line that
   says we'll email.
 
