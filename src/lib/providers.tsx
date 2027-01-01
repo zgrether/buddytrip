@@ -19,11 +19,9 @@ import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistr
 import { PwaEngagementTracker } from "@/components/pwa/PwaEngagementTracker";
 import { showToast } from "@/lib/toast";
 import { handleAuthExpiry, isUnauthorizedError } from "@/lib/authExpiry";
-import { isConnectivityError, mutationErrorMessage, sayInWords } from "@/lib/mutationErrors";
+import { COULD_NOT_SAVE, isConnectivityError, mutationErrorMessage, sayInWords } from "@/lib/mutationErrors";
 import { pinHeaders } from "@/lib/apiFetch";
 import { SHEET_WORD } from "@/lib/vocabulary";
-
-const COULD_NOT_SAVE = "Couldn't save. Try again.";
 
 /** In the browser a call goes to the page's own address. */
 const apiBase = () => (typeof window !== "undefined" ? "" : siteUrl());

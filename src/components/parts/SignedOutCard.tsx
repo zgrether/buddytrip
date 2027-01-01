@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { openOverlay } from "@/hooks/useOverlay";
 import { useAuthUser } from "@/lib/auth-context";
 import { isUnauthorizedError } from "@/lib/authExpiry";
+import { problemWords } from "@/lib/mutationErrors";
 import { addSlot, hasCard, signInAgain, watchSignedOut } from "@/lib/signedOut";
 import { SIGNED_OUT_WORD } from "@/lib/vocabulary";
 import { Button } from "./Button";
@@ -46,5 +47,10 @@ export function SignedOutSlot({ near = 1, className }: { near?: -1 | 0 | 1 | 2; 
   return className ? <div className={className}>{card}</div> : card;
 }
 
-/** What a question or an offer says when its button didn't work. */
-export const problemOf = (error: { message: string } | null | undefined): ReactNode => (isUnauthorizedError(error) ? <SignedOutSlot near={2} /> : error?.message);
+/** What a question or an offer says when its button didn't work. `unreached`: what it couldn't do, when it isn't a save. */
+export const problemOf = (error: { message: string } | null | undefined, unreached?: string): ReactNode =>
+  error && (isUnauthorizedError(error) ? <SignedOutSlot near={2} /> : problemWords(error, unreached));
+
+/** The same on a sheet. Signed out, the sheet's own card says so above the button. */
+export const Problem = ({ error, unreached, className = "" }: { error: { message: string } | null; unreached?: string; className?: string }) =>
+  error && !isUnauthorizedError(error) && <p role="alert" className={`type-sub text-danger-text ${className}`}>{problemWords(error, unreached)}</p>;

@@ -57,6 +57,9 @@ export function isConnectivityError(error: unknown): boolean {
   return httpStatusOf(error) === undefined;
 }
 
+/** When a save never reached the server, or its answer never came back. */
+export const COULD_NOT_SAVE = "Couldn't save. Try again.";
+
 /** Last-resort copy when the server sent a rejection with nothing readable. */
 export const GENERIC_MUTATION_ERROR = "That didn't save — please try again.";
 
@@ -127,3 +130,6 @@ export function mutationErrorMessage(error: unknown): string {
   if (isSerializedPayload(msg)) return GENERIC_MUTATION_ERROR;
   return msg;
 }
+
+/** The same beside a button. `unreached`: what couldn't be done, when nothing was heard back. The browser's own words for that are "Failed to fetch" (#1879). */
+export const problemWords = (error: unknown, unreached = COULD_NOT_SAVE): string => (isConnectivityError(error) ? unreached : mutationErrorMessage(error));

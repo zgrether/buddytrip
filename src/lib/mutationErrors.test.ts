@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  problemWords,
   isConnectivityError,
   mutationErrorMessage,
   GENERIC_MUTATION_ERROR,
@@ -154,5 +155,15 @@ describe("someone the server doesn't know (#1868)", () => {
     const other = serverError("This game is finished.", 409);
     sayInWords(other);
     expect(other.message).toBe("This game is finished.");
+  });
+});
+
+describe("beside a button (#1879)", () => {
+  it("never shows the browser's words for a request that wasn't answered", () => {
+    for (const theirs of ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."]) {
+      expect(problemWords(new TypeError(theirs))).toBe("Couldn't save. Try again.");
+      expect(problemWords(new TypeError(theirs), "Couldn't leave. Try again.")).toBe("Couldn't leave. Try again.");
+    }
+    expect(problemWords(serverError("This crew is archived.", 409), "Couldn't leave. Try again.")).toBe("This crew is archived.");
   });
 });
