@@ -15,7 +15,7 @@ test.afterEach(() => putAway(phones));
 removeThem();
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
-const row = (page: Page, text: string) => page.getByRole("listitem").filter({ hasText: text });
+const row = (page: Page, text: string) => page.getByRole("listitem").filter({ has: page.getByText(text, { exact: true }) });
 const sheet = (page: Page) => page.getByRole("dialog");
 const open = async (page: Page, crewId: string) => {
   await page.goto(`/crews/${crewId}/members`);
@@ -29,6 +29,9 @@ test("a member suggests someone, and an admin sees the number, who it is, and sa
   await bob.goto(`/crews/${crewId}/stats`);
   await bob.getByRole("link", { name: CREWS_WORD.openPeople(2) }).click();
   await expect(bob.getByRole("heading", { name: "Members \u00b7 2" })).toBeVisible();
+  // Under each name, the one on their account. Everyone sees it, on their own row too.
+  await expect(row(bob, "Ann")).toContainText("Test Owner");
+  await expect(row(bob, "Bob")).toContainText("Test Planner");
   await shot(bob, "member");
   // Only his own row opens.
   await expect(row(bob, "Ann").getByRole("button")).toHaveCount(0);
@@ -107,8 +110,13 @@ test("an admin changes someone's name and role, and takes people out", async () 
   await bob.goto(`/crews/${crewId}`);
   await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
   await open(ann, crewId);
+  await shot(ann, "admin-list");
   await row(ann, "Bob").getByRole("button").click();
   await expect(sheet(ann).getByText("Test Planner"), "the name on his login").toBeVisible();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.nameHere, { exact: true })).toBeVisible();
+  const [save, remove] = [(await button(ann, MEMBERS_WORD.save).boundingBox())!, (await button(ann, MEMBERS_WORD.removeFrom).boundingBox())!];
+  expect(remove.y, "under Save").toBeGreaterThanOrEqual(save.y + save.height);
+  expect(Math.abs(remove.x + remove.width / 2 - save.x - save.width / 2), "centered").toBeLessThan(1);
   await sheet(ann).getByLabel(MEMBERS_WORD.nameHere).fill("Bobby");
   await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.roleLine.admin)).toBeVisible();
@@ -122,14 +130,18 @@ test("an admin changes someone's name and role, and takes people out", async () 
   await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
   await expect(sheet(ann)).toContainText(MEMBERS_WORD.roleLine.adminLater);
   await shot(ann, "person-invited");
-  await button(ann, MEMBERS_WORD.removeFrom(name)).click();
-  await shot(ann, "remove");
+  await button(ann, MEMBERS_WORD.removeFrom).click();
+  await expect(sheet(ann)).toContainText(MEMBERS_WORD.removeInvitedLine);
+  await shot(ann, "remove-invited");
   await button(ann, MEMBERS_WORD.remove).click();
   await expect(row(ann, "Dad")).toHaveCount(0);
   expect(await stateOf(dad)).toBe("gone");
 
   await row(ann, "Bobby").getByRole("button").click();
-  await button(ann, MEMBERS_WORD.removeFrom(name)).click();
+  await button(ann, MEMBERS_WORD.removeFrom).click();
+  await expect(sheet(ann).getByRole("group", { name: `Remove Bobby from ${name}?` })).toContainText(`Bobby\u2019s history will no longer include games from ${name}.`);
+  await expect(button(ann, MEMBERS_WORD.removeFrom), "it's been asked").toHaveCount(0);
+  await shot(ann, "remove");
   await button(ann, MEMBERS_WORD.remove).click();
   await expect(bob.getByRole("heading", { name: CREWS_WORD.gone })).toBeVisible();
   expect(await stateOf(people.bob)).toBe("former");
@@ -162,13 +174,20 @@ test("a member sees which row is theirs, changes their name in this crew only, a
 
   await row(bob, "Bob").getByRole("button").click();
   await expect(sheet(bob).getByRole("button", { name: MEMBERS_WORD.leave(name) }), "only at the foot of the page").toHaveCount(0);
-  await sheet(bob).getByLabel(MEMBERS_WORD.myNameHere).fill("Robert");
+  await expect(sheet(bob).getByText("Test Planner")).toBeVisible();
   await shot(bob, "mine");
+  await sheet(bob).getByLabel(MEMBERS_WORD.myNameHere).fill("test planner");
+  await button(bob, MEMBERS_WORD.save).click();
+  await expect(row(bob, "test planner")).toBeVisible();
+  await expect(row(bob, "test planner").getByText("Test Planner", { exact: true }), "the same name isn't said twice").toHaveCount(0);
+  await row(bob, "test planner").getByRole("button").click();
+  await sheet(bob).getByLabel(MEMBERS_WORD.myNameHere).fill("Robert");
   await button(bob, MEMBERS_WORD.save).click();
   await expect(row(bob, "Robert")).toBeVisible();
   expect((await database.from("people").select("name, account:accounts(display_name)").eq("id", people.bob).single()).data).toEqual({ name: "Robert", account: { display_name: "Test Planner" } });
 
   await button(bob, MEMBERS_WORD.leave(name)).click();
+  await expect(bob.getByText(`Your history will no longer include games from ${name}.`)).toBeVisible();
   await shot(bob, "mine-leave");
   await button(bob, MEMBERS_WORD.leaveDo).click();
   await expect(bob).toHaveURL("/crews");
@@ -190,7 +209,7 @@ test("the only admin chooses another, and then leaves", async () => {
   await expect(sheet(ann).getByRole("radio"), "Dad hasn't joined").toHaveCount(1);
   await shot(ann, "choose");
   await button(ann, MEMBERS_WORD.make("Bob")).click();
-  await expect(ann.getByText(MEMBERS_WORD.leaveLine)).toBeVisible();
+  await expect(ann.getByText(MEMBERS_WORD.leaveLine(name))).toBeVisible();
   await shot(ann, "leave");
   await button(ann, MEMBERS_WORD.leaveDo).click();
   await expect(ann).toHaveURL("/crews");

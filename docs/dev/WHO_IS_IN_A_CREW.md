@@ -15,7 +15,10 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
 | Change a role, or remove someone | Anyone's but their own | No |
 | Leave | Once the crew has another admin | Yes |
 
-- **A name here is that crew's only.** The name on someone's login is a different one, and is shown under it when they differ.
+- **A name here is that crew's only.** The name on someone's account is a different one. Once they've joined, everyone in the crew
+  sees it under the first, in the list and on their sheet. It isn't shown when the two are the same but for case and the spaces around
+  them, or when it's an email.
+- **Two joined people with one name** whose account names are the same too, or both left out, also say when they were added.
 - **Nobody sees a member's email.** The address of someone who asked by the link is shown only while they wait, and only if
   they've confirmed it.
 - **Add to the crew,** for someone who asked by the link, makes them a member. If their confirmed address was already invited,
@@ -54,5 +57,6 @@ one more count in the database, alongside the ones for the faces. It's read agai
 | `src/server/routers/people.ts` | `members`, `waiting`, and every change |
 | `src/components/play/Members.tsx` | The list, and who waits |
 | `src/components/play/MemberSheets.tsx` | One person, my name, leaving, choosing an admin, suggesting |
+| `src/lib/accountLine.ts` | What is under the name of someone who has joined |
 | `src/lib/crewChange.ts`, `src/hooks/useLive.ts` | What is read again, and when |
 | `supabase/migrations/20270101120000_021_members.sql` | The functions behind it |

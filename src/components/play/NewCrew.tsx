@@ -4,12 +4,12 @@ import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/parts/Avatar";
-import { Button } from "@/components/parts/Button";
+import { Button, TextButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
 import { CrewDot, CrewStrip } from "@/components/parts/CrewDot";
 import { CrewLookFields } from "@/components/parts/CrewLookFields";
 import { CrewMarks } from "@/components/parts/CrewMarks";
-import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
+import { BottomSheet, LayerPanel, UNDER_SAVE } from "@/components/parts/Overlay";
 import { PersonFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
@@ -222,7 +222,12 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
         </div>
       )}
       onClose={onClose}
-      action={<Button size="full" disabled={!ready} onClick={save}>{NEW_CREW_WORD.save}</Button>}
+      action={
+        <>
+          <Button size="full" disabled={!ready} onClick={save}>{NEW_CREW_WORD.save}</Button>
+          {onRemove && <TextButton danger className={UNDER_SAVE} onClick={onRemove}>{NEW_CREW_WORD.remove}</TextButton>}
+        </>
+      }
     >
       <form
         className="flex flex-col gap-3"
@@ -253,7 +258,6 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
             </div>
           </div>
         )}
-        {onRemove && <Button kind="danger" className="self-start" onClick={onRemove}>{NEW_CREW_WORD.remove}</Button>}
         <button type="submit" hidden />
       </form>
     </BottomSheet>

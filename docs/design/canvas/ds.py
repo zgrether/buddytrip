@@ -460,7 +460,7 @@ def google_button():
 
 def text_button(label, quiet=False, danger=False):
     """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger. danger (Zach, 30 Dec):
-    Delete everything now, beside Restore, so the two are told apart."""
+    Delete everything now, beside Restore, so the two are told apart. Remove from crew, under Save on a person's sheet (Zach, 1 Jan)."""
     return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", STATUS["danger"]["text"] if danger else MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
 
 def code_field(digits='', focus=True):
@@ -1238,7 +1238,8 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 # chevron: tap opens the person. Not a picker, so no ring.
 def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True, mine=False):
     """sub: a plain line, or markup (invite_state). Every row in a crew or on a trip has an email (D46, 21 Dec): the
-    placeholder row with its Add email link is retired. arrow=False is kept for any row with nothing to open.
+    placeholder row with its Add email link is retired. For someone who has joined it's the name on their own account, when that
+    isn't what the crew calls them (Zach, 1 Jan). arrow=False is kept for any row with nothing to open.
     mine (RULED, Zach 1 Jan): your own row among others, in its place by name: "(you)" in sub and quiet after the name, before
     the chip, on MINE_FILL. A long name is cut short before "(you)" is."""
     q = MODES['light']['quiet']

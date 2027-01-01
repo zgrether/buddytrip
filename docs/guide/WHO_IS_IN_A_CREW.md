@@ -21,8 +21,11 @@ link. You see their email, so you can tell it's really them. Say yes, or dismiss
 
 ## Your name in the crew
 
-Every crew can know you by a different name: Dad in one, Coach in another. You're the row marked **(you)**. Tap it to
-change your name. It changes in that crew only.
+Every crew can call you something different: Dad in one, Coach in another. You're the row marked **(you)**. Tap it to
+change what the crew calls you. It changes in that crew only.
+
+Under each name is the one on that person's account, when it's a different one, so you can tell who Coach is. Everyone in the
+crew sees it.
 
 An admin can change anyone's name, which helps when the crew has two Mikes.
 
@@ -33,10 +36,11 @@ still play, keep score and run the games they start. To make someone an admin, t
 
 ## Leave a crew
 
-Leave whenever you like, at the bottom of the list. The crew's games leave your history, and the crew keeps its scores.
+Leave whenever you like, at the bottom of the list. Your history will no longer include the crew's games, and the crew
+keeps its scores.
 
 **Good to know**
 
 - If you're the only admin, choose another one first. We'll ask.
 - If nobody else has joined, there's nobody to leave it to. Delete the crew in its settings instead.
-- The same goes for anyone an admin removes: the crew's games leave their history.
+- The same goes for anyone an admin removes: their history no longer includes the crew's games.

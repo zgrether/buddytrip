@@ -4,12 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/parts/Avatar";
-import { Button } from "@/components/parts/Button";
+import { Button, TextButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
 import { MemberFace } from "@/components/parts/MemberRow";
-import { BottomSheet } from "@/components/parts/Overlay";
+import { BottomSheet, UNDER_SAVE } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
 import { leaveForGood } from "@/hooks/goUp";
@@ -27,7 +27,7 @@ import { crewPath, CREWS } from "./paths";
 const LONGEST = 80;
 
 /** The person at the top of their own sheet. */
-const Head = ({ person, line }: { person: Member; line?: string }) => (
+const Head = ({ person, line }: { person: Member; line?: string | null }) => (
   <div className="mb-1 flex items-center gap-3">
     <MemberFace face={faceOf(person)} size={48} />
     <div className="flex min-w-0 flex-col gap-0.5">
@@ -50,7 +50,7 @@ function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { la
 }
 
 /** One person, for an admin: their name here, their role, and taking them out. */
-export function PersonSheet({ person, crew, onClose }: { person: Member; crew: Crew; onClose: () => void }) {
+export function PersonSheet({ person, line, crew, onClose }: { person: Member; /** Under their name, once they've joined. */ line: string | null; crew: Crew; onClose: () => void }) {
   const queries = useQueryClient();
   const { client } = trpc.useUtils();
   const [name, setName] = useKept("memberName", person.name);
@@ -68,12 +68,17 @@ export function PersonSheet({ person, crew, onClose }: { person: Member; crew: C
   const remove = useMutation({ ...done, mutationFn: () => client.people.remove.mutate({ personId: person.id }) });
   const busy = save.isPending || remove.isPending;
   const ready = !!name.trim() && !busy;
-  const login = person.account?.display_name;
   return (
     <BottomSheet
       title={person.name}
-      head={<Head person={person} line={invited ? [person.email, inviteState(person).says].filter(Boolean).join(" \u00b7 ") : login !== person.name ? login : undefined} />}
-      onClose={onClose} action={<Button size="full" disabled={!ready} onClick={() => save.mutate()}>{MEMBERS_WORD.save}</Button>}
+      head={<Head person={person} line={invited ? [person.email, inviteState(person).says].filter(Boolean).join(" \u00b7 ") : line} />}
+      onClose={onClose}
+      action={
+        <>
+          <Button size="full" disabled={!ready} onClick={() => save.mutate()}>{MEMBERS_WORD.save}</Button>
+          {!asking && <TextButton danger className={UNDER_SAVE} disabled={busy} onClick={() => ask(true)}>{MEMBERS_WORD.removeFrom}</TextButton>}
+        </>
+      }
     >
       <div className="flex flex-col gap-3">
         <NameHere name={name} onName={setName} onEnter={() => ready && save.mutate()} />
@@ -84,12 +89,12 @@ export function PersonSheet({ person, crew, onClose }: { person: Member; crew: C
           </div>
           <p className="type-sub text-quiet">{MEMBERS_WORD.roleLine[role]}{role === "admin" && invited && ` ${MEMBERS_WORD.roleLine.adminLater}`}</p>
         </div>
-        {asking ? (
+        {asking && (
           <ConfirmCard
-            question={MEMBERS_WORD.removeAsk(person.name, crew.name)} line={invited ? MEMBERS_WORD.removeInvitedLine : MEMBERS_WORD.removeLine(person.name)} action={MEMBERS_WORD.remove}
+            question={MEMBERS_WORD.removeAsk(person.name, crew.name)} line={invited ? MEMBERS_WORD.removeInvitedLine : MEMBERS_WORD.removeLine(person.name, crew.name)} action={MEMBERS_WORD.remove}
             problem={problemOf(remove.error)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)}
           />
-        ) : <Button kind="danger" className="self-center" disabled={busy} onClick={() => ask(true)}>{MEMBERS_WORD.removeFrom(crew.name)}</Button>}
+        )}
         <Problem error={save.error} />
       </div>
     </BottomSheet>
@@ -97,7 +102,7 @@ export function PersonSheet({ person, crew, onClose }: { person: Member; crew: C
 }
 
 /** My own row: my name in this crew. */
-export function MySheet({ person, crewId, onClose }: { person: Member; crewId: string; onClose: () => void }) {
+export function MySheet({ person, line, crewId, onClose }: { person: Member; line: string | null; crewId: string; onClose: () => void }) {
   const queries = useQueryClient();
   const [name, setName] = useKept("myCrewName", person.name);
   const save = trpc.people.rename.useMutation({ meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crewId), onSuccess: onClose });
@@ -108,7 +113,7 @@ export function MySheet({ person, crewId, onClose }: { person: Member; crewId: s
     else save.mutate({ personId: person.id, name: name.trim() });
   };
   return (
-    <BottomSheet title={person.name} head={<Head person={person} />} onClose={onClose} action={<Button size="full" disabled={!ready} onClick={put}>{MEMBERS_WORD.save}</Button>}>
+    <BottomSheet title={person.name} head={<Head person={person} line={line} />} onClose={onClose} action={<Button size="full" disabled={!ready} onClick={put}>{MEMBERS_WORD.save}</Button>}>
       <div className="flex flex-col gap-3">
         <NameHere label={MEMBERS_WORD.myNameHere} name={name} onName={setName} onEnter={put} />
         <Problem error={save.error} />
@@ -134,7 +139,7 @@ export function Leave({ crew, onlyAdmin, onChoose, onLeaving, onCancel }: { crew
   if (onlyAdmin) return <ConfirmCard settle question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.onlyAdmin} action={MEMBERS_WORD.choose} onConfirm={onChoose} onCancel={onCancel} />;
   return (
     <ConfirmCard
-      tone="neutral" question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error)}
+      tone="neutral" question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine(crew.name)} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error)}
       busy={leave.isPending || leave.isSuccess} onConfirm={() => leave.mutate({ crewId: crew.id })} onCancel={onCancel}
     />
   );

@@ -3,7 +3,7 @@ import type { PersonState } from "./storedNames";
 import { PERSON_DATE_WORD } from "./vocabulary";
 
 /** Someone from `people.list`. */
-interface ListedPerson {
+export interface ListedPerson {
   sameName: boolean;
   state: PersonState;
   created_at: string;

@@ -29,6 +29,16 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Sam");
   await person.getByLabel("Email").fill(email("Sam"));
   await button(page, "Save").click();
+  // Added by mistake, and taken out again. A new person's sheet has nothing to take out.
+  await button(page, "+ Add someone").click();
+  await expect(button(page, NEW_CREW_WORD.remove)).toHaveCount(0);
+  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Kim");
+  await person.getByLabel("Email").fill(email("Kim"));
+  await button(page, "Save").click();
+  await layer.getByRole("button", { name: /^Kim/ }).click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/new-crew-person.png` });
+  await button(page, NEW_CREW_WORD.remove).click();
+  await expect(layer.getByText("Kim")).toHaveCount(0);
   await expect(layer.getByText(/invite|email/i), "nothing is sent yet, and it doesn't say so").toHaveCount(0);
 
   // The answer is lost on the way back: sent again, it's the same crew.

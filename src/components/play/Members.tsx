@@ -9,6 +9,7 @@ import { RequestCard } from "@/components/parts/RequestCard";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { problemOf } from "@/components/parts/SignedOutCard";
 import { useOverlay } from "@/hooks/useOverlay";
+import { accountLine } from "@/lib/accountLine";
 import { crewPeopleAgain } from "@/lib/crewChange";
 import { LIVE_QUERY } from "@/lib/queryConfig";
 import { sameNameLine } from "@/lib/sameNameLine";
@@ -56,7 +57,7 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
         <MemberList label={MEMBERS_WORD.count(about.total)}>
           {people.map((p) => (
             <li key={p.id}>
-              <MemberRow mine={p.id === meId} face={faceOf(p)} chip={p.state === "member" && p.role === "admin" ? MEMBERS_WORD.admin : undefined} line={<Line person={p} manage={manage} />} onOpen={!archived && (manage || p.id === meId) ? () => show(PERSON + p.id) : undefined} />
+              <MemberRow mine={p.id === meId} face={faceOf(p)} chip={p.state === "member" && p.role === "admin" ? MEMBERS_WORD.admin : undefined} line={<Line person={p} people={people} manage={manage} />} onOpen={!archived && (manage || p.id === meId) ? () => show(PERSON + p.id) : undefined} />
             </li>
           ))}
         </MemberList>
@@ -66,8 +67,8 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
       {!about.alone && (asking ? <Leave crew={crew} onlyAdmin={onlyAdmin} onChoose={() => show(CHOOSE)} onLeaving={onLeaving} onCancel={() => ask(false)} /> : <TextButton className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</TextButton>)}
 
       {opened && (opened.id === meId
-        ? <MySheet key={opened.id} person={opened} crewId={crewId} onClose={close} />
-        : manage && <PersonSheet key={opened.id} person={opened} crew={crew} onClose={close} />)}
+        ? <MySheet key={opened.id} person={opened} line={accountLine(opened, people)} crewId={crewId} onClose={close} />
+        : manage && <PersonSheet key={opened.id} person={opened} line={accountLine(opened, people)} crew={crew} onClose={close} />)}
       {open === SUGGEST && !manage && !archived && <SuggestSheet crew={crew} admin={admin} onClose={close} />}
       {open === CHOOSE && manage && (
         <ChooseAdmin
@@ -101,8 +102,11 @@ export function inviteState(p: Member): { says: string; look: string } {
   if (p.invited_at) return { says: MEMBERS_WORD.invitedOn(dayWords(new Date(p.invited_at))), look: "text-pen-text" };
   return { says: MEMBERS_WORD.pending, look: "text-waiting-text" };
 }
-function Line({ person, manage }: { person: Member; manage: boolean }) {
-  if (person.state === "member") return sameNameLine(person);
+function Line({ person, people, manage }: { person: Member; people: Member[]; manage: boolean }) {
+  if (person.state === "member") {
+    const line = accountLine(person, people);
+    return line && <span className={person.sameName ? "" : "block truncate"}>{line}</span>;
+  }
   if (!manage) return [MEMBERS_WORD.notJoined, sameNameLine(person)].filter(Boolean).join(" \u00b7 ");
   const { says, look } = inviteState(person);
   return <>{person.email} <span className={look}>{"\u00b7"} {says}</span></>;

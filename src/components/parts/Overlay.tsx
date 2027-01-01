@@ -58,6 +58,9 @@ function Overlay({ label, onClose, stays = false, className, children }: {
   return typeof document === "undefined" ? tree : createPortal(tree, document.body);
 }
 
+/** A `TextButton` centered under a sheet's Save, in the room its foot has. */
+export const UNDER_SAVE = "-mb-3.5 self-center";
+
 /** `ds.sheet`: up from the bottom of a phone, in the middle of a wide screen. `action` stands in for Done; null is no button. `wide` is for a scorecard's eighteen holes. */
 export function BottomSheet({ title, head, onClose, action, wide = false, children }: { title: string; /** Drawn in place of the title. */ head?: ReactNode; onClose: () => void; action?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (

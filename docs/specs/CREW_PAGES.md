@@ -342,8 +342,8 @@ join. The email has to be typed, because it was deleted when they left. They com
 5. **Make the crew needs only a name,** for a crew made on its own, and then opens Members (changes 4a, item 9). Making one
    from a game stays as it is: a name without an email doesn't get in.
 6. **Copy their link is on an invited person's sheet.** Until launch it's the only way to bring in most people.
-7. **A member changes their own name,** from their own row. The sheet's heading is "Your name in this crew"; everyone else's says
-   "Name in this crew". Leave is only at the foot of the page (Zach, 1 Jan, after his look; the sheet had it too).
+7. **A member changes their own name,** from their own row. The sheet's heading is "The crew calls you"; everyone else's says
+   "The crew calls them" (Zach, 1 Jan). Leave is only at the foot of the page (Zach, 1 Jan, after his look; the sheet had it too).
 8. **There is no Leave when nobody else has joined,** whether the others are invited or there are none. Delete crew, in Settings,
    does that, and can be undone for 30 days. The database refuses it too. Deleting an account still deletes such a crew (D46).
 9. **A member's suggestion can be approved as a past member, too.** Their email goes onto that person, who is invited.
@@ -386,6 +386,12 @@ big crew, loading, a failed read, Show more, and the line under Admin.
   replaces the board's "Add and invite".
 - **The number is on the crew's page too,** beside the people icon and inside the link to Members: the same pill and count as on
   Crews. It's counted in the read the page already makes, for an admin only, and changes when the faces do.
+- **The name on someone's account is under their crew name** (Zach, 1 Jan), once they've joined: in the list and on their sheet, for
+  everyone, your own included. Not when it's the same name, ignoring case and the spaces around it, and never an email. Two people
+  it doesn't tell apart also say when they were added. It's in the read the list already makes.
+- **"Remove from crew" is red words under Save,** here and on New crew's person sheet, where "Name in this crew" stays. Asked, the
+  card is above Save. "Mom's history will no longer include games from Mom, Dad & me.", and for leaving, "Your history will no
+  longer include games from Mom, Dad & me."
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
 - In an archived crew the rows don't open, and nobody waits.
