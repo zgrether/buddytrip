@@ -375,6 +375,15 @@ Not drawn, built from the parts there are, and shown at the look: Send invites a
 waiting for approval, two people with one name, a past member with no games, Members in an archived crew (the list and Leave), a
 big crew, loading, a failed read, Show more, and the line under Admin.
 
+**As built (the Members PR),** where it differs from the boards until sending is on, or wasn't said:
+
+- Both approve buttons say "Add to the crew", and the line on Suggest someone ends before "emailed". The nudges, Send again,
+  Add someone, the crew link and Past members aren't there yet.
+- An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
+- An admin sees everyone who waits. A member sees only the people they suggested, with no email.
+- In an archived crew the rows don't open, and nobody waits.
+- The list is read at most once every 5 seconds however many people change, and a page where nothing changes asks for nothing.
+
 ## 6. Who can see a game
 
 "Everyone in Mom, Dad & me can see this game." or "Only you can see this game." It's one entry in `vocabulary.ts`, used

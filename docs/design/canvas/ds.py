@@ -546,13 +546,14 @@ def mark_picker(color, chosen='spade'):
     return ('<div style="display: flex; flex-direction: column; gap: 12px">'
             + ''.join(f'<div style="display: flex; flex-direction: column; gap: 6px">{section_label(g, "light")}{row(ns)}</div>' for g, ns in CREW_MARKS) + '</div>')
 
-def crew_row(name, color, mark, line):
+def crew_row(name, color, mark, line, waiting=0):
     """RULED (p3-Crews, Zach 29 Dec): one of your crews on the Crews tab: its dot at 44, its name over who's in it and when it last
-    played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). The number of
-    things waiting on you goes before the chevron once something can wait (P3-04)."""
+    played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). waiting:
+    how many people wait for an admin's yes (P3-04), on Pen before the chevron; nothing for a member, or for none."""
+    n = (f'<span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: {PEN}; {t("chip", INK)}">{waiting}</span>' if waiting else '')
     return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid #FFFFFF; background: #FFFFFF">{dot(color, mark, 44)}'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
-            f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{chevron()}</div>')
+            f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{n}{chevron()}</div>')
 
 def quiet_card(title='All quiet', line='Nobody\u2019s keeping score right now.'):
     """RULED (p3-CrewEmpty, Zach 29 Dec): nothing is on in a crew. A dashed card, the dice at rest a little askew."""

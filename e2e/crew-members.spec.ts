@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CREWS_WORD, INVITE_PAGE_WORD, MEMBERS_WORD } from "../src/lib/vocabulary";
+import { CREWS_WORD, INVITE_PAGE_WORD, MEMBERS_WORD, SHEET_WORD } from "../src/lib/vocabulary";
 import { newPerson, removeThem } from "./someoneNew";
 import { call, database, PHONE, putAway, traffic, twoPhones, type TwoPhones } from "./twoPhones";
 
@@ -69,9 +69,10 @@ test("a member suggests someone, and an admin sees the number, who it is, and sa
 test("someone who asked with the crew's link is let in, or dismissed, and their email is gone", async ({ browser }) => {
   const { ann, crewId } = phones;
   const { token } = await call<{ token: string }>(ann, "crewInvites.newCrewLink", { crewId });
-  const asks = async (who: string) => {
+  const asks = async (who: string, first?: (email: string) => Promise<unknown>) => {
     const page = await (await browser.newContext({ viewport: PHONE, storageState: undefined })).newPage();
     const email = await newPerson(page, who);
+    await first?.(email);
     await page.goto(`/invite?token=${token}`);
     await expect(page.getByText(INVITE_PAGE_WORD.askLine)).toBeVisible();
     await shot(page, "link");
@@ -80,13 +81,17 @@ test("someone who asked with the crew's link is let in, or dismissed, and their 
     await page.context().close();
     return email;
   };
-  const lee = await asks("Lee");
+  // Invited already, at the address they sign in with: a yes makes them that person, not a second one.
+  const lee = await asks("Lee", (email) => call(ann, "people.add", { crewId, name: "Cousin Lee", email }));
   await open(ann, crewId);
   const card = (who: string) => ann.getByRole("group", { name: who });
   await expect(card("Lee")).toContainText(`${MEMBERS_WORD.asked} \u00b7 ${lee}`);
-  await shot(ann, "asked");
+  await shot(ann, "invited-as");
+  await expect(card("Lee")).toContainText(MEMBERS_WORD.invitedAs("Cousin Lee"));
   await card("Lee").getByRole("button", { name: MEMBERS_WORD.let }).click();
+  await expect(card("Lee")).toHaveCount(0);
   await expect(ann.getByRole("heading", { name: "Members \u00b7 3" })).toBeVisible();
+  await expect(row(ann, "Cousin Lee")).not.toContainText(MEMBERS_WORD.pending);
   await expect(ann.getByText(lee)).toHaveCount(0);
   const kim = await asks("Kim");
   await expect(card("Kim"), "her phone says so by itself").toContainText(kim, { timeout: 15_000 });
@@ -195,7 +200,7 @@ test("an archived crew has the list and Leave, and nothing to change", async () 
 
 test("an open page asks for nothing, and many changes at once are few reads", async () => {
   test.setTimeout(90_000);
-  const { ann, bob, crewId } = phones;
+  const { ann, bob, crewId, people } = phones;
   await open(bob, crewId);
   await bob.waitForTimeout(7000);
   const asked = traffic(bob);
@@ -203,10 +208,10 @@ test("an open page asks for nothing, and many changes at once are few reads", as
   expect(asked, "nothing changed").toEqual([]);
   // Twenty over ten seconds.
   for (let i = 0; i < 20; i++) {
-    await call(ann, "people.add", { crewId, name: `Person ${String(i).padStart(2, "0")}`, email: `p${i}@example.com` });
+    await call(ann, "people.rename", { personId: people.bob, name: `Bob ${i + 1}` });
     await ann.waitForTimeout(400);
   }
-  await expect(bob.getByRole("heading", { name: "Members \u00b7 22" })).toBeVisible({ timeout: 15_000 });
+  await expect(row(bob, "Bob 20"), "the last one isn't lost").toBeVisible({ timeout: 15_000 });
   const reads = asked.filter((p) => p === "people.members").length;
   expect(reads).toBeGreaterThan(0);
   expect(reads, "one every five seconds").toBeLessThanOrEqual(4);
@@ -222,4 +227,45 @@ test("the arrow and the dot are where they are on the crew's page, on a phone", 
     return { arrow: await box("a[aria-label=Back]"), dot: await box("span.rounded-full") };
   };
   expect(await boxes("/members")).toEqual(await boxes(""));
+});
+
+test("a yes that can't be done says why, and two people with one name are told apart", async () => {
+  const { ann, bob, crewId } = phones;
+  await call(ann, "people.add", { crewId, name: "Sam", email: "sam@example.com" });
+  await call(bob, "people.suggest", { crewId, name: "Sam", email: "sam@example.com" });
+  await open(ann, crewId);
+  const card = ann.getByRole("group", { name: "Sam" });
+  await button(ann, MEMBERS_WORD.let).click();
+  await expect(card.getByRole("alert")).toContainText("already has that email");
+  await shot(ann, "refused");
+  await button(ann, MEMBERS_WORD.dismiss).click();
+  await expect(card).toHaveCount(0);
+  await call(ann, "people.add", { crewId, name: "Bob", email: "bob2@example.com" });
+  await open(bob, crewId);
+  await expect(row(bob, "Bob")).toHaveCount(2);
+  await shot(bob, "same-name");
+});
+
+test("a big crew comes fifty at a time, and a list that can't be read says so", async () => {
+  const { ann, bob, crewId } = phones;
+  // Suggested, and let in by the database: an admin's yes or add counts against the sixty email checks an hour that every test shares.
+  const suggest = (i: number) => call(bob, "people.suggest", { crewId, name: `Person ${String(i).padStart(2, "0")}`, email: `big${i}@example.com` });
+  for (let i = 0; i < 55; i += 11) await Promise.all(Array.from({ length: 11 }, (_, j) => suggest(i + j)));
+  await database.from("person_contacts").update({ is_suggestion: false }).eq("crew_id", crewId).throwOnError();
+  await database.from("people").update({ state: "pending" }).eq("crew_id", crewId).eq("state", "suggested").throwOnError();
+  await open(bob, crewId);
+  await expect(bob.getByRole("heading", { name: "Members \u00b7 57" })).toBeVisible();
+  await expect(bob.getByRole("listitem")).toHaveCount(50);
+  await button(bob, CREWS_WORD.more).scrollIntoViewIfNeeded();
+  await shot(bob, "big");
+  await button(bob, CREWS_WORD.more).click();
+  await expect(bob.getByRole("listitem")).toHaveCount(57);
+
+  await ann.route(/people\.members/, (route) => route.abort());
+  await ann.goto(`/crews/${crewId}/members`);
+  await expect(button(ann, SHEET_WORD.tryAgain)).toBeVisible({ timeout: 20_000 });
+  await shot(ann, "failed");
+  await ann.unroute(/people\.members/);
+  await button(ann, SHEET_WORD.tryAgain).click();
+  await expect(ann.getByRole("heading", { name: "Members \u00b7 57" })).toBeVisible();
 });

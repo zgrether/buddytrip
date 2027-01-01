@@ -232,3 +232,68 @@ describe("a crew's page", () => {
     await expect(eve.crewPage.stats({ crewId: id })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
+
+describe("Members", () => {
+  let m: Awaited<ReturnType<typeof crew>>;
+  beforeAll(async () => {
+    m = await crew("Members test crew");
+    // Invited, two with one name, and one whose name comes before everyone who has joined.
+    for (const [name, n] of [["Zoe", 1], ["Aaron", 2], ["Zoe", 3]] as const) await ann.people.add({ crewId: m.id, name, email: `members${n}@example.com` });
+  });
+
+  it("has who joined first, then who is invited, and every page together has each once", async () => {
+    const all = await ann.people.members({ crewId: m.id });
+    expect(all.people.map((p) => p.name)).toEqual(["Ann", "Bob", "Aaron", "Zoe", "Zoe"]);
+    expect(all.people.map((p) => p.sameName)).toEqual([false, false, false, true, true]);
+    expect(all.about).toEqual({ total: 5, meId: m.annP, admins: [{ id: m.annP, name: "Ann" }], alone: false });
+    const seen: string[] = [];
+    let cursor: Awaited<ReturnType<typeof ann.people.members>>["nextCursor"] = null;
+    do {
+      const page = await ann.people.members({ crewId: m.id, limit: 1, cursor });
+      expect(page.about === null).toBe(cursor !== null);
+      seen.push(...page.people.map((p) => p.id));
+      cursor = page.nextCursor;
+    } while (cursor && seen.length < 9);
+    expect(seen).toEqual(all.people.map((p) => p.id));
+  });
+
+  it("gives an invited person's email to an admin only, and nothing to someone outside", async () => {
+    const emails = async (who: typeof ann) => (await who.people.members({ crewId: m.id })).people.map((p) => p.email);
+    expect(await emails(ann)).toEqual([null, null, "members2@example.com", expect.stringMatching(/^members[13]@/), expect.stringMatching(/^members[13]@/)]);
+    expect(await emails(bob)).toEqual([null, null, null, null, null]);
+    await expect(eve.people.members({ crewId: m.id })).rejects.toMatchObject(FORBIDDEN);
+    await expect(eve.people.waiting({ crewId: m.id })).rejects.toMatchObject(FORBIDDEN);
+  });
+
+  it("says who waits: all of them with emails to an admin, and a member's own without", async () => {
+    const w = await crew("Waiting test crew");
+    const number = async (who: typeof ann) => (await who.crewPage.list()).crews.find((x) => x.id === w.id)!.waiting;
+    const { token } = await ann.crewInvites.newCrewLink({ crewId: w.id });
+    await eve.crewInvites.ask({ token });
+    await bob.people.suggest({ crewId: w.id, name: "Sam", email: "sam@example.com" });
+    const { people } = await ann.people.waiting({ crewId: w.id });
+    expect(people.map(({ email, byLink, suggestedBy }) => ({ email, byLink, suggestedBy }))).toEqual([
+      { email: users.outsider.email.toLowerCase(), byLink: true, suggestedBy: null },
+      { email: "sam@example.com", byLink: false, suggestedBy: "Bob" },
+    ]);
+    const first = await ann.people.waiting({ crewId: w.id, limit: 1 });
+    expect((await ann.people.waiting({ crewId: w.id, limit: 1, cursor: first.nextCursor })).people.map((p) => p.name)).toEqual(["Sam"]);
+    // Not who else asked, and no email.
+    expect((await bob.people.waiting({ crewId: w.id })).people).toEqual([{ id: people[1]!.id, name: "Sam", email: null, byLink: false, suggestedBy: null, invitedAs: null }]);
+    expect([await number(ann), await number(bob)]).toEqual([2, 0]);
+
+    // Dismissed, or in: nobody has the email any more.
+    await ann.people.review({ personId: people[1]!.id, approve: false });
+    await ann.people.review({ personId: people[0]!.id, approve: true });
+    expect(await ann.people.waiting({ crewId: w.id })).toEqual({ people: [], nextCursor: null });
+    expect(await number(ann)).toBe(0);
+    expect((await ann.people.members({ crewId: w.id })).people.find((p) => p.id === people[0]!.id)).toMatchObject({ state: "member", email: null });
+  });
+
+  it("says nobody else has joined, whoever is invited", async () => {
+    const { id } = await ann.crews.create({ name: "Members of one" });
+    crews.push(id);
+    await ann.people.add({ crewId: id, name: "Dad", email: "dad@example.com" });
+    expect((await ann.people.members({ crewId: id })).about).toMatchObject({ total: 2, alone: true });
+  });
+});

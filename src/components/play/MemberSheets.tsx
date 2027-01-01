@@ -116,7 +116,7 @@ export function MySheet({ person, alone, leaving, onClose }: { person: Member; /
     <BottomSheet title={person.name} head={<Head person={person} />} onClose={onClose} action={<Button size="full" disabled={!ready} onClick={put}>{MEMBERS_WORD.save}</Button>}>
       <div className="flex flex-col gap-3">
         <NameHere name={name} onName={setName} onEnter={put} hint={MEMBERS_WORD.onlyHere(crew.name)} />
-        {!alone && (asking ? <Leave {...leaving} onCancel={() => ask(false)} /> : <Button kind="danger" className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</Button>)}
+        {!alone && (asking ? <Leave {...leaving} onCancel={() => ask(false)} /> : <Button kind="outline" className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</Button>)}
         <Problem error={save.error} />
       </div>
     </BottomSheet>
@@ -140,7 +140,7 @@ export function Leave({ crew, onlyAdmin, onChoose, onLeaving, onCancel }: { crew
   if (onlyAdmin) return <ConfirmCard settle question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.onlyAdmin} action={MEMBERS_WORD.choose} onConfirm={onChoose} onCancel={onCancel} />;
   return (
     <ConfirmCard
-      question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error)}
+      tone="neutral" question={MEMBERS_WORD.leaveAsk(crew.name)} line={MEMBERS_WORD.leaveLine} action={MEMBERS_WORD.leaveDo} problem={problemOf(leave.error)}
       busy={leave.isPending || leave.isSuccess} onConfirm={() => leave.mutate({ crewId: crew.id })} onCancel={onCancel}
     />
   );
