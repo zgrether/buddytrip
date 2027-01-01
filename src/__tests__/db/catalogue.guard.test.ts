@@ -122,6 +122,8 @@ async function answersAboutTheCaller(db: GuardDb) {
   await db.sql("UPDATE team_members SET is_captain = true WHERE person_id = $1", [w.p.cat]);
   const sam = await db.oneAs<string>(w.dan, "SELECT suggest_person($1, 'Sam', 'sam@guard.test')", [w.crew]);
   await db.as(w.ann, "SELECT add_person($1, 'Dan', 'dan.too@guard.test')", [w.crew]);
+  await db.oneAs(w.dan, "SELECT suggest_person($1, 'Sid', 'sid@guard.test')", [w.crew]);
+  const pat = await db.one<string>("INSERT INTO people (crew_id, name, state, left_at) VALUES ($1, 'Pat', 'former', now()) RETURNING id", [w.crew]);
   await db.sql("INSERT INTO game_players (game_id, name) VALUES ($1, 'Bob')", [w.ownGame]);
   const loose = await newGame(db, w.cat, { owner_account_id: w.cat.id });
   const almost = await newGame(db, w.cat, { owner_account_id: w.cat.id });
@@ -159,7 +161,11 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.create_competition(uuid,text,text,text,uuid)", `'${w.crew}', 'C', 'cup', 'head_to_head', NULL`],
     ["public.add_person(uuid,text,text)", `'${w.crew}', 'New', 'new@guard.test'`],
     ["public.suggest_person(uuid,text,text)", `'${w.crew}', 'Sug', 'sug@guard.test'`],
-    ["public.review_suggested(uuid,boolean)", `'${sam}', true`],
+    ["public.review_suggested(uuid,boolean,uuid)", `'${sam}', true`],
+    ["public.past_members(uuid,text,text,uuid,integer)", `'${w.crew}'`],
+    ["public.people_waiting(uuid,timestamp with time zone,uuid,integer)", `'${w.crew}'`],
+    ["public.invite_past_member(uuid,text)", `'${pat}', 'pat@guard.test'`],
+    ["public.crew_invite(uuid,uuid)", `'${w.crew}'`],
     ["public.person_invite(uuid)", `'${w.p.ivy}'`],
     ["public.remove_person(uuid)", `'${w.p.gus}'`],
     ["public.game_scores_key(uuid)", `'${g}'`],
@@ -175,7 +181,7 @@ async function answersAboutTheCaller(db: GuardDb) {
     ["public.crew_stats(uuid)", `'${w.crew}'`],
     ["public.make_crew(uuid,text,text,text,jsonb)", `'${w.crew}', 'Again', 'orange', 'home'`],
     ["public.put_game_in_crew(uuid,uuid,jsonb)", `'${w.ownGame}', '${w.crew}'`, w.cat],
-    ["public.create_crew_from_game(uuid,text,text,text,jsonb)", `'${loose}', 'New', 'orange', 'home'`, w.cat],
+    ["public.create_crew_from_game(uuid,text,text,text,jsonb,uuid)", `'${loose}', 'New', 'orange', 'home'`, w.cat],
     ["public.delete_trip(uuid)", `'${spare.trip}'`],
     ["public.delete_competition(uuid)", `'${spare.comp}'`],
     ["public.delete_game(uuid)", `'${spare.game}'`],
@@ -208,6 +214,49 @@ async function answersAboutTheCaller(db: GuardDb) {
     expect(await answer(by ?? w.ann, call), `${f}: and someone in it gets another answer`).not.toBe(outside);
   }
 }
+
+/** Dropped and made again in 021: who may run each now, read from the function itself. Dropping one drops its grants. */
+const MADE_AGAIN = ["public.review_suggested(uuid,boolean,uuid)", "public.my_crews()", "public.create_crew_from_game(uuid,text,text,text,jsonb,uuid)"];
+async function madeAgain(db: GuardDb) {
+  for (const f of MADE_AGAIN) {
+    const may = await list(db, `SELECT COALESCE(r.rolname, 'PUBLIC') FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a LEFT JOIN pg_roles r ON r.oid = a.grantee WHERE p.oid = '${f}'::regprocedure AND a.grantee <> p.proowner ORDER BY 1`);
+    expect(may, `${f}: a login, and nobody else`).toEqual(["authenticated"]);
+  }
+  expect(await list(db, "SELECT proname, count(*) FROM pg_proc WHERE proname IN ('review_suggested', 'my_crews', 'create_crew_from_game', 'invite_to_send') GROUP BY 1 HAVING count(*) > 1"), "the old form of each is gone").toEqual([]);
+}
+
+/**
+ * The functions a migration drops and makes again without saying, in the same file, who may run them. The defaults above
+ * close a new function to everyone, so one that says nothing stops working for whoever could run it before.
+ */
+const NO_GRANT_TO_STATE: Record<string, string> = {
+  "20261227220000_014_golf.sql: private.finish_due": "only other functions call it, so nobody is granted it",
+};
+function grantsNotStated(sql: string): string[] {
+  const code = sql.replace(/--.*$/gm, "");
+  const named = (pattern: RegExp) => [...code.matchAll(pattern)].map((m) => m[1]);
+  const made = new Set(named(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([a-z_]+\.[a-z_]+)/g));
+  const says = (word: string, f: string) => named(new RegExp(`(${word}[^;]*;)`, "g")).some((s) => s.includes(`${f}(`));
+  const inLoop = (f: string) => code.includes(`'${f}(`) && /REVOKE ALL ON FUNCTION %s/.test(code);
+  return [...new Set(named(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?([a-z_]+\.[a-z_]+)/g))]
+    .filter((f) => made.has(f) && !((says("REVOKE ALL ON FUNCTION", f) || inLoop(f)) && says("GRANT EXECUTE ON FUNCTION", f)));
+}
+
+describe("a function dropped and made again", () => {
+  rule("176: it can be run by whoever could run it before", madeAgain, [
+    { name: "its grant is forgotten", mutate: run("REVOKE EXECUTE ON FUNCTION my_crews() FROM authenticated"), fails: "my_crews(): a login" },
+    { name: "signed out may run it", mutate: run("GRANT EXECUTE ON FUNCTION review_suggested(uuid, boolean, uuid) TO anon"), fails: "review_suggested(uuid,boolean,uuid): a login" },
+    { name: "everyone may", mutate: run("GRANT EXECUTE ON FUNCTION create_crew_from_game(uuid, text, text, text, jsonb, uuid) TO PUBLIC"), fails: "create_crew_from_game(uuid,text,text,text,jsonb,uuid): a login" },
+    { name: "the old form is still there", mutate: run("CREATE FUNCTION review_suggested(uuid, boolean) RETURNS void LANGUAGE sql AS ''"), fails: "the old form of each is gone" },
+  ]);
+  it("every migration that does it states its grants", () => {
+    const file = (grants: string) => `DROP FUNCTION IF EXISTS public.zebra();\nCREATE FUNCTION public.zebra() RETURNS void LANGUAGE sql AS '';\n${grants}`;
+    const [revoke, grant] = ["REVOKE ALL ON FUNCTION public.zebra() FROM PUBLIC;", "GRANT EXECUTE ON FUNCTION public.zebra() TO authenticated;"];
+    expect(["", revoke, grant, `-- ${revoke}\n${grant}`].map((g) => grantsNotStated(file(g)).length), "one that doesn't is found").toEqual([1, 1, 1, 1]);
+    expect(grantsNotStated(file(`${revoke}\n${grant}`))).toEqual([]);
+    expect(readMigrations().flatMap((m) => grantsNotStated(m.sql).map((f) => `${m.name}: ${f}`)), "or a reason").toEqual(Object.keys(NO_GRANT_TO_STATE));
+  });
+});
 
 describe("the catalogue", () => {
   rule("grants, policies, functions, keys and names", catalogue, [

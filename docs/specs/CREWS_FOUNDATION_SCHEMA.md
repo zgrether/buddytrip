@@ -73,6 +73,9 @@ hash), `private.stopped_addresses` and `private.email_key`, the stop functions, 
 `invite_to_send`, `end_send`, `end_invite_send`, `invite_link`, `person_invite`, `invite_preview`, `accept_invite`, `join_person`, `contact_corrected` and `look_up_account`. Rows 160 to 168.
 `20261231170000_020_invite_page.sql` (P3-07) adds `private.masked_email` and replaces `invite_and_me` (the address masked, and the crew and
 name of someone already in it), `invite_preview` (the person's name to a signed-in reader only) and `invites_stopped` (a lifted stop). Rows 162 and 166.
+`20270101120000_021_members.sql` (P3-04, P3-14) adds `past_members`, `invite_past_member`, `people_waiting`, `crew_invite` and, in `private`, `bring_back` and
+`invited_as`; it drops and makes again `review_suggested`, `my_crews` and `create_crew_from_game`, replaces `remove_person` and `broadcast_crew`, and drops the
+two-argument `invite_to_send`. Rows 169 to 176.
 
 Rules for every block:
 

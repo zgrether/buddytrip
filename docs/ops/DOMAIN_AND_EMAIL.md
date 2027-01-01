@@ -78,6 +78,9 @@ Save the line it prints in the password manager. Then in Vercel, project `pmdf`,
 button. Before that, Vercel's sign-in turns the mail app away, so nothing is stopped. Afterwards open the link at the foot
 of the email: it should say "You're unsubscribed".
 
+**Also at launch: 100 emails a day is Resend's free limit, and invites share it with sign-in codes.** A few big crews inviting
+on one day could leave people unable to sign in. Decide then whether to move to Resend Pro, $20 a month (Zach, 1 Jan).
+
 **Unsubscribe headers** (P3-07). To check one email, in Gmail on a computer: open it, the three dots, **Show original**.
 1. At the top, DKIM says `PASS` with `putmedownfor.com`.
 2. Below, there is one `List-Unsubscribe:` with one `https://` address in angle brackets, and

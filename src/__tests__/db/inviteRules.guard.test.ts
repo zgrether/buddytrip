@@ -425,19 +425,15 @@ describe("the invite rules", () => {
   );
 
   rule(
-    "168: the version before 019 sends to nobody it can't check, and names nobody",
+    "168: with no hash, once a day from a crew still holds",
     async (db) => {
       const w = await world(db);
       expect(await queueWithout(db, w.ann, w.crew, [w.p.ivy])).toEqual(["queued"]);
-      expect(await queueWithout(db, w.fay, w.crew, [w.p.ivy]), "once a day from a crew, with no hash").toEqual(["sent_today"]);
+      expect(await queueWithout(db, w.fay, w.crew, [w.p.ivy]), "asked again, by another admin").toEqual(["sent_today"]);
       const [e] = await claim(db);
-      const old = () => db.service("SELECT invite_to_send($1, $2) AS mail", [e.id, e.attempts]);
-      expect((await old()).rows[0].mail, "nobody else's name").toMatchObject({ to: "ivy@guard.test", memberNames: [], games: 0, personGames: 0 });
-      await stop(db, "sue@guard.test");
-      expect(await refusal(old()), "anyone on the list: it sends nothing").toBe("22023");
-      expect(await mail(db, e), "and the new one carries on").toMatchObject({ to: "ivy@guard.test" });
+      expect(await mail(db, e), "and the one that was asked for goes").toMatchObject({ to: "ivy@guard.test" });
       expect(await end(db, e, "sent")).toBe(true);
     },
-    [{ name: "it sends without checking", mutate: breakFunction("public.invite_to_send(bigint,integer)", "IF EXISTS (SELECT 1 FROM private.stopped_addresses) THEN", "IF false THEN"), fails: "it sends nothing" }],
+    [{ name: "only the address is looked at", mutate: breakFunction("private.address_limit(uuid,text,uuid,uuid)", "OR (s.crew_id = p_crew_id AND s.token = p_token)", ""), fails: "asked again, by another admin" }],
   );
 });
