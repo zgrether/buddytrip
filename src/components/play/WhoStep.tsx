@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Button } from "@/components/parts/Button";
 import { GamePicker } from "@/components/parts/GamePicker";
 import { NameInPlace } from "@/components/parts/NameInPlace";
@@ -97,17 +98,10 @@ function Who({ sheet, ask, crew, faces, me, onStarted }: Table & { sheet: SheetD
           />
         }
         buttons={
-          <>
-            <Button kind="outline" size="full" className="flex-1" disabled={busy} onClick={() => cancelStart(me.id)}>{START_WORD.cancel}</Button>
-            <Button
-              size="full"
-              className="flex-1 whitespace-nowrap"
-              disabled={!ready || busy}
-              onClick={() => (asks ? stepOverlay(whoStep(sheet.id, crew?.id ?? null, true)) : begin())}
-            >
-              {label}
-            </Button>
-          </>
+          <ActionPair
+            action={label} off={!ready} busy={busy} onCancel={() => cancelStart(me.id)}
+            onAction={() => (asks ? stepOverlay(whoStep(sheet.id, crew?.id ?? null, true)) : begin())}
+          />
         }
       >
         <div className="flex flex-col gap-4">
