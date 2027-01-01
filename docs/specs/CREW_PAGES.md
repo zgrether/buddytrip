@@ -103,7 +103,7 @@ them simply, in sections that can become columns later, with no wide layout of o
    Bill, Ray" in the rows. Match play and skins say who won. Partners each show their side's score. Guests and past
    members have no column; when one of them won, the row says who: "Guest Antonio won" for a name that was only on that
    game, and "Steve won" for a past member (Zach, 30 Dec).
-9. **Make the crew stays off until somebody has an email.** Part 6 looks at this again, once a crew has a link to share.
+9. **Make the crew stays off until somebody has an email.** From part 6 that's only for a crew made from a game (5h, item 5).
 10. **Everyone added has the mail badge,** an account or not, because nobody is in a crew until they join. The same when a
     crew is made from a game.
 11. **Until sending is on,** an email with an account says only "Already on Put Me Down For."
@@ -310,7 +310,10 @@ email and sends the invite. It's the same person row, back to invited, so their 
 join. The email has to be typed, because it was deleted when they left. They come back as a member, never an admin.
 
 - **Adding someone with a past member's name** asks "Is this the Dad who was in the crew?" It's never decided for the admin.
-- **Approving someone from the crew link** can say they're a past member, and their login goes onto that person.
+- **Approving someone from the crew link** can say they're a past member, and their login goes onto that person. For a member's
+  suggestion, the email does (5h, item 9).
+- **Their games are counted from everything they finished,** on a trip and in a competition too, with the year of the last. It
+  doesn't say which (D44).
 - Joining up two people who already exist stays in Later.
 
 ### 5g. Failed emails (part 7)
@@ -321,6 +324,56 @@ join. The email has to be typed, because it was deleted when they left. They com
 - **`email.failed` never sets `failed_at` by itself.** It also covers our own mistakes and limits.
 - The daily clean-up also gives a hash to rows that were never emailed, because only our server can make one. Until then a
   stop finds those by the address itself, as long as one row for it has been emailed and is still there.
+
+### 5h. Zach's answers for part 6 (1 Jan)
+
+**Who sees what**
+
+1. **An admin sees the email of someone who asked by the crew link, only while they wait.** Once they're in, or dismissed,
+   no admin does. The link page says: "Anyone with this link can ask to join. An admin will see your name and email before
+   letting you in." An email its owner hasn't confirmed isn't shown.
+2. **The number beside a crew on the Crews tab** is how many people wait for an admin's yes. Invites nobody has answered or
+   sent stay as notes on Members. A member has no number, and neither has an archived crew.
+3. **The list is in the same order for everyone:** who has joined, by name, then who is invited, by name. You are in your place.
+4. **Beside the crew link, for an admin:** "Anyone with this link can ask to join. An admin will let them in."
+
+**Adding, changing and leaving**
+
+5. **Make the crew needs only a name,** for a crew made on its own, and then opens Members (changes 4a, item 9). Making one
+   from a game stays as it is: a name without an email doesn't get in.
+6. **Copy their link is on an invited person's sheet.** Until launch it's the only way to bring in most people.
+7. **A member changes their own name,** from their own row, on a sheet with Leave. It's their name in that crew only, and the
+   sheet says so.
+8. **There is no Leave when nobody else has joined,** whether the others are invited or there are none. Delete crew, in Settings,
+   does that, and can be undone for 30 days. The database refuses it too. Deleting an account still deletes such a crew (D46).
+9. **A member's suggestion can be approved as a past member, too.** Their email goes onto that person, who is invited.
+10. **Someone who asked by the link and is invited already, at an email they've confirmed, becomes that person.** The past member
+    choice isn't offered.
+
+**Words that differ from the boards**
+
+11. Correcting an email that will send: the button says "Save and send invite".
+12. With more than one admin, it's "an admin", not one admin's name.
+13. "We'll email them an invite." only when that address can be emailed. Otherwise it says to send them their link.
+14. "This email is deleted on Jan 28" waits for part 7, which is what deletes it.
+15. An address emailed already that day, by this crew, says so and offers their link. Correcting an email and changing it back, or
+    removing someone and adding them again, gets there.
+
+**How it's built**
+
+16. Members has the crew page's header (54px row, 6px above), so the arrow and the dot don't move. It's one component, apart from
+    its page, so P4-06 can put it in a panel.
+17. **When many people change at once, the reads are grouped:** one every few seconds at the most, not one for each change.
+18. **Nobody already pending is emailed because sending was turned on.** An email starts only from a save, or from a tap on Send
+    invites, Send again or Follow up. Nothing looks for people who are pending.
+19. The 100 emails a day that invites share with sign-in codes is on the launch list (`DOMAIN_AND_EMAIL.md`).
+20. Everyone in a crew is told when it's deleted for good (#1865).
+
+Four PRs: 021; then Members; then adding, links and past members; then sending. Zach looks at each of the last three.
+
+Not drawn, built from the parts there are, and shown at the look: Send invites and what it says after, an email that is already
+waiting for approval, two people with one name, a past member with no games, Members in an archived crew (the list and Leave), a
+big crew, loading, a failed read, Show more, and the line under Admin.
 
 ## 6. Who can see a game
 
@@ -343,7 +396,7 @@ played, or a game of two would fit every crew you're in.
 | 018 | 3 | Everyone in a crew is told, on their own topic, when its name, color, icon, archived or deleted state changes. An archived crew takes nobody new and keeps its look. The day it was archived is the database's. `delete_crew_now` only for a crew that is deleted already; the worker then deletes it 200 games at a time. An index for every key to a person, a game or a crew |
 | 019 | 4 | On `person_contacts`: the keyed hash, `failed_at`, `declined_at`. The stop list, in `private`, with no grants. Stop and allow again, for our server only. Invites waiting for me, join and decline, by confirmed email. The inviter on the preview, and "Is this you?". The cap for each address. A send in two steps: the address, then, for its hash, the words, without other people's names. The old form of `invite_to_send` stays for the code that is out |
 | 020 | 5 | For `/invite`: the invited address masked, the crew and their own name for someone already in it, and the invited person's name only to someone signed in. The stop page knows a stop that an account has lifted |
-| 021 | 6 | Invite a past member back; approve a request as a past member. Drops the old `invite_to_send` |
+| 021 | 6 | `past_members`, and `invite_past_member`: back to invited, as the same person. `people_waiting`: who an admin has to answer, with their email. `review_suggested` can say which past member someone is, and matches an invited person only by a confirmed email. `my_crews` counts who is waiting. `crew_invite`: the crew's link, copied or reset in one step. `create_crew_from_game` takes the id the phone made, so nobody is emailed for a crew the game already had. The only one who has joined can't leave. Members hear that a crew is gone for good (#1865). Drops the old `invite_to_send` |
 | 022 | 7 | A bounce marks its send as failed and sets `failed_at`. The daily clean-up, by `failed_at` alone |
 
 **What each screen costs**
@@ -353,7 +406,8 @@ played, or a game of two would fit every crew you're in.
 | Crews | your crews and your waiting invites, once |
 | A crew | the crew, its faces, and one page of games. One live topic for the crew and one for each game that's on, as Home has: scores go only to a game's own topic. It grows with what's being played now, never with history |
 | Stats | one query, when the tab is opened. It grows with the crew's games, so it gets a row in `WATCHLIST.md` |
-| Members | a page of 50 |
+| Members | one request: the crew, 50 people, and for an admin who is waiting and how many are past members or not sent. It listens on the crew's live topic, as the crew page does |
+| Past members | a page of 50, when it's opened |
 | A crew's name, color or icon changes | the save. The new look comes in the message, one for each member with an account, and no screen reads again |
 | A crew is archived, brought back, deleted or restored | the save, the same messages, and one read by each phone with a list or that crew open. People with something of a deleted crew's on Home get a second message, from migration 005 |
 | Any of them, when nothing changes | nothing |

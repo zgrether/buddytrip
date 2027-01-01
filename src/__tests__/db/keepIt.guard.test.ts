@@ -6,7 +6,7 @@ import { id, member, newGame, world } from "./world";
 
 const SAVE = "public.save_free_sheet(uuid,text,jsonb,jsonb,jsonb,uuid,text)";
 const PUT = "public.put_game_in_crew(uuid,uuid,jsonb)";
-const MAKE = "public.create_crew_from_game(uuid,text,text,text,jsonb)";
+const MAKE = "public.create_crew_from_game(uuid,text,text,text,jsonb,uuid)";
 const GIVE = "private.give_game_crew(uuid,uuid,uuid,jsonb)";
 const HOLD = "private.hold_my_loose_game(uuid)";
 /** 016 moved these out of `create_crew_from_game` and `crew_for_game`. */

@@ -71,7 +71,7 @@ describe("invites", () => {
       expect(await named(db, w, "Max"), "someone who wasn't invited is approved as themselves").toEqual([{ state: "member", role: "member", login: true }]);
     },
     [
-      { name: "the invitation isn't looked for", mutate: breakFunction("public.review_suggested(uuid,boolean)", "IF v_invited IS NOT NULL THEN", "IF false THEN"), fails: "approving fills in the invited person" },
+      { name: "the invitation isn't looked for", mutate: breakFunction("public.review_suggested(uuid,boolean,uuid)", "IF v_invited IS NOT NULL THEN", "IF false THEN"), fails: "approving fills in the invited person" },
       { name: "trips are dropped", mutate: breakFunction("private.join_person(uuid,uuid)", "WHERE tp.person_id = v_request", "WHERE false"), fails: "with the trips of both" },
       { name: "waiting counts as being in", mutate: breakFunction("public.accept_invite(uuid)", " AND x.state <> 'suggested'", ""), fails: "the invite still works" },
     ],
@@ -155,16 +155,17 @@ describe("two at the same moment", () => {
       };
       const count = (crew: string, where: string) => db.one(`SELECT count(*) FROM people WHERE crew_id = $1 AND state = 'member' AND ${where}`, [crew]);
       const demote = (p: string) => `UPDATE people SET role = 'member' WHERE id = '${p}'`;
-      const leave = (p: string) => `SELECT remove_person('${p}')`;
 
       const a = await small("Demote");
       expect(await db.together([a.zed, demote(a.zedP)], [a.yan, demote(a.yanP)]), "the second of two last admins is refused").toEqual(["accepted", "55000 last_admin"]);
       expect(await count(a.crew, "role = 'admin'")).toBe(1);
 
       const b = await small("Leave");
-      expect(await db.together([b.zed, leave(b.zedP)], [b.yan, leave(b.yanP)])).toEqual(["accepted", "accepted"]);
+      await db.sql("CREATE FUNCTION goes(uuid) RETURNS void LANGUAGE sql SECURITY DEFINER AS 'DELETE FROM auth.users WHERE id = $1'");
+      await db.sql("GRANT EXECUTE ON FUNCTION goes(uuid) TO service_role");
+      expect(await db.together(["worker", `SELECT goes('${b.zed.id}')`], ["worker", `SELECT goes('${b.yan.id}')`])).toEqual(["accepted", "accepted"]);
       expect(await count(b.crew, "true")).toBe(0);
-      expect(await db.one("SELECT deleted_at IS NOT NULL FROM crews WHERE id = $1", [b.crew]), "both members leaving deletes the crew").toBe(true);
+      expect(await db.one("SELECT deleted_at IS NOT NULL FROM crews WHERE id = $1", [b.crew]), "both deleting their accounts deletes the crew").toBe(true);
 
       const w = await world(db);
       await db.sql("INSERT INTO trip_organizers (trip_id, person_id) VALUES ($1, $2)", [w.trip, w.p.cat]);
@@ -173,7 +174,7 @@ describe("two at the same moment", () => {
     },
     [
       { name: "admins don't wait", mutate: breakFunction("private.keep_one_admin()", "PERFORM 1 FROM public.crews c WHERE c.id = OLD.crew_id FOR NO KEY UPDATE;", "NULL;"), fails: "the second of two last admins" },
-      { name: "leaving doesn't wait", mutate: breakFunction("private.person_leaves(uuid)", "PERFORM 1 FROM public.crews c WHERE c.id = p.crew_id FOR NO KEY UPDATE;", ""), fails: "both members leaving deletes the crew" },
+      { name: "leaving doesn't wait", mutate: breakFunction("private.person_leaves(uuid)", "PERFORM 1 FROM public.crews c WHERE c.id = p.crew_id FOR NO KEY UPDATE;", ""), fails: "both deleting their accounts deletes the crew" },
       { name: "organizers don't wait", mutate: breakFunction("private.keep_trip_organizer(uuid,uuid,boolean)", " FOR NO KEY UPDATE OF x", ""), fails: "the second of two last organizers" },
     ],
   );

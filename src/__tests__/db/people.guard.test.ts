@@ -187,10 +187,12 @@ describe("leaving, and deleting", () => {
       await db.as(zed, "SELECT remove_person($1)", [zedP]);
       expect([await deleted(), await purges()], "a member is left: nothing happens").toEqual([false, 0]);
       const otherP = await db.one<string>("SELECT id FROM people WHERE account_id = $1", [other.id]);
-      await db.as(other, "SELECT remove_person($1)", [otherP]);
-      expect([await deleted(), await purges()], "the last one leaves: deleted, one purge").toEqual([true, 1]);
+      expect(await refusal(db.as(other, "SELECT remove_person($1)", [otherP])), "the last one who has joined can't leave").toBe("55000 only_member");
+      expect(await deleted(), "and the crew stays").toBe(false);
+      await db.sql("DELETE FROM auth.users WHERE id = $1", [other.id]);
+      expect([await deleted(), await purges()], "the last one deletes their account: deleted, one purge").toEqual([true, 1]);
     },
-    [{ name: "nothing notices", mutate: noop("private.crew_last_member()", "RETURN NULL"), fails: "the last one leaves" }],
+    [{ name: "nothing notices", mutate: noop("private.crew_last_member()", "RETURN NULL"), fails: "the last one deletes their account" }],
   );
 
   rule(

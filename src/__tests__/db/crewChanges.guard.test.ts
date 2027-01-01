@@ -87,7 +87,7 @@ describe("a crew's settings, archiving and deleting", () => {
       await does("deleted_at = now()");
       await db.as(w.ann, "SELECT delete_crew_now($1)", [w.crew]);
       const last = await told(db);
-      expect([last.who, last.said.map((s) => s.gone)], "gone for good: only the admins, who could still see it").toEqual([topics(w.ann, w.fay), [true]]);
+      expect([last.who, last.said.map((s) => s.gone)], "gone for good: all of them, or a screen goes on saying an admin can bring it back").toEqual([everyone(w).filter((t) => t !== `account:${w.dan.id}`), [true]]);
     },
     [
       { name: "tell nobody", mutate: run("DROP TRIGGER live ON crews"), fails: "a name: each member" },
@@ -95,7 +95,7 @@ describe("a crew's settings, archiving and deleting", () => {
       { name: "don't watch the color", mutate: run("DROP TRIGGER live ON crews", "CREATE TRIGGER live AFTER UPDATE OF name, mark, archived_at, deleted_at ON crews FOR EACH ROW EXECUTE FUNCTION private.broadcast_crew()"), fails: "a color" },
       { name: "a save that changes nothing", mutate: run("DROP TRIGGER live ON crews", "CREATE TRIGGER live AFTER UPDATE ON crews FOR EACH ROW EXECUTE FUNCTION private.broadcast_crew()"), fails: "the same again tells nobody" },
       { name: "don't watch archiving", mutate: run("DROP TRIGGER live ON crews", "CREATE TRIGGER live AFTER UPDATE ON crews FOR EACH ROW WHEN ((OLD.name, OLD.color, OLD.mark, OLD.deleted_at) IS DISTINCT FROM (NEW.name, NEW.color, NEW.mark, NEW.deleted_at)) EXECUTE FUNCTION private.broadcast_crew()"), fails: "archived and back" },
-      { name: "a deleted crew's members hear it go", mutate: breakFunction(TOLD, "p.role = 'admin' OR ", "true OR "), fails: "gone for good" },
+      { name: "only its admins hear it go", mutate: breakFunction(TOLD, "p.account_id IS NOT NULL", "p.account_id IS NOT NULL AND (p.role = 'admin' OR NOT private.crew_is_gone(NEW.deleted_at))"), fails: "gone for good" },
     ],
   );
 
@@ -130,7 +130,7 @@ describe("a crew's settings, archiving and deleting", () => {
     [
       { name: "the invite looks fine", mutate: breakFunction("public.invite_preview(uuid)", " OR c.archived_at IS NOT NULL", ""), fails: "its invite says so" },
       { name: "an invite lets them in", mutate: breakFunction("public.accept_invite(uuid)", " OR c.archived_at IS NOT NULL", ""), fails: "a personal invite lets nobody in" },
-      { name: "approving lets them in", mutate: breakFunction("public.review_suggested(uuid,boolean)", "p.crew_id NOT IN (SELECT private.my_active_crew_ids())", "false"), fails: "nobody suggested is let in" },
+      { name: "approving lets them in", mutate: breakFunction("public.review_suggested(uuid,boolean,uuid)", "p.crew_id NOT IN (SELECT private.my_active_crew_ids())", "false"), fails: "nobody suggested is let in" },
       { name: "a link can be made", mutate: run("ALTER POLICY invites_insert ON invites WITH CHECK (private.is_crew_admin(crew_id))"), fails: "no new link" },
     ],
   );
@@ -385,7 +385,7 @@ describe("a crew's settings, archiving and deleting", () => {
       };
       await sent();
       await db.as(w.ann, "SELECT delete_crew_now($1)", [w.crew]);
-      expect(await sent(), "its admins hear that it's gone").toEqual(topics(w.ann, w.fay));
+      expect(await sent(), "everyone in it hears that it's gone, once").toEqual(everyone(w));
       await purge(db, w.crew);
       expect(await crews(db, w.crew)).toBe(0);
       expect(await sent(), "and nobody hears any more").toEqual([]);
