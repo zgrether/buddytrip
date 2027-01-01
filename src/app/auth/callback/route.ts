@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase-server";
+import { INVITE } from "@/components/play/paths";
 import { safeNextPath } from "@/lib/nextPath";
 import { googleProblem } from "@/lib/signInProblem";
-import { WELCOME } from "@/lib/welcome";
+import { beyondWelcome, WELCOME } from "@/lib/welcome";
 
 /**
  * Where Google sends people back, and any link in an email. It makes the session and goes to `?next=`, or to /welcome,
@@ -33,6 +34,9 @@ export async function GET(request: Request) {
   const next = safeNextPath(searchParams.get("next"));
 
   const signIn = (problem?: "google" | "closed") => {
+    // An invite has the same ways in on its own page.
+    const invite = beyondWelcome(next);
+    if (invite?.startsWith(`${INVITE}?`)) return NextResponse.redirect(`${origin}${invite}${problem ? `&problem=${problem}` : ""}`);
     const query = new URLSearchParams({ ...(problem && { problem }), ...(next && { next }) }).toString();
     return NextResponse.redirect(`${origin}/login${query && `?${query}`}`);
   };

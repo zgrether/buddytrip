@@ -15,9 +15,9 @@ const NOBODYS = "00000000-0000-4000-8000-000000000000";
 type Row = [address: string, endsAt: string, shows: (page: Page) => ReturnType<Page["getByRole"]>];
 const OLD = ["/quick-game", "/quick-game?format=stroke", "/dashboard", "/trips", "/trips/abc", "/trips/new", "/trips/abc/leaderboard", "/trips/abc/games/scorecard?game=1", "/courses/new"];
 /** The pages with v1's footer. No screen of the rebuild has it (Zach, 30 Dec). */
-const V1_LOOK = ["/invite", "/privacy", "/terms"];
+const V1_LOOK = ["/privacy", "/terms"];
 const EITHER: Row[] = [
-  ["/invite", "/invite", (page) => page.getByText("This invite link isn't valid")],
+  ["/invite", "/invite", heading("This invite doesn\u2019t work any more")],
   ["/stop", "/stop", heading("This link isn\u2019t complete")],
   ["/auth/reset-password", "/auth/reset-password", (page) => page.getByRole("button", { name: "Save the password" })],
   ["/privacy", "/privacy", heading("Privacy Policy")],

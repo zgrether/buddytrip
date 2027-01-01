@@ -102,7 +102,7 @@ A failed one can be asked for again at once. To see what is waiting and why:
    end $$;
    ```
 
-3. About a minute later the email arrives, and this says `done`. Join can't open until the joining page is in (P3-07).
+3. About a minute later the email arrives, and this says `done`. **Join** opens the invite's page.
 
    ```sql
    select status, attempts, last_error from events where kind = 'email_send' order by id desc limit 1;

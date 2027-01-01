@@ -9,5 +9,5 @@ it("is drawn only by the pages still in v1's look, so no new screen gets it", ()
   const drawnBy = readdirSync(SRC, { recursive: true, encoding: "utf8" })
     .map((f) => f.replace(/\\/g, "/"))
     .filter((f) => /\.tsx$/.test(f) && f !== "components/SiteFooter.tsx" && /\bSiteFooter\b/.test(readFileSync(join(SRC, f), "utf8")));
-  expect(drawnBy.sort()).toEqual(["app/invite/layout.tsx", "app/privacy/page.tsx", "app/terms/page.tsx"]);
+  expect(drawnBy.sort()).toEqual(["app/privacy/page.tsx", "app/terms/page.tsx"]);
 });

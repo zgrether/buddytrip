@@ -100,6 +100,19 @@ describe("Archived crews", () => {
   });
 });
 
+describe("the Welcome card's numbers", () => {
+  it("count the finished games, those on now and the last seven days, for the people in the crew", async () => {
+    const { id } = await crew("Numbers");
+    expect(await bob.crewPage.numbers({ crewId: id })).toEqual({ played: 0, on: 0, week: 0 });
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const done = (days: number) => ({ status: "complete", started_at: ago(days), finished_at: ago(days) });
+    const ready = { status: "pending", scoring_enabled: true, pairings_published_at: ago(1) };
+    await add("games", [done(1), done(6), done(8), { status: "active" }, ready].map((g) => ({ crew_id: id, ...SHEET, ...g })));
+    expect(await bob.crewPage.numbers({ crewId: id })).toEqual({ played: 3, on: 1, week: 2 });
+    await expect(eve.crewPage.numbers({ crewId: id })).rejects.toMatchObject(FORBIDDEN);
+  });
+});
+
 describe("the Crews tab", () => {
   it("lists mine, the last played first, and none that are archived or someone else's", async () => {
     const [played, archived] = [await crew("Played long ago"), await crew("Put away")];

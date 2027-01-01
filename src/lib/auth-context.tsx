@@ -43,13 +43,6 @@ export function AuthProvider({
         // nothing else would send them to sign in. Not from inside this callback, which the auth client waits for.
         if (!isSigningOut()) setTimeout(() => void handleAuthExpiry());
       }
-
-      // NOTE: this used to consume a `pendingInviteToken` from sessionStorage
-      // and re-navigate to /invite after sign-in. That hop is gone: the invite
-      // destination now travels as `?next=` (login/page.tsx → /auth/callback),
-      // which survives a confirmation email opened in a different tab, app, or
-      // browser — the exact case sessionStorage cannot cross, and the one an
-      // emailed invite always takes.
     });
 
     return () => subscription.unsubscribe();

@@ -5,9 +5,11 @@ import { Button } from "@/components/parts/Button";
 import { CrewRow } from "@/components/parts/CrewRow";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { showOverlay, useOverlay } from "@/hooks/useOverlay";
+import { useWaitingInvites } from "@/hooks/useWaitingInvites";
 import { useAuthUser } from "@/lib/auth-context";
 import { trpc } from "@/lib/trpc-client";
 import { ARCHIVED_CREWS_WORD, CREWS_WORD, SHEET_WORD } from "@/lib/vocabulary";
+import { InvitedCards } from "./InvitedCards";
 import { NewCrew } from "./NewCrew";
 import { CREW_NEW, crewPath, CREWS_ARCHIVED } from "./paths";
 import { TabScreen } from "./TabScreen";
@@ -18,11 +20,13 @@ export function CrewsScreen() {
   const { open } = useOverlay();
   // Read whenever it's opened. After that, only a crew that's ended or comes back reads it again.
   const { data, error, refetch } = trpc.crewPage.list.useQuery(undefined, { enabled: !!user, staleTime: 0 });
+  const invites = useWaitingInvites(true).data;
   const add = <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => showOverlay(CREW_NEW)}>+ {CREWS_WORD.newCrew}</Button>;
   const crews = data?.crews;
   const archived = !!data?.archived && <Link href={CREWS_ARCHIVED} className="flex min-h-11 items-center self-center px-4 type-chip text-pen-text">{ARCHIVED_CREWS_WORD.link(data.archived)}</Link>;
   return (
     <TabScreen tab="crews">
+      {!!invites?.length && <InvitedCards invites={invites} />}
       {error && !crews && (
         <div className="flex flex-col items-start gap-3 px-1 pt-2">
           <p className="type-body">{CREWS_WORD.failed}</p>

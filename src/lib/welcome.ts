@@ -9,6 +9,10 @@ export function welcomePath(next: string | null | undefined): string {
   return safe === WELCOME || safe.startsWith(`${WELCOME}?`) ? safe : `${WELCOME}?next=${encodeURIComponent(safe)}`;
 }
 
+/** The page a sign-in was for, behind /welcome. */
+export const beyondWelcome = (path: string | null) =>
+  (path?.startsWith(`${WELCOME}?`) ? safeNextPath(new URLSearchParams(path.slice(WELCOME.length)).get("next")) : path);
+
 /**
  * Set while this browser has someone who hasn't said their name, so Home can send them back to say it without asking
  * the server on every visit.

@@ -1,6 +1,9 @@
+"use client";
+
 import { House, Plus, User, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { TAB_WORD } from "@/lib/vocabulary";
+import { useWaitingInvites } from "@/hooks/useWaitingInvites";
+import { INVITED_WORD, TAB_WORD } from "@/lib/vocabulary";
 import { openStart } from "../play/lastCrew";
 import { CREWS, HOME, YOU } from "../play/paths";
 import { Wordmark } from "./Wordmark";
@@ -12,11 +15,17 @@ const HOME_TAB: Item = { tab: "home", href: HOME, icon: House };
 const CREWS_TAB: Item = { tab: "crews", href: CREWS, icon: Users };
 const YOU_TAB: Item = { tab: "you", href: YOU, icon: User };
 
+/** An invite is waiting on Crews. */
+const Dot = ({ side = false }: { side?: boolean }) => (
+  <span role="img" aria-label={INVITED_WORD.dot} className={`size-[9px] rounded-full bg-band-pen ${side ? "ml-auto" : "absolute -top-[3px] -right-[5px]"}`} />
+);
+
 /** `ds.bottom_bar`: the phone's tabs around the +, with the page fading out above them. `starts`: a game can be started from this page. */
 export function BottomBar({ on, starts = true }: { on: Tab; starts?: boolean }) {
+  const invited = !!useWaitingInvites().data?.length;
   const tab = ({ tab, href, icon: Icon }: Item) => (
     <Link replace href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-[3px] ${on === tab ? "text-band-pen" : "text-band-quiet"}`}>
-      <Icon aria-hidden="true" size={22} />
+      <span className="relative inline-flex"><Icon aria-hidden="true" size={22} />{tab === "crews" && invited && <Dot />}</span>
       <span className="type-meta">{TAB_WORD[tab]}</span>
     </Link>
   );
@@ -35,6 +44,7 @@ export function BottomBar({ on, starts = true }: { on: Tab; starts?: boolean }) 
 
 /** `ds.side_bar`: a wide screen's tabs, beside every page. */
 export function SideBar({ on }: { on?: Tab }) {
+  const invited = !!useWaitingInvites().data?.length;
   return (
     <nav aria-label={TAB_WORD.label} className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col gap-1.5 border-r border-band-line bg-band px-3.5 pt-[22px] pb-[18px] text-band-text xl:flex">
       <span className="px-2.5 pb-3.5"><Wordmark size={30} /></span>
@@ -43,6 +53,7 @@ export function SideBar({ on }: { on?: Tab }) {
         <Link key={tab} href={href} aria-current={on === tab ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-[10px] px-3 type-body ${on === tab ? "text-band-pen" : ""}`}>
           <Icon aria-hidden="true" size={19} />
           {TAB_WORD[tab]}
+          {tab === "crews" && invited && <Dot side />}
         </Link>
       ))}
     </nav>
