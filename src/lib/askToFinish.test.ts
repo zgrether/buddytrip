@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askedCard, askState } from "./askToFinish";
 import type { PlayedGame } from "./playedGame";
 
@@ -57,6 +57,9 @@ describe("asking for a finish", () => {
 });
 
 describe("what the card says once someone has asked", () => {
+  // A date from another year says its year (#1874).
+  beforeEach(() => void vi.useFakeTimers({ now: new Date("2026-12-24T12:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
   const [zach, mom] = [{ name: "Zach" }, { name: "Mom" }];
   const told = { organizer: zach, iOrganize: false, askedBy: mom, iAsked: false };
   const day = new Date(2026, 11, 30, 12);
