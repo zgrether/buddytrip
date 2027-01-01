@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button, TextButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
@@ -53,39 +54,50 @@ function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { la
 export function PersonSheet({ person, line, crew, onClose }: { person: Member; /** Under their name, once they've joined. */ line: string | null; crew: Crew; onClose: () => void }) {
   const queries = useQueryClient();
   const { client } = trpc.useUtils();
-  const [name, setName] = useKept("memberName", person.name);
-  const [role, setRole] = useKept<CrewRole>("memberRole", person.role);
+  /** Saved here, before the list has it. */
+  const [saved, setSaved] = useState<string | null>(null);
+  const was = saved ?? person.name;
+  // Null until it's changed, and when it's put back: what somebody else changes meanwhile isn't a change of mine.
+  const [typed, type] = useKept<string | null>("memberName", null);
+  const [picked, pick] = useKept<CrewRole | null>("memberRole", null);
+  const [name, role] = [typed ?? was, picked ?? person.role];
+  const [renamed, moved] = [name.trim() !== was, role !== person.role];
   const [asking, ask] = useState(false);
   const invited = person.state === "pending";
   const done = { meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crew.id), onSuccess: onClose };
   const save = useMutation({
     ...done,
     mutationFn: async () => {
-      if (name.trim() !== person.name) await client.people.rename.mutate({ personId: person.id, name: name.trim() });
-      if (role !== person.role) await client.people.setRole.mutate({ personId: person.id, role });
+      if (renamed) {
+        await client.people.rename.mutate({ personId: person.id, name: name.trim() });
+        setSaved(name.trim());
+      }
+      if (moved) await client.people.setRole.mutate({ personId: person.id, role });
     },
   });
   const remove = useMutation({ ...done, mutationFn: () => client.people.remove.mutate({ personId: person.id }) });
   const busy = save.isPending || remove.isPending;
-  const ready = !!name.trim() && !busy;
+  const changed = renamed || moved;
+  const ready = !!name.trim() && changed;
+  const onlyName = !!save.error && saved !== null && !renamed && moved;
   return (
     <BottomSheet
-      title={person.name}
+      title={person.name} stays={changed}
       head={<Head person={person} line={invited ? [person.email, inviteState(person).says].filter(Boolean).join(" \u00b7 ") : line} />}
       onClose={onClose}
-      action={
+      action={asking ? null : (
         <>
-          <Button size="full" disabled={!ready} onClick={() => save.mutate()}>{MEMBERS_WORD.save}</Button>
-          {!asking && <TextButton danger className={UNDER_SAVE} disabled={busy} onClick={() => ask(true)}>{MEMBERS_WORD.removeFrom}</TextButton>}
+          <ActionPair action={MEMBERS_WORD.save} off={!ready} busy={busy} onAction={() => save.mutate()} onCancel={onClose} />
+          <TextButton danger className={UNDER_SAVE} disabled={busy} onClick={() => ask(true)}>{MEMBERS_WORD.removeFrom}</TextButton>
         </>
-      }
+      )}
     >
       <div className="flex flex-col gap-3">
-        <NameHere name={name} onName={setName} onEnter={() => ready && save.mutate()} />
+        <NameHere name={name} onName={(n) => type(n === was ? null : n)} onEnter={() => ready && !busy && !asking && save.mutate()} />
         <div className="flex flex-col gap-1.5">
           <SectionLabel>{MEMBERS_WORD.role}</SectionLabel>
           <div role="radiogroup" aria-label={MEMBERS_WORD.role} className="flex gap-2">
-            {[...CREW_ROLES].sort((a) => (a === "member" ? -1 : 1)).map((r) => <Choice key={r} label={MEMBERS_WORD.roles[r]} on={r === role} onPick={() => setRole(r)} />)}
+            {[...CREW_ROLES].sort((a) => (a === "member" ? -1 : 1)).map((r) => <Choice key={r} label={MEMBERS_WORD.roles[r]} on={r === role} onPick={() => pick(r === person.role ? null : r)} />)}
           </div>
           <p className="type-sub text-quiet">{MEMBERS_WORD.roleLine[role]}{role === "admin" && invited && ` ${MEMBERS_WORD.roleLine.adminLater}`}</p>
         </div>
@@ -95,7 +107,7 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
             problem={problemOf(remove.error)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)}
           />
         )}
-        <Problem error={save.error} />
+        {!asking && (onlyName ? <p role="alert" className="type-sub text-danger-text">{MEMBERS_WORD.onlyName}</p> : <Problem error={save.error} />)}
       </div>
     </BottomSheet>
   );
@@ -104,18 +116,16 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
 /** My own row: my name in this crew. */
 export function MySheet({ person, line, crewId, onClose }: { person: Member; line: string | null; crewId: string; onClose: () => void }) {
   const queries = useQueryClient();
-  const [name, setName] = useKept("myCrewName", person.name);
+  const [typed, type] = useKept<string | null>("myCrewName", null);
+  const name = typed ?? person.name;
+  const changed = name.trim() !== person.name;
   const save = trpc.people.rename.useMutation({ meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crewId), onSuccess: onClose });
-  const ready = !!name.trim() && !save.isPending;
-  const put = () => {
-    if (!ready) return;
-    if (name.trim() === person.name) onClose();
-    else save.mutate({ personId: person.id, name: name.trim() });
-  };
+  const ready = !!name.trim() && changed;
+  const put = () => ready && !save.isPending && save.mutate({ personId: person.id, name: name.trim() });
   return (
-    <BottomSheet title={person.name} head={<Head person={person} line={line} />} onClose={onClose} action={<Button size="full" disabled={!ready} onClick={put}>{MEMBERS_WORD.save}</Button>}>
+    <BottomSheet title={person.name} stays={changed} head={<Head person={person} line={line} />} onClose={onClose} action={<ActionPair action={MEMBERS_WORD.save} off={!ready} busy={save.isPending} onAction={put} onCancel={onClose} />}>
       <div className="flex flex-col gap-3">
-        <NameHere label={MEMBERS_WORD.myNameHere} name={name} onName={setName} onEnter={put} />
+        <NameHere label={MEMBERS_WORD.myNameHere} name={name} onName={(n) => type(n === person.name ? null : n)} onEnter={put} />
         <Problem error={save.error} />
       </div>
     </BottomSheet>
@@ -181,7 +191,7 @@ export function SuggestSheet({ crew, admin, onClose }: { crew: Crew; admin: stri
   } });
   const ready = !!name.trim() && looksLikeEmail(email) && !send.isPending;
   return (
-    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} onClose={onClose} action={<Button size="full" type="submit" form="suggest" disabled={!ready}>{MEMBERS_WORD.sendTo(admin)}</Button>}>
+    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} stays={!!(name.trim() || email.trim())} onClose={onClose} action={<Button size="full" type="submit" form="suggest" disabled={!ready}>{MEMBERS_WORD.sendTo(admin)}</Button>}>
       <form id="suggest" className="flex flex-col gap-2" onSubmit={(e) => {
         e.preventDefault();
         if (ready) send.mutate({ crewId: crew.id, name: name.trim(), email: email.trim() });

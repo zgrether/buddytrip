@@ -824,6 +824,8 @@ export const MEMBERS_WORD = {
     adminLater: "They\u2019ll be an admin once they join with this email.",
   },
   save: "Save",
+  /** A new name and a new role, and only the first went through. */
+  onlyName: "Their name was saved. Their role wasn\u2019t.",
   removeFrom: "Remove from crew",
   removeAsk: (name: string, crew: string) => `Remove ${name} from ${crew}?`,
   removeLine: (name: string, crew: string) => `${name}\u2019s history will no longer include games from ${crew}.`,

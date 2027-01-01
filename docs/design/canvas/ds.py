@@ -458,6 +458,14 @@ def google_button():
     """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""
     return btn(f'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">{_GOOGLE}</svg>Continue with Google', 'outline', 'full', mode='light').replace('display: inline-flex', 'display: flex; width: 100%', 1).replace('gap: 6px', 'gap: 10px', 1)
 
+def action_pair(action='Save', cancel='Cancel', off=False):
+    """RULED (Zach, 1 Jan): a small Cancel and a big main button, wherever the two sit along the bottom. Cancel is outlined, on the
+    left, and as wide as its word; the main one fills the rest. Both 52px, 10px apart. off: nothing has changed yet, so the main one
+    is faded. The small buttons inside a question card are not this."""
+    main = btn(action, 'settle', 'full', mode='light').replace('display: inline-flex', 'display: flex; flex: 1', 1)
+    return (f'<div style="display: flex; gap: 10px">{btn(cancel, "outline", "full", mode="light")}'
+            f'<span style="flex: 1; display: flex{"; opacity: .45" if off else ""}">{main}</span></div>')
+
 def text_button(label, quiet=False, danger=False):
     """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger. danger (Zach, 30 Dec):
     Delete everything now, beside Restore, so the two are told apart. Remove from crew, under Save on a person's sheet (Zach, 1 Jan)."""

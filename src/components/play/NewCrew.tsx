@@ -3,6 +3,7 @@
 import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
 import { Button, TextButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
@@ -206,12 +207,15 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
   const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: looksLikeEmail(settled) && !taken(settled), staleTime: Infinity, retry: false });
   const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
   const optional = !!person && !person.added;
-  const ready = !!name.trim() && (good ? !twice : optional && !address);
-  const save = () => ready && onSave({ id: person?.id ?? crypto.randomUUID(), name: name.trim(), email: address, role: address ? role : "member", added: person?.added ?? true });
+  const next = { name: name.trim(), email: address, role: address ? role : "member" } as const;
+  const was = person ?? { name: "", email: "", role: "member" };
+  const same = next.name === was.name && next.email === was.email;
+  const ready = !(same && next.role === was.role) && !!next.name && (good ? !twice : optional && !address);
+  const save = () => ready && onSave({ id: person?.id ?? crypto.randomUUID(), ...next, added: person?.added ?? true });
   const title = person?.name ?? NEW_CREW_WORD.addSomeone;
   return (
     <BottomSheet
-      title={title}
+      title={title} stays={!same || role !== was.role}
       head={person && (
         <div className="mb-1 flex items-center gap-3">
           <Avatar name={person.name} plain={!person.email} size={48} />
@@ -224,7 +228,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
       onClose={onClose}
       action={
         <>
-          <Button size="full" disabled={!ready} onClick={save}>{NEW_CREW_WORD.save}</Button>
+          <ActionPair action={NEW_CREW_WORD.save} off={!ready} onAction={save} onCancel={onClose} />
           {onRemove && <TextButton danger className={UNDER_SAVE} onClick={onRemove}>{NEW_CREW_WORD.remove}</TextButton>}
         </>
       }

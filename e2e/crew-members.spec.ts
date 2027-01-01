@@ -22,6 +22,8 @@ const open = async (page: Page, crewId: string) => {
   await expect(page.getByRole("heading", { name: /^Members \u00b7/ })).toBeVisible();
 };
 const shot = async (page: Page, file: string) => void (process.env.SHOTS && (await page.waitForTimeout(300), await page.screenshot({ path: `${process.env.SHOTS}/${file}.png` })));
+/** On the dimmed page over the sheet. */
+const tapOutside = (page: Page) => page.mouse.click(195, 90);
 const stateOf = async (id: string) => (await database.from("people").select("state").eq("id", id).maybeSingle()).data?.state ?? "gone";
 
 test("a member suggests someone, and an admin sees the number, who it is, and says yes", async () => {
@@ -114,9 +116,9 @@ test("an admin changes someone's name and role, and takes people out", async () 
   await row(ann, "Bob").getByRole("button").click();
   await expect(sheet(ann).getByText("Test Planner"), "the name on his login").toBeVisible();
   await expect(sheet(ann).getByText(MEMBERS_WORD.nameHere, { exact: true })).toBeVisible();
-  const [save, remove] = [(await button(ann, MEMBERS_WORD.save).boundingBox())!, (await button(ann, MEMBERS_WORD.removeFrom).boundingBox())!];
+  const [save, remove, all] = [(await button(ann, MEMBERS_WORD.save).boundingBox())!, (await button(ann, MEMBERS_WORD.removeFrom).boundingBox())!, (await sheet(ann).boundingBox())!];
   expect(remove.y, "under Save").toBeGreaterThanOrEqual(save.y + save.height);
-  expect(Math.abs(remove.x + remove.width / 2 - save.x - save.width / 2), "centered").toBeLessThan(1);
+  expect(Math.abs(remove.x + remove.width / 2 - all.x - all.width / 2), "centered").toBeLessThan(1);
   await sheet(ann).getByLabel(MEMBERS_WORD.nameHere).fill("Bobby");
   await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.roleLine.admin)).toBeVisible();
@@ -345,4 +347,107 @@ test("the number has room beside six faces on a narrow phone", async () => {
     expect(number.x + number.width, `${width} wide`).toBeLessThanOrEqual(gear.x);
     await shot(ann, `header-${width}`);
   }
+});
+
+test("Save is off until something differs, and a changed sheet isn't lost to a stray tap", async () => {
+  const { ann, bob, crewId, people } = phones;
+  const person = async () => (await database.from("people").select("name, role").eq("id", people.bob).single()).data;
+  const [save, cancel, field] = [button(ann, MEMBERS_WORD.save), button(ann, "Cancel"), sheet(ann).getByLabel(MEMBERS_WORD.nameHere)];
+  const role = (r: "admin" | "member") => sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles[r] }).click();
+  const openBob = () => row(ann, "Bob").getByRole("button").click();
+  await open(ann, crewId);
+  await openBob();
+  await expect(save).toBeDisabled();
+  await shot(ann, "save-off");
+  const [c, s] = [(await cancel.boundingBox())!, (await save.boundingBox())!];
+  expect([c.height, s.height, Math.round(s.x - c.x - c.width), s.width > 2 * c.width]).toEqual([52, 52, 10, true]);
+  await tapOutside(ann);
+  await expect(sheet(ann), "nothing to lose").toHaveCount(0);
+
+  await openBob();
+  await role("admin");
+  await expect(save).toBeEnabled();
+  await shot(ann, "save-on");
+  await tapOutside(ann);
+  await expect(sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin })).toBeChecked();
+  await role("member");
+  await expect(save, "put back").toBeDisabled();
+  await field.fill("  Bob ");
+  await expect(save, "only spaces around it").toBeDisabled();
+  await field.fill("");
+  await expect(save, "no name").toBeDisabled();
+  await field.fill("Bobby");
+  await expect(save).toBeEnabled();
+
+  // Asked, its card is the only one with a Cancel, and that keeps what was typed.
+  await button(ann, MEMBERS_WORD.removeFrom).click();
+  await expect(save).toHaveCount(0);
+  await expect(cancel).toHaveCount(1);
+  await cancel.click();
+  await expect(field).toHaveValue("Bobby");
+
+  // Three ways to drop it.
+  for (const leave of [() => cancel.click(), () => ann.keyboard.press("Escape"), () => ann.goBack()]) {
+    await leave();
+    await expect(sheet(ann)).toHaveCount(0);
+    await expect(ann).toHaveURL(`/crews/${crewId}/members`);
+    await openBob();
+    await expect(field).toHaveValue("Bob");
+    await expect(save).toBeDisabled();
+    await field.fill("Bobby");
+  }
+  expect(await person(), "nothing was saved").toEqual({ name: "Bob", role: "member" });
+
+  // What Bob changes meanwhile isn't a change of Ann's.
+  await field.fill("Bob");
+  await role("admin");
+  await call(bob, "people.rename", { personId: people.bob, name: "Robert" });
+  await expect(field).toHaveValue("Robert", { timeout: 15_000 });
+  await save.click();
+  await expect(sheet(ann)).toHaveCount(0);
+  expect(await person()).toEqual({ name: "Robert", role: "admin" });
+
+  // My own sheet, the same.
+  await row(ann, "Ann").getByRole("button").click();
+  await expect(save).toBeDisabled();
+  await sheet(ann).getByLabel(MEMBERS_WORD.myNameHere).fill("Anna");
+  await tapOutside(ann);
+  await shot(ann, "mine-changed");
+  await cancel.click();
+  await expect(sheet(ann)).toHaveCount(0);
+  await expect(row(ann, "Ann")).toBeVisible();
+});
+
+test("a name that was saved and a role that wasn't: it says so, and Save does the rest", async () => {
+  const { ann, crewId, people } = phones;
+  await open(ann, crewId);
+  await row(ann, "Bob").getByRole("button").click();
+  await sheet(ann).getByLabel(MEMBERS_WORD.nameHere).fill("Bobby");
+  await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
+  const asked = traffic(ann);
+  await ann.route(/people\.setRole/, (route) => route.abort());
+  await button(ann, MEMBERS_WORD.save).click();
+  await expect(sheet(ann).getByRole("alert")).toHaveText(MEMBERS_WORD.onlyName);
+  await expect(sheet(ann).getByLabel(MEMBERS_WORD.nameHere)).toHaveValue("Bobby");
+  await shot(ann, "only-name");
+  await ann.unroute(/people\.setRole/);
+  await button(ann, MEMBERS_WORD.save).click();
+  await expect(sheet(ann)).toHaveCount(0);
+  expect(asked.filter((p) => p === "people.rename"), "the name once").toHaveLength(1);
+  expect((await database.from("people").select("name, role").eq("id", people.bob).single()).data).toEqual({ name: "Bobby", role: "admin" });
+});
+
+test("a suggestion that has been started isn't lost to a stray tap", async () => {
+  const { bob, crewId } = phones;
+  await open(bob, crewId);
+  await button(bob, `+ ${MEMBERS_WORD.suggest}`).click();
+  await expect(sheet(bob)).toBeVisible();
+  await tapOutside(bob);
+  await expect(sheet(bob)).toHaveCount(0);
+  await button(bob, `+ ${MEMBERS_WORD.suggest}`).click();
+  await sheet(bob).getByLabel(MEMBERS_WORD.email).fill("s");
+  await tapOutside(bob);
+  await expect(sheet(bob).getByLabel(MEMBERS_WORD.email)).toHaveValue("s");
+  await bob.keyboard.press("Escape");
+  await expect(sheet(bob)).toHaveCount(0);
 });

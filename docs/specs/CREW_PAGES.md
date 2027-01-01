@@ -392,6 +392,11 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - **"Remove from crew" is red words under Save,** here and on New crew's person sheet, where "Name in this crew" stays. Asked, the
   card is above Save. "Mom's history will no longer include games from Mom, Dad & me.", and for leaving, "Your history will no
   longer include games from Mom, Dad & me."
+- **Cancel and Save sit side by side** on a person's sheet, your own, and New crew's (Zach, 1 Jan): a small Cancel and a big Save,
+  which is the rule wherever the two sit along the bottom. Save is off until the name or the role (or New crew's email) differs
+  from what's saved. Then a tap outside does nothing; Cancel, Escape and back drop the changes. While Remove is asked, both are
+  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone keeps its one button,
+  and a tap outside does nothing once something is typed.
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
 - In an archived crew the rows don't open, and nobody waits.

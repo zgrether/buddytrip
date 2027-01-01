@@ -29,6 +29,9 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
 - **An invited person can be an admin,** but it counts from when they join with the address that was invited.
 - **Nobody leaves a crew that no one else has joined.** The page has no Leave, and the database refuses it.
 - **Your own row** is marked "(you)" and filled, and stays in its place by name. Its sheet has only your name in this crew.
+- **Save on a sheet** is off until something differs from what's saved. From then on a tap outside does nothing. Cancel, Escape and
+  back drop the changes. What someone else changes while it's open isn't counted as yours. A name and a role are two saves: when only
+  the name goes through, the sheet stays open and says so.
 - **An archived crew** has the list and Leave, and nothing else. No row opens.
 - **The number** on Crews, and beside the people icon on a crew's page, is how many wait, for an admin. A member has none, and
   neither has an archived crew.
