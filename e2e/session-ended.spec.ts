@@ -472,3 +472,72 @@ test.describe("not while scoring", () => {
     await expect(phone.getByRole("textbox", { name: "Special rules" })).toHaveValue("Aces are high");
   });
 });
+
+test.describe("on an invite, which has ways to sign in of its own", () => {
+  /** A crew with an invite for Dad, and someone else with their session over and the invite still on the screen. */
+  async function invited(browser: Browser, { mine = false, link = false } = {}) {
+    const [admins, who] = [await account("Mom"), await account("Rick")];
+    const mom = await signedIn(browser, admins);
+    const { id: crewId } = await call<{ id: string }>(mom, "crews.create", { name: "Mom & me" });
+    crews.push(crewId);
+    let token: string;
+    if (link) ({ token } = await call<{ token: string }>(mom, "crewInvites.newCrewLink", { crewId }));
+    else {
+      const email = mine ? who.email : `dad-${crypto.randomUUID().slice(0, 8)}@example.com`;
+      const { id: personId } = await call<{ id: string }>(mom, "people.add", { crewId, name: "Dad", email });
+      ({ token } = await call<{ token: string }>(mom, "crewInvites.forPerson", { personId }));
+    }
+    const phone = await signedIn(browser, who);
+    const address = `/invite?token=${token}`;
+    await phone.goto(address);
+    return { who, phone, crewId, address, people: async () => (await admin.from("people").select("name, state").eq("crew_id", crewId).eq("state", link ? "suggested" : "active").neq("name", "Mom").throwOnError()).data };
+  }
+  const end = async (who: Account, phone: Page) => {
+    await newPassword(who);
+    await hourIsUp(phone);
+  };
+  const notSaved = (page: Page) => page.getByText(/wasn\u2019t saved/);
+
+  for (const [name, mine] of [["Join", true], ["Yes, I\u2019m Dad", false]] as const) {
+    test(`${name}: the page as it is signed out, and the same invite once they sign in`, async ({ browser }) => {
+      const { who, phone, crewId, address } = await invited(browser, { mine });
+      const button = phone.getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      await end(who, phone);
+      await button.click();
+      await expect(phone.getByText("joining Mom & me")).toBeVisible();
+      await expect(phone.getByRole("button", { name: "Email me a code" })).toBeVisible();
+      await expect(notSaved(phone)).toHaveCount(0);
+      await expect(phone).toHaveURL(address);
+      expect(await sessionCookies(phone)).toBe(0);
+      await signIn(phone, who);
+      await button.click();
+      await expect(phone).toHaveURL(new RegExp(`/crews/${crewId}`));
+    });
+  }
+
+  test("Ask to join: straight to the ways to sign in, and it's asked once they have", async ({ browser }) => {
+    const { who, phone, address, people } = await invited(browser, { link: true });
+    const ask = phone.getByRole("button", { name: "Ask to join" });
+    await expect(ask).toBeVisible();
+    await end(who, phone);
+    await ask.click();
+    await expect(phone.getByText("Sign up or sign in first.")).toBeVisible();
+    await expect(phone).toHaveURL(`${address}#sign-in`);
+    expect(await people(), "nothing was asked yet").toEqual([]);
+    await signIn(phone, who);
+    await ask.click();
+    await expect(phone.getByRole("heading", { name: "Asked to join" })).toBeVisible();
+    expect(await people()).toMatchObject([{ name: "Rick" }]);
+  });
+
+  test("refused with the session still alive, the page stays, and trying again works", async ({ browser }) => {
+    const { phone, crewId } = await invited(browser, { mine: true });
+    const join = phone.getByRole("button", { name: "Join", exact: true });
+    await phone.route(/crewInvites\.accept/, (route) => route.fulfill(REFUSED), { times: 1 });
+    await join.click();
+    await expect(notSaved(phone)).toBeVisible();
+    await join.click();
+    await expect(phone).toHaveURL(new RegExp(`/crews/${crewId}`));
+  });
+});

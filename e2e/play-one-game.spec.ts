@@ -339,10 +339,12 @@ test("one back from the sheet is Home, whichever way Settings was left (P2-22)",
   await sheetWith(page, ["Mom", "Dad"], 2, title);
   await page.goto("/");
   const onHome = page.getByRole("link", { name: new RegExp(title) });
+  const row = (name: RegExp) => page.getByRole("button", { name });
   const settings = async () => {
     await onHome.click();
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page).toHaveURL(/settings$/);
+    // Not its address, which changes a moment before the screen does: until then the arrow is the sheet's own, to Home (#1872).
+    await expect(row(/^Delete game/)).toBeVisible();
   };
   const oneBackIsHome = async () => {
     await expect(page).toHaveURL(/\/game\/[^/]+$/);
@@ -350,7 +352,6 @@ test("one back from the sheet is Home, whichever way Settings was left (P2-22)",
     await expect(page).toHaveURL("/");
     await expect(onHome).toBeVisible();
   };
-  const row = (name: RegExp) => page.getByRole("button", { name });
 
   await settings();
   await page.getByRole("link", { name: "Back" }).click();
@@ -383,6 +384,57 @@ test("one back from the sheet is Home, whichever way Settings was left (P2-22)",
   await expect(page).toHaveURL("/");
   await page.goBack();
   await expect(page).toHaveURL("/you");
+});
+
+for (const how of ["the arrow", "the phone's back", "the arrow, after a refresh"]) {
+  test(`Settings tapped before the game's page is in, and back with ${how}, is the game and not Home (#1872)`, async ({ page }) => {
+    const title = `Early ${Date.now()}`;
+    await sheetWith(page, ["Mom", "Dad"], 2, title);
+    await page.goto("/");
+    // The game's own page is never in time. Settings is.
+    let held = 0;
+    await page.route(/\/game\/[^/]+\?.*_rsc/, async (route) => {
+      held++;
+      await new Promise((r) => setTimeout(r, 1_500));
+      await route.continue().catch(() => {});
+    });
+    const onHome = page.getByRole("link", { name: new RegExp(title) });
+    await onHome.click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByRole("button", { name: /^Delete game/ })).toBeVisible();
+    expect(held, "the page was still on its way").toBeGreaterThan(0);
+    if (how.endsWith("refresh")) await page.reload();
+    if (how.startsWith("the arrow")) await page.getByRole("link", { name: "Back" }).click();
+    else await page.goBack();
+    await expect(cell(page, "Mom", 3)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "Current" })).toBeHidden();
+    await expect(page).toHaveURL(/\/game\/[^/]+$/);
+    // The page itself, where a score is taken.
+    await enter(page, "9");
+    await expect(cell(page, "Mom", 3)).toHaveAccessibleName("Mom, Round 3: 9");
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await expect(onHome).toBeVisible();
+  });
+}
+
+test("the arrow goes to the game while Settings is still loading (#1872)", async ({ page }) => {
+  const gameId = await sheetWith(page, ["Mom", "Dad"], 1, "Loading");
+  await page.goto("/");
+  await page.goto(`/game/${gameId}`);
+  let letGo!: () => void;
+  const loaded = new Promise<void>((r) => (letGo = r));
+  await page.route(/play\.get/, async (route) => {
+    await loaded;
+    await route.continue().catch(() => {});
+  });
+  await page.goto(`/game/${gameId}/settings`);
+  await expect(page.getByRole("button", { name: /^Delete game/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", `/game/${gameId}`);
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL(`/game/${gameId}`);
+  letGo();
+  await expect(cell(page, "Mom", 2)).toHaveAttribute("aria-selected", "true");
 });
 
 const HOW = ["Home", "Your games", "Start", "Start on You", "a refresh of Settings", "its own address"] as const;

@@ -63,7 +63,7 @@ export const mustStay = () => !nobody && (tapped || holdsWork()) && staysOpen(wi
 const staysOpen = (path: string) => path === "/" || !isPublicPath(path);
 
 /** Whether this browser still has a session once it has tried to renew it. */
-async function renew(): Promise<Outcome> {
+export async function renew(): Promise<Outcome> {
   try {
     const { auth } = createClient();
     const { data, error } = await auth.refreshSession();
