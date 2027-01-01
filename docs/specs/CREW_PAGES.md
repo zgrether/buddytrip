@@ -405,13 +405,15 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 **As built (adding, links and past members),** the same way. Nothing in it sends an email or says it will:
 
 - **Add to crew** (Zach, 1 Jan) is a name, an email, and a small Cancel beside Add. It stays open after Add, ready for the next
-  person, with a card for the one just added. Once somebody has been added and both fields are empty, Cancel says Done. The name
+  person. Under the email, in the space its own message uses, is who was just added: a check, "Georgina Craig is added", and
+  "Copy their link" as words at the right. If someone else has that name: "Georgina Craig is added. Someone else has that name too."
+  It goes as soon as anything is typed, and the fields and buttons never move. Once somebody has been added and both fields are empty, Cancel says Done. The name
   field is "Name", here and on New crew's person sheet: "The crew calls them" is only for someone already on the list.
 - **A sheet that ignores a tap outside always shows a Cancel,** or Done as above (Zach, 1 Jan). So Invite back, Suggest someone and
   the question whether someone waiting was in the crew have the pair too.
-- **The card for "this is done"** (Zach, 1 Jan) is for when there's something to do or read next on the same screen: "Jo is added",
-  "Send this link only to Jo.", Copy their link; and "Dave is invited". With nothing next, use the toast. A page that is only a
-  confirmation keeps its centered check. It shares its code with the winner's card, and gold stays the winner's. Part 8 uses it too.
+- **The card for "this is done"** (Zach, 1 Jan) is for when it's the only thing on the sheet or page, and there's something to do or
+  read next: "Dave is invited", "Send this link only to Dave.", Copy their link. It's never above fields somebody is still using:
+  that's one line, as in Add to crew. With nothing next, use the toast. A page that is only a confirmation keeps its centered check. It shares its code with the winner's card, and gold stays the winner's. Part 8 uses it too.
 - An email that's waiting for an admin's OK is refused while it's typed, and one that's in the crew when Add is tapped, both under
   the field.
 - **Share link is beside + Add someone,** for an admin (Zach, 1 Jan), and opens a sheet of its own. Share link there opens the phone's own

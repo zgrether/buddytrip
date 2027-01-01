@@ -5,8 +5,8 @@ end.
 
 ## Bring someone in
 
-If you're an admin, tap **+ Add someone** and give their name and email. Then copy their link and send it to them yourself. Each
-person's link is theirs alone. You can copy it again later: tap their name.
+If you're an admin, tap **+ Add someone** and give their name and email. Once they're added, tap **Copy their link** under the
+email and send it to them yourself. Each person's link is theirs alone. You can copy it again later: tap their name.
 
 To ask a whole group at once, tap **Share link** and send the crew's link to your chat. Whoever opens it can ask to
 join, and you say yes to each one. If the link gets somewhere it shouldn't, reset it, and the old one stops working.

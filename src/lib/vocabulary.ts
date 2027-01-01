@@ -847,10 +847,10 @@ export const MEMBERS_WORD = {
   /** An email typed for someone new, of someone who waits for a yes already. */
   waitsAlready: (name: string) => `${name} has that email, and is waiting for your OK.`,
   added: (name: string) => `${name} is added`,
+  addedSameName: (name: string) => `${name} is added. Someone else has that name too.`,
   copyTheirs: "Copy their link",
   /** Whoever opens it joins as that person. */
   onlyFor: (name: string) => `Send this link only to ${name}.`,
-  sameNameOnlyFor: (name: string) => `Someone else in this crew has that name too. Send this link only to ${name}.`,
   copied: "Copied",
   /** The server wasn't reached. */
   noLink: "Couldn't get the link. Try again.",

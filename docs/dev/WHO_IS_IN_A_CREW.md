@@ -67,7 +67,8 @@ The number of past members comes with the list, as one more count for an admin. 
 It isn't live: it reads again after your own changes. Safari only lets a page copy or share during the tap. So the crew's link is
 read when its sheet opens, one request, and one person's link, which is asked for when Copy is tapped, goes to `copySoon` as a promise.
 
-`DoneCard` is for something that's done when there's more to do on the same screen. It and `ResultCard` are both a `TileCard`.
+`DoneCard` is for something that's done when it's the only thing on its sheet or page and there's more to do. In Add to crew, who was
+just added is a line in the space under the email instead (`EmailField`'s `note`), which keeps its room while the next one is typed. `DoneCard` and `ResultCard` are both a `TileCard`.
 
 The number on a crew's page comes with the crew itself (`crews.get`), so it's no request of its own. For an admin that read makes
 one more count in the database, alongside the ones for the faces. It's read again when the faces are.

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
-import { UserCheck, UserPlus } from "lucide-react";
+import { Check, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
@@ -54,6 +54,18 @@ function usePeopleChanged(crewId: string) {
   };
 }
 
+/** Who was just added, and their link. `off`, while the next one is typed: it keeps its room, so nothing moves. */
+function Added({ done, off }: { done: Done | null; off: boolean }) {
+  return (
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${off ? "invisible" : ""}`}>
+      <p role="status" className="flex min-w-0 flex-1 items-center gap-1.5 type-sub text-pen-text">
+        {done && <><Check aria-hidden="true" size={14} strokeWidth={3} className="shrink-0" /><span className="min-w-0 break-words">{(done.sameName ? MEMBERS_WORD.addedSameName : MEMBERS_WORD.added)(done.name)}</span></>}
+      </p>
+      {done && <CopyTheirs key={done.id} personId={done.id} words />}
+    </div>
+  );
+}
+
 /** An admin adds people by email, one after another. */
 export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string; waiting: Waiting[]; /** So a name can be a past member's. */ hasPast: boolean; onClose: () => void }) {
   const { client } = trpc.useUtils();
@@ -94,14 +106,15 @@ export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string
   const other = waiting.find((p) => p.email && p.email.toLowerCase() === typed.trim().toLowerCase());
   const { email, good, bad, says, problem } = useEmailHere(crewId, typed, { error: add.error as never, email: add.variables?.email }, other && MEMBERS_WORD.waitsAlready(other.name));
   const asks = past.length > 0;
+  /** Nothing is typed, so it's ready for the next one. */
+  const next = !called && !email;
   const ready = !!called && good && (!asks || !!who);
   const put = () => ready && !add.isPending && add.mutate({ email, as: who });
   return (
     <BottomSheet
-      title={MEMBERS_WORD.addTitle} stays={!!(called || email)} onClose={onClose}
-      action={<ActionPair action={MEMBERS_WORD.add} cancel={done && !called && !email ? SHEET_WORD.done : undefined} off={!ready} busy={add.isPending} onAction={put} onCancel={onClose} />}
+      title={MEMBERS_WORD.addTitle} stays={!next} onClose={onClose}
+      action={<ActionPair action={MEMBERS_WORD.add} cancel={done && next ? SHEET_WORD.done : undefined} off={!ready} busy={add.isPending} onAction={put} onCancel={onClose} />}
     >
-      {done && <DoneCard icon={UserPlus} title={MEMBERS_WORD.added(done.name)} sub={(done.sameName ? MEMBERS_WORD.sameNameOnlyFor : MEMBERS_WORD.onlyFor)(done.name)}><CopyTheirs key={done.id} personId={done.id} /></DoneCard>}
       <form className="flex flex-col gap-2" onSubmit={(e) => {
         e.preventDefault();
         put();
@@ -115,7 +128,7 @@ export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string
             pick(null);
           }}
         />
-        <EmailField aria-label={MEMBERS_WORD.email} placeholder={MEMBERS_WORD.email} value={typed} onChange={(e) => setTyped(e.target.value)} bad={bad} says={says} />
+        <EmailField aria-label={MEMBERS_WORD.email} placeholder={MEMBERS_WORD.email} value={typed} onChange={(e) => setTyped(e.target.value)} bad={bad} says={says} note={<Added done={done} off={!next} />} />
         <Problem error={problem} />
         {asks && (
           <>

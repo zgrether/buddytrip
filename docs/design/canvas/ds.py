@@ -412,10 +412,9 @@ def tile_card(mark, title, sub, action=''):
             f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>{foot}</div>')
 
 def done_card(ic, title, sub, action=''):
-    """RULED (Zach, 1 Jan): something is done, and there is something to do or read next on the same screen. With nothing next it's
-    the toast, and a page that is only a confirmation keeps its centered check. ic: a lucide name, in Pen on Paper on the pale Pen
+    """RULED (Zach, 1 Jan): something is done, and there is something to do or read next. It's the only thing on its sheet or page,
+    never above fields somebody is still using (there it's email_field's added line). With nothing next it's the toast, and a page that is only a confirmation keeps its centered check. ic: a lucide name, in Pen on Paper on the pale Pen
     fill (gold is for winning only). action: one small outlined button's label. Read out when it appears.
-      done_card('user-plus', 'Jo is added', 'Send this link only to Jo.', 'Copy their link')
       done_card('user-check', 'Dave is invited', 'Send this link only to Dave.', 'Copy their link')"""
     return tile_card(tile(f'<span style="display: inline-flex; color: {PENP}">{lu(icon(ic), 26)}</span>', MINE_FILL, 48), title, sub, btn(action, 'outline', mode='light') if action else '')
 
@@ -1223,6 +1222,13 @@ ADD_SOMEONE = {
 EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
                'invite': ('No account yet. We’ll invite them.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
+def added_line(name, same=False):
+    """RULED (Zach, 1 Jan): who was just added, in the space under the email, two lines high so nothing moves. It goes as soon as
+    anything is typed. A long name wraps, and the link stays at the right, 44px to the finger. same: someone else has that name."""
+    says = f'{name} is added' + ('. Someone else has that name too.' if same else '')
+    return (f'<div style="display: flex; align-items: center; gap: 12px; min-height: 36px"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; {t("sub", PENP)}">'
+            f'{lu(I["check"], 14, 3)}<span>{says}</span></span><span style="flex: none; {t("chip", PENP)}">Copy their link</span></div>')
+
 def email_field(email='', check=None):
     """An email being typed. check: an EMAIL_CHECK state, which colors the border and is said under it."""
     tone = {'accent': ('#0F766E', '#0F766E'), 'waiting': (STATUS['waiting']['text'], STATUS['waiting']['line']), 'danger': (STATUS['danger']['text'], STATUS['danger']['line'])}
@@ -1235,15 +1241,16 @@ def email_field(email='', check=None):
 
 def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done='', added=''):
     """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: the typed email; the
-    field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Cancel or Done goes. added: the done_card of whoever was just added."""
+    field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Cancel or Done goes. added: the name of whoever was just added, until something is typed."""
     w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']
     body = input_field(name).replace(f'color: {FAINT}', f'color: {INK}') if name else input_field('Name')
     if w['email']: body += email_field(email or '', check)
+    if added and not name and not email: body += added_line(added)
     if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
     # RULED (Zach, 1 Jan): the shared pair. Once somebody is added and both fields are empty, Cancel says Done.
     foot = action_pair('Add', 'Done' if added and not name and not email else 'Cancel', off=not (name and (email or not w['email'])))
     if done: foot = foot.replace('<span style="box-sizing: border-box', f'<a href="{done}" style="box-sizing: border-box', 1).replace('</span>', '</a>', 1)
-    return sheet('Add to crew' if where in ('members', 'new_crew') else 'Add someone', added + body + f'<div style="margin-top: 6px">{foot}</div>', '')
+    return sheet('Add to crew' if where in ('members', 'new_crew') else 'Add someone', body + f'<div style="margin-top: 6px">{foot}</div>', '')
 
 def add_buttons():
     """RULED (Zach, 1 Jan): under the members, for an admin. Both 52px and dashed; Share link is as wide as its words."""

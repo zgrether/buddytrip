@@ -48,9 +48,9 @@ function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { la
 }
 
 /** Copies the link that lets one invited person in. */
-export function CopyTheirs({ personId }: { personId: string }) {
+export function CopyTheirs({ personId, words }: { personId: string; words?: boolean }) {
   const { client } = trpc.useUtils();
-  return <CopyLink label={MEMBERS_WORD.copyTheirs} token={async () => (await client.crewInvites.forPerson.mutate({ personId })).token} />;
+  return <CopyLink words={words} label={MEMBERS_WORD.copyTheirs} token={async () => (await client.crewInvites.forPerson.mutate({ personId })).token} />;
 }
 /** The same, on their own sheet. */
 function TheirLink({ person }: { person: Member }) {

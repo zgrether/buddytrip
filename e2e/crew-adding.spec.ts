@@ -27,7 +27,7 @@ const open = async (page: Page, crewId: string) => {
 };
 /** Someone who was in the crew, with this many finished games. */
 async function was({ ann, crewId }: TwoPhones, name: string, games: number, year = 2025) {
-  const { id } = await call<{ id: string }>(ann, "people.add", { crewId, name, email: `was-${name.toLowerCase()}@example.com` });
+  const { id } = await call<{ id: string }>(ann, "people.add", { crewId, name, email: `was-${name.toLowerCase().replaceAll(" ", "")}@example.com` });
   const at = `${year}-06-01T12:00:00Z`;
   for (let i = 0; i < games; i++) {
     const { data: game } = await database.from("games").insert({ crew_id: crewId, game_type_id: "gtt_generic_card", sheet: "blank_sheet", status: "complete", started_at: at, finished_at: at }).select("id").single().throwOnError();
@@ -74,9 +74,10 @@ test("an admin adds someone, and copies the link that lets them in", async () =>
   await add.click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.added("Jo"))).toBeVisible();
   await expect(sheet(ann).getByLabel(MEMBERS_WORD.name), "ready for the next one").toHaveValue("");
+  await shot(ann, "add-added");
   await button(ann, MEMBERS_WORD.copyTheirs).click();
   await expect(button(ann, MEMBERS_WORD.copied)).toBeVisible();
-  await shot(ann, "add-added");
+  await shot(ann, "add-copied");
   const { data: jo } = await database.from("people").select("id, state").eq("crew_id", crewId).eq("name", "Jo").single().throwOnError();
   expect(jo.state).toBe("pending");
   expect(await invite(await copied(ann))).toMatchObject({ kind: "person", person_id: jo.id });
@@ -206,7 +207,42 @@ test("each sheet that holds typing has a Cancel, which saves nothing", async () 
   expect(await everyone()).toEqual(before);
 });
 
-test("the done card and the two buttons fit on the narrowest phone, with a long name", async () => {
+test("whoever was just added is a line under the email, which goes when the next one is typed", async () => {
+  const { ann, crewId } = phones;
+  await open(ann, crewId);
+  await button(ann, `+ ${MEMBERS_WORD.addSomeone}`).click();
+  const [name, email] = [sheet(ann).getByLabel(MEMBERS_WORD.name), sheet(ann).getByLabel(MEMBERS_WORD.email)];
+  const places = async () => Promise.all([name, email, button(ann, MEMBERS_WORD.add)].map(async (at) => (await at.boundingBox())!.y));
+  // The sheet slides in.
+  await expect(async () => expect(await places()).toEqual(await ann.waitForTimeout(200).then(places))).toPass();
+  const still = await places();
+  const line = sheet(ann).getByRole("status").filter({ hasText: MEMBERS_WORD.added("Georgina Craig") });
+  await fill(ann, "Georgina Craig", "georgina@example.com");
+  await button(ann, MEMBERS_WORD.add).click();
+  await expect(line).toBeVisible();
+  expect(await places(), "just added").toEqual(still);
+  const copy = button(ann, MEMBERS_WORD.copyTheirs);
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shot(ann, "line-added");
+  await name.fill("S");
+  await expect(line).toBeHidden();
+  await expect(copy).toBeHidden();
+  await fill(ann, "Sam", "sam@example.com");
+  await expect(sheet(ann).getByText("No account yet.")).toBeVisible();
+  expect(await places(), "typing the next one").toEqual(still);
+  await shot(ann, "line-typing");
+  // A phone that won't copy shows the link, as anywhere else.
+  await button(ann, MEMBERS_WORD.add).click();
+  await ann.evaluate(() => {
+    const no = () => Promise.reject(new DOMException("no", "NotAllowedError"));
+    Object.defineProperty(navigator, "clipboard", { value: { write: no, writeText: no } });
+  });
+  await copy.click();
+  await expect(sheet(ann).getByRole("textbox", { name: MEMBERS_WORD.copyTheirs })).toHaveValue(/token=/);
+  await shot(ann, "line-shown");
+});
+
+test("the line for who was added, the done card and the two buttons fit on the narrowest phone, with a long name", async () => {
   const { ann, crewId } = phones;
   await ann.setViewportSize({ width: 320, height: 640 });
   await open(ann, crewId);
@@ -219,8 +255,10 @@ test("the done card and the two buttons fit on the narrowest phone, with a long 
   const long = "Bartholomew-Maximilian Featherstonehaugh";
   await fill(ann, long, "long@example.com");
   await button(ann, MEMBERS_WORD.add).click();
-  const card = sheet(ann).getByRole("status").filter({ hasText: MEMBERS_WORD.added(long) });
-  await expect(card).toBeVisible();
+  const line = sheet(ann).getByRole("status").filter({ hasText: MEMBERS_WORD.added(long) });
+  await expect(line).toBeVisible();
+  const [says, link] = [(await line.boundingBox())!, (await button(ann, MEMBERS_WORD.copyTheirs).boundingBox())!];
+  expect(link.x, "it wraps beside the link").toBeGreaterThanOrEqual(says.x + says.width);
   expect(await sheet(ann).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await shot(ann, "narrow-done");
   await expect(button(ann, "Cancel"), "nothing to drop").toHaveCount(0);
@@ -230,10 +268,25 @@ test("the done card and the two buttons fit on the narrowest phone, with a long 
   // A second of the same name.
   await fill(ann, long, "long2@example.com");
   await button(ann, MEMBERS_WORD.add).click();
-  await expect(sheet(ann).getByText(MEMBERS_WORD.sameNameOnlyFor(long))).toBeVisible();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.addedSameName(long))).toBeVisible();
   await shot(ann, "narrow-same");
+  // However many lines it took, nothing moves when it goes.
+  const at = async () => (await sheet(ann).getByLabel(MEMBERS_WORD.email).boundingBox())!.y;
+  const before = await at();
+  await sheet(ann).getByLabel(MEMBERS_WORD.name).fill("K");
+  expect(await at()).toBe(before);
+  await sheet(ann).getByLabel(MEMBERS_WORD.name).fill("");
   await button(ann, "Done").click();
   await expect(sheet(ann)).toHaveCount(0);
+
+  await was(phones, long, 1);
+  await ann.goto(`/crews/${crewId}/members/past`);
+  await row(ann, long).getByRole("button").click();
+  await sheet(ann).getByLabel(MEMBERS_WORD.email).fill("back@example.com");
+  await button(ann, MEMBERS_WORD.invite).click();
+  await expect(sheet(ann).getByRole("status").filter({ hasText: MEMBERS_WORD.backDone(long) })).toBeVisible();
+  expect(await sheet(ann).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await shot(ann, "narrow-back");
 });
 
 test("a past member comes back as the same person, whichever way they're brought in", async () => {
