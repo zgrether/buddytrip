@@ -59,14 +59,14 @@ interface Stats {
 }
 
 export const crewPageRouter = router({
-  /** My crews, the one last played in first, and how many are in Archived crews. */
+  /** My crews, the one last played in first, with how many people wait for my yes, and how many are in Archived crews. */
   list: authedProcedure.query(async ({ ctx }) => {
     const [mine, deleted] = await Promise.all([
       ctx.supabase.rpc("my_crews"),
       ctx.supabase.from("crews").select("id").not("deleted_at", "is", null),
     ]);
-    const rows = rowsOrThrow<{ id: string; name: string; color: CrewColor; mark: CrewMark; archived_at: string | null; people: number; others: string[]; played_at: string | null }>(mine, "crews");
-    const crews = rows.filter((c) => !c.archived_at).map(({ id, name, color, mark, people, others, played_at }) => ({ id, name, color, mark, people, others, playedAt: played_at }));
+    const rows = rowsOrThrow<{ id: string; name: string; color: CrewColor; mark: CrewMark; archived_at: string | null; people: number; others: string[]; played_at: string | null; waiting: number }>(mine, "crews");
+    const crews = rows.filter((c) => !c.archived_at).map(({ id, name, color, mark, people, others, played_at, waiting }) => ({ id, name, color, mark, people, others, playedAt: played_at, waiting }));
     return { crews, archived: rows.length - crews.length + rowsOrThrow(deleted, "crews").length };
   }),
 

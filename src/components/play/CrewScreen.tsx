@@ -24,7 +24,7 @@ import { Failed } from "./Failed";
 import { openStart } from "./lastCrew";
 import { isGone, NoCrew } from "./NoCrew";
 import { leaveCrewTab, openedFrom } from "./openedFrom";
-import { CREW_TABS, crewAt, crewPath, CREW_WELCOME, CREWS, CREWS_ARCHIVED, crewSettingsPath, type CrewTab } from "./paths";
+import { CREW_TABS, crewAt, crewPath, CREW_WELCOME, CREWS, CREWS_ARCHIVED, crewMembersPath, crewSettingsPath, type CrewTab } from "./paths";
 
 const PANEL = "crew-panel";
 
@@ -58,8 +58,8 @@ export function CrewScreen({ crewId }: { crewId: string }) {
     <div className="flex h-dvh flex-col bg-page text-ink">
       {crew.data ? (
         <CrewHeader
-          crew={archivedAt ? { ...crew.data, color: "ended" } : crew.data} people={crew.data.people} back={archivedAt ? CREWS_ARCHIVED : CREWS}
-          settings={crew.data.access === "manage" && !archivedAt ? crewSettingsPath(crewId) : undefined} onSettings={() => leaveCrewTab(crewId, tab)}
+          crew={archivedAt ? { ...crew.data, color: "ended" } : crew.data} people={crew.data.people} members={crewMembersPath(crewId)} back={archivedAt ? CREWS_ARCHIVED : CREWS}
+          settings={crew.data.access === "manage" && !archivedAt ? crewSettingsPath(crewId) : undefined} onLeave={() => leaveCrewTab(crewId, tab)}
           tabs={<FolderTabs label={crew.data.name} idFor={PANEL} tabs={tabs.map((id) => ({ id, name: CREWS_WORD.tabs[id] }))} on={tab} onPick={pick} />}
         />
       ) : <div className="h-[117px] shrink-0 xl:h-[125px] bg-raised" />}

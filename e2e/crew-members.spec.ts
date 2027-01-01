@@ -1,0 +1,225 @@
+import { expect, test, type Page } from "@playwright/test";
+import { CREWS_WORD, INVITE_PAGE_WORD, MEMBERS_WORD } from "../src/lib/vocabulary";
+import { newPerson, removeThem } from "./someoneNew";
+import { call, database, PHONE, putAway, traffic, twoPhones, type TwoPhones } from "./twoPhones";
+
+/** Members (CREW_PAGES.md, part 6): Ann runs the crew, Bob is a member. */
+
+let phones: TwoPhones;
+let name: string;
+test.beforeEach(async ({ browser }) => {
+  phones = await twoPhones(browser);
+  name = (await call<{ name: string }>(phones.ann, "crews.get", { crewId: phones.crewId }, true)).name;
+});
+test.afterEach(() => putAway(phones));
+removeThem();
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const row = (page: Page, text: string) => page.getByRole("listitem").filter({ hasText: text });
+const sheet = (page: Page) => page.getByRole("dialog");
+const open = async (page: Page, crewId: string) => {
+  await page.goto(`/crews/${crewId}/members`);
+  await expect(page.getByRole("heading", { name: /^Members \u00b7/ })).toBeVisible();
+};
+const shot = async (page: Page, file: string) => void (process.env.SHOTS && (await page.waitForTimeout(300), await page.screenshot({ path: `${process.env.SHOTS}/${file}.png` })));
+const stateOf = async (id: string) => (await database.from("people").select("state").eq("id", id).maybeSingle()).data?.state ?? "gone";
+
+test("a member suggests someone, and an admin sees the number, who it is, and says yes", async () => {
+  const { ann, bob, crewId } = phones;
+  await bob.goto(`/crews/${crewId}/stats`);
+  await bob.getByRole("link", { name: CREWS_WORD.openPeople(2) }).click();
+  await expect(bob.getByRole("heading", { name: "Members \u00b7 2" })).toBeVisible();
+  await shot(bob, "member");
+  // Only his own row opens.
+  await expect(row(bob, "Ann").getByRole("button")).toHaveCount(0);
+  await expect(row(bob, "Bob").getByRole("button")).toHaveCount(1);
+
+  await button(bob, `+ ${MEMBERS_WORD.suggest}`).click();
+  const send = button(bob, MEMBERS_WORD.sendTo("Ann"));
+  await sheet(bob).getByLabel(MEMBERS_WORD.name).fill("Sam");
+  await expect(send, "no email yet").toBeDisabled();
+  await sheet(bob).getByLabel(MEMBERS_WORD.email).fill("sam@example.com");
+  await shot(bob, "suggest");
+  await send.click();
+  await expect(bob.getByRole("heading", { name: MEMBERS_WORD.waitingFor("Ann") })).toBeVisible();
+  await expect(row(bob, "Sam")).toContainText(MEMBERS_WORD.youSuggested);
+  await expect(bob.getByText("sam@example.com"), "only an admin sees it").toHaveCount(0);
+  await shot(bob, "member-waiting");
+
+  await ann.goto("/crews");
+  await expect(row(ann, name).getByRole("img", { name: CREWS_WORD.waiting(1) })).toHaveText("1");
+  await shot(ann, "crews");
+  await open(ann, crewId);
+  const sam = ann.getByRole("group", { name: "Sam" });
+  await expect(sam).toContainText("Bob suggested \u00b7 sam@example.com");
+  await shot(ann, "admin");
+  await sam.getByRole("button", { name: MEMBERS_WORD.let }).click();
+  await expect(row(ann, "Sam")).toContainText(`sam@example.com \u00b7 ${MEMBERS_WORD.pending}`);
+  await expect(ann.getByRole("heading", { name: MEMBERS_WORD.suggested })).toHaveCount(0);
+  // Bob's phone is told, and not the email.
+  await expect(row(bob, "Sam")).toContainText(MEMBERS_WORD.notJoined);
+  await expect(bob.getByText("sam@example.com")).toHaveCount(0);
+  const { data } = await database.from("person_contacts").select("send_state").eq("crew_id", crewId);
+  expect(data, "no invite was asked for").toEqual([{ send_state: null }]);
+
+  await button(bob, "Back").or(bob.getByRole("link", { name: "Back" })).click();
+  await expect(bob, "the tab it was opened from").toHaveURL(`/crews/${crewId}/stats`);
+});
+
+test("someone who asked with the crew's link is let in, or dismissed, and their email is gone", async ({ browser }) => {
+  const { ann, crewId } = phones;
+  const { token } = await call<{ token: string }>(ann, "crewInvites.newCrewLink", { crewId });
+  const asks = async (who: string) => {
+    const page = await (await browser.newContext({ viewport: PHONE, storageState: undefined })).newPage();
+    const email = await newPerson(page, who);
+    await page.goto(`/invite?token=${token}`);
+    await expect(page.getByText(INVITE_PAGE_WORD.askLine)).toBeVisible();
+    await shot(page, "link");
+    await button(page, INVITE_PAGE_WORD.ask).click();
+    await expect(page.getByRole("heading", { name: INVITE_PAGE_WORD.asked })).toBeVisible();
+    await page.context().close();
+    return email;
+  };
+  const lee = await asks("Lee");
+  await open(ann, crewId);
+  const card = (who: string) => ann.getByRole("group", { name: who });
+  await expect(card("Lee")).toContainText(`${MEMBERS_WORD.asked} \u00b7 ${lee}`);
+  await shot(ann, "asked");
+  await card("Lee").getByRole("button", { name: MEMBERS_WORD.let }).click();
+  await expect(ann.getByRole("heading", { name: "Members \u00b7 3" })).toBeVisible();
+  await expect(ann.getByText(lee)).toHaveCount(0);
+  const kim = await asks("Kim");
+  await expect(card("Kim"), "her phone says so by itself").toContainText(kim, { timeout: 15_000 });
+  await card("Kim").getByRole("button", { name: MEMBERS_WORD.dismiss }).click();
+  await expect(card("Kim")).toHaveCount(0);
+  await expect(ann.getByText(kim)).toHaveCount(0);
+});
+
+test("an admin changes someone's name and role, and takes people out", async () => {
+  const { ann, bob, crewId, people } = phones;
+  const { id: dad } = await call<{ id: string }>(ann, "people.add", { crewId, name: "Dad", email: "dad@example.com" });
+  await bob.goto(`/crews/${crewId}`);
+  await expect(bob.getByRole("tab", { name: "Current" })).toBeVisible();
+  await open(ann, crewId);
+  await row(ann, "Bob").getByRole("button").click();
+  await expect(sheet(ann).getByText("Test Planner"), "the name on his login").toBeVisible();
+  await sheet(ann).getByLabel(MEMBERS_WORD.nameHere).fill("Bobby");
+  await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.roleLine.admin)).toBeVisible();
+  await shot(ann, "person");
+  await button(ann, MEMBERS_WORD.save).click();
+  await expect(sheet(ann)).toHaveCount(0);
+  await expect(row(ann, "Bobby")).toContainText(MEMBERS_WORD.admin);
+  await expect(bob.getByRole("link", { name: "Crew settings" }), "he has the gear now").toBeVisible();
+
+  await row(ann, "Dad").getByRole("button").click();
+  await sheet(ann).getByRole("radio", { name: MEMBERS_WORD.roles.admin }).click();
+  await expect(sheet(ann)).toContainText(MEMBERS_WORD.roleLine.adminLater);
+  await shot(ann, "person-invited");
+  await button(ann, MEMBERS_WORD.removeFrom(name)).click();
+  await shot(ann, "remove");
+  await button(ann, MEMBERS_WORD.remove).click();
+  await expect(row(ann, "Dad")).toHaveCount(0);
+  expect(await stateOf(dad)).toBe("gone");
+
+  await row(ann, "Bobby").getByRole("button").click();
+  await button(ann, MEMBERS_WORD.removeFrom(name)).click();
+  await button(ann, MEMBERS_WORD.remove).click();
+  await expect(bob.getByRole("heading", { name: CREWS_WORD.gone })).toBeVisible();
+  expect(await stateOf(people.bob)).toBe("former");
+  // Nobody else has joined: there is no Leave, on the page or on her own sheet.
+  await expect(ann.getByRole("heading", { name: "Members \u00b7 1" })).toBeVisible();
+  await expect(button(ann, MEMBERS_WORD.leave(name))).toHaveCount(0);
+  await row(ann, "Ann").getByRole("button").click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.onlyHere(name))).toBeVisible();
+  await expect(button(ann, MEMBERS_WORD.leave(name))).toHaveCount(0);
+});
+
+test("a member changes their name in this crew only, and leaves from their own row", async () => {
+  const { ann, bob, crewId, people } = phones;
+  await open(bob, crewId);
+  await row(bob, "Bob").getByRole("button").click();
+  await sheet(bob).getByLabel(MEMBERS_WORD.nameHere).fill("Robert");
+  await shot(bob, "mine");
+  await button(bob, MEMBERS_WORD.save).click();
+  await expect(row(bob, "Robert")).toBeVisible();
+  expect((await database.from("people").select("name, account:accounts(display_name)").eq("id", people.bob).single()).data).toEqual({ name: "Robert", account: { display_name: "Test Planner" } });
+
+  await row(bob, "Robert").getByRole("button").click();
+  await sheet(bob).getByRole("button", { name: MEMBERS_WORD.leave(name) }).click();
+  await shot(bob, "mine-leave");
+  await button(bob, MEMBERS_WORD.leaveDo).click();
+  await expect(bob).toHaveURL("/crews");
+  await expect(row(bob, name)).toHaveCount(0);
+  expect(await stateOf(people.bob)).toBe("former");
+  await open(ann, crewId);
+  await expect(row(ann, "Robert")).toHaveCount(0);
+});
+
+test("the only admin chooses another, and then leaves", async () => {
+  const { ann, bob, crewId, people } = phones;
+  await call(ann, "people.add", { crewId, name: "Dad", email: "dad@example.com" });
+  await open(ann, crewId);
+  await button(ann, MEMBERS_WORD.leave(name)).click();
+  await expect(ann.getByText(MEMBERS_WORD.onlyAdmin)).toBeVisible();
+  await expect(button(ann, MEMBERS_WORD.leaveDo)).toHaveCount(0);
+  await shot(ann, "admin-leave");
+  await button(ann, MEMBERS_WORD.choose).click();
+  await expect(sheet(ann).getByRole("radio"), "Dad hasn't joined").toHaveCount(1);
+  await shot(ann, "choose");
+  await button(ann, MEMBERS_WORD.make("Bob")).click();
+  await expect(ann.getByText(MEMBERS_WORD.leaveLine)).toBeVisible();
+  await shot(ann, "leave");
+  await button(ann, MEMBERS_WORD.leaveDo).click();
+  await expect(ann).toHaveURL("/crews");
+  await expect(row(ann, name)).toHaveCount(0);
+  await open(bob, crewId);
+  await expect(row(bob, "Bob")).toContainText(MEMBERS_WORD.admin);
+  expect(await stateOf(people.ann)).toBe("former");
+});
+
+test("an archived crew has the list and Leave, and nothing to change", async () => {
+  const { ann, bob, crewId } = phones;
+  await call(bob, "people.suggest", { crewId, name: "Sam", email: "sam@example.com" });
+  await call(ann, "crews.archive", { crewId });
+  await open(ann, crewId);
+  await expect(ann.getByRole("listitem").getByRole("button")).toHaveCount(0);
+  await expect(ann.getByText("Sam")).toHaveCount(0);
+  await open(bob, crewId);
+  await expect(button(bob, `+ ${MEMBERS_WORD.suggest}`)).toHaveCount(0);
+  await shot(bob, "archived");
+  await button(bob, MEMBERS_WORD.leave(name)).click();
+  await button(bob, MEMBERS_WORD.leaveDo).click();
+  await expect(bob).toHaveURL("/crews");
+});
+
+test("an open page asks for nothing, and many changes at once are few reads", async () => {
+  test.setTimeout(90_000);
+  const { ann, bob, crewId } = phones;
+  await open(bob, crewId);
+  await bob.waitForTimeout(7000);
+  const asked = traffic(bob);
+  await bob.waitForTimeout(4000);
+  expect(asked, "nothing changed").toEqual([]);
+  // Twenty over ten seconds.
+  for (let i = 0; i < 20; i++) {
+    await call(ann, "people.add", { crewId, name: `Person ${String(i).padStart(2, "0")}`, email: `p${i}@example.com` });
+    await ann.waitForTimeout(400);
+  }
+  await expect(bob.getByRole("heading", { name: "Members \u00b7 22" })).toBeVisible({ timeout: 15_000 });
+  const reads = asked.filter((p) => p === "people.members").length;
+  expect(reads).toBeGreaterThan(0);
+  expect(reads, "one every five seconds").toBeLessThanOrEqual(4);
+});
+
+test("the arrow and the dot are where they are on the crew's page, on a phone", async () => {
+  const { ann, crewId } = phones;
+  const boxes = async (path: string) => {
+    await ann.goto(`/crews/${crewId}${path}`);
+    const header = ann.getByRole("banner");
+    await expect(header.getByRole("heading")).toBeVisible();
+    const box = (what: string) => header.locator(what).first().boundingBox();
+    return { arrow: await box("a[aria-label=Back]"), dot: await box("span.rounded-full") };
+  };
+  expect(await boxes("/members")).toEqual(await boxes(""));
+});

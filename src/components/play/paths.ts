@@ -12,6 +12,7 @@ export const crewPath = (crewId: string, tab: CrewTab = "current") => `${CREWS}/
 export const CREW_WELCOME = "welcome";
 export const crewJoinedPath = (crewId: string) => `${crewPath(crewId)}#${CREW_WELCOME}`;
 export const crewSettingsPath = (crewId: string) => `${CREWS}/${crewId}/settings`;
+export const crewMembersPath = (crewId: string) => `${CREWS}/${crewId}/members`;
 /** What an invite's link opens. */
 export const INVITE = "/invite";
 export const invitePath = (token: string) => `${INVITE}?token=${encodeURIComponent(token)}`;

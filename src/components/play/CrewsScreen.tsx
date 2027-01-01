@@ -48,7 +48,7 @@ export function CrewsScreen() {
           <div className="px-1"><SectionLabel>{CREWS_WORD.yours(crews.length)}</SectionLabel></div>
           <ul className="grid gap-2 xl:grid-cols-2">
             {crews.map((c) => (
-              <li key={c.id} className="min-w-0"><CrewRow href={crewPath(c.id)} name={c.name} color={c.color} mark={c.mark} line={CREWS_WORD.line(c.others, c.people, c.playedAt ? new Date(c.playedAt) : null)} /></li>
+              <li key={c.id} className="min-w-0"><CrewRow href={crewPath(c.id)} name={c.name} color={c.color} mark={c.mark} waiting={c.waiting} line={CREWS_WORD.line(c.others, c.people, c.playedAt ? new Date(c.playedAt) : null)} /></li>
             ))}
           </ul>
           <div className="grid pt-2.5 xl:grid-cols-2 xl:gap-2">{add}</div>

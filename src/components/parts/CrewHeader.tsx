@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Mail, Settings } from "lucide-react";
+import { ChevronLeft, Mail, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -38,17 +38,17 @@ function Band({ crew, back, phoneBack = false, look, style, children, foot }: { 
 }
 
 /**
- * `ds.crew_header`: the top of a crew's page, in its own color, or in gray once it's archived. The faces open nothing
- * until Members is there (P3-04). `settings`: where the gear goes, for whoever has one. On a phone the name's 24px line,
+ * `ds.crew_header`: the top of a crew's page, in its own color, or in gray once it's archived. The faces, with
+ * the people icon beside them, open Members. `settings`: where the gear goes, for whoever has one. On a phone the name's 24px line,
  * 2px and the 28px faces fill the row, and the tabs are 8px below it.
  */
-export function CrewHeader({ crew, people, back, settings, onSettings, tabs }: { crew: Crew; people: { count: number; faces: PickableFace[] }; back: string; settings?: string; onSettings?: () => void; tabs: ReactNode }) {
+export function CrewHeader({ crew, people, members, back, settings, onLeave, tabs }: { crew: Crew; people: { count: number; faces: PickableFace[] }; members: string; back: string; settings?: string; /** On to one of its other pages. */ onLeave: () => void; tabs: ReactNode }) {
   const ring = { boxShadow: `0 0 0 2px ${tint(crew.color)}` };
   return (
     <Band crew={crew} back={back} phoneBack={crew.color !== "ended"} look="pb-2 xl:py-[22px]" foot={tabs}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 xl:flex-row xl:items-center xl:gap-6">
         <h1 className="truncate type-title max-xl:h-6 max-xl:content-center xl:flex-1">{crew.name}</h1>
-        <div role="img" aria-label={CREWS_WORD.people(people.count)} className="flex items-center">
+        <Link href={members} onClick={onLeave} aria-label={CREWS_WORD.openPeople(people.count)} className="relative flex items-center self-start before:absolute before:-inset-x-1 before:-inset-y-2 xl:self-auto">
           {people.faces.map((f, i) => (
             <span key={f.id} className={`relative flex rounded-full ${i ? "-ml-1.5" : ""}`} style={ring}>
               <Avatar name={f.name} mark={f.mark} photo={f.photo} />
@@ -60,10 +60,11 @@ export function CrewHeader({ crew, people, back, settings, onSettings, tabs }: {
           {people.count > people.faces.length && (
             <span className="-ml-1.5 flex h-7 min-w-7 items-center justify-center rounded-full bg-card px-1 type-meta" style={ring}>+{people.count - people.faces.length}</span>
           )}
-        </div>
+          <Users aria-hidden="true" size={20} className="ml-2 shrink-0" />
+        </Link>
       </div>
       {settings && (
-        <Link href={settings} onClick={onSettings} aria-label={CREW_SETTINGS_WORD.gear} className="-mr-1.5 flex size-11 shrink-0 items-center justify-center"><Settings aria-hidden="true" size={20} /></Link>
+        <Link href={settings} onClick={onLeave} aria-label={CREW_SETTINGS_WORD.gear} className="-mr-1.5 flex size-11 shrink-0 items-center justify-center"><Settings aria-hidden="true" size={20} /></Link>
       )}
     </Band>
   );

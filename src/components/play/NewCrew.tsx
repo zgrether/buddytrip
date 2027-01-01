@@ -22,14 +22,13 @@ import { useAuthUser } from "@/lib/auth-context";
 import { isUnauthorizedError } from "@/lib/authExpiry";
 import { trpc } from "@/lib/trpc-client";
 import { showToast } from "@/lib/toast";
+import { looksLikeEmail } from "@/lib/typedEmail";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { rememberMade } from "./lastCrew";
 import { CREW_ADD, CREW_ICON, CREW_NEW, crewPath, crewPerson, crewPersonAt } from "./paths";
 
 const LONGEST = 80;
-/** Enough to ask about it. Whether it's a good one is the database's to say. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CHECK_AFTER_MS = 500;
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -196,7 +195,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
   const [email, setEmail] = useKept("personEmail", person?.email ?? "");
   const [role, setRole] = useKept<CrewRole>("personRole", person?.role ?? "member");
   const address = email.trim();
-  const good = EMAIL.test(address);
+  const good = looksLikeEmail(address);
   const twice = good && taken(address);
   // Asked once the typing stops.
   const [settled, settle] = useState(address);
@@ -204,7 +203,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
     const timer = setTimeout(() => settle(address), CHECK_AFTER_MS);
     return () => clearTimeout(timer);
   }, [address]);
-  const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: EMAIL.test(settled) && !taken(settled), staleTime: Infinity, retry: false });
+  const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: looksLikeEmail(settled) && !taken(settled), staleTime: Infinity, retry: false });
   const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
   const optional = !!person && !person.added;
   const ready = !!name.trim() && (good ? !twice : optional && !address);

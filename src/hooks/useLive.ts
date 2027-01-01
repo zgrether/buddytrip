@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { getQueryKey } from "@trpc/react-query";
 import { listen, liveTopic, type LiveMessage } from "@/lib/liveChannel";
-import { crewChanged, crewNow, crewSaves, readAgain as refetch } from "@/lib/crewChange";
+import { crewChanged, crewNow, crewPeopleAgain, crewSaves, readAgain as refetch } from "@/lib/crewChange";
 import { withCorrection, withScores, type HomeItem } from "@/lib/home";
-import { coalesceInvalidation } from "@/lib/invalidationCoalescer";
+import { atMostEvery, coalesceInvalidation } from "@/lib/invalidationCoalescer";
 import { gameListener, HOME_KEY, homeGameListener, lookAgain, signalListener, type FinishedCache } from "@/lib/liveUpdates";
 import { trpc } from "@/lib/trpc-client";
 
@@ -39,6 +39,9 @@ export function useLiveGame(gameId: Id): void {
   }, [gameId, utils, queries]);
 }
 
+/** Fifty people invited one after another are a read every five seconds on each open phone, and not fifty (Zach, 1 Jan). */
+const PEOPLE_EVERY_MS = 5000;
+
 /**
  * A crew's page: its own topic, and that of each game that's on. A score reads nothing. History and Stats are read again
  * where they're on the screen, and otherwise when they next are.
@@ -54,8 +57,7 @@ export function useLiveCrew(crewId: Id, gameIds: readonly string[]): void {
       topic,
       signalListener(topic, (kind) => {
         if (kind === null || kind === "people") {
-          refetch(queries, getQueryKey(trpc.people.list, { crewId }));
-          refetch(queries, getQueryKey(trpc.crews.get, { crewId }));
+          atMostEvery(`live:crew:${crewId}:people`, PEOPLE_EVERY_MS, () => crewPeopleAgain(queries, crewId));
         }
         if (kind !== "people") {
           lookSoon();
