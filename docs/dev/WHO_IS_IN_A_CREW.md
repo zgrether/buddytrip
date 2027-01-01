@@ -1,0 +1,65 @@
+# Who's in a crew, for developers
+
+The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one has the exact rules, and where the code is.
+
+## The rules
+
+| | Admin | Member |
+|---|---|---|
+| The list: joined by name, then invited by name | Yes | Yes |
+| An invited person's email and how their invite stands | Yes | "hasn't joined yet" |
+| Who is waiting | Everyone, with their email | Only the people they suggested, with no email |
+| Add or dismiss someone who waits | Yes | No |
+| Suggest someone | No | Yes |
+| Change a name | Anyone's | Their own |
+| Change a role, or remove someone | Anyone's but their own | No |
+| Leave | Once the crew has another admin | Yes |
+
+- **A name here is that crew's only.** The name on someone's account is a different one. Once they've joined, everyone in the crew
+  sees it under the first, in the list and on their sheet. It isn't shown when the two are the same but for case and the spaces around
+  them, or when it's an email.
+- **Two joined people with one name** whose account names are the same too, or both left out, also say when they were added.
+- **Nobody sees a member's email.** The address of someone who asked by the link is shown only while they wait, and only if
+  they've confirmed it.
+- **Add to the crew,** for someone who asked by the link, makes them a member. If their confirmed address was already invited,
+  they become that person.
+- **Invite,** for someone who was suggested, makes them invited. Nothing is emailed.
+- **A suggestion always goes through,** even for an address that's in the crew, or a member could find out whose addresses are.
+  The admin is told when they add that person.
+- **An invited person can be an admin,** but it counts from when they join with the address that was invited.
+- **Nobody leaves a crew that no one else has joined.** The page has no Leave, and the database refuses it.
+- **Your own row** is marked "(you)" and filled, and stays in its place by name. Its sheet has only your name in this crew.
+- **Save on a sheet** is off until something differs from what's saved. From then on a tap outside does nothing. Cancel, Escape and
+  back drop the changes. What someone else changes while it's open isn't counted as yours. A name and a role are two saves: when only
+  the name goes through, the sheet stays open and says so.
+- **An archived crew** has the list and Leave, and nothing else. No row opens.
+- **The number** on Crews, and beside the people icon on a crew's page, is how many wait, for an admin. A member has none, and
+  neither has an archived crew.
+
+## How it works
+
+`Members` has no page of its own around it, so it can go in a panel. `CrewMembers` is the page, with the same header as the crew's.
+
+Opening it is two reads, the list and who waits, and the crew itself if it isn't cached. Both come 50 at a time. Each sheet opens with what the list already has. A page where nothing
+changes asks for nothing: the crew's live topic says that people changed, and the page reads again. That's at most once every 5 seconds
+(`PEOPLE_EVERY_MS`), however many people change, and the last change always gets its read. Whoever made the change reads at once.
+
+An admin's read of who waits goes through the database function `people_waiting`, because the address of someone with a login is
+on the login. A member's is the table itself, under its policies.
+
+Leaving goes to Crews before the crew's page can say it's gone. An only admin gets the list of members to choose from, and then Leave
+is asked again.
+
+The number on a crew's page comes with the crew itself (`crews.get`), so it's no request of its own. For an admin that read makes
+one more count in the database, alongside the ones for the faces. It's read again when the faces are.
+
+## Files to open first
+
+| File | What it does |
+|---|---|
+| `src/server/routers/people.ts` | `members`, `waiting`, and every change |
+| `src/components/play/Members.tsx` | The list, and who waits |
+| `src/components/play/MemberSheets.tsx` | One person, my name, leaving, choosing an admin, suggesting |
+| `src/lib/accountLine.ts` | What is under the name of someone who has joined |
+| `src/lib/crewChange.ts`, `src/hooks/useLive.ts` | What is read again, and when |
+| `supabase/migrations/20270101120000_021_members.sql` | The functions behind it |

@@ -2,7 +2,7 @@
 
 | Folder | What it holds |
 |---|---|
-| [`guide/`](guide/PLAYING_A_GAME.md) | How to use the app, for players: playing a game, and [joining a crew](guide/JOINING_A_CREW.md). |
+| [`guide/`](guide/PLAYING_A_GAME.md) | How to use the app, for players: playing a game, [joining a crew](guide/JOINING_A_CREW.md) and [who's in a crew](guide/WHO_IS_IN_A_CREW.md). |
 | [`dev/`](dev/PLAYING_A_GAME.md) | How the app is built, a page for each of the guide's. New developers start here. |
 | [`design/`](design/README.md) | The redesign: decisions by D-number (`REDESIGN_PLAN.md`), brand, tokens, type, the parts library (`canvas/ds.py`), glyphs, logo, marks; `history/` for how the brand was decided |
 | `specs/` | Build specs for Claude Code, one per phase (`CREWS_FOUNDATION.md` is Phase 1, `GAME_LOOP.md` Phase 2, `CREW_PAGES.md` Phase 3) |

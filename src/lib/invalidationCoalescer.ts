@@ -149,6 +149,25 @@ function flush(): void {
   }
 }
 
+/** When each was last done, and the one that waits. */
+const paced = new Map<string, { at: number; next: ReturnType<typeof setTimeout> | null }>();
+
+/**
+ * Run `run` now, or once `ms` have passed since it last ran under `key`, however often it's asked for meanwhile. For a
+ * long run of changes, which the window above turns into a read every two seconds for as long as it lasts.
+ */
+export function atMostEvery(key: string, ms: number, run: Task): void {
+  const last = paced.get(key);
+  if (last?.next) return;
+  const wait = last ? last.at + ms - Date.now() : 0;
+  const now = () => {
+    paced.set(key, { at: Date.now(), next: null });
+    run();
+  };
+  if (!last || wait <= 0) now();
+  else last.next = setTimeout(now, wait);
+}
+
 /** Drop any pending work and close the window. FOR TESTS — the module holds
  *  process-wide state, so a test that queues work would otherwise leak it into
  *  the next one and make ordering matter. */
@@ -156,4 +175,6 @@ export function __resetInvalidationCoalescer(): void {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   pending.clear();
+  for (const { next } of paced.values()) if (next) clearTimeout(next);
+  paced.clear();
 }

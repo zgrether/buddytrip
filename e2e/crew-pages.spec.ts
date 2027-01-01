@@ -29,6 +29,30 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Sam");
   await person.getByLabel("Email").fill(email("Sam"));
   await button(page, "Save").click();
+  // Added by mistake, and taken out again. A new person's sheet has nothing to take out.
+  await button(page, "+ Add someone").click();
+  await expect(button(page, NEW_CREW_WORD.remove)).toHaveCount(0);
+  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Kim");
+  await person.getByLabel("Email").fill(email("Kim"));
+  await button(page, "Save").click();
+  await layer.getByRole("button", { name: /^Kim/ }).click();
+  const kim = page.getByRole("dialog", { name: "Kim" });
+  const role = (name: string) => kim.getByRole("radio", { name }).click();
+  await expect(button(page, "Save"), "nothing to save yet").toBeDisabled();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/new-crew-person.png` });
+  await role("Admin");
+  await expect(button(page, "Save")).toBeEnabled();
+  await page.mouse.click(5, 5);
+  await expect(kim, "a stray tap doesn't lose it").toBeVisible();
+  await role("Member");
+  await expect(button(page, "Save"), "put back").toBeDisabled();
+  await role("Admin");
+  await kim.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(kim).toHaveCount(0);
+  await layer.getByRole("button", { name: /^Kim/ }).click();
+  await expect(kim.getByRole("radio", { name: "Member" }), "Cancel saved nothing").toBeChecked();
+  await button(page, NEW_CREW_WORD.remove).click();
+  await expect(layer.getByText("Kim")).toHaveCount(0);
   await expect(layer.getByText(/invite|email/i), "nothing is sent yet, and it doesn't say so").toHaveCount(0);
 
   // The answer is lost on the way back: sent again, it's the same crew.

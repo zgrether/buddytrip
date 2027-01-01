@@ -247,7 +247,13 @@ def folder_tabs(labels, chosen=0, mode='dark'):
     edge = 'inset 0 -6px 6px -4px rgba(0,0,0,.3)' if mode == 'dark' else 'inset 0 -6px 6px -4px rgba(0,0,0,.12)'
     return f'<div style="display: grid; grid-template-columns: repeat({len(labels)}, minmax(0, 1fr)); gap: 4px; padding: 0 12px; box-shadow: {edge}">{out}</div>'
 
-def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark', page=None, right=''):
+def waiting_pill(n):
+    """RULED (Zach, 1 Jan): how many people wait for an admin's yes, on Pen: beside a crew on the Crews tab, and beside the
+    people icon on its page. Nothing for none, for a member, or in an archived crew."""
+    return (f'<span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; '
+            f'flex-shrink: 0; background: {PEN}; {t("chip", INK)}">{n}</span>' if n else '')
+
+def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, back=True, open_list=False, settings_href='p-CrewEdit.dc.html', mode='dark', page=None, right='', waiting=0):
     """RULED (Zach, 11 Dec): a crew page's header. A crew is its own community, so its header stands apart from the
     dark bars, in the crew's own color. Every value is a ruled one: the crew's color at 32% over white with a 55% edge
     (result_cells' team fill, for a crew: D32, a crew is a solid color like a team) and the 5px strip on top; the crew
@@ -266,6 +272,8 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
     the dot don't move from one to the next. The crew's page: the name on a 24px line, 2px, the faces (28px), and 8px
     above the tabs. A page inside: the two names centered on the dot, 6px below the row, and the page's name 2px to the
     right of the crew's, so the crew's stays the leftmost text. Desktop is P4-06's.
+    waiting (RULED, Zach 1 Jan): how many people wait for an admin's yes, in waiting_pill, 6px after the people icon and inside
+    the same link. On a phone under 360 wide, five faces overlap by 14 to make room for it.
     A game inside the crew keeps only the strip on its band (D32), since the game is the thing being looked at."""
     tint = f'color-mix(in srgb, {color} 32%, #FFFFFF)'
     edge = f'color-mix(in srgb, {color} 55%, transparent)'
@@ -276,9 +284,9 @@ def crew_header(name, color, emoji, people, tabs=None, chosen=0, desktop=False, 
         faces += (f'<span style="margin-left: -6px; width: 28px; height: 28px; border-radius: 50%; {ring}; background: #FFFFFF; display: inline-flex; '
                   f'align-items: center; justify-content: center; {t("chip", INK)}; font-size: 11px">+{len(people) - 5}</span>')
     # the faces open the crew's people, to see and manage them (Zach, 11 Dec), with the people icon beside them to say so
-    faces = (f'<a href="p-Members.dc.html" aria-label="{len(people)} people, manage" style="display: inline-flex; align-items: center; '
+    faces = (f'<a href="p-Members.dc.html" aria-label="{len(people)} people{f", {waiting} waiting for your OK" if waiting else ""}, manage" style="display: inline-flex; align-items: center; '
              f'align-self: flex-start; min-height: 44px; margin: -8px 0; text-decoration: none; color: {INK}">{faces}'
-             f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span></a>')
+             f'<span style="margin-left: 8px; display: inline-flex">{lu(I["crews"], 20)}</span>{f"""<span style="margin-left: 6px; display: inline-flex">{waiting_pill(waiting)}</span>""" if waiting else ""}</a>')
     gear = (f'<a href="{settings_href}" aria-label="Crew settings" style="width: 36px; height: 40px; display: inline-flex; align-items: center; '
             f'justify-content: center; color: {INK}">{lu(GEAR, 20)}</a>')
     title = (f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">'
@@ -450,9 +458,17 @@ def google_button():
     """RULED (p2-SignUp): an outline button with Google's own mark, whose colors are theirs and never change."""
     return btn(f'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">{_GOOGLE}</svg>Continue with Google', 'outline', 'full', mode='light').replace('display: inline-flex', 'display: flex; width: 100%', 1).replace('gap: 6px', 'gap: 10px', 1)
 
+def action_pair(action='Save', cancel='Cancel', off=False):
+    """RULED (Zach, 1 Jan): a small Cancel and a big main button, wherever the two sit along the bottom. Cancel is outlined, on the
+    left, and as wide as its word; the main one fills the rest. Both 52px, 10px apart. off: nothing has changed yet, so the main one
+    is faded. The small buttons inside a question card are not this."""
+    main = btn(action, 'settle', 'full', mode='light').replace('display: inline-flex', 'display: flex; flex: 1', 1)
+    return (f'<div style="display: flex; gap: 10px">{btn(cancel, "outline", "full", mode="light")}'
+            f'<span style="flex: 1; display: flex{"; opacity: .45" if off else ""}">{main}</span></div>')
+
 def text_button(label, quiet=False, danger=False):
     """RULED (p2-SignUp): an action that is only its words, centered under the main one. 44px high to the finger. danger (Zach, 30 Dec):
-    Delete everything now, beside Restore, so the two are told apart."""
+    Delete everything now, beside Restore, so the two are told apart. Remove from crew, under Save on a person's sheet (Zach, 1 Jan)."""
     return f'<div style="min-height: 44px; display: flex; align-items: center; justify-content: center; {t("chip", STATUS["danger"]["text"] if danger else MODES["light"]["quiet"] if quiet else PENP)}">{label}</div>'
 
 def code_field(digits='', focus=True):
@@ -546,13 +562,14 @@ def mark_picker(color, chosen='spade'):
     return ('<div style="display: flex; flex-direction: column; gap: 12px">'
             + ''.join(f'<div style="display: flex; flex-direction: column; gap: 6px">{section_label(g, "light")}{row(ns)}</div>' for g, ns in CREW_MARKS) + '</div>')
 
-def crew_row(name, color, mark, line):
+def crew_row(name, color, mark, line, waiting=0):
     """RULED (p3-Crews, Zach 29 Dec): one of your crews on the Crews tab: its dot at 44, its name over who's in it and when it last
-    played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). The number of
-    things waiting on you goes before the chevron once something can wait (P3-04)."""
+    played ("Mom, Dad, Kate \u00b7 played today", "28 people \u00b7 played Oct 18"; nothing about playing until it has). waiting:
+    how many people wait for an admin's yes (P3-04), on Pen before the chevron; nothing for a member, or for none."""
+    n = waiting_pill(waiting)
     return (f'<div style="display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid #FFFFFF; background: #FFFFFF">{dot(color, mark, 44)}'
             f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="{t("rowTitle")}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{name}</span>'
-            f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{chevron()}</div>')
+            f'<span style="margin-top: 2px; {t("sub", MODES["light"]["quiet"])}">{line}</span></span>{n}{chevron()}</div>')
 
 def quiet_card(title='All quiet', line='Nobody\u2019s keeping score right now.'):
     """RULED (p3-CrewEmpty, Zach 29 Dec): nothing is on in a crew. A dashed card, the dice at rest a little askew."""
@@ -899,8 +916,9 @@ def who_went_out(players, chosen=None):
 # ---------------------------------------------------------------- people ---------------------------------
 ME = 'Zach'   # the signed-in person in every drawing
 def _me(name):
-    """RULED (Zach, 15 Dec): the signed-in person is drawn with their own avatar and name, never a "Y" beside "You".
-    A sentence may still say you ("You lead 3-2", "Assigned to you"); a face and the name beside it never do."""
+    """RULED (Zach, 15 Dec; corrected 1 Jan): the signed-in person's face and name are always their own, never a "Y" and "You".
+    The word is fine in a sentence ("You lead 3-2", "Assigned to you"), and as "(you)" beside the name in a list of people
+    (member_row's mine). Score sheets and results show the name alone."""
     return ME if name == 'You' else name
 
 def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
@@ -1226,14 +1244,18 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 # the avatar, the email and the invite line already tell them apart (Zach, 20 Dec). A row is the avatar (40px, its state: pending keeps
 # the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
 # chevron: tap opens the person. Not a picker, so no ring.
-def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True):
+def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True, mine=False):
     """sub: a plain line, or markup (invite_state). Every row in a crew or on a trip has an email (D46, 21 Dec): the
-    placeholder row with its Add email link is retired. arrow=False is kept for any row with nothing to open."""
+    placeholder row with its Add email link is retired. For someone who has joined it's the name on their own account, when that
+    isn't what the crew calls them (Zach, 1 Jan). arrow=False is kept for any row with nothing to open.
+    mine (RULED, Zach 1 Jan): your own row among others, in its place by name: "(you)" in sub and quiet after the name, before
+    the chip, on MINE_FILL. A long name is cut short before "(you)" is."""
     q = MODES['light']['quiet']
     ch = (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}">{chip}</span>') if chip else ''
     line = sub if sub.startswith('<') else (f'<span style="{t("sub", q)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{sub}</span>' if sub else '')
-    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px">{name}{ch}</span>') if chip else f'<span style="{t("rowTitle")}">{name}</span>'
-    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box">'
+    you = f'<span style="{t("sub", q)}; margin-left: -2px; flex-shrink: 0">(you)</span>' if mine else ''
+    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{name}</span>{you}{ch}</span>') if chip or mine else f'<span style="{t("rowTitle")}">{name}</span>'
+    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box{"; background: " + MINE_FILL if mine else ""}">'
            f'{avatar(name, size=40, state=state)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">{nm}{line}</span>'
            + (f'<span style="color: {q}; display: inline-flex; flex-shrink: 0">{lu(icon("chevron-right"), 18)}</span>' if arrow else '') + '</div>')
     return f'<a href="{href}" style="display: block; text-decoration: none; color: inherit">{row}</a>' if href else row

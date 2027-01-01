@@ -3,13 +3,14 @@
 import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ActionPair } from "@/components/parts/ActionPair";
 import { Avatar } from "@/components/parts/Avatar";
-import { Button } from "@/components/parts/Button";
+import { Button, TextButton } from "@/components/parts/Button";
 import { Choice } from "@/components/parts/Choice";
 import { CrewDot, CrewStrip } from "@/components/parts/CrewDot";
 import { CrewLookFields } from "@/components/parts/CrewLookFields";
 import { CrewMarks } from "@/components/parts/CrewMarks";
-import { BottomSheet, LayerPanel } from "@/components/parts/Overlay";
+import { BottomSheet, LayerPanel, UNDER_SAVE } from "@/components/parts/Overlay";
 import { PersonFace } from "@/components/parts/PersonFace";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
@@ -22,14 +23,13 @@ import { useAuthUser } from "@/lib/auth-context";
 import { isUnauthorizedError } from "@/lib/authExpiry";
 import { trpc } from "@/lib/trpc-client";
 import { showToast } from "@/lib/toast";
+import { looksLikeEmail } from "@/lib/typedEmail";
 import { dayWords, GAME_CREW_WORD, NEW_CREW_WORD } from "@/lib/vocabulary";
 import { useThisGame } from "./GameProvider";
 import { rememberMade } from "./lastCrew";
 import { CREW_ADD, CREW_ICON, CREW_NEW, crewPath, crewPerson, crewPersonAt } from "./paths";
 
 const LONGEST = 80;
-/** Enough to ask about it. Whether it's a good one is the database's to say. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CHECK_AFTER_MS = 500;
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -196,7 +196,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
   const [email, setEmail] = useKept("personEmail", person?.email ?? "");
   const [role, setRole] = useKept<CrewRole>("personRole", person?.role ?? "member");
   const address = email.trim();
-  const good = EMAIL.test(address);
+  const good = looksLikeEmail(address);
   const twice = good && taken(address);
   // Asked once the typing stops.
   const [settled, settle] = useState(address);
@@ -204,15 +204,18 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
     const timer = setTimeout(() => settle(address), CHECK_AFTER_MS);
     return () => clearTimeout(timer);
   }, [address]);
-  const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: EMAIL.test(settled) && !taken(settled), staleTime: Infinity, retry: false });
+  const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: looksLikeEmail(settled) && !taken(settled), staleTime: Infinity, retry: false });
   const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
   const optional = !!person && !person.added;
-  const ready = !!name.trim() && (good ? !twice : optional && !address);
-  const save = () => ready && onSave({ id: person?.id ?? crypto.randomUUID(), name: name.trim(), email: address, role: address ? role : "member", added: person?.added ?? true });
+  const next = { name: name.trim(), email: address, role: address ? role : "member" } as const;
+  const was = person ?? { name: "", email: "", role: "member" };
+  const same = next.name === was.name && next.email === was.email;
+  const ready = !(same && next.role === was.role) && !!next.name && (good ? !twice : optional && !address);
+  const save = () => ready && onSave({ id: person?.id ?? crypto.randomUUID(), ...next, added: person?.added ?? true });
   const title = person?.name ?? NEW_CREW_WORD.addSomeone;
   return (
     <BottomSheet
-      title={title}
+      title={title} stays={!same || role !== was.role}
       head={person && (
         <div className="mb-1 flex items-center gap-3">
           <Avatar name={person.name} plain={!person.email} size={48} />
@@ -223,7 +226,12 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
         </div>
       )}
       onClose={onClose}
-      action={<Button size="full" disabled={!ready} onClick={save}>{NEW_CREW_WORD.save}</Button>}
+      action={
+        <>
+          <ActionPair action={NEW_CREW_WORD.save} off={!ready} onAction={save} onCancel={onClose} />
+          {onRemove && <TextButton danger className={UNDER_SAVE} onClick={onRemove}>{NEW_CREW_WORD.remove}</TextButton>}
+        </>
+      }
     >
       <form
         className="flex flex-col gap-3"
@@ -254,7 +262,6 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
             </div>
           </div>
         )}
-        {onRemove && <Button kind="danger" className="self-start" onClick={onRemove}>{NEW_CREW_WORD.remove}</Button>}
         <button type="submit" hidden />
       </form>
     </BottomSheet>

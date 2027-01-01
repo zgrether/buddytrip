@@ -721,7 +721,10 @@ export const CREWS_WORD = {
   line: (others: readonly string[], people: number, played: Date | null, now = new Date()) =>
     [people === 1 ? "Just you" : people - 1 <= others.length ? others.join(", ") : `${people} people`, played && `played ${played.toDateString() === now.toDateString() ? "today" : dayWords(played, now)}`].filter(Boolean).join(" \u00b7 "),
   tabs: { current: "Current", stats: "Stats", history: "History" },
-  people: (count: number) => `${count} ${count === 1 ? "person" : "people"}`,
+  /** The faces at the top, which open Members. */
+  openPeople: (count: number, waiting = 0) => `Members, ${count} ${count === 1 ? "person" : "people"}${waiting ? `, ${waiting} waiting for your OK` : ""}`,
+  /** The number beside a crew. */
+  waiting: (count: number) => `${count} waiting for your OK`,
   quiet: "All quiet",
   quietLine: "Nobody\u2019s keeping score right now.",
   keepScore: "Keep score",
@@ -776,6 +779,65 @@ export const CREW_SETTINGS_WORD = {
   cancel: "Cancel",
   keepDo: "End the crew",
   deleteDo: "Delete the crew",
+} as const;
+/** Who is in a crew (CREW_PAGES.md 5b and 5h). `admin` is its only admin's name, or null when it has more than one. */
+export const MEMBERS_WORD = {
+  title: "Members",
+  count: (count: number) => `Members \u00b7 ${count}`,
+  admin: "Admin",
+  /** All that a member sees of someone who was invited, and under their name on their sheet. */
+  notJoined: "hasn\u2019t joined yet",
+  invitedOn: (day: string) => `invited ${day}`,
+  declinedOn: (day: string) => `declined ${day}`,
+  notSent: "Not sent",
+  sending: "Sending",
+  pending: "pending invite",
+  /** Over everyone who waits for an admin's yes, suggested or not. */
+  waiting: "Waiting for your OK",
+  suggestedBy: (name: string | null) => (name ? `${name} suggested` : "Suggested"),
+  asked: "Asked to join with the link",
+  /** They asked by the link, and are in the list already at the address they sign in with. */
+  invitedAs: (name: string) => `Invited as ${name}, so that\u2019s who they\u2019ll be.`,
+  dismiss: "Dismiss",
+  /** For someone who asked by the link: a yes lets them in. */
+  let: "Add to the crew",
+  /** For someone a member suggested, who hasn't agreed to anything yet. */
+  invite: "Invite",
+  waitingFor: (admin: string | null) => `Waiting for ${admin ?? "an admin"}`,
+  youSuggested: "You suggested",
+  suggest: "Suggest someone",
+  suggestFor: (crew: string) => `Suggest someone for ${crew}`,
+  name: "Name",
+  email: "Email",
+  decides: (admin: string | null, name: string) => `${admin ?? "An admin"} decides whether to add ${name || "them"}.`,
+  sendTo: (admin: string | null) => `Send to ${admin ?? "an admin"}`,
+  nameHere: "The crew calls them",
+  myNameHere: "The crew calls you",
+  /** After my own name, in a list of people. */
+  you: "(you)",
+  role: "Role",
+  roles: { member: "Member", admin: "Admin" },
+  roleLine: {
+    member: "Plays, scores and suggests people. Organizes anything they start.",
+    admin: "Also adds and removes people, and changes, archives or deletes the crew.",
+    /** Admin, for someone who was only invited (D47). */
+    adminLater: "They\u2019ll be an admin once they join with this email.",
+  },
+  save: "Save",
+  /** A new name and a new role, and only the first went through. */
+  onlyName: "Their name was saved. Their role wasn\u2019t.",
+  removeFrom: "Remove from crew",
+  removeAsk: (name: string, crew: string) => `Remove ${name} from ${crew}?`,
+  removeLine: (name: string, crew: string) => `${name}\u2019s history will no longer include games from ${crew}.`,
+  removeInvitedLine: "Any invite they have stops working.",
+  remove: "Remove",
+  leave: (crew: string) => `Leave ${crew}`,
+  leaveAsk: (crew: string) => `Leave ${crew}?`,
+  leaveLine: (crew: string) => `Your history will no longer include games from ${crew}.`,
+  leaveDo: "Leave",
+  onlyAdmin: "You\u2019re its only admin. Make someone else admin first.",
+  choose: "Choose an admin",
+  make: (name: string) => `Make ${name} admin`,
 } as const;
 /** Archived crews, and an archived crew's page. */
 export const ARCHIVED_CREWS_WORD = {
@@ -865,7 +927,7 @@ export const NEW_CREW_WORD = {
   role: "Role",
   roles: { member: "Member", admin: "Admin" },
   save: "Save",
-  remove: "Take them out",
+  remove: "Remove from crew",
   /** What the check beside an email says. Nothing about an invite: none goes out yet (P3-07). */
   check: { account: "Already on Put Me Down For.", none: "No account yet." },
   twice: "Someone in this crew already has that email.",
@@ -956,7 +1018,7 @@ export const INVITE_PAGE_WORD = {
   deadLine: "Ask whoever invited you for a new one.",
   /** The crew's own link. */
   ask: "Ask to join",
-  askLine: "Anyone with this link can ask to join. An admin will let you in.",
+  askLine: "Anyone with this link can ask to join. An admin will see your name and email before letting you in.",
   askSignIn: "Sign up or sign in first.",
   asked: "Asked to join",
   askedLine: "The crew will be in your Crews once an admin lets you in.",

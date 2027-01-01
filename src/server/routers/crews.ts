@@ -64,17 +64,20 @@ export const crewsRouter = router({
       { code: "FORBIDDEN", message: NO_ACCESS_WORD },
       "crew",
     );
-    const [me, others] = await Promise.all([
+    const [me, others, asking] = await Promise.all([
       ctx.supabase.from("people").select(FACE).eq("crew_id", input.crewId).eq("account_id", ctx.user.id).eq("state", "member").overrideTypes<FaceRow[], { merge: false }>(),
       ctx.supabase.from("people").select(FACE, { count: "exact" }).eq("crew_id", input.crewId).in("state", ["member", "pending"])
         .order("state").order("name").order("id").limit(FACES).overrideTypes<FaceRow[], { merge: false }>(),
+      // Who waits for a yes: as `my_crews` counts them, and only an admin is told. An archived crew's page doesn't show it.
+      access === "manage" ? ctx.supabase.from("people").select("id", { count: "exact", head: true }).eq("crew_id", input.crewId).eq("state", "suggested") : null,
     ]);
+    if (asking) rowsOrThrow({ ...asking, data: [] }, "people");
     const [mine] = rowsOrThrow(me, "people");
     const rest = rowsOrThrow(others, "people");
     const faces = [...(mine ? [mine] : []), ...rest.filter((p) => p.id !== mine?.id)].slice(0, FACES)
       .map((p) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark ?? null, photo: p.account?.avatar_url ?? null, pending: p.state === "pending" }));
     // `gone`: nobody can restore it. This refuses one that is, so only the live message says so (`crewChange.ts`).
-    return { ...crew, access, gone: false, people: { count: others.count ?? rest.length, faces } };
+    return { ...crew, access, gone: false, people: { count: others.count ?? rest.length, waiting: asking?.count ?? 0, faces } };
   }),
 
   /** Whoever makes a crew is its first admin. */

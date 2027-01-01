@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  atMostEvery,
   coalesceInvalidation,
   COALESCE_WINDOW_MS,
   __resetInvalidationCoalescer,
@@ -139,5 +140,31 @@ describe("invalidationCoalescer", () => {
     coalesceInvalidation("k", run);
     vi.advanceTimersByTime(COALESCE_WINDOW_MS);
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("atMostEvery", () => {
+  it("runs at once, then once more for everything asked meanwhile, and the last ask is never lost", () => {
+    const run = vi.fn();
+    for (let i = 0; i < 50; i++) {
+      atMostEvery("people", 5000, run);
+      vi.advanceTimersByTime(200);
+    }
+    // Ten seconds of changes: at 0, 5 and 10.
+    expect(run).toHaveBeenCalledTimes(3);
+    atMostEvery("people", 5000, run);
+    expect(run).toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(5000);
+    expect(run).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps each key to itself, and is at once again after a quiet spell", () => {
+    const [one, other] = [vi.fn(), vi.fn()];
+    atMostEvery("one", 5000, one);
+    atMostEvery("other", 5000, other);
+    expect([one, other].map((f) => f.mock.calls.length)).toEqual([1, 1]);
+    vi.advanceTimersByTime(5000);
+    atMostEvery("one", 5000, one);
+    expect(one).toHaveBeenCalledTimes(2);
   });
 });

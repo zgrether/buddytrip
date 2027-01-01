@@ -342,8 +342,8 @@ join. The email has to be typed, because it was deleted when they left. They com
 5. **Make the crew needs only a name,** for a crew made on its own, and then opens Members (changes 4a, item 9). Making one
    from a game stays as it is: a name without an email doesn't get in.
 6. **Copy their link is on an invited person's sheet.** Until launch it's the only way to bring in most people.
-7. **A member changes their own name,** from their own row, on a sheet with Leave. It's their name in that crew only, and the
-   sheet says so.
+7. **A member changes their own name,** from their own row. The sheet's heading is "The crew calls you"; everyone else's says
+   "The crew calls them" (Zach, 1 Jan). Leave is only at the foot of the page (Zach, 1 Jan, after his look; the sheet had it too).
 8. **There is no Leave when nobody else has joined,** whether the others are invited or there are none. Delete crew, in Settings,
    does that, and can be undone for 30 days. The database refuses it too. Deleting an account still deletes such a crew (D46).
 9. **A member's suggestion can be approved as a past member, too.** Their email goes onto that person, who is invited.
@@ -374,6 +374,33 @@ Four PRs: 021; then Members; then adding, links and past members; then sending. 
 Not drawn, built from the parts there are, and shown at the look: Send invites and what it says after, an email that is already
 waiting for approval, two people with one name, a past member with no games, Members in an archived crew (the list and Leave), a
 big crew, loading, a failed read, Show more, and the line under Admin.
+
+**As built (the Members PR),** where it differs from the boards until sending is on, or wasn't said:
+
+- The line on Suggest someone ends before "emailed". The nudges, Send again,
+  Add someone, the crew link and Past members aren't there yet.
+- Your own row says "(you)" after your name, on the fill for you among others, in its place by name. In an archived crew too.
+- The heading over everyone who waits is "Waiting for your OK", not "Suggested": someone who used the link wasn't suggested.
+- **The button says what a yes does** (Zach, 1 Jan). "Invite" for someone a member suggested, who hasn't agreed to anything yet;
+  "Add to the crew" for someone who asked by the link, who is then in. Both stay once sending is on. On that card, "Invite"
+  replaces the board's "Add and invite".
+- **The number is on the crew's page too,** beside the people icon and inside the link to Members: the same pill and count as on
+  Crews. It's counted in the read the page already makes, for an admin only, and changes when the faces do.
+- **The name on someone's account is under their crew name** (Zach, 1 Jan), once they've joined: in the list and on their sheet, for
+  everyone, your own included. Not when it's the same name, ignoring case and the spaces around it, and never an email. Two people
+  it doesn't tell apart also say when they were added. It's in the read the list already makes.
+- **"Remove from crew" is red words under Save,** here and on New crew's person sheet, where "Name in this crew" stays. Asked, the
+  card is above Save. "Mom's history will no longer include games from Mom, Dad & me.", and for leaving, "Your history will no
+  longer include games from Mom, Dad & me."
+- **Cancel and Save sit side by side** on a person's sheet, your own, and New crew's (Zach, 1 Jan): a small Cancel and a big Save,
+  which is the rule wherever the two sit along the bottom. Save is off until the name or the role (or New crew's email) differs
+  from what's saved. Then a tap outside does nothing; Cancel, Escape and back drop the changes. While Remove is asked, both are
+  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone keeps its one button,
+  and a tap outside does nothing once something is typed.
+- An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
+- An admin sees everyone who waits. A member sees only the people they suggested, with no email.
+- In an archived crew the rows don't open, and nobody waits.
+- The list is read at most once every 5 seconds however many people change, and a page where nothing changes asks for nothing.
 
 ## 6. Who can see a game
 

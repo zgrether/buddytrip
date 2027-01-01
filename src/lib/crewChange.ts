@@ -28,6 +28,12 @@ export const crewSaves = (crewId: string) => ["crews.update", crewId];
 export const readAgain = (queries: QueryClient, queryKey: QueryKey) =>
   lookAgain(`live:${JSON.stringify(queryKey)}`, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey }));
 
+/** Who is in a crew, wherever it's shown. */
+export function crewPeopleAgain(queries: QueryClient, crewId: string): void {
+  for (const key of [trpc.people.members, trpc.people.waiting, trpc.people.list]) readAgain(queries, getQueryKey(key, { crewId }));
+  readAgain(queries, getQueryKey(trpc.crews.get, { crewId }));
+}
+
 const homeSoon = (queries: QueryClient) => coalesceInvalidation(HOME_KEY, () => {
   const queryKey = getQueryKey(trpc.home.get);
   lookAgain(HOME_KEY, () => queries.isFetching({ queryKey }) > 0, () => void queries.invalidateQueries({ queryKey }));

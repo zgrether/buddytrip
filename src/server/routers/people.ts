@@ -38,6 +38,25 @@ interface PersonRow {
 /** Compared as `shared_names` compares them. */
 const plain = (n: string) => n.trim().toLowerCase();
 
+/** What a row of Members shows. The name on their login is under it when it isn't their name here. */
+const MEMBER = `id, name, state, role, created_at, invited_at,
+  account:accounts(id, display_name, avatar_mark, avatar_url), contacts:person_contacts(email, send_state, declined_at)` as const;
+interface MemberRow extends Pick<PersonRow, "id" | "name" | "role" | "created_at" | "invited_at"> {
+  state: "member" | "pending";
+  account: { id: string; display_name: string; avatar_mark: PersonMark | null; avatar_url: string | null } | null;
+  contacts: { email: string; send_state: InviteSendState | null; declined_at: string | null }[];
+}
+/** What `people_waiting` answers (migration 021). */
+interface WaitingRow {
+  id: string;
+  name: string;
+  email: string | null;
+  by_link: boolean;
+  suggested_by: string | null;
+  invited_as: string | null;
+  asked_at: string;
+}
+
 /** Which of these names more than one person in the crew has now (#1559). */
 async function sharedNames(ctx: AccessContext, crewId: string, names: string[]): Promise<Set<string>> {
   if (names.length === 0) return new Set();
@@ -89,6 +108,75 @@ export const peopleRouter = router({
           sameName: shared.has(plain(p.name)),
         })),
         nextCursor: next && { name: next.value, id: next.id },
+      };
+    }),
+
+  /**
+   * Members, a page at a time: who has joined, by name, then who is invited, by name (CREW_PAGES.md 5h, 3). The first
+   * page says who I am in it and up to two admins: with one, a question to an admin names them. What is about an invite
+   * is null for anyone but an admin, by the policy on `person_contacts`.
+   */
+  members: authedProcedure
+    .input(z.object({
+      crewId: z.uuid(),
+      cursor: z.object({ state: z.enum(["member", "pending"]), name: z.string(), id: z.uuid() }).nullish(),
+      limit: z.number().int().min(1).max(100).default(50),
+    }))
+    .query(async ({ ctx, input: { crewId, cursor, limit } }) => {
+      await requireAccess(ctx, "crew", crewId, "see");
+      const people = ctx.supabase.from("people");
+      let query = people.select(MEMBER, cursor ? {} : { count: "exact" }).eq("crew_id", crewId).in("state", ["member", "pending"]);
+      if (cursor) {
+        const later = rowsAfter("name", "up", { value: cursor.name, id: cursor.id });
+        query = cursor.state === "member" ? query.or(`state.eq.pending,and(state.eq.member,or(${later}))`) : query.eq("state", "pending").or(later);
+      }
+      const [list, mine, admins] = await Promise.all([
+        query.order("state").order("name").order("id").limit(limit + 1).overrideTypes<MemberRow[], { merge: false }>(),
+        cursor ? null : ctx.supabase.from("people").select("id").eq("crew_id", crewId).eq("account_id", ctx.user.id).eq("state", "member").maybeSingle<{ id: string }>(),
+        cursor ? null : ctx.supabase.from("people").select("id, name").eq("crew_id", crewId).eq("state", "member").eq("role", "admin").order("name").order("id").limit(2),
+      ]);
+      const rows = rowsOrThrow(list, "people");
+      const { page, next } = pageOf(rows, limit, (p) => ({ state: p.state, name: p.name }));
+      const shared = await sharedNames(ctx, crewId, page.map((p) => p.name));
+      return {
+        about: mine && admins && {
+          total: list.count ?? page.length,
+          meId: maybeRowOrThrow(mine, "person")?.id ?? null,
+          admins: rowsOrThrow<{ id: string; name: string }>(admins, "admins"),
+          /** Nobody else has joined, so there is no Leave. */
+          alone: rows[1]?.state !== "member",
+        },
+        people: page.map(({ contacts, ...p }) => ({
+          ...p,
+          email: contacts[0]?.email ?? null,
+          sendState: contacts[0]?.send_state ?? null,
+          declinedAt: contacts[0]?.declined_at ?? null,
+          sameName: shared.has(plain(p.name)),
+        })),
+        nextCursor: next && { ...next.value, id: next.id },
+      };
+    }),
+
+  /** Who waits for an admin's yes, the oldest first. Anyone but an admin has only the people they suggested, with no email. */
+  waiting: authedProcedure
+    .input(z.object({ crewId: z.uuid(), cursor: z.object({ value: z.string(), id: z.uuid() }).nullish(), limit: z.number().int().min(1).max(100).default(50) }))
+    .query(async ({ ctx, input: { crewId, cursor, limit } }) => {
+      if ((await requireAccess(ctx, "crew", crewId, "see")) !== "manage") {
+        const me = maybeRowOrThrow(await ctx.supabase.from("people").select("id").eq("crew_id", crewId).eq("account_id", ctx.user.id).eq("state", "member").maybeSingle<{ id: string }>(), "person");
+        const rows = !me ? [] : rowsOrThrow<{ id: string; name: string }>(
+          await ctx.supabase.from("people").select("id, name").eq("crew_id", crewId).eq("state", "suggested").eq("suggested_by", me.id).order("created_at").order("id").limit(100),
+          "people",
+        );
+        return { people: rows.map(({ id, name }) => ({ id, name, email: null, byLink: false, suggestedBy: null, invitedAs: null })), nextCursor: null };
+      }
+      const rows = rowsOrThrow<WaitingRow>(
+        await ctx.supabase.rpc("people_waiting", { p_crew_id: crewId, p_after_at: cursor?.value ?? null, p_after_id: cursor?.id ?? null, p_limit: limit + 1 }),
+        "people",
+      );
+      const { page, next } = pageOf(rows, limit, (p) => p.asked_at);
+      return {
+        people: page.map((p) => ({ id: p.id, name: p.name, email: p.email, byLink: p.by_link, suggestedBy: p.suggested_by, invitedAs: p.invited_as })),
+        nextCursor: next,
       };
     }),
 
