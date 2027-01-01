@@ -40,12 +40,11 @@ const Head = ({ person, line }: { person: Member; line?: string }) => (
 /** Why it wasn't saved. Signed out, the sheet's own card says so above the button. */
 const Problem = ({ error }: { error: { message: string } | null }) => error && !isUnauthorizedError(error) && <p role="alert" className="type-sub text-danger-text">{error.message}</p>;
 
-function NameHere({ name, onName, onEnter, hint }: { name: string; onName: (name: string) => void; onEnter: () => void; hint?: string }) {
+function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { label?: string; name: string; onName: (name: string) => void; onEnter: () => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <SectionLabel>{MEMBERS_WORD.nameHere}</SectionLabel>
-      <TextField aria-label={MEMBERS_WORD.nameHere} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => onName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter()} />
-      {hint && <p className="type-sub text-quiet">{hint}</p>}
+      <SectionLabel>{label}</SectionLabel>
+      <TextField aria-label={label} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="done" value={name} onChange={(e) => onName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter()} />
     </div>
   );
 }
@@ -97,15 +96,11 @@ export function PersonSheet({ person, crew, onClose }: { person: Member; crew: C
   );
 }
 
-type Leaving = Omit<Parameters<typeof Leave>[0], "onCancel">;
-
-/** My own row: my name in this crew, and the way out of it. */
-export function MySheet({ person, alone, leaving, onClose }: { person: Member; /** There is no Leave. */ alone: boolean; leaving: Leaving; onClose: () => void }) {
+/** My own row: my name in this crew. */
+export function MySheet({ person, crewId, onClose }: { person: Member; crewId: string; onClose: () => void }) {
   const queries = useQueryClient();
-  const { crew } = leaving;
   const [name, setName] = useKept("myCrewName", person.name);
-  const [asking, ask] = useState(false);
-  const save = trpc.people.rename.useMutation({ meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crew.id), onSuccess: onClose });
+  const save = trpc.people.rename.useMutation({ meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crewId), onSuccess: onClose });
   const ready = !!name.trim() && !save.isPending;
   const put = () => {
     if (!ready) return;
@@ -115,8 +110,7 @@ export function MySheet({ person, alone, leaving, onClose }: { person: Member; /
   return (
     <BottomSheet title={person.name} head={<Head person={person} />} onClose={onClose} action={<Button size="full" disabled={!ready} onClick={put}>{MEMBERS_WORD.save}</Button>}>
       <div className="flex flex-col gap-3">
-        <NameHere name={name} onName={setName} onEnter={put} hint={MEMBERS_WORD.onlyHere(crew.name)} />
-        {!alone && (asking ? <Leave {...leaving} onCancel={() => ask(false)} /> : <Button kind="outline" className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</Button>)}
+        <NameHere label={MEMBERS_WORD.myNameHere} name={name} onName={setName} onEnter={put} />
         <Problem error={save.error} />
       </div>
     </BottomSheet>

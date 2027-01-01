@@ -900,8 +900,9 @@ def who_went_out(players, chosen=None):
 # ---------------------------------------------------------------- people ---------------------------------
 ME = 'Zach'   # the signed-in person in every drawing
 def _me(name):
-    """RULED (Zach, 15 Dec): the signed-in person is drawn with their own avatar and name, never a "Y" beside "You".
-    A sentence may still say you ("You lead 3-2", "Assigned to you"); a face and the name beside it never do."""
+    """RULED (Zach, 15 Dec; corrected 1 Jan): the signed-in person's face and name are always their own, never a "Y" and "You".
+    The word is fine in a sentence ("You lead 3-2", "Assigned to you"), and as "(you)" beside the name in a list of people
+    (member_row's mine). Score sheets and results show the name alone."""
     return ME if name == 'You' else name
 
 def avatar(name, photo=None, size=28, icon=None, state=None, ring='#FFFFFF'):
@@ -1227,14 +1228,17 @@ def add_someone_sheet(where='members', crew='the crew', name='', email=None, che
 # the avatar, the email and the invite line already tell them apart (Zach, 20 Dec). A row is the avatar (40px, its state: pending keeps
 # the mail badge), the name with a role chip after it, one quiet line under (an email, invite_state, or travel), and a
 # chevron: tap opens the person. Not a picker, so no ring.
-def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True):
+def member_row(name, sub='', chip='', state=None, href='', first=False, arrow=True, mine=False):
     """sub: a plain line, or markup (invite_state). Every row in a crew or on a trip has an email (D46, 21 Dec): the
-    placeholder row with its Add email link is retired. arrow=False is kept for any row with nothing to open."""
+    placeholder row with its Add email link is retired. arrow=False is kept for any row with nothing to open.
+    mine (RULED, Zach 1 Jan): your own row among others, in its place by name: "(you)" in sub and quiet after the name, before
+    the chip, on MINE_FILL. A long name is cut short before "(you)" is."""
     q = MODES['light']['quiet']
     ch = (f'<span style="{t("label", "#F4F3EE")}; box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: {INK}">{chip}</span>') if chip else ''
     line = sub if sub.startswith('<') else (f'<span style="{t("sub", q)}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{sub}</span>' if sub else '')
-    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px">{name}{ch}</span>') if chip else f'<span style="{t("rowTitle")}">{name}</span>'
-    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box">'
+    you = f'<span style="{t("sub", q)}; margin-left: -2px; flex-shrink: 0">(you)</span>' if mine else ''
+    nm = (f'<span style="{t("rowTitle")}; display: flex; align-items: center; gap: 8px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{name}</span>{you}{ch}</span>') if chip or mine else f'<span style="{t("rowTitle")}">{name}</span>'
+    row = (f'<div style="{"" if first else "border-top: 1px solid " + MODES["dark"]["ground"] + "; "}display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; box-sizing: border-box{"; background: " + MINE_FILL if mine else ""}">'
            f'{avatar(name, size=40, state=state)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">{nm}{line}</span>'
            + (f'<span style="color: {q}; display: inline-flex; flex-shrink: 0">{lu(icon("chevron-right"), 18)}</span>' if arrow else '') + '</div>')
     return f'<a href="{href}" style="display: block; text-decoration: none; color: inherit">{row}</a>' if href else row

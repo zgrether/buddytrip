@@ -49,7 +49,6 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
   const admin = admins.length === 1 ? admins[0].name : null;
   const opened = open?.startsWith(PERSON) ? people.find((p) => p.id === open.slice(PERSON.length)) : undefined;
   const more = <More list={list} />;
-  const leaving = { crew, onlyAdmin, onChoose: () => show(CHOOSE), onLeaving };
   return (
     <Column>
       {!archived && <WaitingList crewId={crewId} manage={manage} admin={admin} waiting={waiting} />}
@@ -57,17 +56,17 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
         <MemberList label={MEMBERS_WORD.count(about.total)}>
           {people.map((p) => (
             <li key={p.id}>
-              <MemberRow face={faceOf(p)} chip={p.state === "member" && p.role === "admin" ? MEMBERS_WORD.admin : undefined} line={<Line person={p} manage={manage} />} onOpen={!archived && (manage || p.id === meId) ? () => show(PERSON + p.id) : undefined} />
+              <MemberRow mine={p.id === meId} face={faceOf(p)} chip={p.state === "member" && p.role === "admin" ? MEMBERS_WORD.admin : undefined} line={<Line person={p} manage={manage} />} onOpen={!archived && (manage || p.id === meId) ? () => show(PERSON + p.id) : undefined} />
             </li>
           ))}
         </MemberList>
         {more}
       </div>
       {!archived && !manage && <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => show(SUGGEST)}>+ {MEMBERS_WORD.suggest}</Button>}
-      {!about.alone && (asking ? <Leave {...leaving} onCancel={() => ask(false)} /> : <TextButton className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</TextButton>)}
+      {!about.alone && (asking ? <Leave crew={crew} onlyAdmin={onlyAdmin} onChoose={() => show(CHOOSE)} onLeaving={onLeaving} onCancel={() => ask(false)} /> : <TextButton className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</TextButton>)}
 
       {opened && (opened.id === meId
-        ? <MySheet key={opened.id} person={opened} alone={about.alone} leaving={leaving} onClose={close} />
+        ? <MySheet key={opened.id} person={opened} crewId={crewId} onClose={close} />
         : manage && <PersonSheet key={opened.id} person={opened} crew={crew} onClose={close} />)}
       {open === SUGGEST && !manage && !archived && <SuggestSheet crew={crew} admin={admin} onClose={close} />}
       {open === CHOOSE && manage && (
@@ -119,7 +118,7 @@ function WaitingList({ crewId, manage, admin, waiting }: { crewId: string; manag
   }
   return (
     <section className="flex flex-col gap-1.5">
-      <SectionLabel>{MEMBERS_WORD.suggested}</SectionLabel>
+      <SectionLabel>{MEMBERS_WORD.waiting}</SectionLabel>
       <ul className="flex flex-col gap-1.5">{people.map((p) => <li key={p.id}><Request crewId={crewId} person={p} /></li>)}</ul>
       <More list={waiting} />
     </section>

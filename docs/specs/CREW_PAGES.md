@@ -342,8 +342,8 @@ join. The email has to be typed, because it was deleted when they left. They com
 5. **Make the crew needs only a name,** for a crew made on its own, and then opens Members (changes 4a, item 9). Making one
    from a game stays as it is: a name without an email doesn't get in.
 6. **Copy their link is on an invited person's sheet.** Until launch it's the only way to bring in most people.
-7. **A member changes their own name,** from their own row, on a sheet with Leave. It's their name in that crew only, and the
-   sheet says so.
+7. **A member changes their own name,** from their own row. The sheet's heading is "Your name in this crew"; everyone else's says
+   "Name in this crew". Leave is only at the foot of the page (Zach, 1 Jan, after his look; the sheet had it too).
 8. **There is no Leave when nobody else has joined,** whether the others are invited or there are none. Delete crew, in Settings,
    does that, and can be undone for 30 days. The database refuses it too. Deleting an account still deletes such a crew (D46).
 9. **A member's suggestion can be approved as a past member, too.** Their email goes onto that person, who is invited.
@@ -379,6 +379,9 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 
 - Both approve buttons say "Add to the crew", and the line on Suggest someone ends before "emailed". The nudges, Send again,
   Add someone, the crew link and Past members aren't there yet.
+- Your own row says "(you)" after your name, on the fill for you among others, in its place by name. In an archived crew too.
+- The heading over everyone who waits is "Waiting to join", not "Suggested": someone who used the link wasn't suggested.
+- For someone who asked by the link, "Add to the crew" stays once sending is on.
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
 - In an archived crew the rows don't open, and nobody waits.

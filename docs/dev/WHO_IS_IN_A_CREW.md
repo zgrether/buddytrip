@@ -24,7 +24,8 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
   The admin is told when they add that person.
 - **An invited person can be an admin,** but it counts from when they join with the address that was invited.
 - **Nobody leaves a crew that no one else has joined.** The page has no Leave, and the database refuses it.
-- **An archived crew** has the list and Leave, and nothing else.
+- **Your own row** is marked "(you)" and filled, and stays in its place by name. Its sheet has only your name in this crew.
+- **An archived crew** has the list and Leave, and nothing else. No row opens.
 - **The number on Crews** is how many wait, for an admin. It's 0 for a member and for an archived crew.
 
 ## How it works
@@ -47,6 +48,6 @@ is asked again.
 |---|---|
 | `src/server/routers/people.ts` | `members`, `waiting`, and every change |
 | `src/components/play/Members.tsx` | The list, and who waits |
-| `src/components/play/MemberSheets.tsx` | One person, me, leaving, choosing an admin, suggesting |
+| `src/components/play/MemberSheets.tsx` | One person, my name, leaving, choosing an admin, suggesting |
 | `src/lib/crewChange.ts`, `src/hooks/useLive.ts` | What is read again, and when |
 | `supabase/migrations/20270101120000_021_members.sql` | The functions behind it |

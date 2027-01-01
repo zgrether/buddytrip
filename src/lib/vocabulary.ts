@@ -792,7 +792,8 @@ export const MEMBERS_WORD = {
   notSent: "Not sent",
   sending: "Sending",
   pending: "pending invite",
-  suggested: "Suggested",
+  /** Over everyone who waits for an admin's yes, suggested or not. */
+  waiting: "Waiting to join",
   suggestedBy: (name: string | null) => (name ? `${name} suggested` : "Suggested"),
   asked: "Asked to join with the link",
   /** They asked by the link, and are in the list already at the address they sign in with. */
@@ -808,14 +809,16 @@ export const MEMBERS_WORD = {
   decides: (admin: string | null, name: string) => `${admin ?? "An admin"} decides whether to add ${name || "them"}.`,
   sendTo: (admin: string | null) => `Send to ${admin ?? "an admin"}`,
   nameHere: "Name in this crew",
-  onlyHere: (crew: string) => `This is your name in ${crew} only.`,
+  myNameHere: "Your name in this crew",
+  /** After my own name, in a list of people. */
+  you: "(you)",
   role: "Role",
   roles: { member: "Member", admin: "Admin" },
   roleLine: {
     member: "Plays, scores and suggests people. Organizes anything they start.",
     admin: "Also adds and removes people, and changes, archives or deletes the crew.",
     /** Admin, for someone who was only invited (D47). */
-    adminLater: "They\u2019ll be an admin once they join with the email you invited.",
+    adminLater: "They\u2019ll be an admin once they join with this email.",
   },
   save: "Save",
   removeFrom: (crew: string) => `Remove from ${crew}`,

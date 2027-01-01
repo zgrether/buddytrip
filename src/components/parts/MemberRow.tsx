@@ -1,5 +1,6 @@
 import { ChevronRight, Mail } from "lucide-react";
 import type { ReactNode } from "react";
+import { MEMBERS_WORD } from "@/lib/vocabulary";
 import { Avatar } from "./Avatar";
 import type { PickableFace } from "./PersonFace";
 import { SectionLabel } from "./SectionLabel";
@@ -14,21 +15,23 @@ export function MemberFace({ face, size = 40 }: { face: PickableFace; size?: num
   );
 }
 
-/** `ds.member_row`: one person in a crew. Without `onOpen` there is nothing behind it, and no arrow. */
-export function MemberRow({ face, line, chip, onOpen }: { face: PickableFace; line?: ReactNode; chip?: string; onOpen?: () => void }) {
+/** `ds.member_row`: one person in a crew. Without `onOpen` there is nothing behind it, and no arrow.
+ * `mine`: the row of whoever is looking. A long name is cut before "(you)" is. */
+export function MemberRow({ face, line, chip, mine = false, onOpen }: { face: PickableFace; line?: ReactNode; chip?: string; mine?: boolean; onOpen?: () => void }) {
   const row = (
     <>
       <MemberFace face={face} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-2">
           <span className="truncate type-row-title">{face.name}</span>
+          {mine && <span className="-ml-0.5 shrink-0 type-sub text-quiet">{MEMBERS_WORD.you}</span>}
           {chip && <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-ink px-2 type-label text-paper">{chip}</span>}
         </span>
         {line && <span className="type-sub wrap-anywhere text-quiet">{line}</span>}
       </span>
     </>
   );
-  const look = "flex min-h-15 w-full items-center gap-3 px-3 py-2 text-left";
+  const look = `flex min-h-15 w-full items-center gap-3 px-3 py-2 text-left ${mine ? "bg-mine" : ""}`;
   if (!onOpen) return <div className={look}>{row}</div>;
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={`${look} cursor-pointer`}>

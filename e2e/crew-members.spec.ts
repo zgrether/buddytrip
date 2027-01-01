@@ -55,7 +55,7 @@ test("a member suggests someone, and an admin sees the number, who it is, and sa
   await shot(ann, "admin");
   await sam.getByRole("button", { name: MEMBERS_WORD.let }).click();
   await expect(row(ann, "Sam")).toContainText(`sam@example.com \u00b7 ${MEMBERS_WORD.pending}`);
-  await expect(ann.getByRole("heading", { name: MEMBERS_WORD.suggested })).toHaveCount(0);
+  await expect(ann.getByRole("heading", { name: MEMBERS_WORD.waiting })).toHaveCount(0);
   // Bob's phone is told, and not the email.
   await expect(row(bob, "Sam")).toContainText(MEMBERS_WORD.notJoined);
   await expect(bob.getByText("sam@example.com")).toHaveCount(0);
@@ -132,26 +132,42 @@ test("an admin changes someone's name and role, and takes people out", async () 
   await button(ann, MEMBERS_WORD.remove).click();
   await expect(bob.getByRole("heading", { name: CREWS_WORD.gone })).toBeVisible();
   expect(await stateOf(people.bob)).toBe("former");
-  // Nobody else has joined: there is no Leave, on the page or on her own sheet.
+  // Nobody else has joined: there is no Leave.
   await expect(ann.getByRole("heading", { name: "Members \u00b7 1" })).toBeVisible();
   await expect(button(ann, MEMBERS_WORD.leave(name))).toHaveCount(0);
   await row(ann, "Ann").getByRole("button").click();
-  await expect(sheet(ann).getByText(MEMBERS_WORD.onlyHere(name))).toBeVisible();
-  await expect(button(ann, MEMBERS_WORD.leave(name))).toHaveCount(0);
+  await expect(sheet(ann).getByLabel(MEMBERS_WORD.myNameHere)).toHaveValue("Ann");
 });
 
-test("a member changes their name in this crew only, and leaves from their own row", async () => {
+test("a member sees which row is theirs, changes their name in this crew only, and leaves", async () => {
   const { ann, bob, crewId, people } = phones;
   await open(bob, crewId);
+  const you = (page: Page) => page.getByText(MEMBERS_WORD.you, { exact: true });
+  await expect(you(bob)).toHaveCount(1);
+  await expect(row(bob, "Bob")).toContainText(MEMBERS_WORD.you);
+  await expect(row(bob, "Bob").getByRole("button")).toHaveCSS("background-color", "rgb(219, 248, 244)");
+  await expect(row(bob, "Ann").locator("div").first()).not.toHaveCSS("background-color", "rgb(219, 248, 244)");
+  // A long name is cut short, and "(you)" isn't.
+  const long = "Bartholomew Montgomery-Featherstonehaugh";
+  await call(ann, "people.rename", { personId: people.bob, name: long });
+  await call(ann, "people.setRole", { personId: people.bob, role: "admin" });
+  await expect(row(bob, long)).toContainText(MEMBERS_WORD.admin, { timeout: 15_000 });
+  const cut = (what: ReturnType<typeof you>) => what.evaluate((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).textOverflow === "ellipsis");
+  expect([await cut(bob.getByText(long, { exact: true })), (await you(bob).boundingBox())!.width > 25]).toEqual([true, true]);
+  await shot(bob, "long");
+  await call(ann, "people.setRole", { personId: people.bob, role: "member" });
+  await call(ann, "people.rename", { personId: people.bob, name: "Bob" });
+  await open(bob, crewId);
+
   await row(bob, "Bob").getByRole("button").click();
-  await sheet(bob).getByLabel(MEMBERS_WORD.nameHere).fill("Robert");
+  await expect(sheet(bob).getByRole("button", { name: MEMBERS_WORD.leave(name) }), "only at the foot of the page").toHaveCount(0);
+  await sheet(bob).getByLabel(MEMBERS_WORD.myNameHere).fill("Robert");
   await shot(bob, "mine");
   await button(bob, MEMBERS_WORD.save).click();
   await expect(row(bob, "Robert")).toBeVisible();
   expect((await database.from("people").select("name, account:accounts(display_name)").eq("id", people.bob).single()).data).toEqual({ name: "Robert", account: { display_name: "Test Planner" } });
 
-  await row(bob, "Robert").getByRole("button").click();
-  await sheet(bob).getByRole("button", { name: MEMBERS_WORD.leave(name) }).click();
+  await button(bob, MEMBERS_WORD.leave(name)).click();
   await shot(bob, "mine-leave");
   await button(bob, MEMBERS_WORD.leaveDo).click();
   await expect(bob).toHaveURL("/crews");
@@ -192,6 +208,7 @@ test("an archived crew has the list and Leave, and nothing to change", async () 
   await expect(ann.getByText("Sam")).toHaveCount(0);
   await open(bob, crewId);
   await expect(button(bob, `+ ${MEMBERS_WORD.suggest}`)).toHaveCount(0);
+  await expect(row(bob, "Bob")).toContainText(MEMBERS_WORD.you);
   await shot(bob, "archived");
   await button(bob, MEMBERS_WORD.leave(name)).click();
   await button(bob, MEMBERS_WORD.leaveDo).click();

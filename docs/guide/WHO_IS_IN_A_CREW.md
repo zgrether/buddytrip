@@ -20,8 +20,8 @@ it's really them. Add them or dismiss them.
 
 ## Your name in the crew
 
-Every crew can know you by a different name: Dad in one, Coach in another. Tap yourself on the list to change yours. It changes
-in that crew only.
+Every crew can know you by a different name: Dad in one, Coach in another. You're the row marked **(you)**. Tap it to
+change your name. It changes in that crew only.
 
 An admin can change anyone's name, which helps when the crew has two Mikes.
 
@@ -32,7 +32,7 @@ still play, keep score and run the games they start. To make someone an admin, t
 
 ## Leave a crew
 
-Leave whenever you like. The crew's games leave your history, and the crew keeps its scores.
+Leave whenever you like, at the bottom of the list. The crew's games leave your history, and the crew keeps its scores.
 
 **Good to know**
 
