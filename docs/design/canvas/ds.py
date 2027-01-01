@@ -402,9 +402,22 @@ def start_layer(band, body, start='', wide=False):
 def result_card(title, sub):
     """RULED (p-GameDone, p2-Tied; names, never You: Zach 27 Dec): a finished game's top card. A Won tile with the trophy, who
     won ("Kate won", "Mom and Dad tied"), and the rounds, which score wins and when."""
-    return (f'<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
-            f'{tile(lu(icon("trophy"), 26), WON["fill"], 48)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("headline")}">{title}</span>'
-            f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>')
+    return tile_card(tile(lu(icon("trophy"), 26), WON["fill"], 48), title, sub)
+
+def tile_card(mark, title, sub, action=''):
+    """What result_card and done_card are both made of: a 48px tile, a headline and a quiet line. action: what can be done, at the bottom right."""
+    foot = f'<div style="display: flex; justify-content: flex-end">{action}</div>' if action else ''
+    return (f'<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {PAGE["line"]}">'
+            f'<div style="display: flex; align-items: center; gap: 12px">{mark}<span style="display: flex; flex-direction: column; gap: 2px"><span style="{t("headline")}">{title}</span>'
+            f'<span style="{t("sub", MODES["light"]["quiet"])}">{sub}</span></span></div>{foot}</div>')
+
+def done_card(ic, title, sub, action=''):
+    """RULED (Zach, 1 Jan): something is done, and there is something to do or read next on the same screen. With nothing next it's
+    the toast, and a page that is only a confirmation keeps its centered check. ic: a lucide name, in Pen on Paper on the pale Pen
+    fill (gold is for winning only). action: one small outlined button's label. Read out when it appears.
+      done_card('user-plus', 'Jo is added', 'Send this link only to Jo.', 'Copy their link')
+      done_card('user-check', 'Dave is invited', 'Send this link only to Dave.', 'Copy their link')"""
+    return tile_card(tile(f'<span style="display: inline-flex; color: {PENP}">{lu(icon(ic), 26)}</span>', MINE_FILL, 48), title, sub, btn(action, 'outline', mode='light') if action else '')
 
 def changes_card():
     """RULED (p-GameCorrect): above a finished sheet while its scores are open to change. Save scoring changes closes it."""
@@ -460,7 +473,8 @@ def google_button():
 
 def action_pair(action='Save', cancel='Cancel', off=False):
     """RULED (Zach, 1 Jan): a small Cancel and a big main button, wherever the two sit along the bottom. Cancel is outlined, on the
-    left, and as wide as its word; the main one fills the rest. Both 52px, 10px apart. off: nothing has changed yet, so the main one
+    left, and as wide as its word; the main one fills the rest. A sheet that ignores a tap outside always has a Cancel, or Done once
+    there is nothing to drop (Add to crew, after someone is added). Both 52px, 10px apart. off: nothing has changed yet, so the main one
     is faded. The small buttons inside a question card are not this."""
     main = btn(action, 'settle', 'full', mode='light').replace('display: inline-flex', 'display: flex; flex: 1', 1)
     return (f'<div style="display: flex; gap: 10px">{btn(cancel, "outline", "full", mode="light")}'
@@ -642,11 +656,11 @@ def section_label(label, mode='light'):
     the role sets caps."""
     return f'<span style="{t("section", MODES[mode]["quiet"])}">{label}</span>'
 
-# RULED (Zach, 10 Dec, the teal review): the pale Pen fill is a highlight, never a background. It has two jobs, and
-# both pick one thing out of several: CHOSEN (the option you picked, CHOSEN_FILL) and YOU AMONG OTHERS (your game on
+# RULED (Zach, 10 Dec, the teal review): the pale Pen fill is a highlight, never a background. It has three jobs. Two
+# pick one thing out of several: CHOSEN (the option you picked, CHOSEN_FILL) and YOU AMONG OTHERS (your game on
 # a cup board, your row in standings, your match or foursome in a round). The test: would this screen look different
 # if the thing weren't yours? Where everything is yours (Home, your crews, Recent), no fill: the red Live badge says
-# live. No second teal (the brighter "live" fill of 10 Dec, option A, is retired the same day).
+# live. The third (Zach, 1 Jan) is the icon tile of done_card, and only the tile. No second teal (the brighter "live" fill of 10 Dec, option A, is retired the same day).
 MINE_FILL, MINE_LINE = '#DBF8F4', '#87BAB6'
 # Elevation says "tap me" (Zach, 11 Dec, after Material Design): a card that is one tap target (a game row, an event or
 # series card) sits a hair above the page. Today's --shadow-card, Ink-tinted, and always fainter than the folder tab's.
@@ -1189,10 +1203,10 @@ def game_picker(people, names=(), crew=True, add=''):
 #                 Inviting happens ahead of time, on the crew's Members page (invite_nudge), a trip or a competition.
 #   no_crew     - a name only, as in a crew game (Enter names retired, 18 Dec)
 #   competition / trip / new_crew / members - someone new joins the crew (a trip: the trip too); Members and a trip
-#                 also offer the crew's link to ask to join
+#                 also offer the crew's link to ask to join, in share_link_sheet (Zach, 1 Jan)
 #   helpers     - an email, required: it's how they see the trip to help decide. Someone without an account is
 #                 invited and starts helping when they join (Zach, 20 Dec)
-# THE TITLE SAYS WHERE THEY'RE ADDED, AND NOTHING EXPLAINS THE EMAIL (Zach, 20 Dec): "Add someone to the crew". Since
+# THE TITLE SAYS WHERE THEY'RE ADDED, AND NOTHING EXPLAINS THE EMAIL (Zach, 20 Dec): "Add to crew" since 1 Jan. Since
 # D46 (21 Dec) THE EMAIL IS REQUIRED: the crew is people with an email (members, and invited people who haven't
 # signed up), so the field is always open and Add needs both. The account check answers whether they have an
 # account, and if not, that we'll invite them (EMAIL_CHECK). No line about what an email lets them see: it confused more than it said. Since 20 Dec the sheet
@@ -1200,10 +1214,10 @@ def game_picker(people, names=(), crew=True, add=''):
 # Manage instead, so the competition / trip / helpers rows below are Later.
 # You've played with (people from your other crews and games) is Later.
 ADD_SOMEONE = {
-    'crew_game':   dict(email=False, link=False, hint='A name on this game. Invites happen on the crew’s page.'),
-    'no_crew':     dict(email=False, link=False, hint='A name on this game.'),
-    'new_crew':    dict(email=True, link=False, hint=''),
-    'members':     dict(email=True, link=True, hint=''),
+    'crew_game':   dict(email=False, hint='A name on this game. Invites happen on the crew’s page.'),
+    'no_crew':     dict(email=False, hint='A name on this game.'),
+    'new_crew':    dict(email=True, hint=''),
+    'members':     dict(email=True, hint=''),
 }
 # today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
 EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For', 'accent'),
@@ -1219,25 +1233,30 @@ def email_field(email='', check=None):
             + f'<span style="display: flex; align-items: center; gap: 6px; margin-top: -2px; {t("sub", tone[tn][0])}">'
             + (lu(I['check'], 14, 3) if check == 'match' else '') + words + '</span>')
 
-def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done=''):
+def add_someone_sheet(where='members', crew='the crew', name='', email=None, check=None, member=False, done='', added=''):
     """The Add someone sheet, from the crew (Members, a new crew). name: the typed name. email: the typed email; the
-    field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Done goes."""
-    w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']; line = MODES['dark']['line']
-    # In a crew the admin is typing in someone new: "Name in this crew" (Zach, 1 Jan).
-    body = input_field(name).replace(f'color: {FAINT}', f'color: {INK}') if name else input_field('Name in this crew' if where in ('members', 'new_crew') else 'Name')
+    field is always open and required (D46, 21 Dec). check: an EMAIL_CHECK state under it. done: where Cancel or Done goes. added: the done_card of whoever was just added."""
+    w = ADD_SOMEONE[where]; q = MODES['dark']['quiet']
+    body = input_field(name).replace(f'color: {FAINT}', f'color: {INK}') if name else input_field('Name')
     if w['email']: body += email_field(email or '', check)
-    wide = lambda label: btn(label, 'outline', 'full').replace('display: inline-flex', 'display: flex; flex: 1')
     if w['hint']: body += f'<span style="{t("sub", q)}">{w["hint"]}</span>'
-    body += f'<span style="display: flex; margin-top: 4px">{wide("Add")}</span>'
-    if w['link']:
-        body += (section_label('Or share a link to ask to join', 'dark')
-                 + '<span style="display: flex; align-items: center; gap: 8px">' + ''.join(f'<span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px {line}; {t("chip")}">{b}</span>' for b in ('Copy link', 'Reset link')) + '</span>'
-                 + f'<span style="{t("sub", q)}">Anyone with this link can ask to join. An admin will let them in.</span>')
-    out = sheet('Add someone to the crew' if where in ('members', 'new_crew') else 'Add someone', body, 'Done')
-    if done:
-        k = out.rindex('<span style="box-sizing: border-box'); e = out.index('</span>', k)
-        out = out[:k] + f'<a href="{done}"' + out[k + 5:e] + '</a>' + out[e + 7:]
-    return out
+    # RULED (Zach, 1 Jan): the shared pair. Once somebody is added and both fields are empty, Cancel says Done.
+    foot = action_pair('Add', 'Done' if added and not name and not email else 'Cancel', off=not (name and (email or not w['email'])))
+    if done: foot = foot.replace('<span style="box-sizing: border-box', f'<a href="{done}" style="box-sizing: border-box', 1).replace('</span>', '</a>', 1)
+    return sheet('Add to crew' if where in ('members', 'new_crew') else 'Add someone', added + body + f'<div style="margin-top: 6px">{foot}</div>', '')
+
+def add_buttons():
+    """RULED (Zach, 1 Jan): under the members, for an admin. Both 52px and dashed; Share link is as wide as its words."""
+    share = btn(lu(icon('share'), 18) + 'Share link', 'add', 'full')
+    return f'<div style="display: flex; gap: 10px">{btn("+ Add someone", "add", "full").replace("display: inline-flex", "display: flex; flex: 1", 1)}{share}</div>'
+
+def share_link_sheet(menu=True):
+    """RULED (Zach, 1 Jan): the crew link, from Share link on Members. Share link opens the phone's own share menu. menu=False: the
+    browser has none, so Copy link is the main button. Reset link is words under them, and asks in a confirm_card. It holds no
+    typing, so a tap outside closes it."""
+    wide = lambda label, kind: btn(label, kind, 'full', mode='light').replace('display: inline-flex', 'display: flex', 1)
+    return sheet('Share a link', f'<span style="{t("sub", MODES["light"]["quiet"])}">Anyone with this link can ask to join. An admin will let them in.</span>'
+                 + (wide('Share link', 'settle') if menu else '') + wide('Copy link', 'outline' if menu else 'settle') + text_button('Reset link'), '')
 
 # A MEMBERS LIST (Zach, 11 Dec, the crew's Members page in look D; a part since 20 Dec, when a trip's Crew tab took it
 # too): a section label with a count, then one white card of rows. A trip's Crew tab is ONE list, ordered as today's

@@ -8,7 +8,7 @@ end.
 If you're an admin, tap **+ Add someone** and give their name and email. Then copy their link and send it to them yourself. Each
 person's link is theirs alone. You can copy it again later: tap their name.
 
-To ask a whole group at once, copy the crew's link from the same place and put it in your chat. Whoever opens it can ask to
+To ask a whole group at once, tap **Share link** and send the crew's link to your chat. Whoever opens it can ask to
 join, and you say yes to each one. If the link gets somewhere it shouldn't, reset it, and the old one stops working.
 
 Everyone else can suggest a person. Give their name and email, and an admin decides. Until then, they show on your list

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Button } from "@/components/parts/Button";
 import { problemOf } from "@/components/parts/SignedOutCard";
 import { TextField } from "@/components/parts/TextField";
@@ -10,7 +10,7 @@ import { MEMBERS_WORD } from "@/lib/vocabulary";
 import { invitePath } from "./paths";
 
 /** Copies an invite's link, which is made when it's asked for. It says so on the button, and shows the link if the phone won't copy it. */
-export function CopyLink({ label, disabled, token }: { label: string; disabled?: boolean; token: () => Promise<string> }) {
+export function CopyLink({ label, token, kind = "outline", size }: { label: string; token: () => Promise<string> } & Pick<ComponentProps<typeof Button>, "kind" | "size">) {
   const [did, say] = useState<{ copied?: boolean; shown?: string; error?: { message: string } } | "busy" | null>(null);
   const copy = async () => {
     say("busy");
@@ -27,8 +27,8 @@ export function CopyLink({ label, disabled, token }: { label: string; disabled?:
   const problem = problemOf(after?.error, MEMBERS_WORD.noLink);
   return (
     <>
-      <Button kind="outline" disabled={disabled || did === "busy"} onClick={() => void copy()}>
-        {after?.copied && <Check aria-hidden="true" size={14} strokeWidth={3} className="text-pen-text" />}
+      <Button kind={kind} size={size} disabled={did === "busy"} onClick={() => void copy()}>
+        {after?.copied && <Check aria-hidden="true" size={14} strokeWidth={3} className={kind === "outline" ? "text-pen-text" : ""} />}
         {after?.copied ? MEMBERS_WORD.copied : label}
       </Button>
       {/* Beside the button and not in it: a status inside leaves a button with no name to a screen reader. */}

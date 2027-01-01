@@ -37,7 +37,7 @@ async function was({ ann, crewId }: TwoPhones, name: string, games: number, year
   return id;
 }
 const fill = async (page: Page, name: string, email: string) => {
-  await sheet(page).getByLabel(MEMBERS_WORD.newName).fill(name);
+  await sheet(page).getByLabel(MEMBERS_WORD.name).fill(name);
   await sheet(page).getByLabel(MEMBERS_WORD.email).fill(email);
 };
 
@@ -73,7 +73,7 @@ test("an admin adds someone, and copies the link that lets them in", async () =>
   await shot(ann, "add-typed");
   await add.click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.added("Jo"))).toBeVisible();
-  await expect(sheet(ann).getByLabel(MEMBERS_WORD.newName), "ready for the next one").toHaveValue("");
+  await expect(sheet(ann).getByLabel(MEMBERS_WORD.name), "ready for the next one").toHaveValue("");
   await button(ann, MEMBERS_WORD.copyTheirs).click();
   await expect(button(ann, MEMBERS_WORD.copied)).toBeVisible();
   await shot(ann, "add-added");
@@ -95,23 +95,54 @@ test("an admin adds someone, and copies the link that lets them in", async () =>
   await expect(button(bob, `+ ${MEMBERS_WORD.addSomeone}`)).toHaveCount(0);
 });
 
-test("the crew link is copied, and reset", async () => {
-  const { ann, crewId } = phones;
-  await open(ann, crewId);
-  await button(ann, `+ ${MEMBERS_WORD.addSomeone}`).click();
-  const copy = button(ann, MEMBERS_WORD.copyLink);
+test("the crew link is shared, copied and reset from Members", async () => {
+  const { ann, bob, crewId } = phones;
+  // The phone's own menu, which a headless browser hasn't got.
+  await ann.addInitScript(() => {
+    const w = window as unknown as { shared: unknown[]; refuse?: string };
+    w.shared = [];
+    navigator.share = async (data) => {
+      if (w.refuse) throw new DOMException("no", w.refuse);
+      w.shared.push(data);
+    };
+  });
+  await open(bob, crewId);
+  await expect(button(bob, `+ ${MEMBERS_WORD.suggest}`)).toBeVisible();
+  await expect(button(bob, MEMBERS_WORD.shareLink), "only an admin has it").toHaveCount(0);
+
   await ann.route(/crewInvites\.crewLink/, (route) => route.abort());
-  await copy.click();
+  await open(ann, crewId);
+  const openIt = button(ann, MEMBERS_WORD.shareLink);
+  await openIt.click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.noLink)).toBeVisible();
+  const share = sheet(ann).getByRole("button", { name: MEMBERS_WORD.shareLink, exact: true });
+  const copy = sheet(ann).getByRole("button", { name: MEMBERS_WORD.copyLink, exact: true });
   await ann.unroute(/crewInvites\.crewLink/);
+  await share.click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.noLink), "it has the link now").toHaveCount(0);
+  await expect(share).toBeEnabled();
+  await shot(ann, "share");
+  const refuse = (name?: string) => ann.evaluate((n) => void ((window as unknown as { refuse?: string }).refuse = n), name);
+  await refuse("AbortError");
+  await share.click();
+  await expect(sheet(ann).getByRole("alert"), "closing the menu isn't a mistake").toHaveCount(0);
+  await refuse("NotAllowedError");
+  await share.click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.notShared)).toBeVisible();
+  await refuse();
+  await share.click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.notShared)).toHaveCount(0);
+  const [{ url }] = await ann.evaluate(() => (window as unknown as { shared: { url: string }[] }).shared);
   await copy.click();
   await expect(button(ann, MEMBERS_WORD.copied)).toBeVisible();
   const first = await copied(ann);
+  expect(url.split("token=")[1], "both are the one link").toBe(first);
+
   await button(ann, MEMBERS_WORD.resetLink).click();
-  await shot(ann, "link-reset");
+  await shot(ann, "share-reset");
   await button(ann, MEMBERS_WORD.reset).click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.resetDone)).toBeVisible();
-  await shot(ann, "link-reset-done");
+  await shot(ann, "share-reset-done");
   await copy.click();
   await expect(button(ann, MEMBERS_WORD.copied)).toBeVisible();
   const second = await copied(ann);
@@ -126,7 +157,82 @@ test("the crew link is copied, and reset", async () => {
   await button(ann, MEMBERS_WORD.copied).click();
   await expect(sheet(ann).getByText(MEMBERS_WORD.notCopied)).toBeVisible();
   await expect(sheet(ann).getByRole("textbox", { name: MEMBERS_WORD.copyLink })).toHaveValue(new RegExp(`token=${second}$`));
-  await shot(ann, "link-shown");
+  await shot(ann, "share-shown");
+  await ann.mouse.click(195, 60);
+  await expect(sheet(ann), "nothing is typed in it, so a tap outside closes it").toHaveCount(0);
+
+  // A browser with no share menu: copying is the main button.
+  await ann.addInitScript(() => void (navigator.share = undefined as never));
+  await ann.reload();
+  await openIt.click();
+  await expect(copy).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await shot(ann, "share-none");
+});
+
+test("each sheet that holds typing has a Cancel, which saves nothing", async () => {
+  const { ann, bob, crewId } = phones;
+  await was(phones, "Dave", 1);
+  await call(bob, "people.suggest", { crewId, name: "Sam", email: "sam@example.com" });
+  const everyone = async () => (await database.from("people").select("id, name, state").eq("crew_id", crewId).order("id").throwOnError()).data;
+  const before = await everyone();
+  const cancels = async (page: Page, file: string) => {
+    await page.mouse.click(195, 30);
+    await expect(sheet(page), "a tap outside does nothing").toBeVisible();
+    await shot(page, file);
+    await button(page, "Cancel").click();
+    await expect(sheet(page)).toHaveCount(0);
+  };
+  await open(ann, crewId);
+  await button(ann, `+ ${MEMBERS_WORD.addSomeone}`).click();
+  await fill(ann, "Jo", "jo@example.com");
+  await cancels(ann, "cancel-add");
+
+  // Nothing is typed in this one, but it has the same two buttons.
+  await ann.getByRole("group", { name: "Sam" }).getByRole("button", { name: MEMBERS_WORD.invite }).click();
+  await button(ann, "Cancel").click();
+  await expect(sheet(ann)).toHaveCount(0);
+
+  await ann.getByRole("link", { name: MEMBERS_WORD.pastLink(1) }).click();
+  await row(ann, "Dave").getByRole("button").click();
+  await sheet(ann).getByLabel(MEMBERS_WORD.email).fill("dave@example.com");
+  await cancels(ann, "cancel-back");
+
+  await open(bob, crewId);
+  await button(bob, `+ ${MEMBERS_WORD.suggest}`).click();
+  await fill(bob, "Jo", "jo@example.com");
+  await cancels(bob, "cancel-suggest");
+  expect(await everyone()).toEqual(before);
+});
+
+test("the done card and the two buttons fit on the narrowest phone, with a long name", async () => {
+  const { ann, crewId } = phones;
+  await ann.setViewportSize({ width: 320, height: 640 });
+  await open(ann, crewId);
+  const pair = [button(ann, `+ ${MEMBERS_WORD.addSomeone}`), button(ann, MEMBERS_WORD.shareLink)];
+  for (const b of pair) expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight), await b.innerText()).toBe(true);
+  const [add, share] = [(await pair[0].boundingBox())!, (await pair[1].boundingBox())!];
+  expect([add.height, share.height, share.y - add.y], "side by side, on one line each").toEqual([52, 52, 0]);
+  await shot(ann, "narrow-members");
+  await pair[0].click();
+  const long = "Bartholomew-Maximilian Featherstonehaugh";
+  await fill(ann, long, "long@example.com");
+  await button(ann, MEMBERS_WORD.add).click();
+  const card = sheet(ann).getByRole("status").filter({ hasText: MEMBERS_WORD.added(long) });
+  await expect(card).toBeVisible();
+  expect(await sheet(ann).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await shot(ann, "narrow-done");
+  await expect(button(ann, "Cancel"), "nothing to drop").toHaveCount(0);
+  await expect(button(ann, "Done")).toBeVisible();
+  await sheet(ann).getByLabel(MEMBERS_WORD.name).fill("K");
+  await expect(button(ann, "Cancel")).toBeVisible();
+  // A second of the same name.
+  await fill(ann, long, "long2@example.com");
+  await button(ann, MEMBERS_WORD.add).click();
+  await expect(sheet(ann).getByText(MEMBERS_WORD.sameNameOnlyFor(long))).toBeVisible();
+  await shot(ann, "narrow-same");
+  await button(ann, "Done").click();
+  await expect(sheet(ann)).toHaveCount(0);
 });
 
 test("a past member comes back as the same person, whichever way they're brought in", async () => {

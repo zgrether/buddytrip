@@ -841,19 +841,16 @@ export const MEMBERS_WORD = {
   choose: "Choose an admin",
   make: (name: string) => `Make ${name} admin`,
   addSomeone: "Add someone",
-  addTitle: "Add someone to the crew",
+  addTitle: "Add to crew",
   /** Nothing is emailed yet. */
   add: "Add",
-  /** Someone new. "The crew calls them" is for who is on the list already. */
-  newName: "Name in this crew",
   /** An email typed for someone new, of someone who waits for a yes already. */
   waitsAlready: (name: string) => `${name} has that email, and is waiting for your OK.`,
-  /** After someone is added or invited, over Copy their link. */
-  added: (name: string) => `${name} is added. Send them their link.`,
-  addedSameName: (name: string) => `${name} is added. Someone else in this crew has that name too. Send them their link.`,
+  added: (name: string) => `${name} is added`,
   copyTheirs: "Copy their link",
   /** Whoever opens it joins as that person. */
-  onlyFor: (name: string) => `Send it only to ${name}.`,
+  onlyFor: (name: string) => `Send this link only to ${name}.`,
+  sameNameOnlyFor: (name: string) => `Someone else in this crew has that name too. Send this link only to ${name}.`,
   copied: "Copied",
   /** The server wasn't reached. */
   noLink: "Couldn't get the link. Try again.",
@@ -862,7 +859,10 @@ export const MEMBERS_WORD = {
   notLeft: "Couldn't leave. Try again.",
   /** The phone wouldn't copy it, so the link itself is shown. */
   notCopied: "Your phone didn\u2019t copy it. Here\u2019s the link:",
-  orLink: "Or share a link to ask to join",
+  shareLink: "Share link",
+  shareTitle: "Share a link",
+  /** The phone's own menu wouldn't open. */
+  notShared: "Couldn't share the link. Copy it instead.",
   copyLink: "Copy link",
   resetLink: "Reset link",
   linkLine: "Anyone with this link can ask to join. An admin will let them in.",
@@ -883,7 +883,7 @@ export const MEMBERS_WORD = {
   backTitle: (name: string) => `Invite ${name} back`,
   /** The other way round from `removeLine`. */
   backLine: (name: string, crew: string) => `${name}\u2019s history will include games from ${crew} again.`,
-  backDone: (name: string) => `${name} is invited. Send them their link.`,
+  backDone: (name: string) => `${name} is invited`,
   /** A yes to someone who waits, in a crew with past members. */
   letTitle: (name: string, crew: string) => `Add ${name} to ${crew}`,
   inviteTitle: (name: string, crew: string) => `Invite ${name} to ${crew}`,
@@ -972,7 +972,7 @@ export const NEW_CREW_WORD = {
   goesIn: (game: string) => `${game} goes in this crew.`,
   make: "Make the crew",
   nameOn: (game: string) => `Guest on ${game}`,
-  nameHere: "Name in this crew",
+  nameHere: "Name",
   email: "Email",
   role: "Role",
   roles: { member: "Member", admin: "Admin" },

@@ -395,7 +395,7 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 - **Cancel and Save sit side by side** on a person's sheet, your own, and New crew's (Zach, 1 Jan): a small Cancel and a big Save,
   which is the rule wherever the two sit along the bottom. Save is off until the name or the role (or New crew's email) differs
   from what's saved. Then a tap outside does nothing; Cancel, Escape and back drop the changes. While Remove is asked, both are
-  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone keeps its one button,
+  hidden. A new name that saved beside a role that didn't is said, and Save does the rest. Suggest someone has the same pair (Zach, later on 1 Jan),
   and a tap outside does nothing once something is typed.
 - An admin has no role choice on their own sheet. An only admin who wants out chooses another from Leave.
 - An admin sees everyone who waits. A member sees only the people they suggested, with no email.
@@ -404,12 +404,21 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 
 **As built (adding, links and past members),** the same way. Nothing in it sends an email or says it will:
 
-- **Add someone stays open after Add,** ready for the next person. The one just added has a card with Copy their link. Its name field
-  is "Name in this crew" (Zach, 1 Jan): "The crew calls them" is only for someone already on the list.
+- **Add to crew** (Zach, 1 Jan) is a name, an email, and a small Cancel beside Add. It stays open after Add, ready for the next
+  person, with a card for the one just added. Once somebody has been added and both fields are empty, Cancel says Done. The name
+  field is "Name", here and on New crew's person sheet: "The crew calls them" is only for someone already on the list.
+- **A sheet that ignores a tap outside always shows a Cancel,** or Done as above (Zach, 1 Jan). So Invite back, Suggest someone and
+  the question whether someone waiting was in the crew have the pair too.
+- **The card for "this is done"** (Zach, 1 Jan) is for when there's something to do or read next on the same screen: "Jo is added",
+  "Send this link only to Jo.", Copy their link; and "Dave is invited". With nothing next, use the toast. A page that is only a
+  confirmation keeps its centered check. It shares its code with the winner's card, and gold stays the winner's. Part 8 uses it too.
 - An email that's waiting for an admin's OK is refused while it's typed, and one that's in the crew when Add is tapped, both under
   the field.
-- **The crew link is made the first time it's copied,** and is the same one for every admin until it's reset. Reset asks first, and
-  the old link stops working. If the phone won't copy, the link is shown.
+- **Share link is beside + Add someone,** for an admin (Zach, 1 Jan), and opens a sheet of its own. Share link there opens the phone's own
+  menu, and closing that isn't a mistake. A browser without one has Copy link as the main button. Nothing is typed in it, so a tap
+  outside closes it.
+- **The crew link is made the first time that sheet opens,** because Safari needs it ready before the tap. It's the same one for every
+  admin until it's reset. Reset asks first, and the old link stops working. If the phone won't copy, the link is shown.
 - **Inviting a past member back** has the line style of removing (Zach, 1 Jan): "Dave's history will include games from Mom, Dad & me
   again."
 - **Only Dismiss is left** when a yes is refused because that email is in the crew already (Zach, 1 Jan).

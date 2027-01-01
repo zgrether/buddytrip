@@ -48,7 +48,7 @@ over one at a time. **A component never types a hex value**; it uses a token, or
 
   /* Pale Pen: a highlight, never a background (the teal review, 10 Dec) */
   --color-chosen: #D5F5F0;       /* the option you picked, with a pen-text outline and a check */
-  --color-mine: #DBF8F4;         /* you among others: your game on a cup board, your row in standings */
+  --color-mine: #DBF8F4;         /* you among others: your game on a cup board, your row in standings. And the tile of a "this is done" card */
   --color-mine-line: #87BAB6;
 
   /* Signals: Live is always its dot and the word; gold only ever means won */

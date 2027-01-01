@@ -27,13 +27,13 @@ test("a new crew from the Crews tab, and a game started on its page", async ({ p
   await expect(button(page, NEW_CREW_WORD.make), "a name is enough: the rest can come by the link").toBeEnabled();
   await button(page, "+ Add someone").click();
   const person = page.getByRole("dialog", { name: "Add someone" });
-  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Sam");
+  await person.getByLabel(NEW_CREW_WORD.nameHere, { exact: true }).fill("Sam");
   await person.getByLabel("Email").fill(email("Sam"));
   await button(page, "Save").click();
   // Added by mistake, and taken out again. A new person's sheet has nothing to take out.
   await button(page, "+ Add someone").click();
   await expect(button(page, NEW_CREW_WORD.remove)).toHaveCount(0);
-  await person.getByLabel(NEW_CREW_WORD.nameHere).fill("Kim");
+  await person.getByLabel(NEW_CREW_WORD.nameHere, { exact: true }).fill("Kim");
   await person.getByLabel("Email").fill(email("Kim"));
   await button(page, "Save").click();
   await layer.getByRole("button", { name: /^Kim/ }).click();

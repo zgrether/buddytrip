@@ -399,7 +399,7 @@ test.describe("not while scoring", () => {
       await form(page).getByLabel("Name", { exact: true }).fill("Sunday cards");
       await page.getByRole("button", { name: "+ Add someone" }).click();
       const person = page.getByRole("dialog", { name: "Add someone" });
-      await person.getByLabel("Name in this crew").fill("Dad");
+      await person.getByLabel("Name", { exact: true }).fill("Dad");
       await person.getByLabel("Email").fill("dad@example.com");
       await person.getByRole("button", { name: "Save" }).click();
       await expect(person).toHaveCount(0);
@@ -427,7 +427,7 @@ test.describe("not while scoring", () => {
         await page.getByRole("button", { name: "+ Add someone" }).click();
       });
       const person = phone.getByRole("dialog", { name: "Add someone" });
-      await person.getByLabel("Name in this crew").fill("Mom");
+      await person.getByLabel("Name", { exact: true }).fill("Mom");
       // The email is checked as it's typed, which is refused.
       await person.getByLabel("Email").fill("mom@example.com");
       await sitsAbove(phone, person.getByRole("button", { name: "Save" }));

@@ -3,6 +3,7 @@
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
 import Link from "next/link";
+import { Share } from "lucide-react";
 import { Button, TextButton } from "@/components/parts/Button";
 import { MemberList, MemberRow } from "@/components/parts/MemberRow";
 import { RequestCard } from "@/components/parts/RequestCard";
@@ -16,6 +17,7 @@ import { trpc } from "@/lib/trpc-client";
 import { CREWS_WORD, dayWords, MEMBERS_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { Failed } from "./Failed";
+import { ShareSheet } from "./ShareSheet";
 import { AddSheet, AnswerSheet, isTaken, useAnswer } from "./AddSheets";
 import { ChooseAdmin, Leave, MySheet, PersonSheet, SuggestSheet } from "./MemberSheets";
 import { crewPastPath } from "./paths";
@@ -28,6 +30,7 @@ export type Waiting = Out["people"]["waiting"]["people"][number];
 const PERSON = "person.";
 const SUGGEST = "suggest";
 const ADD = "add";
+const SHARE = "share";
 /** A yes to someone who waits, when they may have been in the crew before. */
 const ANSWER = "answer.";
 const CHOOSE = "admin";
@@ -70,7 +73,12 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
         {more}
       </div>
       {!archived && !manage && <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => show(SUGGEST)}>+ {MEMBERS_WORD.suggest}</Button>}
-      {!archived && manage && <Button kind="add" size="full" aria-haspopup="dialog" onClick={() => show(ADD)}>+ {MEMBERS_WORD.addSomeone}</Button>}
+      {!archived && manage && (
+        <div className="flex gap-2.5">
+          <Button kind="add" size="full" className="min-w-0 flex-1 px-3!" aria-haspopup="dialog" onClick={() => show(ADD)}>+ {MEMBERS_WORD.addSomeone}</Button>
+          <Button kind="add" size="full" className="shrink-0 px-4! whitespace-nowrap" aria-haspopup="dialog" onClick={() => show(SHARE)}><Share aria-hidden="true" size={18} className="shrink-0" />{MEMBERS_WORD.shareLink}</Button>
+        </div>
+      )}
       {!archived && about.past > 0 && <Link href={crewPastPath(crewId)} className="-mb-3.5 flex min-h-11 items-center self-center px-4 type-chip text-pen-text">{MEMBERS_WORD.pastLink(about.past)}</Link>}
       {!about.alone && (asking ? <Leave crew={crew} onlyAdmin={onlyAdmin} onChoose={() => show(CHOOSE)} onLeaving={onLeaving} onCancel={() => ask(false)} /> : <TextButton className="self-center" onClick={() => ask(true)}>{MEMBERS_WORD.leave(crew.name)}</TextButton>)}
 
@@ -79,6 +87,7 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
         : manage && <PersonSheet key={opened.id} person={opened} line={accountLine(opened, people)} crew={crew} onClose={close} />)}
       {open === SUGGEST && !manage && !archived && <SuggestSheet crew={crew} admin={admin} onClose={close} />}
       {open === ADD && manage && !archived && <AddSheet crewId={crewId} waiting={waits} hasPast={about.past > 0} onClose={close} />}
+      {open === SHARE && manage && !archived && <ShareSheet crewId={crewId} onClose={close} />}
       {answering && <AnswerSheet key={answering.id} crew={crew} person={answering} onClose={close} />}
       {open === CHOOSE && manage && (
         <ChooseAdmin

@@ -47,13 +47,17 @@ function NameHere({ label = MEMBERS_WORD.nameHere, name, onName, onEnter }: { la
   );
 }
 
-/** The link that lets one invited person in. */
-export function TheirLink({ person }: { person: { id: string; name: string; declinedAt?: string | null } }) {
+/** Copies the link that lets one invited person in. */
+export function CopyTheirs({ personId }: { personId: string }) {
   const { client } = trpc.useUtils();
+  return <CopyLink label={MEMBERS_WORD.copyTheirs} token={async () => (await client.crewInvites.forPerson.mutate({ personId })).token} />;
+}
+/** The same, on their own sheet. */
+function TheirLink({ person }: { person: Member }) {
   if (person.declinedAt) return <p className="type-sub text-quiet">{CREW_REFUSAL_WORD.invite_declined}</p>;
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-      <CopyLink label={MEMBERS_WORD.copyTheirs} token={async () => (await client.crewInvites.forPerson.mutate({ personId: person.id })).token} />
+      <CopyTheirs personId={person.id} />
       <span className="type-sub break-words text-quiet">{MEMBERS_WORD.onlyFor(person.name)}</span>
     </div>
   );
@@ -200,16 +204,18 @@ export function SuggestSheet({ crew, admin, onClose }: { crew: Crew; admin: stri
     onClose();
   } });
   const ready = !!name.trim() && looksLikeEmail(email) && !send.isPending;
+  const put = () => ready && send.mutate({ crewId: crew.id, name: name.trim(), email: email.trim() });
   return (
-    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} stays={!!(name.trim() || email.trim())} onClose={onClose} action={<Button size="full" type="submit" form="suggest" disabled={!ready}>{MEMBERS_WORD.sendTo(admin)}</Button>}>
-      <form id="suggest" className="flex flex-col gap-2" onSubmit={(e) => {
+    <BottomSheet title={MEMBERS_WORD.suggestFor(crew.name)} stays={!!(name.trim() || email.trim())} onClose={onClose} action={<ActionPair action={MEMBERS_WORD.sendTo(admin)} off={!ready && !send.isPending} busy={send.isPending} onAction={put} onCancel={onClose} />}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => {
         e.preventDefault();
-        if (ready) send.mutate({ crewId: crew.id, name: name.trim(), email: email.trim() });
+        put();
       }}>
         <TextField autoFocus aria-label={MEMBERS_WORD.name} placeholder={MEMBERS_WORD.name} maxLength={LONGEST} autoComplete="off" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField type="email" inputMode="email" aria-label={MEMBERS_WORD.email} placeholder={MEMBERS_WORD.email} maxLength={320} autoComplete="off" autoCapitalize="none" enterKeyHint="send" value={email} onChange={(e) => setEmail(e.target.value)} />
         <p className="type-sub text-quiet">{MEMBERS_WORD.decides(admin, name.trim())}</p>
         <Problem error={send.error} />
+        <button type="submit" hidden />
       </form>
     </BottomSheet>
   );
