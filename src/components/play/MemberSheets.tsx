@@ -10,17 +10,19 @@ import { CopyLink } from "./CopyLink";
 import { Choice } from "@/components/parts/Choice";
 import { ChoiceRow } from "@/components/parts/ChoiceRow";
 import { ConfirmCard } from "@/components/parts/ConfirmCard";
+import { EmailField } from "@/components/parts/EmailField";
 import { MemberFace } from "@/components/parts/MemberRow";
 import { BottomSheet, UNDER_SAVE } from "@/components/parts/Overlay";
 import { SectionLabel } from "@/components/parts/SectionLabel";
 import { TextField } from "@/components/parts/TextField";
 import { leaveForGood } from "@/hooks/goUp";
+import { useEmailHere } from "@/hooks/useEmailHere";
 import { useKept } from "@/hooks/useKept";
 import { crewPeopleAgain } from "@/lib/crewChange";
 import { CREW_ROLES, type CrewRole } from "@/lib/storedNames";
 import { trpc } from "@/lib/trpc-client";
 import { looksLikeEmail } from "@/lib/typedEmail";
-import { CREW_REFUSAL_WORD, MEMBERS_WORD } from "@/lib/vocabulary";
+import { CREW_REFUSAL_WORD, INVITE_SEND_WORD, MEMBERS_WORD } from "@/lib/vocabulary";
 import { Problem, problemOf } from "@/components/parts/SignedOutCard";
 import { faceOf, inviteState, type Crew, type Member } from "./Members";
 import { crewPath, CREWS } from "./paths";
@@ -63,55 +65,93 @@ function TheirLink({ person }: { person: Member }) {
   );
 }
 
-/** One person, for an admin: their name here, their role, and taking them out. */
+/** One person, for an admin: their name here, their email until they've joined, their role, and taking them out. */
 export function PersonSheet({ person, line, crew, onClose }: { person: Member; /** Under their name, once they've joined. */ line: string | null; crew: Crew; onClose: () => void }) {
   const queries = useQueryClient();
   const { client } = trpc.useUtils();
   /** Saved here, before the list has it. */
-  const [saved, setSaved] = useState<string | null>(null);
-  const was = saved ?? person.name;
+  const [saved, setSaved] = useState<{ name?: string; role?: CrewRole; email?: string }>({});
+  const was = { name: saved.name ?? person.name, role: saved.role ?? person.role, email: saved.email ?? person.email ?? "" };
   // Null until it's changed, and when it's put back: what somebody else changes meanwhile isn't a change of mine.
   const [typed, type] = useKept<string | null>("memberName", null);
   const [picked, pick] = useKept<CrewRole | null>("memberRole", null);
-  const [name, role] = [typed ?? was, picked ?? person.role];
-  const [renamed, moved] = [name.trim() !== was, role !== person.role];
-  const [asking, ask] = useState(false);
+  const [address, setAddress] = useKept<string | null>("memberEmail", null);
+  const [name, role] = [typed ?? was.name, picked ?? was.role];
   const invited = person.state === "pending";
-  const done = { meta: { suppressErrorToast: true }, onSettled: () => crewPeopleAgain(queries, crew.id), onSuccess: onClose };
+  const renamed = name.trim() !== was.name;
+  const moved = role !== was.role;
+  const readdressed = invited && address !== null && address.trim().toLowerCase() !== was.email;
+  const [asking, ask] = useState(false);
+  const again = () => crewPeopleAgain(queries, crew.id);
   const save = useMutation({
-    ...done,
-    mutationFn: async () => {
+    meta: { suppressErrorToast: true },
+    mutationFn: async ({ email, sends }: { email: string | null; /** The button said it would be emailed. */ sends: boolean }) => {
       if (renamed) {
         await client.people.rename.mutate({ personId: person.id, name: name.trim() });
-        setSaved(name.trim());
+        setSaved((s) => ({ ...s, name: name.trim() }));
       }
-      if (moved) await client.people.setRole.mutate({ personId: person.id, role });
+      if (moved) {
+        await client.people.setRole.mutate({ personId: person.id, role });
+        setSaved((s) => ({ ...s, role }));
+      }
+      if (email === null) return null;
+      const { invite } = await client.people.correctEmail.mutate({ personId: person.id, email });
+      setSaved((s) => ({ ...s, email: email.toLowerCase() }));
+      if (invite === "queued" || !sends) return null;
+      return invite ? INVITE_SEND_WORD[invite] : MEMBERS_WORD.savedNotSent;
     },
+    onSettled: again,
+    // Saved and not emailed, it stays and says why: their link is here.
+    onSuccess: (notSent) => (notSent ? setAddress(null) : onClose()),
   });
-  const remove = useMutation({ ...done, mutationFn: () => client.people.remove.mutate({ personId: person.id }) });
-  const busy = save.isPending || remove.isPending;
-  const changed = renamed || moved;
-  const ready = !!name.trim() && changed;
-  const onlyName = !!save.error && saved !== null && !renamed && moved;
+  // The email goes last, so with the other two saved, it's what was refused.
+  const here = useEmailHere(crew.id, address ?? was.email, { error: renamed || moved ? null : save.error as never, email: save.variables?.email ?? undefined }, null, !readdressed);
+  const send = trpc.crewInvites.send.useMutation({ meta: { suppressErrorToast: true }, onSettled: again });
+  const remove = useMutation({ meta: { suppressErrorToast: true }, onSettled: again, onSuccess: onClose, mutationFn: () => client.people.remove.mutate({ personId: person.id }) });
+  const busy = save.isPending || remove.isPending || send.isPending;
+  const changed = renamed || moved || readdressed;
+  // It waits to hear whether the new address would be emailed, because the button says so.
+  const ready = !!name.trim() && changed && (!readdressed || (here.good && !here.checking));
+  const sends = readdressed && !!here.says?.sends;
+  const put = () => ready && !busy && !asking && save.mutate({ email: readdressed ? here.email : null, sends });
+  const left = [renamed && "name" as const, moved && "role" as const, readdressed && "email" as const].filter((w) => w !== false);
+  const done = (["name", "role", "email"] as const).filter((w) => saved[w] !== undefined && !left.includes(w));
+  const state = inviteState(person);
+  /** Not on its way, and not turned down. */
+  const canSend = invited && !readdressed && !person.declinedAt && person.sendState !== "sending";
+  const answer = send.data?.[0]?.result;
+  const sendSays = readdressed ? null : save.data ?? (answer && (answer === "queued" ? MEMBERS_WORD.next(true) : INVITE_SEND_WORD[answer]));
   return (
     <BottomSheet
       title={person.name} stays={changed}
-      head={<Head person={person} line={invited ? [person.email, inviteState(person).says].filter(Boolean).join(" \u00b7 ") : line} />}
+      head={<Head person={person} line={invited ? state.head : line} />}
       onClose={onClose}
       action={asking ? null : (
         <>
-          <ActionPair action={MEMBERS_WORD.save} off={!ready} busy={busy} onAction={() => save.mutate()} onCancel={onClose} />
+          <ActionPair action={sends ? MEMBERS_WORD.saveSend : MEMBERS_WORD.save} off={!ready} busy={busy} onAction={put} onCancel={onClose} />
           <TextButton danger className={UNDER_SAVE} disabled={busy} onClick={() => ask(true)}>{MEMBERS_WORD.removeFrom}</TextButton>
         </>
       )}
     >
       <div className="flex flex-col gap-3">
-        <NameHere name={name} onName={(n) => type(n === was ? null : n)} onEnter={() => ready && !busy && !asking && save.mutate()} />
-        {invited && <TheirLink person={person} />}
+        <NameHere name={name} onName={(n) => type(n === was.name ? null : n)} onEnter={put} />
+        {invited && (
+          <div className="flex flex-col gap-1.5">
+            <SectionLabel>{MEMBERS_WORD.email}</SectionLabel>
+            <EmailField
+              aria-label={MEMBERS_WORD.email} value={address ?? was.email} onChange={(e) => setAddress(e.target.value === was.email ? null : e.target.value)} onKeyDown={(e) => e.key === "Enter" && put()}
+              bad={here.bad} says={here.says} failed={!readdressed && person.sendState === "failed"}
+              action={canSend && <Button kind="outline" disabled={busy} onClick={() => send.mutate({ crewId: crew.id, personIds: [person.id] })}>{person.invited_at || person.sendState === "failed" ? MEMBERS_WORD.sendAgain : MEMBERS_WORD.sendInvite}</Button>}
+              note={sendSays ? <p role="status" className="type-sub text-quiet">{sendSays}</p> : undefined}
+            />
+            {!readdressed && <Problem error={send.error} />}
+            {!readdressed && <TheirLink person={person} />}
+          </div>
+        )}
         <div className="flex flex-col gap-1.5">
           <SectionLabel>{MEMBERS_WORD.role}</SectionLabel>
           <div role="radiogroup" aria-label={MEMBERS_WORD.role} className="flex gap-2">
-            {[...CREW_ROLES].sort((a) => (a === "member" ? -1 : 1)).map((r) => <Choice key={r} label={MEMBERS_WORD.roles[r]} on={r === role} onPick={() => pick(r === person.role ? null : r)} />)}
+            {[...CREW_ROLES].sort((a) => (a === "member" ? -1 : 1)).map((r) => <Choice key={r} label={MEMBERS_WORD.roles[r]} on={r === role} onPick={() => pick(r === was.role ? null : r)} />)}
           </div>
           <p className="type-sub text-quiet">{MEMBERS_WORD.roleLine[role]}{role === "admin" && invited && ` ${MEMBERS_WORD.roleLine.adminLater}`}</p>
         </div>
@@ -121,7 +161,7 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
             problem={problemOf(remove.error, MEMBERS_WORD.notRemoved)} busy={busy} onConfirm={() => remove.mutate()} onCancel={() => ask(false)}
           />
         )}
-        {!asking && (onlyName ? <p role="alert" className="type-sub text-danger-text">{MEMBERS_WORD.onlyName}</p> : <Problem error={save.error} />)}
+        {!asking && (save.error && done.length > 0 && left.length > 0 ? <p role="alert" className="type-sub text-danger-text">{MEMBERS_WORD.partSaved(done, left)}</p> : <Problem error={here.bad ? null : save.error} />)}
       </div>
     </BottomSheet>
   );

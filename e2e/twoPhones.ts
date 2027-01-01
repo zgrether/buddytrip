@@ -24,6 +24,23 @@ export async function phoneOf(browser: Browser, login: "owner" | "planner"): Pro
 /** For what no person can do, such as making a score days old. */
 export const database = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
+/** Someone invited, put straight in: every test shares one login's 60 email checks an hour, and adding someone takes one. */
+export async function invited(crewId: string, name: string, email: string): Promise<string> {
+  const { data } = await database.from("people").insert({ crew_id: crewId, name, state: "former", left_at: new Date().toISOString() }).select("id").single().throwOnError();
+  // Nobody can be invited with no email, and these are separate saves.
+  await database.from("person_contacts").insert({ person_id: data.id, crew_id: crewId, email }).throwOnError();
+  await database.from("people").update({ state: "pending", left_at: null }).eq("id", data.id).throwOnError();
+  return data.id;
+}
+
+/** What the live app answers, which can email people: these tests run where nothing can be sent. Ends with the page. */
+export async function asIfItSends(page: Page) {
+  await page.route(/\/api\/trpc\/[^?]*(people\.(checkEmail|add|inviteBack|review|correctEmail)|gameCrew\.checkEmail)/, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll('"sends":false', '"sends":true').replaceAll('"invite":null', '"invite":"queued"') });
+  });
+}
+
 export interface TwoPhones {
   ann: Page;
   bob: Page;
@@ -36,7 +53,7 @@ export async function twoPhones(browser: Browser): Promise<TwoPhones> {
   const { id: crewId } = await call<{ id: string }>(ann, "crews.create", { name: `Two phones ${Date.now()}` });
   const mine = await call<{ id: string; myPersonId: string }[]>(ann, "crews.mine", null, true);
   const annId = mine.find((c) => c.id === crewId)!.myPersonId;
-  const { id: bobId } = await call<{ id: string }>(ann, "people.add", { crewId, name: "Bob", email: "test-planner@buddytrip.app" });
+  const bobId = await invited(crewId, "Bob", "test-planner@buddytrip.app");
   const { token } = await call<{ token: string }>(ann, "crewInvites.forPerson", { personId: bobId });
   await call(bob, "crewInvites.accept", { token });
   await call(ann, "people.rename", { personId: annId, name: "Ann" });

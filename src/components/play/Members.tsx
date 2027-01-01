@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Share } from "lucide-react";
 import { Button, TextButton } from "@/components/parts/Button";
+import { InviteNudge } from "@/components/parts/InviteNudge";
 import { MemberList, MemberRow } from "@/components/parts/MemberRow";
 import { RequestCard } from "@/components/parts/RequestCard";
 import { SectionLabel } from "@/components/parts/SectionLabel";
@@ -17,6 +18,7 @@ import { trpc } from "@/lib/trpc-client";
 import { CREWS_WORD, dayWords, MEMBERS_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { Failed } from "./Failed";
+import { SendSheet } from "./SendSheet";
 import { ShareSheet } from "./ShareSheet";
 import { AddSheet, AnswerSheet, isTaken, useAnswer } from "./AddSheets";
 import { ChooseAdmin, Leave, MySheet, PersonSheet, SuggestSheet } from "./MemberSheets";
@@ -34,6 +36,8 @@ const SHARE = "share";
 /** A yes to someone who waits, when they may have been in the crew before. */
 const ANSWER = "answer.";
 const CHOOSE = "admin";
+const SEND = "send";
+const FOLLOW = "follow";
 
 export const faceOf = (p: Member) => ({ id: p.id, name: p.name, mark: p.account?.avatar_mark, photo: p.account?.avatar_url, pending: p.state === "pending" });
 
@@ -62,6 +66,8 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
   return (
     <Column>
       {!archived && <WaitingList crewId={crewId} manage={manage} admin={admin} people={waits} waiting={waiting} onAsk={about.past ? (p) => show(ANSWER + p.id) : undefined} />}
+      {!archived && about.ready > 0 && <InviteNudge says={MEMBERS_WORD.ready(about.ready)} action={MEMBERS_WORD.sendInvites} onAction={() => show(SEND)} />}
+      {!archived && about.notYet > 0 && <InviteNudge says={MEMBERS_WORD.notYet(about.notYet)} action={MEMBERS_WORD.followUp} onAction={() => show(FOLLOW)} />}
       <div className="flex flex-col gap-2">
         <MemberList label={MEMBERS_WORD.count(about.total)}>
           {people.map((p) => (
@@ -88,6 +94,7 @@ export function Members({ crew, onLeaving }: { crew: Crew; onLeaving: (leaving: 
       {open === SUGGEST && !manage && !archived && <SuggestSheet crew={crew} admin={admin} onClose={close} />}
       {open === ADD && manage && !archived && <AddSheet crewId={crewId} waiting={waits} hasPast={about.past > 0} onClose={close} />}
       {open === SHARE && manage && !archived && <ShareSheet crewId={crewId} onClose={close} />}
+      {(open === SEND || open === FOLLOW) && manage && !archived && <SendSheet key={open} crewId={crewId} follow={open === FOLLOW} onClose={close} />}
       {answering && <AnswerSheet key={answering.id} crew={crew} person={answering} onClose={close} />}
       {open === CHOOSE && manage && (
         <ChooseAdmin
@@ -114,7 +121,12 @@ export const More = ({ list }: { list: Paged }) => list.hasNextPage && (
 );
 
 /** What an admin reads about an invite (CREW_PAGES.md 5b). Everyone else reads only that they haven't joined. */
-export function inviteState(p: Member): { says: string; look: string } {
+export function inviteState(p: Member): { says: string; look: string; /** Under their name, on their sheet. */ head: string } {
+  const { says, look } = stateOf(p);
+  const head = says[0].toUpperCase() + says.slice(1);
+  return { says, look, head: p.invited_at && !p.declinedAt && !p.sendState ? `${head} \u00b7 ${MEMBERS_WORD.notJoined}` : head };
+}
+function stateOf(p: Member): { says: string; look: string } {
   if (p.declinedAt) return { says: MEMBERS_WORD.declinedOn(dayWords(new Date(p.declinedAt))), look: "" };
   if (p.sendState === "sending") return { says: MEMBERS_WORD.sending, look: "" };
   if (p.sendState === "failed") return { says: MEMBERS_WORD.notSent, look: "text-danger-text" };
@@ -148,7 +160,7 @@ function WaitingList({ crewId, manage, admin, people, waiting, onAsk }: { crewId
 }
 
 function Request({ crewId, person, onAsk }: { crewId: string; person: Waiting; onAsk?: (person: Waiting) => void }) {
-  const review = useAnswer(crewId, person.id);
+  const review = useAnswer(crewId, person);
   // Someone who is invited already is that person, and nobody else.
   const asks = person.invitedAs ? undefined : onAsk;
   return (

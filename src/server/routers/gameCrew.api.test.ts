@@ -200,10 +200,10 @@ describe("putting it in one", () => {
 
   it("checks an email for the person whose game it is", async () => {
     const { gameId } = await sheet(ann, ["Sam"]);
-    expect(await ann.gameCrew.checkEmail({ gameId, email: users.member.email })).toBe("account");
-    expect(await ann.gameCrew.checkEmail({ gameId, email: email() })).toBe("none");
-    expect(await ann.gameCrew.checkEmail({ email: users.member.email }), "no game").toBe("account");
-    expect(await ann.gameCrew.checkEmail({ email: email() }), "no game").toBe("none");
+    expect(await ann.gameCrew.checkEmail({ gameId, email: users.member.email })).toEqual({ has: "account", sends: false });
+    expect(await ann.gameCrew.checkEmail({ gameId, email: email() })).toEqual({ has: "none", sends: false });
+    expect(await ann.gameCrew.checkEmail({ email: users.member.email }), "no game").toEqual({ has: "account", sends: false });
+    expect(await ann.gameCrew.checkEmail({ email: email() }), "no game").toEqual({ has: "none", sends: false });
     await expect(eve.gameCrew.checkEmail({ gameId, email: users.member.email })).rejects.toMatchObject(FORBIDDEN);
   });
 });

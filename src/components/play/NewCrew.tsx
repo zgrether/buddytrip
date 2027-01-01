@@ -69,6 +69,8 @@ export function NewCrewFrom({ open }: { open: string }) {
   const { game, title, reload } = useThisGame();
   const utils = trpc.useUtils();
   const user = useAuthUser();
+  // Made here, so the server can tell a crew made now from one the game already had.
+  const [id] = useState(() => crypto.randomUUID());
   const golf = isGolf(game);
   const played = new Date(game.finishedAt ?? game.startedAt ?? game.serverTime);
   // "Scrabble · Dec 3", and golf's "Stroke play · Pine Ridge".
@@ -86,7 +88,7 @@ export function NewCrewFrom({ open }: { open: string }) {
       open={open} from={{ gameId: game.id, about }} making={make}
       first={(golf ? NEW_CREW_WORD.golfOn(played) : !game.name && game.sheet === FREE_SHEET.id ? NEW_CREW_WORD.gameNight : NEW_CREW_WORD.nightOf(title)).slice(0, LONGEST)}
       begin={game.players.filter((p) => p.id !== game.meId).map((p) => ({ id: p.id, name: p.name, email: "", role: "member", added: false }))}
-      onMake={({ people, ...crew }) => make.mutate({ gameId: game.id, ...crew, people: people.map(({ id, name, email, role, added }) => ({ ...(!added && { id }), name, email, role })) })}
+      onMake={({ people, ...crew }) => make.mutate({ gameId: game.id, crewId: id, ...crew, people: people.map(({ id, name, email, role, added }) => ({ ...(!added && { id }), name, email, role })) })}
     />
   );
 }
@@ -108,6 +110,11 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
   const [mark, setMark] = useKept<CrewMark>("crewMark", "pmdf");
   const [people, setPeople] = useKept("crewPeople", begin);
   const busy = making.isPending || making.isSuccess;
+  const withEmail = people.filter((p) => p.email);
+  // What each sheet asked already, so this asks again only after signing back in.
+  const checks = trpc.useQueries((t) => withEmail.map((p) => t.gameCrew.checkEmail({ gameId: from?.gameId, email: p.email }, { staleTime: Infinity, retry: false })));
+  const emailed = (sends: boolean) => withEmail.filter((_, i) => checks[i].data?.sends === sends).map((p) => p.name);
+  const [will, wont] = [emailed(true), emailed(false)];
   const back = () => stepBack(CREW_NEW);
   const asked = people.find((p) => p.id === crewPersonAt(open));
   const save = (next: Draft) => {
@@ -137,11 +144,12 @@ function CrewForm({ open, first, begin, from, making, onMake }: {
       buttons={
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Problem error={making.error} className="text-center" />
+          {(will.length > 0 || wont.length > 0) && <p className="text-center type-sub break-words text-quiet">{[will.length > 0 && NEW_CREW_WORD.willEmail(will), wont.length > 0 && NEW_CREW_WORD.wontEmail(wont)].filter(Boolean).join(" ")}</p>}
           <Button
             size="full"
             // A game's names become people only with an email, and a crew made from it is for them.
             disabled={!name.trim() || (!!from && !people.some((p) => p.email)) || busy}
-            onClick={() => onMake({ name: name.trim(), color, mark, people: people.filter((p) => p.email) })}
+            onClick={() => onMake({ name: name.trim(), color, mark, people: withEmail })}
           >
             {NEW_CREW_WORD.make}
           </Button>
@@ -202,7 +210,7 @@ function PersonSheet({ gameId, person, sub, taken, onSave, onRemove, onClose }: 
   const twice = good && taken(address);
   const settled = useSettled(address);
   const check = trpc.gameCrew.checkEmail.useQuery({ gameId, email: settled }, { enabled: looksLikeEmail(settled) && !taken(settled), staleTime: Infinity, retry: false });
-  const says = !twice && good && settled === address && check.data && check.data !== "unknown" ? check.data : null;
+  const says = !twice && good && settled === address && check.data ? check.data : null;
   const optional = !!person && !person.added;
   const next = { name: name.trim(), email: address, role: address ? role : "member" } as const;
   const was = person ?? { name: "", email: "", role: "member" };

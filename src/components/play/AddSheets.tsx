@@ -13,10 +13,10 @@ import { BottomSheet } from "@/components/parts/Overlay";
 import { Problem } from "@/components/parts/SignedOutCard";
 import { TextField } from "@/components/parts/TextField";
 import { useKept } from "@/hooks/useKept";
-import { useSettled } from "@/hooks/useSettled";
+import { useEmailHere } from "@/hooks/useEmailHere";
 import { crewPeopleAgain } from "@/lib/crewChange";
+import { showToast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc-client";
-import { looksLikeEmail } from "@/lib/typedEmail";
 import { CREW_REFUSAL_WORD, MEMBERS_WORD, SHEET_WORD } from "@/lib/vocabulary";
 import type { AppRouter } from "@/server/router";
 import { Failed } from "./Failed";
@@ -25,24 +25,12 @@ import { CopyTheirs, LONGEST } from "./MemberSheets";
 
 type Out = inferRouterOutputs<AppRouter>;
 export type Past = Out["people"]["past"]["people"][number];
-interface Done { id: string; name: string; sameName?: boolean }
+interface Done { id: string; name: string; sameName?: boolean; /** Their invite is being emailed. */ sent: boolean }
 /** Somebody new, and nobody who was in the crew. */
 const NEW = "new";
 
 const yearOf = (day: string | null) => (day ? new Date(day).getFullYear() : null);
 export const pastLine = (p: Past) => MEMBERS_WORD.pastLine(p.games, yearOf(p.lastPlayed));
-
-/** What is known about an email typed for this crew. `refused`: what the server said about the last one it was sent. */
-function useEmailHere(crewId: string, typed: string, refused: { error: { message: string; data?: { code?: string } | null } | null; email?: string }, mine?: string | null) {
-  const email = typed.trim();
-  const good = looksLikeEmail(email);
-  const settled = useSettled(email);
-  const check = trpc.people.checkEmail.useQuery({ crewId, email: settled }, { enabled: looksLikeEmail(settled) && !mine, staleTime: Infinity, retry: false });
-  const no = refused.error?.data?.code === "CONFLICT" && refused.email === email ? refused.error.message : null;
-  const bad = (good && mine) || no || null;
-  const says = !bad && good && settled === email && check.data && check.data !== "unknown" ? check.data : null;
-  return { email, good: good && !bad, bad, says, /** It isn't about the email. */ problem: no ? null : refused.error };
-}
 
 /** What a change to who is in the crew makes old. Past members isn't live, so whoever changes it reads it again. */
 function usePeopleChanged(crewId: string) {
@@ -54,12 +42,12 @@ function usePeopleChanged(crewId: string) {
   };
 }
 
-/** Who was just added, and their link. `off`, while the next one is typed: it keeps its room, so nothing moves. */
+/** Who was just added, whether they were emailed, and their link. `off`, while the next one is typed: it keeps its room, so nothing moves. */
 function Added({ done, off }: { done: Done | null; off: boolean }) {
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${off ? "invisible" : ""}`}>
       <p role="status" className="flex min-w-0 flex-1 items-center gap-1.5 type-sub text-pen-text">
-        {done && <><Check aria-hidden="true" size={14} strokeWidth={3} className="shrink-0" /><span className="min-w-0 break-words">{(done.sameName ? MEMBERS_WORD.addedSameName : MEMBERS_WORD.added)(done.name)}</span></>}
+        {done && <><Check aria-hidden="true" size={14} strokeWidth={3} className="shrink-0" /><span className="min-w-0 break-words">{MEMBERS_WORD.added(done)}</span></>}
       </p>
       {done && <CopyTheirs key={done.id} personId={done.id} words />}
     </div>
@@ -81,9 +69,8 @@ export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string
     meta: { suppressErrorToast: true },
     mutationFn: async ({ email, as }: { email: string; as: string | null }): Promise<Done | null> => {
       if (as && as !== NEW) {
-        await client.people.inviteBack.mutate({ personId: as, email });
-        const back = past.find((p) => p.id === as)!.name;
-        return { id: as, name: back };
+        const { invite } = await client.people.inviteBack.mutate({ personId: as, email });
+        return { id: as, name: past.find((p) => p.id === as)!.name, sent: invite === "queued" };
       }
       if (hasPast && !as) {
         const { people } = await client.people.past.query({ crewId, called });
@@ -91,7 +78,7 @@ export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string
         if (people.length) return null;
       }
       const added = await client.people.add.mutate({ crewId, name: called, email });
-      return { id: added.id, name: called, sameName: !!added.sameName };
+      return { id: added.id, name: called, sameName: !!added.sameName, sent: added.invite === "queued" };
     },
     onSuccess: (now) => {
       if (!now) return;
@@ -145,16 +132,17 @@ export function AddSheet({ crewId, waiting, hasPast, onClose }: { crewId: string
   );
 }
 
-/** A yes or a no to someone who waits. */
-export function useAnswer(crewId: string, personId: string, onDone?: () => void) {
+/** A yes or a no to someone who waits. `called`: who they are as a past member. */
+export function useAnswer(crewId: string, person: Waiting, onDone?: () => void) {
   const { client, crewPage } = trpc.useUtils();
   const changed = usePeopleChanged(crewId);
   return useMutation({
-    mutationFn: (answer: { approve: boolean; asPast?: string }) => client.people.review.mutate({ personId, ...answer }),
+    mutationFn: ({ called: _, ...answer }: { approve: boolean; asPast?: string; called?: string }) => client.people.review.mutate({ personId: person.id, ...answer }),
     meta: { suppressErrorToast: true },
     // Refused, another admin may have answered first: then they aren't here any more.
     onSettled: changed,
-    onSuccess: () => {
+    onSuccess: ({ invite }, { approve, called }) => {
+      if (approve && !person.byLink) showToast(MEMBERS_WORD.yesDone(called ?? person.name, invite === "queued"), "info");
       void crewPage.list.invalidate();
       onDone?.();
     },
@@ -168,14 +156,14 @@ export const isTaken = (error: { message: string } | null) => error?.message ===
 export function AnswerSheet({ crew, person, onClose }: { crew: Crew; person: Waiting; onClose: () => void }) {
   const past = trpc.people.past.useInfiniteQuery({ crewId: crew.id }, { staleTime: 0, getNextPageParam: (last) => last.nextCursor });
   const [who, pick] = useState(NEW);
-  const answer = useAnswer(crew.id, person.id, onClose);
+  const answer = useAnswer(crew.id, person, onClose);
   const taken = isTaken(answer.error);
   const people = past.data?.pages.flatMap((p) => p.people) ?? [];
   const [title, action] = person.byLink ? [MEMBERS_WORD.letTitle, MEMBERS_WORD.let] : [MEMBERS_WORD.inviteTitle, MEMBERS_WORD.invite];
   return (
     <BottomSheet
       title={title(person.name, crew.name)} onClose={onClose}
-      action={<ActionPair action={taken ? MEMBERS_WORD.dismiss : action} busy={answer.isPending || answer.isSuccess} onAction={() => answer.mutate(taken ? { approve: false } : { approve: true, ...(who !== NEW && { asPast: who }) })} onCancel={onClose} />}
+      action={<ActionPair action={taken ? MEMBERS_WORD.dismiss : action} busy={answer.isPending || answer.isSuccess} onAction={() => answer.mutate(taken ? { approve: false } : { approve: true, ...(who !== NEW && { asPast: who, called: people.find((p) => p.id === who)?.name }) })} onCancel={onClose} />}
     >
       <p className="type-sub break-words text-quiet">{MEMBERS_WORD.wasIn(person.name)}</p>
       <div role="radiogroup" aria-label={MEMBERS_WORD.wasIn(person.name)} className="flex flex-col gap-2">
@@ -197,7 +185,7 @@ export function BackSheet({ crew, person, onClose }: { crew: Crew; person: Past;
   const { email, good, bad, says, problem } = useEmailHere(crew.id, typed, { error: back.error, email: back.variables?.email });
   const put = () => good && !back.isPending && back.mutate({ personId: person.id, email });
   if (back.isSuccess) {
-    return <BottomSheet title={MEMBERS_WORD.backTitle(person.name)} onClose={onClose}><DoneCard icon={UserCheck} title={MEMBERS_WORD.backDone(person.name)} sub={MEMBERS_WORD.onlyFor(person.name)}><CopyTheirs personId={person.id} /></DoneCard></BottomSheet>;
+    return <BottomSheet title={MEMBERS_WORD.backTitle(person.name)} onClose={onClose}><DoneCard icon={UserCheck} title={MEMBERS_WORD.backDone(person.name)} sub={MEMBERS_WORD.next(back.data.invite === "queued")}><CopyTheirs personId={person.id} /></DoneCard></BottomSheet>;
   }
   return (
     <BottomSheet title={MEMBERS_WORD.backTitle(person.name)} stays={!!email} onClose={onClose} action={<ActionPair action={MEMBERS_WORD.invite} off={!good} busy={back.isPending} onAction={put} onCancel={onClose} />}>
