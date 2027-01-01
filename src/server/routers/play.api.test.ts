@@ -486,6 +486,15 @@ describe("finishing", () => {
     await bob.play.finish({ gameId });
     expect(await places(gameId)).toEqual([["Cat", 8, 1], ["Pat", 9, 2], ["Bob", 10, 3]]);
   });
+  it("match play won by side A is stored as a_win", async () => {
+    const matchId = id();
+    const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: FOUR, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
+    for (const hole of [1, 2, 3]) await cat.play.setHole({ gameId, enteredAt: tap(), matchId, hole, result: "side_a" });
+    await bob.play.finish({ gameId });
+    expect(await places(gameId)).toEqual([["Bob", null, 1], ["Cat", null, 2]]);
+    const { data } = await admin.from("game_matches").select("status, result").eq("id", matchId).single();
+    expect(data).toEqual({ status: "complete", result: "a_win" });
+  });
   it("match play, by who won each hole", async () => {
     const matchId = id();
     const { gameId } = await started("gtt_match_play", (s) => ({ entryMode: "outcome", scorecardSchema: FOUR, matches: [{ id: matchId, number: 1, aPlayerId: s.bob, bPlayerId: s.cat }] }));
