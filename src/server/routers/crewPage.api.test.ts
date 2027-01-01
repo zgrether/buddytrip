@@ -15,7 +15,7 @@ const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const users: AuthData = JSON.parse(readFileSync(resolve(__dirname, "../../../.test-auth.json"), "utf8"));
 const auth = { persistSession: false, autoRefreshToken: false };
 const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth });
-const as = (u: SharedUser) =>
+const as = (u: Pick<SharedUser, "id" | "email" | "access_token">) =>
   createCallerFactory(appRouter)({
     supabase: createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth, accessToken: async () => u.access_token }),
     user: { id: u.id, email: u.email },
@@ -36,10 +36,22 @@ const add = async (table: string, rows: Record<string, unknown>[]) => {
 };
 
 const crews: string[] = [];
-async function crew(name: string) {
+const logins: string[] = [];
+/** Someone no other file uses, for a number that counts all of a person's crews (#1878). */
+async function someoneNew() {
+  const [email, password] = [`crew-page-${randomUUID().slice(0, 8)}@example.com`, randomUUID()];
+  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (made.error) throw made.error;
+  const { id } = made.data.user;
+  logins.push(id);
+  const signedIn = await createClient(URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth }).auth.signInWithPassword({ email, password });
+  if (signedIn.error) throw signedIn.error;
+  return { email, caller: as({ id, email, access_token: signedIn.data.session.access_token }) };
+}
+async function crew(name: string, [ann, bob, email] = [as(users.owner), as(users.planner), users.planner.email]) {
   const { id } = await ann.crews.create({ name });
   crews.push(id);
-  const { id: bobP } = await ann.people.add({ crewId: id, name: "Bob", email: users.planner.email });
+  const { id: bobP } = await ann.people.add({ crewId: id, name: "Bob", email });
   await bob.crewInvites.accept({ token: (await ann.crewInvites.forPerson({ personId: bobP })).token });
   const annP = (await ann.crews.mine()).find((c) => c.id === id)!.myPersonId;
   await ann.people.rename({ personId: annP, name: "Ann" });
@@ -47,6 +59,7 @@ async function crew(name: string) {
 }
 afterAll(async () => {
   for (const id of crews) await deleteTestCrew(admin, id);
+  for (const id of logins) await admin.auth.admin.deleteUser(id);
 });
 
 let c: Awaited<ReturnType<typeof crew>>;
@@ -67,14 +80,16 @@ async function finished(at: string, over: object, seats: { who: string; position
 
 describe("Archived crews", () => {
   it("has the archived ones for everyone in them, and the deleted ones for an admin", async () => {
-    const [put, gone, on] = [await crew("Put away with games"), await crew("Deleted with a game"), await crew("Still going")];
+    const [annsLogin, bobsLogin] = [await someoneNew(), await someoneNew()];
+    const [ann, bob] = [annsLogin.caller, bobsLogin.caller];
+    const both = [ann, bob, bobsLogin.email] as const;
+    const [put, gone, on] = [await crew("Put away with games", [...both]), await crew("Deleted with a game", [...both]), await crew("Still going", [...both])];
     const counted = [{ status: "complete" }, { status: "active" }, { status: "pending", scoring_enabled: true, pairings_published_at: "2026-12-30T12:00:00Z" }];
     // The last is still being set up, and isn't a game yet.
     await add("games", [...counted, { status: "pending", scoring_enabled: false }].map((g) => ({ crew_id: put.id, ...SHEET, ...g })));
     await add("games", [{ crew_id: gone.id, ...SHEET, status: "complete" }]);
     expect(await ann.crewPage.ending({ crewId: put.id })).toEqual({ games: 3, on: 2 });
     await expect(bob.crewPage.ending({ crewId: put.id })).rejects.toMatchObject(FORBIDDEN);
-    const before = { ann: (await ann.crewPage.list()).archived, bob: (await bob.crewPage.list()).archived };
     await ann.crews.archive({ crewId: put.id });
     await ann.crews.delete({ crewId: gone.id });
 
@@ -87,8 +102,8 @@ describe("Archived crews", () => {
     for (const list of [hers, his]) expect([...list.archived, ...list.deleted].some((c) => c.id === on.id)).toBe(false);
     expect((await eve.crewPage.archived()).archived.some((c) => crews.includes(c.id))).toBe(false);
     // The number on the link to it.
-    expect((await ann.crewPage.list()).archived - before.ann).toBe(2);
-    expect((await bob.crewPage.list()).archived - before.bob).toBe(1);
+    expect((await ann.crewPage.list()).archived).toBe(2);
+    expect((await bob.crewPage.list()).archived).toBe(1);
 
     // Archived and then deleted, it's only among the deleted.
     await ann.crews.delete({ crewId: put.id });
