@@ -38,7 +38,7 @@ invite** if nobody has emailed them yet.
 
 **Good to know**
 
-- A crew can email the same person once a day, and you can send 50 invites a day.
+- A crew can email the same person once a day, and you can send 50 invites a day. An invite that wasn't sent doesn't count.
 - Anyone can turn off crew invites from the email. Then nobody can invite that address.
 
 ## Bring someone back

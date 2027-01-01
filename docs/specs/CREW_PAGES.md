@@ -432,7 +432,7 @@ big crew, loading, a failed read, Show more, and the line under Admin.
 **As built (sending):**
 
 - **The line under an email** says whether it has an account, and what happens: "We'll email them an invite.", "We'll ask them to
-  join." for someone with an account, or "You'll send them their link." when that address can't be emailed. Previews can't send,
+  join." for someone with an account, or "You can send them their link." when that address can't be emailed. Previews can't send,
   so there it's always the last.
 - **The line after Add says what happened** (Zach, 1 Jan): "Georgina Craig is added. Their invite is on its way.", or "Georgina
   Craig is added. Send them their link." when it can't be emailed now (not in `EMAIL_ONLY_TO`, over a limit, emailed already that
@@ -442,12 +442,15 @@ big crew, loading, a failed read, Show more, and the line under Admin.
   differs, Send again goes and the button says "Save and send invite", or "Save" when that address can't be emailed. It's off until that
   is known. The name, the role and the email save in that order, and when one doesn't the sheet stays and says which. Saved but not
   emailed, it stays and says why, with their link there. The same address again saves nothing and sends nothing.
+- **Send again for someone "Not sent"** (Zach, 1 Jan): a send that failed doesn't count toward the one a day, so it's tried again at
+  once. When the day's email did go and failed after (a bounce, Part 7), it says "We tried this address today. Fix the email, or try
+  again tomorrow." Everyone else reads "This address had an invite in the last day. Try again tomorrow."
 - **The two reminders** are over the list, for an admin. "2 people are ready to invite" counts who was never emailed. "2 people
   haven't joined yet" counts who was emailed more than a day ago, because a crew emails an address once a day. Not sent, Sending and
   declined are in neither.
 - **Send invites and Follow up** are one sheet: everyone ticked, Cancel, and "Send to 2". Follow up has a note on top. When all of them go
   it closes with a toast. Otherwise it stays: how many went, and each of the others with the reason.
-- **New crew's line** also says who can't be emailed: "You'll send Sam their link."
+- **New crew's line** also says who can't be emailed: "You can send Mom and Sam their link."
 - **A game that has a crew already** emails nobody when New crew is sent for it: the crew's id is made on the phone, and the server
   sends only when that's the crew that was made.
 - **Asking for an invite is in one file,** `src/server/lib/sendInvites.ts`, with the people just saved or ticked. That's what holds item 18.

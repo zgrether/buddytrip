@@ -22,7 +22,7 @@ import { crewPeopleAgain } from "@/lib/crewChange";
 import { CREW_ROLES, type CrewRole } from "@/lib/storedNames";
 import { trpc } from "@/lib/trpc-client";
 import { looksLikeEmail } from "@/lib/typedEmail";
-import { CREW_REFUSAL_WORD, INVITE_SEND_WORD, MEMBERS_WORD } from "@/lib/vocabulary";
+import { CREW_REFUSAL_WORD, INVITE_SEND_WORD, MEMBERS_WORD, TRIED_TODAY_WORD } from "@/lib/vocabulary";
 import { Problem, problemOf } from "@/components/parts/SignedOutCard";
 import { faceOf, inviteState, type Crew, type Member } from "./Members";
 import { crewPath, CREWS } from "./paths";
@@ -120,7 +120,9 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
   /** Not on its way, and not turned down. */
   const canSend = invited && !readdressed && !person.declinedAt && person.sendState !== "sending";
   const answer = send.data?.[0]?.result;
-  const sendSays = readdressed ? null : save.data ?? (answer && (answer === "queued" ? MEMBERS_WORD.next(true) : INVITE_SEND_WORD[answer]));
+  const failed = person.sendState === "failed";
+  const answerSays = answer === "queued" ? MEMBERS_WORD.next(true) : answer === "sent_today" && failed ? TRIED_TODAY_WORD : answer && INVITE_SEND_WORD[answer];
+  const sendSays = readdressed ? null : save.data ?? answerSays;
   return (
     <BottomSheet
       title={person.name} stays={changed}
@@ -140,8 +142,8 @@ export function PersonSheet({ person, line, crew, onClose }: { person: Member; /
             <SectionLabel>{MEMBERS_WORD.email}</SectionLabel>
             <EmailField
               aria-label={MEMBERS_WORD.email} value={address ?? was.email} onChange={(e) => setAddress(e.target.value === was.email ? null : e.target.value)} onKeyDown={(e) => e.key === "Enter" && put()}
-              bad={here.bad} says={here.says} failed={!readdressed && person.sendState === "failed"}
-              action={canSend && <Button kind="outline" disabled={busy} onClick={() => send.mutate({ crewId: crew.id, personIds: [person.id] })}>{person.invited_at || person.sendState === "failed" ? MEMBERS_WORD.sendAgain : MEMBERS_WORD.sendInvite}</Button>}
+              bad={here.bad} says={here.says} failed={!readdressed && failed}
+              action={canSend && <Button kind="outline" disabled={busy} onClick={() => send.mutate({ crewId: crew.id, personIds: [person.id] })}>{person.invited_at || failed ? MEMBERS_WORD.sendAgain : MEMBERS_WORD.sendInvite}</Button>}
               note={sendSays ? <p role="status" className="type-sub text-quiet">{sendSays}</p> : undefined}
             />
             {!readdressed && <Problem error={send.error} />}

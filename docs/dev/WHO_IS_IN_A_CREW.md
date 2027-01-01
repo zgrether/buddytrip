@@ -50,7 +50,7 @@ The player's page is [Who's in a crew](../guide/WHO_IS_IN_A_CREW.md). This one h
   Dismissing, a yes to someone who asked by the link, a new name and a new role send nothing.
 - **Nothing emails people because they are pending.** It takes a save of that person, or a tap on Send invites, Follow up or Send again.
 - **The limits** are the database's: a crew emails an address once a day, an address gets three invites a day from everyone, and an admin
-  sends 50 a day. Whoever is over one stays pending.
+  sends 50 a day. Whoever is over one stays pending. A send that failed doesn't count, so it can be tried again at once.
 - **An archived crew** has the list and Leave, and nothing else. No row opens.
 - **The number** on Crews, and beside the people icon on a crew's page, is how many wait, for an admin. A member has none, and
   neither has an archived crew.

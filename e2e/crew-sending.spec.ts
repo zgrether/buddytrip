@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CREW_REFUSAL_WORD, emailCheckWords, INVITE_SEND_WORD, MEMBERS_WORD, NEW_CREW_WORD } from "../src/lib/vocabulary";
+import { CREW_REFUSAL_WORD, emailCheckWords, INVITE_SEND_WORD, MEMBERS_WORD, NEW_CREW_WORD, TRIED_TODAY_WORD } from "../src/lib/vocabulary";
 import { asIfItSends, call, database, invited, putAway, twoPhones, type TwoPhones } from "./twoPhones";
 
 /**
@@ -106,9 +106,17 @@ test("Send again, for one who wasn't reached, says what came of it", async () =>
   await shot(ann, "again-failed");
   const asked = await answers(ann, "sent_today");
   await button(ann, MEMBERS_WORD.sendAgain).click();
-  await expect(sheet(ann).getByText(INVITE_SEND_WORD.sent_today)).toBeVisible();
+  await expect(sheet(ann).getByText(TRIED_TODAY_WORD)).toBeVisible();
+  await expect(sheet(ann).getByText(INVITE_SEND_WORD.sent_today)).toHaveCount(0);
   expect(asked.map((a) => a.personIds)).toEqual([[lou]]);
   await shot(ann, "again-today");
+
+  // Someone who was emailed today keeps the plain line.
+  await sent(await invited(crewId, "Today", "today@example.com"), 0);
+  await open(ann, crewId);
+  await row(ann, "Today").getByRole("button").click();
+  await button(ann, MEMBERS_WORD.sendAgain).click();
+  await expect(sheet(ann).getByText(INVITE_SEND_WORD.sent_today)).toBeVisible();
 });
 
 test("Send invites and Follow up go to whoever is ticked, and say who was left out", async () => {

@@ -988,7 +988,7 @@ export interface EmailSays {
 export const emailCheckWords = ({ has, sends }: EmailSays) =>
   [
     { account: "Already on Put Me Down For.", none: "No account yet.", unknown: null }[has],
-    !sends ? "You\u2019ll send them their link." : has === "account" ? "We\u2019ll ask them to join." : "We\u2019ll email them an invite.",
+    !sends ? "You can send them their link." : has === "account" ? "We\u2019ll ask them to join." : "We\u2019ll email them an invite.",
   ].filter(Boolean).join(" ");
 
 export const NEW_CREW_WORD = {
@@ -1013,7 +1013,7 @@ export const NEW_CREW_WORD = {
   remove: "Remove from crew",
   /** Over Make the crew: who gets an email when it's tapped, and who can't. */
   willEmail: (names: readonly string[]) => `${few(names)} will be emailed an invite.`,
-  wontEmail: (names: readonly string[]) => `You\u2019ll send ${few(names)} their link.`,
+  wontEmail: (names: readonly string[]) => `You can send ${few(names)} their link.`,
   twice: "Someone in this crew already has that email.",
   /** What a new crew is called until it's named: "Scrabble night", "Saturday golf". */
   nightOf: (game: string) => `${game} night`,
@@ -1410,6 +1410,8 @@ export const INVITE_SEND_WORD = {
   stopped: "This email can't be invited.",
 } as const;
 export type InviteSendResult = keyof typeof INVITE_SEND_WORD;
+/** `sent_today` for someone whose row says "Not sent": that we sent one would contradict it (Zach, 1 Jan). */
+export const TRIED_TODAY_WORD = "We tried this address today. Fix the email, or try again tomorrow.";
 /** Saving an address that said "don't email me again". Named when there was more than one to save. */
 export const stoppedEmailWords = (emails: string[]) =>
   emails.length === 0 ? INVITE_SEND_WORD.stopped : `${listOfNames.format(emails)} can't be invited. Take ${emails.length === 1 ? "it" : "them"} out, then try again.`;

@@ -600,7 +600,7 @@ play_parts = (
            'For when it\u2019s the only thing on the sheet or page and there\u2019s something to do or read next, never above fields still in use. With nothing next, it\u2019s the toast. Never gold.'),
       item('An email being typed', RULED, 'Zach, 1 Jan \u00b7 ds.email_field, ds.added_line, ds.action_pair',
            _page('<div style="display: flex; flex-direction: column; gap: 8px">' + email_field('jo@gmail.com', 'invite') + email_field('jo@gmail.com', 'link') + email_field('dad.r@gmail.com', action='Send again') + added_line('Georgina Craig') + action_pair('Save and send invite') + '</div>'),
-           'The line under it says what gets sent when it\u2019s saved, or that you\u2019ll send them their link. After Add, it says what happened.'),
+           'The line under it says what gets sent when it\u2019s saved, or that you can send them their link. After Add, it says what happened.'),
       item('People to invite', RULED, 'Zach, 18 Dec and 1 Jan \u00b7 ds.invite_nudge', _page('<div style="display: flex; flex-direction: column; gap: 10px">' + invite_nudge(2) + invite_nudge(1, follow=True) + '</div>'),
            'Over the list in Members, for an admin. Nobody is emailed until the sheet behind it is sent.'),
       item('Correcting', RULED, 'p-GameCorrect \u00b7 ds.changes_card, ds.correct_buttons, ds.confirm_card',

@@ -1220,7 +1220,7 @@ ADD_SOMEONE = {
 }
 # today's ValidationFeedback states, titles only (its body sentences explained the mechanism)
 EMAIL_CHECK = {'checking': ('Checking…', 'waiting'), 'match': ('Already on Put Me Down For. We’ll ask them to join.', 'accent'),
-               'invite': ('No account yet. We’ll email them an invite.', 'waiting'), 'link': ('No account yet. You’ll send them their link.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
+               'invite': ('No account yet. We’ll email them an invite.', 'waiting'), 'link': ('No account yet. You can send them their link.', 'waiting'), 'invalid': ('That email doesn’t look right', 'danger')}
 
 def added_line(name, same=False, sent=True):
     """RULED (Zach, 1 Jan): who was just added, in the space under the email, two lines high so nothing moves. It goes as soon as
