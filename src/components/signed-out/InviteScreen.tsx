@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button, buttonLook } from "@/components/parts/Button";
 import { crewJoinedPath, crewPath, invitePath } from "@/components/play/paths";
+import { useAsSignedOut } from "@/hooks/useAsSignedOut";
 import { stepOverlay, useOverlay } from "@/hooks/useOverlay";
 import { signOutHere } from "@/lib/signOutHere";
 import { trpc } from "@/lib/trpc-client";
@@ -65,12 +66,14 @@ function SignInToJoin({ token, view, problem }: { token: string; view: Extract<S
 
 function SignedIn({ token, view }: { token: string; view: Extract<Shown, { shows: "mine" | "other" | "alreadyIn" }> }) {
   const router = useRouter();
+  const { refused, turning } = useAsSignedOut();
   const join = trpc.crewInvites.accept.useMutation({
     meta: { suppressErrorToast: true },
+    onError: refused,
     onSuccess: ({ crewId }) => router.replace(welcomePath(crewJoinedPath(crewId))),
   });
   const leave = useMutation({ networkMode: "always", mutationFn: signOutHere, onSuccess: () => router.refresh() });
-  const busy = join.isPending || join.isSuccess || leave.isPending || leave.isSuccess;
+  const busy = join.isPending || join.isSuccess || leave.isPending || leave.isSuccess || turning;
   const { crew } = view;
   const joinButton = (words: string) => <Button size="full" disabled={busy} onClick={() => join.mutate({ token })}>{words}</Button>;
   const switchButton = (hidden: string) => <Button kind="outline" size="full" disabled={busy} onClick={() => leave.mutate()}>{INVITE_PAGE_WORD.signInAs(hidden)}</Button>;
@@ -81,7 +84,7 @@ function SignedIn({ token, view }: { token: string; view: Extract<Shown, { shows
       {view.shows === "other" && <p className="type-body break-words text-quiet">{INVITE_PAGE_WORD.notYou(view.name)}</p>}
       {view.shows === "alreadyIn" && <StepTitle line={INVITE_PAGE_WORD.inAs(view.name, view.myName)}>{INVITE_PAGE_WORD.alreadyIn(crew.name)}</StepTitle>}
       <AtTheEnd>
-        <Problem>{join.error && (join.error.data?.code === "CONFLICT" ? join.error.message : SHEET_WORD.notSaved)}</Problem>
+        <Problem>{!turning && join.error && (join.error.data?.code === "CONFLICT" ? join.error.message : SHEET_WORD.notSaved)}</Problem>
         {view.shows === "mine" && joinButton(INVITE_PAGE_WORD.join)}
         {view.shows === "other" && joinButton(INVITE_PAGE_WORD.yes(view.name))}
         {view.shows === "alreadyIn" && <Link href={crewPath(view.crewId)} className={buttonLook("settle", "full")}>{INVITE_PAGE_WORD.goTo(crew.name)}</Link>}
@@ -90,6 +93,9 @@ function SignedIn({ token, view }: { token: string; view: Extract<Shown, { shows
     </LinkScreen>
   );
 }
+
+/** The step after the crew's link, signed out. */
+const SIGN_IN = "sign-in";
 
 const AskLine = () => <p className="text-center type-body text-quiet">{INVITE_PAGE_WORD.askLine}</p>;
 
@@ -100,7 +106,7 @@ function SignInToAsk({ token, crew, problem }: { token: string; crew: LinkCrew; 
     return (
       <LinkScreen crew={crew} dot>
         <AskLine />
-        <AtTheEnd><Button size="full" onClick={() => stepOverlay("sign-in")}>{INVITE_PAGE_WORD.ask}</Button></AtTheEnd>
+        <AtTheEnd><Button size="full" onClick={() => stepOverlay(SIGN_IN)}>{INVITE_PAGE_WORD.ask}</Button></AtTheEnd>
       </LinkScreen>
     );
   }
@@ -117,13 +123,15 @@ function SignInToAsk({ token, crew, problem }: { token: string; crew: LinkCrew; 
 function Ask({ token, crew }: { token: string; crew: LinkCrew }) {
   const router = useRouter();
   // The page then answers what it is for them now: asked, or in the crew, or a link that has ended.
-  const ask = trpc.crewInvites.ask.useMutation({ meta: { suppressErrorToast: true }, onSuccess: () => router.refresh() });
+  // They have tapped Ask to join already, so signed out it opens at its ways to sign in.
+  const { refused, turning } = useAsSignedOut(() => stepOverlay(SIGN_IN));
+  const ask = trpc.crewInvites.ask.useMutation({ meta: { suppressErrorToast: true }, onSuccess: () => router.refresh(), onError: refused });
   return (
     <LinkScreen crew={crew} tabs>
       <AskLine />
       <AtTheEnd>
-        <Problem>{ask.error && (ask.error.data?.code === "CONFLICT" ? ask.error.message : SHEET_WORD.notSaved)}</Problem>
-        <Button size="full" disabled={ask.isPending || ask.isSuccess} onClick={() => ask.mutate({ token })}>{INVITE_PAGE_WORD.ask}</Button>
+        <Problem>{!turning && ask.error && (ask.error.data?.code === "CONFLICT" ? ask.error.message : SHEET_WORD.notSaved)}</Problem>
+        <Button size="full" disabled={ask.isPending || ask.isSuccess || turning} onClick={() => ask.mutate({ token })}>{INVITE_PAGE_WORD.ask}</Button>
       </AtTheEnd>
     </LinkScreen>
   );

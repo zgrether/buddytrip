@@ -19,15 +19,35 @@ const watch = (w: () => void) => {
 };
 export const useArriving = () => useSyncExternalStore(watch, () => arriving, () => null);
 
-if (typeof window !== "undefined") window.addEventListener("popstate", () => put(null));
+type Router = { replace: (path: string) => void };
+/** For going back, which can be from a page loaded since the game was opened. */
+let router: Router | null = null;
+export const routerIs = (r: Router) => void (router = r);
+let last: HomeItem | null = null;
+
+/** On an entry whose game's page is still on its way. Next makes the entry anew once the page is there, without this. */
+const onItsWay = (state: unknown) => !!(state as { onItsWay?: true } | null)?.onItsWay;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", (e) => {
+    if (!onItsWay(e.state)) return put(null);
+    // They went on, to Settings, before the page was in, and that stopped it. Next still has the page it was opened from
+    // here, and would draw that one at the game's address (#1872). So it's drawn and asked for again, after Next's own turn.
+    const path = window.location.pathname;
+    put(last && path === gamePath(last.id) ? last : null);
+    setTimeout(() => {
+      if (window.location.pathname === path && onItsWay(window.history.state)) router?.replace(path);
+    });
+  });
+}
 
 /**
  * Opens a game at once. The address goes first, while the page it's opened from is still what is on the screen: a phone
  * keeps a picture of the page as its address is left, and shows it under a swipe back. With the game drawn first, the
  * picture was of the game (P2-22).
  */
-export function goToGame(router: { replace: (path: string) => void }, item: HomeItem) {
-  window.history.pushState(null, "", gamePath(item.id));
+export function goToGame(router: Router, item: HomeItem) {
+  window.history.pushState({ onItsWay: true }, "", gamePath(item.id));
+  last = item;
   put(item);
   router.replace(gamePath(item.id));
 }

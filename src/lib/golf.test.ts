@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deadPot, golfFinish, golfLine, golfPlaces, golfWinner, roundIsIn, skinsHole, strokeTotals } from "./golf";
 import { matchLeads, matchStates, strokeCard, type GamePlayer, type PlayedGame } from "./playedGame";
 import { STABLEFORD_PRESETS } from "./stableford";
@@ -185,6 +185,9 @@ describe("a finished round", () => {
 });
 
 describe("the Finish row", () => {
+  // A date from another year says its year (#1874).
+  beforeEach(() => void vi.useFakeTimers({ now: new Date("2026-12-16T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
   const scores = [...round("Zach", ...Array(9).fill(5)), ...round("Brandon", ...Array(9).fill(4))];
   it("has the leader, and the day it finishes by itself once the round is in", () => {
     expect(golfFinish(game({ scorecardSchema: course(), scores }), "2026-12-16T18:00:00Z")).toEqual({ ready: true, words: "Brandon E · finishes on its own Dec 23" });

@@ -19,7 +19,7 @@ import { GolfFinishedFrame } from "./GolfFinished";
 import { GolfRound } from "./GolfRound";
 import { useGolfSeen } from "./golfSeen";
 import { useWayBack } from "./openedFrom";
-import { settingsPath } from "./paths";
+import { gamePath, settingsPath } from "./paths";
 import { ScoreSheet } from "./ScoreSheet";
 import { Screen } from "./Screen";
 
@@ -78,7 +78,7 @@ export function PageFrame({ gameId }: { gameId: string }) {
     const homes = queries.getQueriesData<inferRouterOutputs<AppRouter>["home"]["get"]>({ queryKey: getQueryKey(trpc.home.get) });
     return homes.flatMap(([, home]) => (home ? [...home.current, ...home.recent] : [])).find((i) => i.id === gameId) ?? null;
   });
-  return settings ? <Screen title={nameOf(known)} crew={known?.crew?.color} /> : <GameFrame gameId={gameId} known={known} />;
+  return settings ? <Screen title={nameOf(known)} back={gamePath(gameId)} crew={known?.crew?.color} /> : <GameFrame gameId={gameId} known={known} />;
 }
 
 const nameOf = (known: HomeItem | null) => (known ? titleOf({ ...known, name: known.title }) : "");
